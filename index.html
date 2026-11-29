@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Follow Me Jump</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7cc7ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: one full-screen play canvas, a pop-up action label on top, a small control tray at the bottom. Single bright storybook look on purpose. */
+:root {
+  --sky: #7cc7ff;
+  --ink: #23304a;
+  --sun: #ffd23f;
+  --hero: #ff7a3d;
+  --leaf: #4cbf6b;
+  --card: #fffaf0;
+  --display: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", "Avenir Next", system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--sky); color: var(--ink); font-family: var(--body);
+  overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.hud {
+  position: fixed; left: 0; right: 0; top: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
+}
+#action {
+  font-family: var(--display); font-weight: 800; font-size: clamp(40px, 13vw, 72px); line-height: 1;
+  color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink); letter-spacing: 0.01em;
+}
+#action.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { 0% { transform: scale(.4) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
+#nametag {
+  font-family: var(--display); font-weight: 600; font-size: 17px; background: var(--card);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 0 12px; box-shadow: 0 3px 0 var(--ink);
+}
+
+.tray {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+}
+.row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+button {
+  font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink);
+  background: var(--card); border: 3px solid var(--ink); border-radius: 16px; padding: 6px 14px;
+  box-shadow: 0 4px 0 var(--ink); cursor: pointer;
+}
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.pad button { min-width: 64px; font-size: 16px; padding: 6px 10px; }
+.pad button[data-act="jump"] { background: #ffe08a; }
+.pad button[data-act="fly"] { background: #cfe9ff; }
+.pad button[data-act="slide"] { background: #d8f5d0; }
+.pad button[data-act="run"] { background: #ffd2bf; }
+.small { font-size: 15px; padding: 4px 12px; border-width: 2px; box-shadow: 0 3px 0 var(--ink); }
+
+.panel {
+  background: var(--card); border: 3px solid var(--ink); border-radius: 18px; padding: 12px 14px;
+  box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; gap: 10px; font-size: 15px;
+}
+.panel label { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.panel input[type=range] { flex: 1; min-width: 0; accent-color: var(--hero); }
+#readout { font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre; line-height: 1.35; font-variant-numeric: tabular-nums; }
+#notice {
+  background: #fff3c4; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px;
+  font-size: 14px; font-weight: 800; text-align: center;
+}
+
+#intro {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(35, 48, 74, .35);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px;
+}
+.card {
+  background: var(--card); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink);
+  padding: 20px 20px 22px; max-width: 380px; width: 100%; display: flex; flex-direction: column; gap: 12px;
+}
+.card h1 { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1; margin: 0; text-wrap: balance; color: var(--hero); -webkit-text-stroke: 1.5px var(--ink); }
+.card p { margin: 0; line-height: 1.4; }
+.moves { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.moves li { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: baseline; }
+.moves b { font-family: var(--display); font-size: 18px; }
+#go { font-size: 26px; padding: 10px; border-radius: 20px; background: var(--sun); }
+.fine { font-size: 13px; opacity: .8; }
+</style>
+
+</head><body>
+<canvas id="stage" aria-label="Your character playing outside"></canvas>
+
+<div class="hud">
+  <div id="action">Ready</div>
+  <div id="nametag">Pip</div>
+</div>
+
+<div class="tray">
+  <div id="notice" hidden></div>
+  <div id="settings" class="panel" hidden>
+    <label for="sound">Sound <input id="sound" type="checkbox" checked></label>
+    <label for="sens">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+    <label for="dbg">Show sensor numbers <input id="dbg" type="checkbox"></label>
+    <div id="readout" hidden></div>
+  </div>
+  <div id="pad" class="row pad" hidden>
+    <button data-act="walk">Walk</button>
+    <button data-act="run">Run</button>
+    <button data-act="jump">Jump</button>
+    <button data-act="slide">Slide</button>
+    <button data-act="fly">Fly</button>
+  </div>
+  <div class="row">
+    <button id="padBtn" class="small">Buttons</button>
+    <button id="setBtn" class="small">Settings</button>
+  </div>
+</div>
+
+<div id="intro">
+  <div class="card">
+    <h1>Follow Me Jump</h1>
+    <p>Hold the phone upright like a doll, screen facing you. Move it and Pip copies you.</p>
+    <ul class="moves">
+      <li><b>Walk</b><span>small, slow bounces</span></li>
+      <li><b>Run</b><span>quick, bigger bounces</span></li>
+      <li><b>Jump</b><span>a fast hop upward</span></li>
+      <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
+      <li><b>Slide</b><span>swoop it down quickly</span></li>
+    </ul>
+    <button id="go">Let's go!</button>
+    <p class="fine">Allow "Motion &amp; Orientation" when your phone asks. If you hear nothing, flip off the silent switch.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+// ---------- character look (layered so clothes can be added later) ----------
+const look = {
+  name: "Pip",
+  skin: "#ff7a3d", belly: "#ffc69a", cheek: "#ff4f6d",
+  sprout: "#4cbf6b",
+  shoes: "#3b5bdb", soles: "#ffffff",
+  hat: null, belt: null, accessory: null   // phase 2 slots
+};
+
+// ---------- canvas ----------
+const cv = document.getElementById("stage"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize); resize();
+
+// ---------- audio (synthesized cartoon sounds) ----------
+let ac = null, master = null, noiseBuf = null, soundOn = true;
+function initAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+  } catch (e) {}
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === "suspended") ac.resume();
+  // tiny silent blip unlocks iOS audio
+  const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0.0001;
+  o.connect(g).connect(master); o.start(); o.stop(ac.currentTime + 0.02);
+}
+function envelope(g, t, attack, peak, dur) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.01));
+}
+function tone(type, f0, f1, dur, vol, opt = {}) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime + (opt.at || 0);
+  const o = ac.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = ac.createGain(); envelope(g, t, opt.attack || 0.008, vol, dur);
+  if (opt.vib) {
+    const l = ac.createOscillator(), lg = ac.createGain();
+    l.frequency.value = opt.vibF || 8; lg.gain.value = opt.vib;
+    l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + 0.05);
+  }
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function hiss(dur, vol, ftype, f0, f1, q, at = 0) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime + at;
+  const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const f = ac.createBiquadFilter(); f.type = ftype; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = ac.createGain(); envelope(g, t, Math.min(0.08, dur / 3), vol, dur);
+  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
+}
+const sfx = {
+  walk(i) { tone("sine", i ? 270 : 230, i ? 170 : 150, 0.1, 0.28); hiss(0.05, 0.05, "lowpass", 900, 300, 1); },
+  run(i) { tone("triangle", i ? 560 : 470, i ? 330 : 300, 0.07, 0.2); hiss(0.04, 0.05, "highpass", 2500, 1500, 1); },
+  jump() { tone("sine", 190, 820, 0.3, 0.38, { vib: 40, vibF: 16 }); tone("square", 380, 1100, 0.12, 0.04); },
+  land() { tone("sine", 150, 45, 0.2, 0.45); hiss(0.14, 0.18, "lowpass", 900, 200, 1); },
+  slide() { tone("triangle", 1050, 240, 0.6, 0.26, { vib: 14, vibF: 7 }); hiss(0.65, 0.16, "bandpass", 3200, 600, 2); },
+  flyStart() {
+    hiss(0.8, 0.22, "bandpass", 300, 2600, 1.4);
+    [660, 880, 1100, 1320].forEach((f, k) => tone("sine", f, f * 1.02, 0.14, 0.12, { at: 0.06 + k * 0.08 }));
+  },
+  flyLoop() {
+    hiss(0.9, 0.1, "bandpass", 450, 1500, 1);
+    const f = 1500 + Math.random() * 800; tone("sine", f, f * 1.25, 0.09, 0.05, { at: 0.2 });
+  },
+  pop() { tone("sine", 500, 900, 0.08, 0.15); }
+};
+
+// ---------- motion sensing ----------
+const M = {
+  started: false, events: 0, last: 0,
+  gx: 0, gy: 0, gz: 0, gInit: false, G0: 9.81,
+  au: 0, v: 0, h: 0, rr: 0,
+  aboveStep: false, steps: [],
+  upSince: 0, downSince: 0
+};
+let sens = 1;
+
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  const now = performance.now();
+  const dt = M.last ? Math.min(0.05, Math.max(0.004, (now - M.last) / 1000)) : 1 / 60;
+  M.last = now; M.events++;
+  const ax = a.x, ay = a.y, az = a.z;
+  if (!M.gInit) { M.gx = ax; M.gy = ay; M.gz = az; M.gInit = true; }
+  const k = 1 - Math.exp(-dt / 0.35);           // gravity direction low-pass
+  M.gx += (ax - M.gx) * k; M.gy += (ay - M.gy) * k; M.gz += (az - M.gz) * k;
+  const gm = Math.hypot(M.gx, M.gy, M.gz) || 1;
+  const ux = M.gx / gm, uy = M.gy / gm, uz = M.gz / gm; // "up" (sign-robust)
+  const along = ax * ux + ay * uy + az * uz;
+  const hx = ax - along * ux, hy = ay - along * uy, hz = az - along * uz;
+  const r = e.rotationRate || {};
+  M.rr = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
+  const mag = Math.hypot(ax, ay, az);
+  // slowly learn resting gravity strength while the phone is still
+  if (Math.abs(mag - M.G0) < 0.6 && M.rr < 25) M.G0 += (mag - M.G0) * (1 - Math.exp(-dt / 2));
+  const rawUp = along - M.G0;
+  M.au += (rawUp - M.au) * (1 - Math.exp(-dt / 0.03));
+  M.v = M.v * Math.exp(-dt / 0.6) + M.au * dt;     // leaky vertical speed
+  M.h += (Math.hypot(hx, hy, hz) - M.h) * (1 - Math.exp(-dt / 0.15));
+  detect(now);
+}
+
+function detect(now) {
+  const s = sens;
+  const stepT = 1.3 / s, jumpT = 8 / s, swoopT = -7 / s, flyV = 0.3 / s, downV = -0.33 / s;
+  // step peaks (small bounces)
+  if (!M.aboveStep && M.au > stepT) { M.aboveStep = true; M.peak = M.au; }
+  else if (M.aboveStep) {
+    M.peak = Math.max(M.peak, M.au);
+    if (M.au < stepT * 0.35) { M.aboveStep = false; M.steps.push({ t: now, a: M.peak }); }
+  }
+  while (M.steps.length && now - M.steps[0].t > 1500) M.steps.shift();
+
+  M.upSince = M.v > flyV ? (M.upSince || now) : 0;
+  M.downSince = M.v < downV ? (M.downSince || now) : 0;
+
+  if (manualUntil > now) return;
+  const st = state.name, locked = now < state.lockUntil;
+
+  if (st === "fly") {
+    if ((M.downSince && now - M.downSince > 200) || M.au < swoopT) { land(now); }
+    return;
+  }
+  if (locked) return;
+  if (M.au > jumpT) { setState("jump", now); return; }
+  if (M.au < swoopT || (M.downSince && now - M.downSince > 220)) { setState("slide", now); return; }
+  if (M.upSince && now - M.upSince > 280) { setState("fly", now); return; }
+
+  const n = M.steps.length;
+  if (n >= 2 && now - M.steps[n - 1].t < 700) {
+    const amp = M.steps.reduce((x, y) => x + y.a, 0) / n;
+    const rate = (n - 1) / Math.max(0.25, (M.steps[n - 1].t - M.steps[0].t) / 1000);
+    const runny = rate > 2.7 || amp > 4.5 / s;
+    state.stepRate = rate;
+    setState(runny ? "run" : "walk", now, true);
+    state.holdUntil = M.steps[n - 1].t + 700;
+    return;
+  }
+  if (M.h > 1.8 / s && (st === "idle" || st === "walk")) {
+    state.stepRate = 1.6; setState("walk", now, true); state.holdUntil = now + 500; return;
+  }
+  if ((st === "walk" || st === "run" || st === "slide") && now > state.holdUntil) setState("idle", now);
+}
+
+// ---------- state machine ----------
+const LABEL = { idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!" };
+const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
+let manualUntil = 0, manualTimer = null;
+const actionEl = document.getElementById("action");
+
+function setState(name, now, quiet) {
+  if (state.name === name) return;
+  const prev = state.name;
+  state.name = name; state.since = now;
+  if (name === "jump") { state.lockUntil = now + 900; sfx.jump(); }
+  if (name === "slide") { state.lockUntil = now + 850; state.holdUntil = now + 1100; sfx.slide(); }
+  if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
+  if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
+  actionEl.textContent = LABEL[name];
+  actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
+}
+function land(now) {
+  setState("idle", now); state.lockUntil = now + 500; state.landAt = now;
+  sfx.land(); puff(charX(), groundY(), 10);
+}
+
+// manual buttons (also the fallback when motion is unavailable)
+document.getElementById("pad").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-act]"); if (!b) return;
+  initAudio();
+  const now = performance.now(), act = b.dataset.act;
+  clearTimeout(manualTimer);
+  if (state.name === "fly" && act !== "fly") land(now);
+  state.lockUntil = 0;
+  if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
+  setState(act, now);
+  const len = act === "jump" ? 800 : 2600;
+  manualUntil = now + len;
+  manualTimer = setTimeout(() => {
+    const t = performance.now();
+    if (state.name === "fly") land(t); else setState("idle", t);
+  }, len);
+});
+
+// ---------- world & drawing ----------
+const groundY = () => H * 0.7;
+const charX = () => W * 0.4;
+const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360));
+let worldX = 0, speed = 0, time = 0;
+const SPEED = { idle: 0, walk: 70, run: 210, jump: null, slide: 240, fly: 300 };
+
+const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
+const particles = [];
+function puff(x, y, n, color) {
+  for (let i = 0; i < n; i++) particles.push({
+    x: x + (Math.random() - 0.5) * 30, y, vx: -40 - Math.random() * 80, vy: -20 - Math.random() * 50,
+    life: 1, size: 6 + Math.random() * 8, kind: "dust", color: color || "rgba(255,255,255,.9)"
+  });
+}
+function sparkle(x, y) {
+  particles.push({ x, y, vx: -120 - Math.random() * 80, vy: (Math.random() - 0.5) * 40, life: 1, size: 4 + Math.random() * 5, kind: "star",
+    color: ["#ffd23f", "#ffffff", "#ff9bd2", "#9be7ff"][Math.floor(Math.random() * 4)] });
+}
+
+function drawWorld(dt) {
+  const gy = groundY();
+  const sky = ctx.createLinearGradient(0, 0, 0, gy);
+  sky.addColorStop(0, "#5fb6ff"); sky.addColorStop(1, "#c9ecff");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy + 2);
+  // sun
+  ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.17, 34 * S(), 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,210,63,.5)"; ctx.lineWidth = 6 * S();
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2 + time * 0.3, r1 = 46 * S(), r2 = 60 * S();
+    ctx.beginPath(); ctx.moveTo(W * 0.82 + Math.cos(a) * r1, H * 0.17 + Math.sin(a) * r1);
+    ctx.lineTo(W * 0.82 + Math.cos(a) * r2, H * 0.17 + Math.sin(a) * r2); ctx.stroke();
+  }
+  // clouds
+  ctx.fillStyle = "#ffffff";
+  const span = W + 400;
+  for (const c of clouds) {
+    const x = ((c.x - worldX * 0.12 - time * 8) % span + span) % span - 200, y = H * c.y, s = c.s * S();
+    ctx.beginPath();
+    ctx.arc(x, y, 26 * s, 0, 7); ctx.arc(x + 28 * s, y - 12 * s, 30 * s, 0, 7); ctx.arc(x + 60 * s, y, 24 * s, 0, 7);
+    ctx.fill();
+  }
+  // far hills
+  hills(gy, 0.25, 90, 340, "#9ad7a6", 0);
+  hills(gy, 0.55, 55, 220, "#6cc785", 1.7);
+  // ground
+  ctx.fillStyle = "#58b85f"; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = "#4aa652"; ctx.fillRect(0, gy, W, 10 * S());
+  ctx.fillStyle = "#c98d5a"; ctx.fillRect(0, gy + 34 * S(), W, H - gy);
+  ctx.fillStyle = "#b37a4a";
+  const stripe = 60 * S();
+  const off = (worldX % stripe + stripe) % stripe;
+  for (let x = -off; x < W + stripe; x += stripe) ctx.fillRect(x, gy + 52 * S(), stripe * 0.45, 8 * S());
+  // tufts, flowers and little rocks (future obstacle course)
+  const step = 140 * S();
+  const o2 = (worldX % step + step) % step;
+  for (let i = -1, x = -o2; x < W + step; x += step, i++) {
+    const idx = Math.floor((worldX + x) / step);
+    const kind = ((idx * 7919) % 5 + 5) % 5;
+    if (kind === 0) { // flower
+      ctx.strokeStyle = "#2f8a3d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, gy + 4); ctx.lineTo(x, gy - 14 * S()); ctx.stroke();
+      ctx.fillStyle = "#ff6fa8"; for (let p = 0; p < 5; p++) { const a = p / 5 * 6.28; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 5 * S(), gy - 14 * S() + Math.sin(a) * 5 * S(), 4 * S(), 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(x, gy - 14 * S(), 3.5 * S(), 0, 7); ctx.fill();
+    } else if (kind === 2) { // rock
+      ctx.fillStyle = "#9aa3b5"; ctx.beginPath(); ctx.ellipse(x, gy + 2, 16 * S(), 10 * S(), 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#b9c0cf"; ctx.beginPath(); ctx.ellipse(x - 4 * S(), gy - 3 * S(), 6 * S(), 3 * S(), -0.3, 0, 7); ctx.fill();
+    } else { // grass tuft
+      ctx.strokeStyle = "#3f9e4a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      for (let b = -1; b <= 1; b++) { ctx.beginPath(); ctx.moveTo(x + b * 4, gy + 6); ctx.quadraticCurveTo(x + b * 6, gy - 4, x + b * 9, gy - 10 * S()); ctx.stroke(); }
+    }
+  }
+}
+function hills(gy, par, hgt, wid, color, seed) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, gy + 1);
+  for (let x = 0; x <= W + 10; x += 10) {
+    const wx = (x + worldX * par) / (wid * S());
+    const y = gy - hgt * S() * (0.55 + 0.3 * Math.sin(wx + seed) + 0.15 * Math.sin(wx * 2.3 + seed * 3));
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, gy + 1); ctx.closePath(); ctx.fill();
+}
+
+// ---------- character ----------
+const pose = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0, legB: 0, kneeF: 0, kneeB: 0, armF: 0, armB: 0, mouth: 0, eyes: 0 };
+let blinkAt = 2;
+let stepIdx = 0;
+
+function targetPose(now, dt) {
+  const st = state.name, t = time, p = {};
+  const el = (now - state.since) / 1000;
+  p.mouth = 0; p.eyes = 0; p.sx = 1; p.sy = 1;
+  if (st === "idle") {
+    const b = Math.sin(t * 2.2);
+    Object.assign(p, { y: 0, rot: 0, sy: 1 + b * 0.02, sx: 1 - b * 0.015, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 0.15 + b * 0.05, armB: -0.15 - b * 0.05 });
+    if (state.landAt && now - state.landAt < 180) { p.sy = 0.78; p.sx = 1.18; }
+  } else if (st === "walk" || st === "run") {
+    const run = st === "run";
+    const f = Math.min(run ? 4.2 : 2.6, Math.max(run ? 2.8 : 1.3, state.stepRate || 1.8));
+    state.phase = (state.phase || 0) + dt * Math.PI * f;
+    const ph = state.phase, s = Math.sin(ph);
+    const idx = Math.floor(ph / Math.PI);
+    if (idx !== stepIdx) { stepIdx = idx; run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
+    const A = run ? 0.95 : 0.5;
+    Object.assign(p, {
+      y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06,
+      legF: s * A, legB: -s * A, kneeF: Math.max(0, -Math.cos(ph)) * (run ? 1.3 : 0.5), kneeB: Math.max(0, Math.cos(ph)) * (run ? 1.3 : 0.5),
+      armF: -s * (run ? 1.2 : 0.55), armB: s * (run ? 1.2 : 0.55), mouth: run ? 1 : 0
+    });
+  } else if (st === "jump") {
+    const u = Math.min(1, el / 0.8);
+    let y = 0, legs = 0, arms = 2.8, sy = 1, sx = 1;
+    if (u < 0.14) { const c = u / 0.14; sy = 1 - 0.25 * c; sx = 1 + 0.18 * c; arms = 0.6; legs = 0.4 * c; }
+    else if (u < 0.88) { const a = (u - 0.14) / 0.74; y = 150 * 4 * a * (1 - a); sy = a < 0.3 ? 1.15 : 1; sx = a < 0.3 ? 0.9 : 1; legs = 1.1; }
+    else { const c = (u - 0.88) / 0.12; sy = 0.78 + 0.22 * c; sx = 1.18 - 0.18 * c; arms = 0.5; if (!state.landed) { state.landed = true; sfx.land(); puff(charX(), groundY(), 8); } }
+    if (u < 0.5) state.landed = false;
+    Object.assign(p, { y, rot: -0.05, sy, sx, legF: 0.5, legB: -0.2, kneeF: legs, kneeB: legs * 1.2, armF: arms, armB: arms - 0.3, mouth: 2, eyes: 1 });
+    if (u >= 1 && manualUntil < now) setState("idle", now);
+  } else if (st === "slide") {
+    if (Math.random() < 0.6) puff(charX() + 30, groundY(), 1);
+    Object.assign(p, { y: -8, rot: -0.45, legF: 1.45, legB: 0.55, kneeF: 0, kneeB: 1.5, armF: -2.2, armB: 2.0, mouth: 1, eyes: 1 });
+  } else if (st === "fly") {
+    const b = Math.sin(t * 3);
+    if (Math.random() < 0.5) sparkle(charX() - 40, groundY() - 120 * S());
+    if (now - state.lastFlyLoop > 900) { state.lastFlyLoop = now; sfx.flyLoop(); }
+    Object.assign(p, { y: 115 + b * 10, rot: 1.25 + b * 0.05, legF: -0.15, legB: -0.35, kneeF: 0.2, kneeB: 0.4, armF: 2.9, armB: 2.6, mouth: 2, eyes: 0 });
+  }
+  return p;
+}
+
+function lerpPose(p, dt) {
+  const k = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : 14));
+  for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * k;
+  pose.mouth = p.mouth; pose.eyes = p.eyes;
+}
+
+function limb(x1, y1, ang, knee, L1, L2, width, color) {
+  const kx = x1 + Math.sin(ang) * L1, ky = y1 + Math.cos(ang) * L1;
+  const a2 = ang - knee;
+  const fx = kx + Math.sin(a2) * L2, fy = ky + Math.cos(a2) * L2;
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+  return { x: fx, y: fy, a: a2 };
+}
+function shoe(f, back) {
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(-f.a + 0.0);
+  ctx.fillStyle = back ? shade(look.shoes, -25) : look.shoes;
+  ctx.beginPath(); ctx.ellipse(5, 0, 12, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = look.soles; ctx.fillRect(-7, 4, 24, 3.5);
+  ctx.restore();
+}
+function arm(x, y, ang, color, back) {
+  const hx = x + Math.sin(ang) * 30, hy = y + Math.cos(ang) * 30;
+  ctx.strokeStyle = color; ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.sin(ang) * 18 + 3, y + Math.cos(ang) * 18, hx, hy); ctx.stroke();
+  ctx.fillStyle = back ? shade(look.skin, -25) : look.skin;
+  ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.fill();
+  return { x: hx, y: hy };
+}
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = v => Math.max(0, Math.min(255, v + amt));
+  return "rgb(" + c(n >> 16) + "," + c((n >> 8) & 255) + "," + c(n & 255) + ")";
+}
+
+function drawCharacter(now) {
+  const s = S() * 1.15, gx = charX(), gy = groundY();
+  // shadow
+  const lift = Math.max(0, pose.y);
+  ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
+  ctx.beginPath(); ctx.ellipse(gx, gy + 4, 34 * s * Math.max(0.4, 1 - lift / 250), 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save();
+  ctx.translate(gx, gy - pose.y * S());
+  ctx.scale(s, s);
+  // pivot around the hip for tilt
+  const hipY = -40;
+  ctx.translate(0, hipY); ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  const backSkin = shade(look.skin, -25);
+
+  // back limbs
+  arm(-4, -82, pose.armB, backSkin, true);
+  shoe(limb(-6, hipY, pose.legB, pose.kneeB, 22, 20, 11, backSkin), true);
+
+  // body
+  ctx.fillStyle = look.skin;
+  ctx.beginPath(); ctx.ellipse(0, -78, 36, 46, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = look.belly;
+  ctx.beginPath(); ctx.ellipse(8, -66, 22, 26, 0, 0, Math.PI * 2); ctx.fill();
+  // sprout on head
+  ctx.strokeStyle = shade(look.sprout, -30); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(2, -122); ctx.quadraticCurveTo(0, -132, 4, -138); ctx.stroke();
+  ctx.fillStyle = look.sprout;
+  const wig = Math.sin(time * 6) * 0.15;
+  ctx.save(); ctx.translate(4, -137); ctx.rotate(-0.6 + wig); ctx.beginPath(); ctx.ellipse(8, 0, 10, 5, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(4, -137); ctx.rotate(-2.4 - wig); ctx.beginPath(); ctx.ellipse(7, 0, 8, 4.5, 0, 0, 7); ctx.fill(); ctx.restore();
+
+  // face
+  const blinking = time > blinkAt && time < blinkAt + 0.12;
+  if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
+  const eyeR = pose.eyes === 1 ? 11 : 10;
+  for (const ex of [4, 26]) {
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.ellipse(ex, -96, 9, blinking ? 1.5 : eyeR, 0, 0, 7); ctx.fill();
+    if (!blinking) {
+      ctx.fillStyle = "#23304a";
+      ctx.beginPath(); ctx.arc(ex + 3, -95, pose.eyes === 1 ? 3.5 : 5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + 5, -98, 1.6, 0, 7); ctx.fill();
+    }
+  }
+  ctx.fillStyle = look.cheek; ctx.globalAlpha = 0.45;
+  ctx.beginPath(); ctx.ellipse(-6, -82, 6, 4, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(32, -82, 5, 4, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = "#23304a"; ctx.fillStyle = "#7a1f2b"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  if (pose.mouth === 0) { ctx.beginPath(); ctx.arc(16, -84, 7, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  else if (pose.mouth === 1) { ctx.beginPath(); ctx.ellipse(16, -80, 7, 5, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.ellipse(16, -79, 6, 7, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+
+  // phase 2 slots: belt, hat, accessory would be drawn here from look.*
+
+  // front limbs
+  shoe(limb(6, hipY, pose.legF, pose.kneeF, 22, 20, 11, look.skin), false);
+  arm(10, -80, pose.armF, look.skin, false);
+  ctx.restore();
+
+  if (state.name === "run" || state.name === "fly" || state.name === "slide") speedLines(gx, gy - pose.y * S());
+}
+function speedLines(x, y) {
+  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  for (let i = 0; i < 4; i++) {
+    const yy = y - (30 + i * 26) * S(), len = (30 + ((time * 400 + i * 50) % 40)) * S();
+    const xx = x - (60 + ((time * 600 + i * 90) % 80)) * S();
+    ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - len, yy); ctx.stroke();
+  }
+}
+
+function drawParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt * (p.kind === "star" ? 1.2 : 1.8);
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === "dust") p.vy += 30 * dt;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    if (p.kind === "star") {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(time * 4);
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) { const r = k % 2 ? p.size * 0.4 : p.size; const a = k / 8 * Math.PI * 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.4 - p.life * 0.4), 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  if (particles.length > 220) particles.splice(0, particles.length - 220);
+}
+
+// ---------- loop ----------
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; time += dt;
+  const target = SPEED[state.name];
+  if (target !== null) speed += (target - speed) * (1 - Math.exp(-dt * 3));
+  worldX += speed * dt * S();
+  const p = targetPose(now, dt);
+  lerpPose(p, dt);
+  ctx.clearRect(0, 0, W, H);
+  drawWorld(dt);
+  drawCharacter(now);
+  drawParticles(dt);
+  if (showDbg && now - lastReadout > 100) { lastReadout = now; readout(); }
+  if (M.started && !sensorChecked && now - M.startedAt > 1800) checkSensor();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- UI ----------
+const notice = document.getElementById("notice"), pad = document.getElementById("pad"), settings = document.getElementById("settings");
+const readoutEl = document.getElementById("readout");
+let showDbg = false, lastReadout = 0, sensorChecked = false;
+function readout() {
+  readoutEl.textContent =
+    "up accel " + M.au.toFixed(1).padStart(6) + "   up speed " + M.v.toFixed(2).padStart(6) + "\n" +
+    "sideways " + M.h.toFixed(1).padStart(6) + "   steps/1.5s " + String(M.steps.length).padStart(3) + "\n" +
+    "readings " + M.events + "   action " + state.name;
+}
+document.getElementById("padBtn").onclick = () => { pad.hidden = !pad.hidden; };
+document.getElementById("setBtn").onclick = () => { settings.hidden = !settings.hidden; };
+document.getElementById("sound").onchange = e => { soundOn = e.target.checked; if (soundOn) { initAudio(); sfx.pop(); } };
+document.getElementById("sens").oninput = e => { sens = parseFloat(e.target.value); };
+document.getElementById("dbg").onchange = e => { showDbg = e.target.checked; readoutEl.hidden = !showDbg; };
+
+function checkSensor() {
+  sensorChecked = true;
+  if (M.events < 5) {
+    notice.textContent = "Motion sensors aren't reaching this page, so use the buttons below to play.";
+    notice.hidden = false; pad.hidden = false;
+  }
+}
+
+let wakeLock = null;
+async function keepAwake() {
+  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && M.started) keepAwake(); });
+
+document.getElementById("go").addEventListener("click", async () => {
+  initAudio(); sfx.pop();
+  let granted = true;
+  try {
+    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") {
+      granted = (await DeviceMotionEvent.requestPermission()) === "granted";
+    }
+  } catch (e) { granted = false; }
+  document.getElementById("intro").hidden = true;
+  M.started = true; M.startedAt = performance.now();
+  if (granted && window.DeviceMotionEvent) window.addEventListener("devicemotion", onMotion);
+  else { sensorChecked = true; notice.textContent = "Motion access was turned off. Use the buttons below, or reload the page and tap Allow."; notice.hidden = false; pad.hidden = false; }
+  keepAwake();
+});
+})();
+</script>
+
+</body></html>
