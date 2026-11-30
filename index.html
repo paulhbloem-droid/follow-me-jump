@@ -1292,112 +1292,153 @@ function drawSwords(dt) {
     ctx.restore();
   }
 }
+// realistic-style theropod: horizontal spine, big skull, muscular digitigrade legs, long tail
+const DSC = Array.from({ length: 70 }, (_, i) => [((i * 53) % 97) / 97, ((i * 29) % 61) / 61, 1 + (i % 3)]);
+function rLeg(x, y, a, knee, back) {
+  const c = back ? "#8a1a22" : null;
+  const t1 = a + 0.35, t2 = a - 0.65 - knee * 0.5, t3 = a + 0.3 + knee * 0.2;
+  const kx = x + Math.sin(t1) * 26, ky = y + Math.cos(t1) * 26;
+  const ax = kx + Math.sin(t2) * 22, ay = ky + Math.cos(t2) * 22;
+  const fx = ax + Math.sin(t3) * 14, fy = ay + Math.cos(t3) * 14;
+  ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2;
+  // big thigh muscle
+  const tg = ctx.createLinearGradient(x - 14, y - 10, x + 14, y + 24);
+  tg.addColorStop(0, c || "#e03a3a"); tg.addColorStop(1, c || "#a01c26");
+  ctx.fillStyle = tg;
+  ctx.beginPath(); ctx.ellipse((x + kx) / 2, (y + ky) / 2, 13, 18, -t1 * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  capsule(kx, ky, ax, ay, 7, 5, c || "#c42a30");
+  capsule(ax, ay, fx, fy, 5, 4, c || "#b5242c");
+  // toes with dark claws
+  ctx.fillStyle = c || "#b5242c";
+  ctx.beginPath(); ctx.moveTo(fx - 5, fy - 3); ctx.lineTo(fx + 14, fy - 1); ctx.lineTo(fx + 16, fy + 3); ctx.lineTo(fx - 6, fy + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2a1a14";
+  for (const k of [0, 5]) { ctx.beginPath(); ctx.moveTo(fx + 11 + k * 0.2, fy - 1 + k * 0.4); ctx.lineTo(fx + 20, fy + 2 + k * 0.3); ctx.lineTo(fx + 13, fy + 3); ctx.closePath(); ctx.fill(); }
+}
 function drawDino(now) {
-  const s = S() * 1.1, gx = charX(), gy = groundY();
+  const s = S() * 0.95, gx = charX(), gy = groundY();
   const lift = Math.max(0, pose.y);
-  ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
-  ctx.beginPath(); ctx.ellipse(gx - 10 * s, gy + 4, 46 * s * Math.max(0.4, 1 - lift / 250), 8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(35,48,74," + (0.24 * Math.max(0.25, 1 - lift / 200)) + ")";
+  ctx.beginPath(); ctx.ellipse(gx - 6 * s, gy + 4, 62 * s * Math.max(0.4, 1 - lift / 250), 9 * s, 0, 0, Math.PI * 2); ctx.fill();
   const roaring = state.name === "roar", firing = state.name === "fusion", el = (now - state.since) / 1000;
+  const glow = roaring || firing;
 
   ctx.save();
   ctx.translate(gx, gy - pose.y * S());
   ctx.scale(s, s);
-  const hipY = -40;
-  ctx.translate(0, hipY); ctx.rotate(pose.rot * (state.name === "fly" ? 0.8 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  const hipY = -56;
+  ctx.translate(0, hipY); ctx.rotate(pose.rot * (state.name === "fly" ? 0.7 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (roaring) { ctx.shadowColor = "#b6ff4a"; ctx.shadowBlur = 16; }
+  if (glow) { ctx.shadowColor = "#b6ff4a"; ctx.shadowBlur = 14; }
+  const breathe = Math.sin(time * 2.2) * 1.2;
 
-  // tail: tapered curve that wags, spikes along it
-  const wag = Math.sin(time * (state.name === "idle" ? 3 : 9)) * (state.name === "idle" ? 6 : 10);
-  const t0 = { x: -22, y: -52 }, t1 = { x: -58, y: -44 + wag * 0.4 }, t2 = { x: -86, y: -62 + wag };
-  const qp = (u) => ({ x: (1 - u) * (1 - u) * t0.x + 2 * u * (1 - u) * t1.x + u * u * t2.x, y: (1 - u) * (1 - u) * t0.y + 2 * u * (1 - u) * t1.y + u * u * t2.y });
-  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  const up = [], dn = [];
-  for (let i = 0; i <= 12; i++) {
-    const u = i / 12, p = qp(u), q = qp(Math.min(1, u + 0.01)), d = Math.atan2(q.y - p.y, q.x - p.x);
-    const w = 16 * (1 - u) + 1.5;
-    up.push({ x: p.x + Math.sin(d) * w, y: p.y - Math.cos(d) * w, d });
-    dn.push({ x: p.x - Math.sin(d) * w, y: p.y + Math.cos(d) * w, d });
+  // tail: long counterbalance, tapering, wagging, spikes along the top
+  const wag = Math.sin(time * (state.name === "idle" ? 2.4 : 7)) * (state.name === "idle" ? 5 : 9);
+  const t0 = { x: -18, y: -62 }, t1 = { x: -70, y: -66 + wag * 0.4 }, t2 = { x: -128, y: -58 + wag };
+  const qp = u => ({ x: (1 - u) * (1 - u) * t0.x + 2 * u * (1 - u) * t1.x + u * u * t2.x, y: (1 - u) * (1 - u) * t0.y + 2 * u * (1 - u) * t1.y + u * u * t2.y });
+  const top = [], bot = [];
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16, p = qp(u), q = qp(Math.min(1, u + 0.01)), d = Math.atan2(q.y - p.y, q.x - p.x), w = 15 * (1 - u) + 1.2;
+    top.push({ x: p.x - Math.sin(d) * w, y: p.y + Math.cos(d) * w, d });
+    bot.push({ x: p.x + Math.sin(d) * w, y: p.y - Math.cos(d) * w });
   }
-  // tail spikes first so they sit behind the tail outline
-  for (let i = 2; i <= 11; i += 2) { const a = dn[i]; spike(a.x, a.y, a.d + Math.PI / 2, 15 - i * 0.6, 5, roaring || firing); }
-  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
-  ctx.beginPath(); up.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-  for (let i = dn.length - 1; i >= 0; i--) ctx.lineTo(dn[i].x, dn[i].y);
+  // the "top" edge is whichever side has the smaller y
+  const upper = top[4].y < bot[4].y ? top : bot, lower = upper === top ? bot : top;
+  for (let i = 2; i <= 14; i += 2) { const p = upper[i], n = upper[Math.min(16, i + 1)]; const d = Math.atan2(n.y - p.y, n.x - p.x); spike(p.x, p.y, d + Math.PI / 2 - 0.3, 17 - i * 0.6, 5, glow); }
+  const tailG = ctx.createLinearGradient(0, -80, 0, -45); tailG.addColorStop(0, "#9a1822"); tailG.addColorStop(0.6, "#d02a32"); tailG.addColorStop(1, "#e8735a");
+  ctx.fillStyle = tailG; ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2;
+  ctx.beginPath(); upper.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+  for (let i = lower.length - 1; i >= 0; i--) ctx.lineTo(lower[i].x, lower[i].y);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // back limbs
-  dinoLeg(-12, hipY + 2, pose.legB, pose.kneeB, true);
-  dinoArm(10, -70, pose.armB, true);
+  // far leg and far arm
+  rLeg(-4, hipY, pose.legB, pose.kneeB, true);
 
-  // back spikes (behind body)
-  const back = [[-24, -66, -2.2, 16], [-14, -80, -1.95, 19], [0, -88, -1.7, 20], [14, -90, -1.5, 18], [22, -112, -1.85, 15], [32, -120, -1.55, 13]];
-  back.forEach(([x, y, a, l]) => spike(x, y, a, l, 7, roaring || firing));
+  // spine spikes (behind the body outline)
+  [[-10, -76, -1.85, 15], [2, -81, -1.75, 18], [14, -82, -1.65, 19], [26, -80, -1.55, 17], [37, -84, -1.4, 14], [46, -95, -1.3, 11]]
+    .forEach(([x, y, a, l]) => spike(x, y + breathe * 0.5, a, l, 6, glow));
 
-  // body
-  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.ellipse(-4, -60, 32, 30, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = dino.belly;
-  ctx.beginPath(); ctx.ellipse(8, -54, 17, 22, -0.35, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(58,16,32,.25)"; ctx.lineWidth = 1.5;
-  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-6 + i * 4, -72 + i * 9); ctx.lineTo(18 + i * 2, -66 + i * 9); ctx.stroke(); }
-  // little dark spots
-  ctx.fillStyle = dino.dark;
-  [[-22, -70, 4], [-14, -50, 3], [-26, -54, 2.5]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); });
-
-  // neck + head
-  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.ellipse(16, -88, 13, 18, 0.4, 0, Math.PI * 2); ctx.fill();
-  const jaw = roaring ? 0.45 + Math.sin(time * 30) * 0.05 : (pose.mouth === 2 ? 0.3 : pose.mouth === 1 ? 0.15 : 0.04);
-  ctx.save(); ctx.translate(26, -108);
-  // lower jaw (hinged)
-  ctx.save(); ctx.rotate(jaw);
-  ctx.fillStyle = dino.dark; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-4, 2, 34, 11, 6) : ctx.rect(-4, 2, 34, 11); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(8 + i * 6, 3); ctx.lineTo(11 + i * 6, -2); ctx.lineTo(14 + i * 6, 3); ctx.fill(); }
+  // torso
+  const bg = ctx.createLinearGradient(0, -84, 0, -40);
+  bg.addColorStop(0, "#8e1620"); bg.addColorStop(0.45, "#d42a31"); bg.addColorStop(0.8, "#e8604f"); bg.addColorStop(1, "#f29a76");
+  ctx.fillStyle = bg; ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-22, -66);
+  ctx.bezierCurveTo(-14, -80 - breathe, 22, -86 - breathe, 38, -80);
+  ctx.bezierCurveTo(46, -86, 50, -94, 52, -98);           // neck top
+  ctx.lineTo(60, -84);
+  ctx.bezierCurveTo(52, -74, 44, -58, 30, -48 + breathe * 0.5);   // throat to chest
+  ctx.bezierCurveTo(16, -40, -6, -40, -22, -52);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // scale texture and belly plates
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = "rgba(60,8,16,.28)"; ctx.lineWidth = 1;
+  DSC.forEach(([u, v, r]) => { const x = -22 + u * 80, y = -84 + v * 34; ctx.beginPath(); ctx.arc(x, y, r + 1, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); });
+  ctx.strokeStyle = "rgba(120,30,30,.35)"; ctx.lineWidth = 1.3;
+  for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-8 + i * 7, -42); ctx.quadraticCurveTo(-4 + i * 7, -48, 0 + i * 7, -43); ctx.stroke(); }
+  ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.beginPath(); ctx.ellipse(10, -76, 26, 5, -0.05, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  // mouth inside
-  if (jaw > 0.1) { ctx.fillStyle = "#5a0d1a"; ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(30, 3); ctx.lineTo(28, 3 + jaw * 30); ctx.closePath(); ctx.fill(); }
-  // skull + snout
-  ctx.fillStyle = dino.skin;
-  ctx.beginPath(); ctx.ellipse(0, -6, 20, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(4, -12, 32, 17, 9) : ctx.rect(4, -12, 32, 17); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = dino.skin; ctx.beginPath(); ctx.ellipse(4, -4, 12, 10, 0, 0, Math.PI * 2); ctx.fill(); // hide seam
-  ctx.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(12 + i * 6, 5); ctx.lineTo(15 + i * 6, 10); ctx.lineTo(18 + i * 6, 5); ctx.fill(); }
-  ctx.fillStyle = dino.line; ctx.beginPath(); ctx.ellipse(31, -6, 2, 1.4, 0, 0, 7); ctx.fill();  // nostril
-  // bright red eye with glow
+
+  // head: long skull, heavy jaw, rows of teeth, glowing red eye
+  const jaw = roaring ? 0.62 + Math.sin(time * 30) * 0.05 : (pose.mouth === 2 ? 0.32 : pose.mouth === 1 ? 0.16 : 0.05);
+  ctx.save(); ctx.translate(54, -94); ctx.rotate(roaring ? -0.25 : 0);
+  // lower jaw (hinged at the back)
+  ctx.save(); ctx.rotate(jaw);
+  ctx.fillStyle = "#b8232b"; ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(36, 6); ctx.quadraticCurveTo(40, 9, 36, 12); ctx.quadraticCurveTo(14, 16, -4, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff8e6";
+  for (let i = 0; i < 7; i++) { const x = 4 + i * 4.6; ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x + 1.6, 0.5); ctx.lineTo(x + 3.2, 6); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  if (jaw > 0.12) { ctx.fillStyle = "#4a0a14"; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(36, 4); ctx.lineTo(Math.cos(jaw) * 34, Math.sin(jaw) * 34 + 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c2405a"; ctx.beginPath(); ctx.ellipse(Math.cos(jaw) * 14, Math.sin(jaw) * 14 + 6, 9, 3, jaw, 0, Math.PI * 2); ctx.fill(); }
+  // upper skull
+  const hg = ctx.createLinearGradient(0, -16, 0, 8); hg.addColorStop(0, "#8e1620"); hg.addColorStop(0.6, "#d42a31"); hg.addColorStop(1, "#e15a4c");
+  ctx.fillStyle = hg; ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-10, 8); ctx.bezierCurveTo(-14, -6, -6, -16, 8, -17);
+  ctx.bezierCurveTo(22, -18, 34, -13, 42, -6);
+  ctx.quadraticCurveTo(46, -1, 43, 4);
+  ctx.lineTo(0, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff8e6";
+  for (let i = 0; i < 8; i++) { const x = 3 + i * 4.8; ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x + 1.7, 10 - (i % 2)); ctx.lineTo(x + 3.4, 4); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = "rgba(60,8,16,.35)"; ctx.lineWidth = 1;
+  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(10 + (i * 37 % 28), -10 + (i * 17 % 12), 1.6, 0.2, 2.9); ctx.stroke(); }
+  ctx.fillStyle = "#3a0c14"; ctx.beginPath(); ctx.ellipse(39, -5, 2.2, 1.3, -0.3, 0, Math.PI * 2); ctx.fill();   // nostril
+  // eye: bright glowing red with slit pupil, under a heavy brow
   const blinking = time > blinkAt && time < blinkAt + 0.12;
-  if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
-  ctx.save(); ctx.shadowColor = dino.eye; ctx.shadowBlur = 12;
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(4, -13, 8, blinking ? 1.2 : 8, 0, 0, Math.PI * 2); ctx.fill();
+  if (time > blinkAt + 0.12) blinkAt = time + 2.5 + Math.random() * 3;
+  ctx.save(); ctx.shadowColor = "#ff1f3d"; ctx.shadowBlur = 14;
+  ctx.fillStyle = "#ff2a3a"; ctx.beginPath(); ctx.ellipse(10, -8, 5.2, blinking ? 0.8 : 4.4, -0.1, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   if (!blinking) {
-    ctx.fillStyle = dino.eye; ctx.beginPath(); ctx.arc(6, -13, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#2a0008"; ctx.beginPath(); ctx.ellipse(7, -13, 1.6, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(8.5, -15.5, 1.5, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd0d0"; ctx.beginPath(); ctx.ellipse(10, -8, 3, 2.6, 0, 0, Math.PI * 2); ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#1a0006"; ctx.beginPath(); ctx.ellipse(11, -8, 1, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(12.5, -10, 1, 0, 7); ctx.fill();
   }
-  ctx.strokeStyle = dino.line; ctx.lineWidth = 3;  // brow ridge
-  ctx.beginPath(); ctx.moveTo(-5, -22); ctx.quadraticCurveTo(4, -25, 13, -20); ctx.stroke();
+  ctx.fillStyle = "#6e0f1a"; ctx.beginPath(); ctx.moveTo(2, -12); ctx.quadraticCurveTo(10, -18, 19, -12); ctx.quadraticCurveTo(10, -14, 2, -12); ctx.fill();
+  ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, -12); ctx.quadraticCurveTo(10, -17, 19, -12); ctx.stroke();
   ctx.restore();
 
-  // front limbs
-  dinoLeg(4, hipY + 2, pose.legF, pose.kneeF, false);
-  dinoArm(20, -68, pose.armF, false);
+  // near leg and small arm with claws
+  rLeg(8, hipY + 2, pose.legF, pose.kneeF, false);
+  ctx.save(); ctx.translate(36, -60); ctx.rotate(-pose.armF * 0.35 + 0.4);
+  ctx.strokeStyle = "#3a0c14"; ctx.lineWidth = 2;
+  capsule(0, 0, 4, 10, 4, 3, "#c42a30"); capsule(4, 10, 11, 13, 3, 2.4, "#c42a30");
+  ctx.fillStyle = "#2a1a14"; ctx.beginPath(); ctx.moveTo(11, 11); ctx.lineTo(16, 15); ctx.lineTo(11, 15); ctx.fill();
+  ctx.restore();
   ctx.restore();
   ctx.shadowBlur = 0;
 
-  // poison drips now and then, roar rings when using the power
-  if (Math.random() < (roaring ? 0.5 : 0.03)) particles.push({ x: gx - (10 + Math.random() * 60) * s, y: gy - pose.y * S() - (70 + Math.random() * 40) * s, vx: -20, vy: 30, life: 1, size: 3, kind: "dust", color: "#9cff3a" });
+  if (Math.random() < (glow ? 0.5 : 0.03)) particles.push({ x: gx - (10 + Math.random() * 70) * s, y: gy - pose.y * S() - (75 + Math.random() * 20) * s, vx: -20, vy: 30, life: 1, size: 3, kind: "dust", color: "#9cff3a" });
   if (roaring) {
     for (let i = 0; i < 5; i++) {
       const r = ((el * 320 + i * 70) % 340) * s;
       ctx.globalAlpha = Math.max(0, 1 - r / (340 * s));
       ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.9)" : "rgba(156,255,58,.85)"; ctx.lineWidth = (8 - i) * s;
-      ctx.beginPath(); ctx.arc(gx + 55 * s, gy - pose.y * S() - 120 * s, r, -1.1, 1.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(gx + 100 * s, gy - pose.y * S() - 100 * s, r, -1.1, 1.1); ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
-  if (state.name === "run" || state.name === "fly" || state.name === "slide") speedLines(gx - 30 * s, gy - pose.y * S());
+  if (state.name === "run" || state.name === "fly" || state.name === "slide") speedLines(gx - 60 * s, gy - pose.y * S());
 }
 
 function drawCharacter(now) {
