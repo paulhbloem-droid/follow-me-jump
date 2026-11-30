@@ -252,7 +252,7 @@ body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
   </div>
   <div class="card" id="lobby" hidden>
     <h1>Play with friends</h1>
-    <p>Everyone plays on their own phone and rescues pets together. Only friends who know your game code can get in.</p>
+    <p>Everyone plays on their own phone and rescues pets together. Up to 4 players. Only friends who know your game code can get in.</p>
     <button id="host">Start a new game</button>
     <p><b>Or join a friend's game.</b> Type their code:</p>
     <div class="joinrow">
@@ -2323,7 +2323,7 @@ function swapState(target, src) { for (const k in target) delete target[k]; Obje
 const net = {
   on: false, role: null, code: "", peer: null, conn: null, conns: new Map(), friends: new Map(), myId: null,
   lastSend: 0, lastWorld: 0, talking: false, mic: null, raw: null, gate: null, voiceHero: null, voiceIn: null,
-  outCalls: new Map(), audios: new Map(), maxPlayers: 6,
+  outCalls: new Map(), audios: new Map(), maxPlayers: 4,
   friendList() { return Array.from(this.friends.values()); },
   makeCode() { let c = ""; for (let i = 0; i < 5; i++) c += Math.floor(Math.random() * 10); return c[0] === "0" ? "7" + c.slice(1) : c; },
   host(onReady, onFail) {
@@ -2362,7 +2362,7 @@ const net = {
       const c = this.conn = peer.connect(NET_PREFIX + code, { serialization: "json", reliable: true });
       c.on("open", () => {});
       c.on("data", d => {
-        if (d.t === "full") { clearTimeout(timer); fail("That game is full."); return; }
+        if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
         if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
