@@ -27,6 +27,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 
 .hud {
   position: fixed; left: 0; right: 0; top: 0;
@@ -102,6 +103,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 </style>
 
 </head><body>
+<video id="cam" playsinline muted autoplay hidden></video>
 <canvas id="stage" aria-label="Your character playing outside"></canvas>
 
 <div class="hud">
@@ -126,6 +128,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
   </div>
   <div class="row">
     <button id="padBtn" class="small">Buttons</button>
+    <button id="camBtn" class="small">Camera</button>
     <button id="setBtn" class="small">Settings</button>
   </div>
 </div>
@@ -607,6 +610,40 @@ function drawParticles(dt) {
   if (particles.length > 220) particles.splice(0, particles.length - 220);
 }
 
+// ---------- camera background ----------
+let camOn = false, camStream = null;
+const camEl = document.getElementById("cam"), camBtn = document.getElementById("camBtn");
+function drawCamGround() {
+  // a soft floor glow so Pip looks grounded in the real world
+  const gy = groundY();
+  const g = ctx.createRadialGradient(charX(), gy + 6, 4, charX(), gy + 6, 120 * S());
+  g.addColorStop(0, "rgba(255,255,255,.28)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(charX(), gy + 6, 120 * S(), 22 * S(), 0, 0, Math.PI * 2); ctx.fill();
+}
+async function startCam() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("none");
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    camEl.srcObject = camStream; camEl.hidden = false;
+    await camEl.play().catch(() => {});
+    camOn = true; camBtn.textContent = "Cartoon";
+    notice.hidden = true;
+  } catch (e) {
+    stopCam();
+    notice.textContent = "The camera isn't available. Check that Safari is allowed to use the camera, then try again.";
+    notice.hidden = false;
+  }
+}
+function stopCam() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; camEl.srcObject = null; camEl.hidden = true;
+  camOn = false; camBtn.textContent = "Camera";
+}
+camBtn.addEventListener("click", () => { camOn ? stopCam() : startCam(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && camOn && camStream && camStream.getVideoTracks().every(t => t.readyState === "ended")) startCam();
+});
+
 // ---------- loop ----------
 let lastT = performance.now();
 function frame(now) {
@@ -617,7 +654,7 @@ function frame(now) {
   const p = targetPose(now, dt);
   lerpPose(p, dt);
   ctx.clearRect(0, 0, W, H);
-  drawWorld(dt);
+  if (camOn) drawCamGround(); else drawWorld(dt);
   drawCharacter(now);
   drawParticles(dt);
   if (showDbg && now - lastReadout > 100) { lastReadout = now; readout(); }
