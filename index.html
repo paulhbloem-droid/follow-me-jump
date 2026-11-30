@@ -583,7 +583,7 @@ function shade(hex, amt) {
 }
 
 // ---------- Floyd: blocky white toy ninja ----------
-const FLOYD_PAL = { cloth: "#f6f7fb", shade: "#d5d9e4", line: "#2b3350", face: "#f3c58f", sash: "#9aa6c0", glove: "#2b3350", emblem: "#3fb6ff" };
+const FLOYD_PAL = { cloth: "#f8f8fb", shade: "#d9dce6", line: "#2b2a33", face: "#f2c48c", sash: "#e2ad1f", glove: "#3a3540", emblem: "#e2ad1f", gold: "#f0c030", goldDark: "#a8780e", hair: "#f4ecd8", eye: "#2fae58" };
 const NIA_WATER = { cloth: "rgba(110,205,255,.6)", shade: "rgba(60,160,235,.6)", line: "rgba(30,110,200,.8)", face: "rgba(160,230,255,.7)", sash: "rgba(40,130,220,.6)", glove: "rgba(40,130,220,.7)", emblem: "#ffffff", hair: "rgba(60,160,235,.65)" };
 const NIA_PAL = { cloth: "#2bb3c9", shade: "#1d8597", line: "#16283f", face: "#c98e5c", sash: "#15151b", glove: "#16283f", emblem: "#bff4ff", hair: "#2a1a14" };
 let floyd = FLOYD_PAL;
@@ -613,9 +613,16 @@ function fusionAura(cx, cy, el) {
   const s = S();
   const pulse = 1 + Math.sin(time * 10) * 0.06;
   const g = ctx.createRadialGradient(cx, cy, 10 * s, cx, cy, 120 * s * pulse);
-  g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(0.35, "rgba(120,220,255,.55)");
-  g.addColorStop(0.7, "rgba(170,120,255,.25)"); g.addColorStop(1, "rgba(170,120,255,0)");
+  g.addColorStop(0, "rgba(255,255,240,.85)"); g.addColorStop(0.35, "rgba(255,215,90,.55)");
+  g.addColorStop(0.7, "rgba(240,180,40,.22)"); g.addColorStop(1, "rgba(240,180,40,0)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 120 * s * pulse, 0, Math.PI * 2); ctx.fill();
+  // spiralling gold and white energy bands around his body
+  ctx.lineCap = "round";
+  for (let i = 0; i < 4; i++) {
+    const yy = cy + (60 - i * 38) * s, rx = (70 - i * 6) * s, a0 = time * (7 + i) + i * 1.3;
+    ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.9)" : "rgba(255,200,40,.95)"; ctx.lineWidth = (6 - i) * s;
+    ctx.beginPath(); ctx.ellipse(cx, yy, rx, rx * 0.28, -0.12, a0, a0 + 3.6); ctx.stroke();
+  }
   // four elements (fire, ice, lightning, earth) spiral in and fuse into one big element
   const merge = Math.min(1, el / 1.1);
   const cols = ["#ff7a2f", "#58c8ff", "#ffe14d", "#5cd16a"];
@@ -727,14 +734,14 @@ function drawFloyd(now) {
   const hipY = -40;
   ctx.translate(0, hipY); ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   ctx.lineJoin = "round";
-  if (fusing && !isNia) { ctx.shadowColor = "#7fe0ff"; ctx.shadowBlur = 18; }
+  if (fusing && !isNia) { ctx.shadowColor = "#ffd75a"; ctx.shadowBlur = 18; }
 
-  // hood tails flutter behind the head
+  // hood / scarf tails flutter behind the head
   const flow = Math.min(1, Math.abs(speed) / 200) + (state.name === "fly" ? 0.6 : 0);
   ctx.strokeStyle = floyd.shade; ctx.lineWidth = 6; ctx.lineCap = "round";
   for (let i = 0; i < 2; i++) {
     const w = Math.sin(time * (8 + 6 * flow) + i * 1.5) * (4 + 8 * flow);
-    ctx.beginPath(); ctx.moveTo(-14, -106 + i * 6);
+    ctx.beginPath(); ctx.moveTo(-14, -106 + i * 6 + (isNia ? 0 : 8));
     ctx.quadraticCurveTo(-30 - 10 * flow, -104 + i * 8 + w, -44 - 18 * flow, -98 + i * 10 - w * 0.6 + (1 - flow) * 14);
     ctx.stroke();
   }
@@ -756,7 +763,7 @@ function drawFloyd(now) {
   ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
   ctx.fillStyle = floyd.cloth;
   ctx.beginPath(); ctx.moveTo(-19, -88); ctx.lineTo(19, -88); ctx.lineTo(22, hipY); ctx.lineTo(-22, hipY); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = floyd.shade; ctx.lineWidth = 3;
+  ctx.strokeStyle = isNia ? floyd.shade : floyd.gold; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(-12, -87); ctx.lineTo(10, -52); ctx.stroke();
   ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
   block(-23, -50, 46, 9, 2, floyd.sash);
@@ -765,11 +772,27 @@ function drawFloyd(now) {
   if (isNia) {
     ctx.beginPath(); ctx.moveTo(-2, -80); ctx.quadraticCurveTo(6, -68, -2, -63); ctx.quadraticCurveTo(-10, -68, -2, -80); ctx.fill(); ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.arc(-2, -70, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(-2, -70, 3.5, 0.3, 4.6); ctx.stroke();
+    // gold swirl: three curling arms
+    ctx.save(); ctx.translate(-1, -68); ctx.rotate(fusing ? time * 8 : 0);
+    ctx.fillStyle = floyd.gold; ctx.strokeStyle = floyd.goldDark; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) {
+      ctx.rotate(Math.PI * 2 / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(9, -3, 8, -10); ctx.quadraticCurveTo(4, -5, 0, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = "#fff8dc"; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, 7); ctx.fill();
+    ctx.restore();
+    // gold shoulder armour
+    ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
+    block(-24, -92, 15, 10, 3, floyd.goldDark);
+    block(7, -93, 19, 11, 3, floyd.gold);
+    ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(10, -90); ctx.lineTo(22, -90); ctx.stroke();
+    // gold belt knot
+    ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
+    block(-6, -51, 11, 11, 3, floyd.gold);
   }
 
+  if (isNia) {
   // head: rounded block hood with face opening
   ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
   block(-6, -94, 12, 7, 2, floyd.shade);                 // neck
@@ -787,6 +810,50 @@ function drawFloyd(now) {
   ctx.strokeStyle = floyd.shade; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-14, -98); ctx.lineTo(14, -98); ctx.stroke(); // mask fold
 
+  } else {
+    // Floyd: open face, swept cream hair, white face scarf, green eyes
+    ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
+    block(-6, -94, 12, 7, 2, floyd.shade);                 // neck
+    block(-15, -122, 30, 30, 7, floyd.face);              // head
+    const blinking = time > blinkAt && time < blinkAt + 0.12;
+    if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
+    for (const ex of [-4, 8]) {
+      if (blinking) { ctx.fillStyle = floyd.line; ctx.fillRect(ex - 3, -109, 7, 1.8); continue; }
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex + 0.5, -108.5, 4, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = floyd.eye; ctx.beginPath(); ctx.arc(ex + 1.5, -108.5, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = floyd.line; ctx.beginPath(); ctx.arc(ex + 1.8, -108.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.4; ctx.lineCap = "round";   // determined brows
+    ctx.beginPath(); ctx.moveTo(-9, -115); ctx.lineTo(0, -112.5); ctx.moveTo(5, -112.5); ctx.lineTo(14, -115); ctx.stroke();
+    // face scarf over nose and mouth, wrapping down to the neck
+    ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
+    ctx.fillStyle = floyd.cloth;
+    ctx.beginPath(); ctx.moveTo(-16, -104); ctx.lineTo(16, -105); ctx.lineTo(17, -93); ctx.quadraticCurveTo(0, -86, -17, -93); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = floyd.shade; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-12, -98); ctx.quadraticCurveTo(0, -95, 13, -99); ctx.stroke();
+    // swept, spiky hair blowing back
+    const hb = Math.min(1, Math.abs(speed) / 200) + (state.name === "fly" ? 0.5 : 0);
+    const sway = Math.sin(time * (5 + 6 * hb)) * (1.5 + 2.5 * hb);
+    ctx.fillStyle = floyd.hair; ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(-18, -110);
+    ctx.lineTo(-26 - 6 * hb, -116 + sway);
+    ctx.lineTo(-19, -122);
+    ctx.lineTo(-28 - 8 * hb, -130 + sway);
+    ctx.lineTo(-14, -131);
+    ctx.lineTo(-16 - 4 * hb, -142 + sway);
+    ctx.lineTo(-3, -134);
+    ctx.lineTo(4, -144 + sway * 0.5);
+    ctx.lineTo(10, -133);
+    ctx.lineTo(22, -138 + sway * 0.4);
+    ctx.lineTo(17, -126);
+    ctx.lineTo(19, -118);
+    ctx.quadraticCurveTo(6, -124, -4, -117);     // fringe sweeping across the forehead
+    ctx.quadraticCurveTo(-10, -121, -16, -114);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(160,140,110,.6)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-10, -128); ctx.quadraticCurveTo(0, -134, 10, -128); ctx.moveTo(-14, -122); ctx.quadraticCurveTo(-6, -127, 2, -124); ctx.stroke();
+  }
   // front limbs
   floydLeg(7, hipY, pose.legF, pose.kneeF, false);
   floydArm(14, -84, pose.armF, false);
