@@ -99,6 +99,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .moves { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .moves li { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: baseline; }
 .moves b { font-family: var(--display); font-size: 18px; }
+.pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.choice { display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 18px; padding: 8px 4px; text-align: center; }
+.choice small { font-family: var(--body); font-size: 13px; font-weight: 800; opacity: .75; }
+.choice[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 #go { font-size: 26px; padding: 10px; border-radius: 20px; background: var(--sun); }
 .fine { font-size: 13px; opacity: .8; }
 </style>
@@ -126,10 +130,11 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
     <button data-act="jump">Jump</button>
     <button data-act="slide">Slide</button>
     <button data-act="fly">Fly</button>
-    <button data-act="fusion">Fusion</button>
+    <button data-act="fusion" id="powerBtn">Fusion</button>
   </div>
   <div class="row">
     <button id="padBtn" class="small">Buttons</button>
+    <button id="heroBtn" class="small">Switch</button>
     <button id="camBtn" class="small">Camera</button>
     <button id="setBtn" class="small">Settings</button>
   </div>
@@ -138,15 +143,20 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 <div id="intro">
   <div class="card">
     <h1>Follow Me Jump</h1>
-    <p>Hold the phone upright like a doll, screen facing you. Move it and Floyd the ninja copies you.</p>
+    <p>Hold the phone upright like a doll, screen facing you. Pick a hero, then move the phone and your hero copies you.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
       <li><b>Run</b><span>quick, bigger bounces</span></li>
       <li><b>Jump</b><span>a fast hop upward</span></li>
       <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
       <li><b>Slide</b><span>swoop it down quickly</span></li>
-      <li><b>Fusion</b><span>shake it side to side, or spin it, to fuse fire, ice, lightning and earth into one big element</span></li>
+      <li><b>Power</b><span>shake it side to side, or spin it, to use your hero's special power</span></li>
     </ul>
+    <div class="pick" role="group" aria-label="Choose your character">
+      <button class="choice" data-hero="floyd" aria-pressed="true">Floyd<small>white ninja</small></button>
+      <button class="choice" data-hero="nia" aria-pressed="false">Nia<small>black belt, water</small></button>
+      <button class="choice" data-hero="dino" aria-pressed="false">Red Dino<small>poison spikes</small></button>
+    </div>
     <button id="go">Let's go!</button>
     <p class="fine">Allow "Motion &amp; Orientation" when your phone asks. If you hear nothing, flip off the silent switch.</p>
   </div>
@@ -238,6 +248,24 @@ const sfx = {
     [[220, 440], [277, 554], [330, 660]].forEach(([a, b], k) => tone("triangle", a, b, 0.9, 0.14, { at: k * 0.05, vib: 10, vibF: 9 }));
     [880, 1109, 1319, 1760].forEach((f, k) => tone("sine", f, f * 1.01, 0.18, 0.12, { at: 0.85 + k * 0.07 }));
     tone("sine", 90, 40, 0.5, 0.35, { at: 0.85 });
+  },
+  water() {
+    hiss(0.8, 0.2, "bandpass", 500, 1800, 2);
+    for (let i = 0; i < 6; i++) { const f = 300 + Math.random() * 400; tone("sine", f, f * 2.4, 0.07, 0.12, { at: 0.08 + i * 0.12 }); }
+  },
+  ice() { for (let i = 0; i < 6; i++) { hiss(0.05, 0.18, "highpass", 5000, 7000, 1, i * 0.11); tone("sine", 1800 + i * 220, 2400 + i * 220, 0.08, 0.06, { at: i * 0.11 }); } },
+  snow() { [1568, 1319, 1175, 1047, 1319, 1568].forEach((f, i) => tone("sine", f, f, 0.2, 0.06, { at: i * 0.14 })); hiss(1.2, 0.05, "highpass", 6000, 6000, 0.7); },
+  rain() { for (let i = 0; i < 14; i++) hiss(0.03, 0.12, "bandpass", 3000 + Math.random() * 2000, 2000, 3, Math.random() * 1.6); hiss(1.6, 0.06, "bandpass", 1500, 1500, 0.8); },
+  steam() { hiss(1.4, 0.2, "highpass", 1500, 5000, 0.8); },
+  shield() { tone("sine", 220, 700, 0.18, 0.2); tone("triangle", 440, 880, 0.6, 0.06, { vib: 20, vibF: 6, at: 0.1 }); },
+  self() { [600, 500, 400, 300].forEach((f, i) => tone("sine", f, f * 0.5, 0.12, 0.15, { at: i * 0.09 })); hiss(0.6, 0.12, "bandpass", 900, 400, 2); },
+  bubble() { tone("sine", 220, 700, 0.18, 0.2); tone("sine", 500, 1300, 0.1, 0.1, { at: 0.12 }); },
+  wave() { hiss(0.9, 0.3, "lowpass", 2500, 300, 0.8); hiss(0.5, 0.15, "highpass", 5000, 2500, 1, 0.15); },
+  roar() {
+    tone("sawtooth", 210, 85, 0.9, 0.16, { vib: 22, vibF: 11 });
+    tone("square", 105, 60, 0.9, 0.06, { vib: 12, vibF: 7 });
+    hiss(0.9, 0.22, "lowpass", 1500, 250, 0.7);
+    [0.3, 0.55].forEach(at => hiss(0.12, 0.12, "highpass", 4000, 6000, 1, at));
   },
   blast() { tone("sawtooth", 160, 40, 0.5, 0.12); hiss(0.6, 0.3, "lowpass", 3000, 200, 0.8); tone("sine", 600, 1800, 0.25, 0.12); },
   flyLoop() {
@@ -332,6 +360,19 @@ function detect(now) {
 }
 
 // ---------- state machine ----------
+const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "POISON ROAR!", btn: "Roar" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" } };
+let hero = "floyd";
+try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
+function setHero(h) {
+  hero = h;
+  try { localStorage.setItem("fmj-hero", h); } catch (e) {}
+  document.getElementById("nametag").textContent = HEROES[h].name;
+  document.getElementById("powerBtn").textContent = HEROES[h].btn;
+  document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
+}
+document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
+document.getElementById("heroBtn").addEventListener("click", () => { setHero({ floyd: "nia", nia: "dino", dino: "floyd" }[hero]); initAudio(); sfx.pop(); });
+setHero(hero);
 const LABEL = { idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!" };
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null;
@@ -343,10 +384,10 @@ function setState(name, now, quiet) {
   state.name = name; state.since = now;
   if (name === "jump") { state.lockUntil = now + 900; sfx.jump(); }
   if (name === "slide") { state.lockUntil = now + 850; state.holdUntil = now + 1100; sfx.slide(); }
-  if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; sfx.fusion(); }
+  if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; if (hero === "nia") { niaForm = (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); } else hero === "dino" ? sfx.roar() : sfx.fusion(); }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = LABEL[name];
+  actionEl.textContent = name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : HEROES[hero].power) : LABEL[name];
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
 function land(now) {
@@ -542,7 +583,10 @@ function shade(hex, amt) {
 }
 
 // ---------- Floyd: blocky white toy ninja ----------
-const floyd = { cloth: "#f6f7fb", shade: "#d5d9e4", line: "#2b3350", face: "#f3c58f", sash: "#9aa6c0", glove: "#2b3350", emblem: "#3fb6ff" };
+const FLOYD_PAL = { cloth: "#f6f7fb", shade: "#d5d9e4", line: "#2b3350", face: "#f3c58f", sash: "#9aa6c0", glove: "#2b3350", emblem: "#3fb6ff" };
+const NIA_WATER = { cloth: "rgba(110,205,255,.6)", shade: "rgba(60,160,235,.6)", line: "rgba(30,110,200,.8)", face: "rgba(160,230,255,.7)", sash: "rgba(40,130,220,.6)", glove: "rgba(40,130,220,.7)", emblem: "#ffffff", hair: "rgba(60,160,235,.65)" };
+const NIA_PAL = { cloth: "#2bb3c9", shade: "#1d8597", line: "#16283f", face: "#c98e5c", sash: "#15151b", glove: "#16283f", emblem: "#bff4ff", hair: "#2a1a14" };
+let floyd = FLOYD_PAL;
 function block(x, y, w, h, r, fill) {
   ctx.fillStyle = fill; ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
@@ -596,13 +640,86 @@ function fusionAura(cx, cy, el) {
   ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3 * s;
   ctx.beginPath(); ctx.ellipse(cx, cy + 70 * s, 70 * s * pulse, 14 * s, 0, 0, Math.PI * 2); ctx.stroke();
 }
+const NIA_FORMS = [
+  { id: "wave", label: "WAVE!" }, { id: "ice", label: "ICE!" }, { id: "snow", label: "SNOW!" }, { id: "rain", label: "RAIN!" },
+  { id: "steam", label: "STEAM!" }, { id: "shield", label: "SHIELD!" }, { id: "self", label: "WATER FORM!" }
+];
+let niaForm = -1;
+function waterPower(cx, cy, el) {
+  // Nia gathers water in a swirl, then shapes it into the current form
+  const s = S(), base = groundY(), form = NIA_FORMS[Math.max(0, niaForm)].id;
+  ctx.save(); ctx.lineCap = "round";
+  if (el < 0.6 && form !== "self") {
+    const k = el / 0.6;
+    for (let i = 0; i < 26; i++) {
+      const a = time * 7 + i / 26 * Math.PI * 2, r = (40 + 50 * k) * s;
+      ctx.fillStyle = i % 3 ? "rgba(80,190,255,.85)" : "rgba(220,250,255,.95)";
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.6 - k * 10 * s, (4 + 3 * Math.sin(i + time * 9)) * s, 0, 7); ctx.fill();
+    }
+    ctx.restore(); return;
+  }
+  const k = Math.min(1, (el - 0.6) / 2);
+  if (!state.formSfx) { state.formSfx = true; (sfx[form] || sfx.bubble)(); }
+  if (form === "wave") {
+    const x0 = cx + 20 * s + k * W * 0.8;
+    const h = 120 * s * Math.sin(Math.min(1, k * 1.4) * Math.PI * 0.5 + 0.2);
+    const g = ctx.createLinearGradient(0, base - h, 0, base);
+    g.addColorStop(0, "#bdf2ff"); g.addColorStop(1, "#1f8fe0");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0 - 120 * s, base);
+    ctx.quadraticCurveTo(x0 - 60 * s, base - h * 0.5, x0 - 10 * s, base - h);
+    ctx.quadraticCurveTo(x0 + 40 * s, base - h * 1.05, x0 + 36 * s, base - h * 0.6);
+    ctx.quadraticCurveTo(x0 + 18 * s, base - h * 0.75, x0 + 24 * s, base - h * 0.45);
+    ctx.quadraticCurveTo(x0 + 40 * s, base - h * 0.2, x0 + 60 * s, base);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 4 * s;
+    ctx.beginPath(); ctx.moveTo(x0 - 10 * s, base - h); ctx.quadraticCurveTo(x0 + 40 * s, base - h * 1.05, x0 + 36 * s, base - h * 0.6); ctx.stroke();
+    if (Math.random() < 0.8) particles.push({ x: x0 + 30 * s, y: base - h, vx: 60 + Math.random() * 80, vy: -60 - Math.random() * 60, life: 1, size: 4, kind: "dust", color: "rgba(190,240,255,.95)" });
+  } else if (form === "ice") {
+    // crystal spikes burst up from the ground in front of her
+    for (let i = 0; i < 6; i++) {
+      const grow = Math.max(0, Math.min(1, k * 4 - i * 0.35));
+      const x = cx + (50 + i * 34) * s, h = (40 + (i % 2) * 30 + i * 8) * s * grow;
+      ctx.fillStyle = "rgba(200,240,255,.92)"; ctx.strokeStyle = "#7cc8ef"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - 13 * s, base); ctx.lineTo(x - 2 * s, base - h); ctx.lineTo(x + 13 * s, base); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.moveTo(x - 3 * s, base - h * 0.85); ctx.lineTo(x - 7 * s, base - 6 * s); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(220,245,255,.35)"; ctx.fillRect(0, base - 3 * s, W, 8 * s);
+  } else if (form === "snow") {
+    for (let i = 0; i < 3; i++) particles.push({ x: Math.random() * W, y: -10, vx: -20 + Math.random() * 40, vy: 60 + Math.random() * 60, life: 2.2, size: 3 + Math.random() * 4, kind: "star", color: "#ffffff" });
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(cx, base + 4 * s, 150 * s * k, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (form === "rain") {
+    const cyy = cy - 120 * s;
+    ctx.fillStyle = "rgba(120,140,170,.9)";
+    [[-40, 0, 30], [0, -12, 36], [40, 0, 28], [-10, 10, 30], [22, 10, 26]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(cx + 70 * s + dx * s, cyy + dy * s, r * s, 0, 7); ctx.fill(); });
+    ctx.strokeStyle = "rgba(90,180,255,.85)"; ctx.lineWidth = 2.5 * s;
+    for (let i = 0; i < 18; i++) {
+      const x = cx + (10 + ((i * 37) % 120)) * s, y0 = cyy + 20 * s + (((time * 600 + i * 53) % 160)) * s;
+      if (y0 < base) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x - 4 * s, y0 + 14 * s); ctx.stroke(); }
+    }
+  } else if (form === "steam") {
+    for (let i = 0; i < 2; i++) particles.push({ x: cx + (Math.random() - 0.3) * 80 * s, y: cy + 20 * s, vx: -10 + Math.random() * 20, vy: -50 - Math.random() * 40, life: 1, size: 10 + Math.random() * 10, kind: "dust", color: "rgba(235,240,245,.7)" });
+  } else if (form === "shield") {
+    const wob = Math.sin(time * 14) * 4 * s, pop = Math.min(1, (el - 0.6) / 0.25);
+    const g = ctx.createRadialGradient(cx - 25 * s, cy - 30 * s, 5, cx, cy, 95 * s);
+    g.addColorStop(0, "rgba(255,255,255,.5)"); g.addColorStop(0.6, "rgba(90,200,255,.2)"); g.addColorStop(1, "rgba(40,140,230,.5)");
+    ctx.fillStyle = g; ctx.strokeStyle = "rgba(200,245,255,.95)"; ctx.lineWidth = 4 * s;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 4 * s, Math.max(1, 92 * s * pop + wob * pop), Math.max(1, 98 * s * pop - wob * pop), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.ellipse(cx - 40 * s, cy - 50 * s, 12 * s * pop, 7 * s * pop, -0.6, 0, 7); ctx.fill();
+  } else if (form === "self") {
+    if (Math.random() < 0.6) particles.push({ x: cx + (Math.random() - 0.5) * 50 * s, y: cy + (Math.random() - 0.5) * 100 * s, vx: (Math.random() - 0.5) * 40, vy: 40, life: 0.8, size: 3 + Math.random() * 3, kind: "dust", color: "rgba(110,205,255,.9)" });
+    ctx.fillStyle = "rgba(90,190,255,.35)"; ctx.beginPath(); ctx.ellipse(cx, base + 4 * s, 60 * s, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawFloyd(now) {
+  floyd = hero === "nia" ? (state.name === "fusion" && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && (now - state.since) > 300 ? NIA_WATER : NIA_PAL) : FLOYD_PAL;
+  const isNia = hero === "nia";
   const s = S() * 1.15, gx = charX(), gy = groundY();
   const lift = Math.max(0, pose.y);
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
   ctx.beginPath(); ctx.ellipse(gx, gy + 4, 32 * s * Math.max(0.4, 1 - lift / 250), 7 * s, 0, 0, Math.PI * 2); ctx.fill();
   const fusing = state.name === "fusion";
-  if (fusing) fusionAura(gx, gy - pose.y * S() - 70 * s, (now - state.since) / 1000);
+  if (fusing) (isNia ? waterPower : fusionAura)(gx, gy - pose.y * S() - 70 * s, (now - state.since) / 1000);
 
   ctx.save();
   ctx.translate(gx, gy - pose.y * S());
@@ -610,7 +727,7 @@ function drawFloyd(now) {
   const hipY = -40;
   ctx.translate(0, hipY); ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   ctx.lineJoin = "round";
-  if (fusing) { ctx.shadowColor = "#7fe0ff"; ctx.shadowBlur = 18; }
+  if (fusing && !isNia) { ctx.shadowColor = "#7fe0ff"; ctx.shadowBlur = 18; }
 
   // hood tails flutter behind the head
   const flow = Math.min(1, Math.abs(speed) / 200) + (state.name === "fly" ? 0.6 : 0);
@@ -622,6 +739,15 @@ function drawFloyd(now) {
     ctx.stroke();
   }
 
+  if (isNia) {   // ponytail out the back of the hood, swinging with movement
+    const sw = Math.sin(time * (6 + 8 * flow)) * (5 + 6 * flow);
+    ctx.fillStyle = floyd.hair; ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-12, -122);
+    ctx.bezierCurveTo(-34 - 10 * flow, -126 + sw * 0.3, -40 - 16 * flow, -104 + sw, -30 - 22 * flow, -84 + sw * 1.3 - flow * 14);
+    ctx.bezierCurveTo(-28 - 10 * flow, -98 + sw, -22, -110, -12, -112);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    block(-19, -125, 9, 8, 3, "#e8457a");   // hair tie
+  }
   // back limbs
   floydArm(-14, -84, pose.armB, true);
   floydLeg(-7, hipY, pose.legB, pose.kneeB, true);
@@ -636,9 +762,13 @@ function drawFloyd(now) {
   block(-23, -50, 46, 9, 2, floyd.sash);
   block(10, -50, 9, 16, 2, floyd.sash);                  // sash knot tail
   ctx.fillStyle = fusing ? "#ffffff" : floyd.emblem;
-  ctx.beginPath(); ctx.arc(-2, -70, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(-2, -70, 3.5, 0.3, 4.6); ctx.stroke();
+  if (isNia) {
+    ctx.beginPath(); ctx.moveTo(-2, -80); ctx.quadraticCurveTo(6, -68, -2, -63); ctx.quadraticCurveTo(-10, -68, -2, -80); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(-2, -70, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(-2, -70, 3.5, 0.3, 4.6); ctx.stroke();
+  }
 
   // head: rounded block hood with face opening
   ctx.strokeStyle = floyd.line; ctx.lineWidth = 2.5;
@@ -664,6 +794,146 @@ function drawFloyd(now) {
   ctx.shadowBlur = 0;
 
   if (state.name === "run" || state.name === "fly" || state.name === "slide") speedLines(gx, gy - pose.y * S());
+}
+
+// ---------- Red Dino: chunky cartoon dinosaur with poison spikes ----------
+const dino = { skin: "#e8323a", dark: "#a81c2a", belly: "#ffb08a", line: "#3a1020", spike: "#5b1a4a", tip: "#9cff3a", eye: "#ff1f3d" };
+function spike(x, y, ang, len, w, glow) {
+  // ang points outward from the body
+  const nx = Math.cos(ang), ny = Math.sin(ang), tx = -ny, ty = nx;
+  const px = x + nx * len, py = y + ny * len;
+  ctx.fillStyle = dino.spike; ctx.strokeStyle = dino.line; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x + tx * w, y + ty * w); ctx.lineTo(px, py); ctx.lineTo(x - tx * w, y - ty * w); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = glow ? "#e4ff9a" : dino.tip;            // poison tip
+  ctx.beginPath(); ctx.moveTo(x + nx * len * 0.55 + tx * w * 0.45, y + ny * len * 0.55 + ty * w * 0.45);
+  ctx.lineTo(px, py); ctx.lineTo(x + nx * len * 0.55 - tx * w * 0.45, y + ny * len * 0.55 - ty * w * 0.45); ctx.closePath(); ctx.fill();
+}
+function dinoLeg(x, y, ang, knee, back) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-ang);
+  ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
+  ctx.fillStyle = back ? dino.dark : dino.skin;
+  ctx.beginPath(); ctx.ellipse(0, 10, 11, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.translate(0, 20); ctx.rotate(knee);
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-7, 0, 14, 18, 5) : ctx.rect(-7, 0, 14, 18); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(5, 18, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();  // foot
+  ctx.fillStyle = "#fff4e0";
+  for (const cx of [10, 15]) { ctx.beginPath(); ctx.moveTo(cx, 15); ctx.lineTo(cx + 5, 18); ctx.lineTo(cx, 21); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function dinoArm(x, y, ang, back) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-ang * 0.6);
+  ctx.strokeStyle = dino.line; ctx.lineWidth = 2.2; ctx.fillStyle = back ? dino.dark : dino.skin;
+  ctx.beginPath(); ctx.ellipse(0, 8, 5, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff4e0";
+  ctx.beginPath(); ctx.moveTo(-3, 17); ctx.lineTo(-1, 23); ctx.lineTo(1, 17); ctx.moveTo(1, 17); ctx.lineTo(4, 22); ctx.lineTo(4, 16); ctx.fill();
+  ctx.restore();
+}
+function drawDino(now) {
+  const s = S() * 1.1, gx = charX(), gy = groundY();
+  const lift = Math.max(0, pose.y);
+  ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
+  ctx.beginPath(); ctx.ellipse(gx - 10 * s, gy + 4, 46 * s * Math.max(0.4, 1 - lift / 250), 8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  const roaring = state.name === "fusion", el = (now - state.since) / 1000;
+
+  ctx.save();
+  ctx.translate(gx, gy - pose.y * S());
+  ctx.scale(s, s);
+  const hipY = -40;
+  ctx.translate(0, hipY); ctx.rotate(pose.rot * (state.name === "fly" ? 0.8 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (roaring) { ctx.shadowColor = "#b6ff4a"; ctx.shadowBlur = 16; }
+
+  // tail: tapered curve that wags, spikes along it
+  const wag = Math.sin(time * (state.name === "idle" ? 3 : 9)) * (state.name === "idle" ? 6 : 10);
+  const t0 = { x: -22, y: -52 }, t1 = { x: -58, y: -44 + wag * 0.4 }, t2 = { x: -86, y: -62 + wag };
+  const qp = (u) => ({ x: (1 - u) * (1 - u) * t0.x + 2 * u * (1 - u) * t1.x + u * u * t2.x, y: (1 - u) * (1 - u) * t0.y + 2 * u * (1 - u) * t1.y + u * u * t2.y });
+  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  const up = [], dn = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12, p = qp(u), q = qp(Math.min(1, u + 0.01)), d = Math.atan2(q.y - p.y, q.x - p.x);
+    const w = 16 * (1 - u) + 1.5;
+    up.push({ x: p.x + Math.sin(d) * w, y: p.y - Math.cos(d) * w, d });
+    dn.push({ x: p.x - Math.sin(d) * w, y: p.y + Math.cos(d) * w });
+  }
+  // tail spikes first so they sit behind the tail outline
+  for (let i = 2; i <= 11; i += 2) { const a = up[i]; spike(a.x, a.y, a.d - Math.PI / 2, 15 - i * 0.6, 5, roaring); }
+  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
+  ctx.beginPath(); up.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+  for (let i = dn.length - 1; i >= 0; i--) ctx.lineTo(dn[i].x, dn[i].y);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // back limbs
+  dinoLeg(-12, hipY + 2, pose.legB, pose.kneeB, true);
+  dinoArm(10, -70, pose.armB, true);
+
+  // back spikes (behind body)
+  const back = [[-24, -66, -2.2, 16], [-14, -80, -1.95, 19], [0, -88, -1.7, 20], [14, -90, -1.5, 18], [22, -112, -1.85, 15], [32, -120, -1.55, 13]];
+  back.forEach(([x, y, a, l]) => spike(x, y, a, l, 7, roaring));
+
+  // body
+  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(-4, -60, 32, 30, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = dino.belly;
+  ctx.beginPath(); ctx.ellipse(8, -54, 17, 22, -0.35, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(58,16,32,.25)"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-6 + i * 4, -72 + i * 9); ctx.lineTo(18 + i * 2, -66 + i * 9); ctx.stroke(); }
+  // little dark spots
+  ctx.fillStyle = dino.dark;
+  [[-22, -70, 4], [-14, -50, 3], [-26, -54, 2.5]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); });
+
+  // neck + head
+  ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(16, -88, 13, 18, 0.4, 0, Math.PI * 2); ctx.fill();
+  const jaw = roaring ? 0.45 + Math.sin(time * 30) * 0.05 : (pose.mouth === 2 ? 0.3 : pose.mouth === 1 ? 0.15 : 0.04);
+  ctx.save(); ctx.translate(26, -108);
+  // lower jaw (hinged)
+  ctx.save(); ctx.rotate(jaw);
+  ctx.fillStyle = dino.dark; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-4, 2, 34, 11, 6) : ctx.rect(-4, 2, 34, 11); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(8 + i * 6, 3); ctx.lineTo(11 + i * 6, -2); ctx.lineTo(14 + i * 6, 3); ctx.fill(); }
+  ctx.restore();
+  // mouth inside
+  if (jaw > 0.1) { ctx.fillStyle = "#5a0d1a"; ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(30, 3); ctx.lineTo(28, 3 + jaw * 30); ctx.closePath(); ctx.fill(); }
+  // skull + snout
+  ctx.fillStyle = dino.skin;
+  ctx.beginPath(); ctx.ellipse(0, -6, 20, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(4, -12, 32, 17, 9) : ctx.rect(4, -12, 32, 17); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = dino.skin; ctx.beginPath(); ctx.ellipse(4, -4, 12, 10, 0, 0, Math.PI * 2); ctx.fill(); // hide seam
+  ctx.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(12 + i * 6, 5); ctx.lineTo(15 + i * 6, 10); ctx.lineTo(18 + i * 6, 5); ctx.fill(); }
+  ctx.fillStyle = dino.line; ctx.beginPath(); ctx.ellipse(31, -6, 2, 1.4, 0, 0, 7); ctx.fill();  // nostril
+  // bright red eye with glow
+  const blinking = time > blinkAt && time < blinkAt + 0.12;
+  if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
+  ctx.save(); ctx.shadowColor = dino.eye; ctx.shadowBlur = 12;
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(4, -13, 8, blinking ? 1.2 : 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  if (!blinking) {
+    ctx.fillStyle = dino.eye; ctx.beginPath(); ctx.arc(6, -13, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2a0008"; ctx.beginPath(); ctx.ellipse(7, -13, 1.6, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(8.5, -15.5, 1.5, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = dino.line; ctx.lineWidth = 3;  // brow ridge
+  ctx.beginPath(); ctx.moveTo(-5, -22); ctx.quadraticCurveTo(4, -25, 13, -20); ctx.stroke();
+  ctx.restore();
+
+  // front limbs
+  dinoLeg(4, hipY + 2, pose.legF, pose.kneeF, false);
+  dinoArm(20, -68, pose.armF, false);
+  ctx.restore();
+  ctx.shadowBlur = 0;
+
+  // poison drips now and then, roar rings when using the power
+  if (Math.random() < (roaring ? 0.5 : 0.03)) particles.push({ x: gx - (10 + Math.random() * 60) * s, y: gy - pose.y * S() - (70 + Math.random() * 40) * s, vx: -20, vy: 30, life: 1, size: 3, kind: "dust", color: "#9cff3a" });
+  if (roaring) {
+    ctx.strokeStyle = "rgba(156,255,58,.75)"; ctx.lineWidth = 4 * s;
+    for (let i = 0; i < 3; i++) {
+      const r = ((el * 140 + i * 50) % 150) * s;
+      ctx.globalAlpha = Math.max(0, 1 - r / (150 * s));
+      ctx.beginPath(); ctx.arc(gx + 50 * s, gy - pose.y * S() - 110 * s, r, -0.9, 0.9); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (state.name === "run" || state.name === "fly" || state.name === "slide") speedLines(gx - 30 * s, gy - pose.y * S());
 }
 
 function drawCharacter(now) {
@@ -802,7 +1072,7 @@ function frame(now) {
   lerpPose(p, dt);
   ctx.clearRect(0, 0, W, H);
   if (camOn) drawCamGround(); else drawWorld(dt);
-  drawFloyd(now);
+  hero === "dino" ? drawDino(now) : drawFloyd(now);
   drawParticles(dt);
   if (showDbg && now - lastReadout > 100) { lastReadout = now; readout(); }
   if (M.started && !sensorChecked && now - M.startedAt > 1800) checkSensor();
