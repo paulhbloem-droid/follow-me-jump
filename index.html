@@ -51,9 +51,23 @@ body {
 .tray {
   position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 116px);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-right: calc(max(10px, env(safe-area-inset-right, 0px)) + 64px);
   display: flex; flex-direction: column; gap: 10px; align-items: stretch;
 }
+.side {
+  position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 112px);
+  display: flex; flex-direction: column; gap: 9px;
+}
+.sbtn {
+  width: 54px; height: 54px; padding: 0; border-radius: 18px; border-width: 2.5px; box-shadow: 0 3px 0 var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; background: rgba(255,250,240,.92);
+}
+.sbtn .ic { font-size: 24px; line-height: 1.05; }
+.sbtn .lb { font-size: 9.5px; line-height: 1; font-weight: 800; }
+.sbtn.powersToggle { background: #e3d4ff; }
+.sbtn.powersToggle[aria-expanded="true"] { background: #c9b2ff; }
+.powers button { display: inline-flex; align-items: center; gap: 3px; }
+.powers .ic { font-size: 17px; line-height: 1; }
 .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 button {
   font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink);
@@ -72,6 +86,12 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pad .powersToggle { background: #e3d4ff; }
 .pad .powersToggle[aria-expanded="true"] { background: #c9b2ff; }
 .powers button { background: #f1eaff; font-size: 15px; min-width: 0; }
+.ballopts { background: rgba(255,250,240,.85); border: 2px solid var(--ink); border-radius: 16px; padding: 6px; align-items: center; }
+.ballopts { gap: 5px; padding: 5px; }
+.ballopts button { font-size: 13px; padding: 2px 8px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+.ballopts button[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.ballopts .throw { background: var(--hero); color: #fff; }
+.optlabel { font-family: var(--display); font-weight: 800; font-size: 14px; }
 .pad button[data-act="roar"] { background: #ffb3b3; }
 .pad button[data-act="dance"] { background: #b8f0e6; }
 .small { font-size: 15px; padding: 4px 12px; border-width: 2px; box-shadow: 0 3px 0 var(--ink); }
@@ -107,6 +127,8 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .choice { display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 18px; padding: 8px 4px; text-align: center; }
 .choice small { font-family: var(--body); font-size: 13px; font-weight: 800; opacity: .75; }
+.pchoice { font-size: 17px; padding: 6px 4px; }
+.pchoice[aria-pressed="true"] { background: #b8f0e6; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 .choice[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 .joy {
   position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: 132px; height: 132px; border-radius: 50%;
@@ -169,16 +191,18 @@ body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
     <label for="dbg">Show sensor numbers <input id="dbg" type="checkbox"></label>
     <div id="readout" hidden></div>
   </div>
-  <div class="row">
-    <button id="powerBtn" class="small powersToggle" aria-expanded="false">Powers</button>
-    <button id="heroBtn" class="small">Switch</button>
-    <button id="camBtn" class="small">Camera</button>
-    <button id="setBtn" class="small">Settings</button>
-    <button id="modeBtn" class="small">Rescue</button>
-  </div>
   <div id="pad" class="pad">
     <div id="powers" class="row powers" hidden></div>
+    <div id="ballOpts" class="row powers ballopts" hidden></div>
   </div>
+</div>
+
+<div id="side" class="side">
+  <button id="powerBtn" class="sbtn powersToggle" aria-expanded="false" aria-label="Powers"><span class="ic">⚡</span><span class="lb">Powers</span></button>
+  <button id="heroBtn" class="sbtn" aria-label="Switch hero"><span class="ic">🔄</span><span class="lb">Switch</span></button>
+  <button id="camBtn" class="sbtn" aria-label="Camera"><span class="ic">📷</span><span class="lb">Camera</span></button>
+  <button id="setBtn" class="sbtn" aria-label="Settings"><span class="ic">⚙️</span><span class="lb">Settings</span></button>
+  <button id="modeBtn" class="sbtn" aria-label="Rescue"><span class="ic">🐾</span><span class="lb">Rescue</span></button>
 </div>
 
 <div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump or fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
@@ -191,7 +215,7 @@ body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
 
 <div id="win" hidden>
   <div class="card">
-    <h1>All puppies saved!</h1>
+    <h1 id="winTitle">All puppies saved!</h1>
     <p id="winText">You found every puppy and brought them home.</p>
     <button id="again">Play again</button>
     <button id="toFree" class="small">Free play</button>
@@ -201,10 +225,10 @@ body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
 <div id="intro">
   <div class="card" id="introCard">
     <h1>Follow Me Jump</h1>
-    <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost puppies.</p>
+    <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost pets, and watch out for rolling logs, mud and boulders.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
-      <li><b>Run</b><span>quick, bigger bounces (Floyd turns into a tornado)</span></li>
+      <li><b>Run</b><span>quick, bigger bounces (Floyd's Tornado power is a speed boost)</span></li>
       <li><b>Jump</b><span>a fast hop upward</span></li>
       <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
       <li><b>Slide</b><span>swoop it down quickly</span></li>
@@ -216,13 +240,19 @@ body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
       <button class="choice" data-hero="dino" aria-pressed="false">Red Dino<small>poison spikes</small></button>
     </div>
     <button id="go">Free play</button>
-    <button id="goRescue">Rescue the puppies</button>
+    <p class="fine" style="opacity:1"><b>Who needs rescuing?</b></p>
+    <div class="pick" role="group" aria-label="Choose which pets to rescue">
+      <button class="pchoice" data-pets="dogs" aria-pressed="true">Puppies</button>
+      <button class="pchoice" data-pets="cats" aria-pressed="false">Kittens</button>
+      <button class="pchoice" data-pets="both" aria-pressed="false">Both</button>
+    </div>
+    <button id="goRescue">Rescue the pets</button>
     <button id="goFriends">Play with friends</button>
     <p class="fine">Allow "Motion &amp; Orientation" when your phone asks. If you hear nothing, flip off the silent switch.</p>
   </div>
   <div class="card" id="lobby" hidden>
     <h1>Play with friends</h1>
-    <p>Everyone plays on their own phone and rescues puppies together. Only friends who know your game code can get in.</p>
+    <p>Everyone plays on their own phone and rescues pets together. Only friends who know your game code can get in.</p>
     <button id="host">Start a new game</button>
     <p><b>Or join a friend's game.</b> Type their code:</p>
     <div class="joinrow">
@@ -347,6 +377,17 @@ const sfx = {
   earth() { tone("sine", 55, 35, 1.2, 0.55, { vib: 6, vibF: 9 }); hiss(1.1, 0.3, "lowpass", 400, 120, 1); for (let i = 0; i < 4; i++) tone("triangle", 120, 70, 0.12, 0.15, { at: 0.2 + i * 0.18 }); },
   bark() { [0, 0.16].forEach(at => { tone("square", 820, 430, 0.07, 0.08, { at }); hiss(0.06, 0.12, "bandpass", 1400, 900, 2, at); }); },
   cage() { [784, 988, 1175, 1568].forEach((f, k) => tone("triangle", f, f, 0.16, 0.1, { at: k * 0.07 })); hiss(0.2, 0.1, "highpass", 4000, 6000, 1); },
+  charge(n) { tone("sine", 180, 900 + n * 250, 0.35 + n * 0.15, 0.12); hiss(0.4 + n * 0.15, 0.08, "bandpass", 600, 3000, 3); },
+  ballThrow(n) { tone("sawtooth", 900, 160, 0.3 + n * 0.08, 0.1 + n * 0.04); hiss(0.35, 0.15 + n * 0.05, "bandpass", 3000, 500, 1.5); },
+  boom(n) { tone("sine", 160, 40, 0.4 + n * 0.15, 0.25 + n * 0.08); hiss(0.4 + n * 0.2, 0.2 + n * 0.08, "lowpass", 2500, 200, 0.7); },
+  chomp() { tone("square", 260, 90, 0.08, 0.16); hiss(0.07, 0.25, "bandpass", 1800, 600, 2, 0.06); tone("square", 140, 70, 0.06, 0.12, { at: 0.07 }); },
+  gulp() { tone("sine", 420, 140, 0.18, 0.14); tone("sine", 700, 1100, 0.12, 0.08, { at: 0.5 }); },
+  crunch() { [0, 0.09, 0.18].forEach(at => hiss(0.06, 0.22, "bandpass", 2500, 1200, 3, at)); },
+  whimper(k) { const f = k === "cat" ? 900 : 650; tone("sine", f, f * 1.4, 0.18, 0.035); tone("sine", f * 1.3, f, 0.22, 0.03, { at: 0.2 }); },
+  meow() { tone("triangle", 700, 1150, 0.12, 0.1); tone("triangle", 1150, 620, 0.22, 0.1, { at: 0.12 }); },
+  oof() { tone("square", 330, 180, 0.15, 0.08); },
+  rock() { hiss(0.5, 0.3, "lowpass", 900, 150, 0.8); [0, 0.08, 0.15].forEach(at => tone("triangle", 140 + Math.random() * 60, 60, 0.12, 0.12, { at })); },
+  squelch() { tone("sine", 220, 90, 0.12, 0.06); hiss(0.1, 0.05, "lowpass", 600, 200, 2); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, k) => tone("triangle", f, f, 0.22, 0.14, { at: k * 0.13 })); },
   whirl() { hiss(0.7, 0.16, "bandpass", 400, 1600, 2.5); tone("sine", 300, 520, 0.6, 0.04, { vib: 40, vibF: 12 }); },
   tornado() { hiss(0.6, 0.25, "bandpass", 200, 2400, 1.5); [523, 659, 784].forEach((f, k) => tone("triangle", f, f * 1.5, 0.25, 0.08, { at: k * 0.06 })); },
@@ -474,18 +515,48 @@ function detect(now) {
 
 // ---------- state machine ----------
 const POWERS = {
-  floyd: [["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["fusion", "Fusion"], ["tornado", "Tornado"]],
+  floyd: [["ball", "Energy ball"], ["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["fusion", "Fusion"], ["tornado", "Tornado boost"]],
   nia: [["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"]],
-  dino: [["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"]]
+  dino: [["chomp", "Chomp"], ["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"]]
 };
 const ELEMENT = { fire: { c: "#ff6a1f", label: "FIRE!" }, ice: { c: "#7fd8ff", label: "ICE!" }, lightning: { c: "#ffe14d", label: "LIGHTNING!" }, earth: { c: "#5cbf4a", label: "EARTH!" } };
 let pendingPower = null;
 const powersEl = document.getElementById("powers"), powerBtn = document.getElementById("powerBtn");
+// Floyd's energy ball: pick how it looks and how strong it is
+const BALL_STYLES = [["gold", "Gold swirl"], ["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["rainbow", "Rainbow"]];
+const BALL_POWER = [[1, "Small"], [2, "Big"], [3, "MEGA"]];
+const ball = { style: "gold", power: 2 };
+try { const b = JSON.parse(localStorage.getItem("fmj-ball") || "null"); if (b && b.style) Object.assign(ball, b); } catch (e) {}
+const ballOpts = document.getElementById("ballOpts");
 function buildPowers() {
   powersEl.textContent = "";
-  POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.textContent = label; powersEl.appendChild(b); });
+  POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.innerHTML = '<span class="ic">' + (ICON[id] || "✨") + '</span>' + label; powersEl.appendChild(b); });
+  buildBallOpts();
 }
-powerBtn.addEventListener("click", () => { powersEl.hidden = !powersEl.hidden; powerBtn.setAttribute("aria-expanded", String(!powersEl.hidden)); });
+function buildBallOpts() {
+  ballOpts.textContent = "";
+  if (hero !== "floyd") { ballOpts.hidden = true; return; }
+  const mk = (label, attrs, pressed, cls, icon) => { const b = document.createElement("button"); b.innerHTML = (icon ? '<span class="ic">' + icon + '</span>' : "") + label; Object.assign(b.dataset, attrs); if (pressed != null) b.setAttribute("aria-pressed", String(pressed)); if (cls) b.className = cls; ballOpts.appendChild(b); };
+  mk("‹ Powers", { back: 1 }, null, "back");
+  const h = document.createElement("span"); h.className = "optlabel"; h.textContent = "Ball:"; ballOpts.appendChild(h);
+  BALL_STYLES.forEach(([id, l]) => mk(l, { ballStyle: id }, ball.style === id, null, ICON[id]));
+  const h2 = document.createElement("span"); h2.className = "optlabel"; h2.textContent = "Strength:"; ballOpts.appendChild(h2);
+  BALL_POWER.forEach(([n, l]) => mk(l, { ballPower: n }, ball.power === n, null, ["", "🔹", "🔷", "💥"][n]));
+  mk("Throw!", { power: "ball" }, null, "throw", "🔮");
+}
+ballOpts.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.back) { ballOpts.hidden = true; powersEl.hidden = false; return; }
+  if (b.dataset.ballStyle) ball.style = b.dataset.ballStyle;
+  else if (b.dataset.ballPower) ball.power = +b.dataset.ballPower;
+  else return;
+  try { localStorage.setItem("fmj-ball", JSON.stringify(ball)); } catch (_) {}
+  initAudio(); sfx.pop(); buildBallOpts(); ballOpts.hidden = false;
+});
+powerBtn.addEventListener("click", () => { const open = !powersEl.hidden || !ballOpts.hidden; powersEl.hidden = open; ballOpts.hidden = true; powerBtn.setAttribute("aria-expanded", String(!open)); });
+const ICON = { fire: "🔥", ice: "❄️", lightning: "⚡", earth: "🪨", fusion: "🌀", tornado: "🌪️", ball: "🔮", wave: "🌊", snow: "☃️", rain: "🌧️", steam: "♨️",
+  shield: "🛡️", self: "💧", chomp: "🦷", spikes: "🗡️", roar: "📣", dance: "🕺", gold: "✨", rainbow: "🌈" };
+function sideBtn(id, icon, label) { const b = document.getElementById(id); b.innerHTML = '<span class="ic">' + icon + '</span><span class="lb">' + label + '</span>'; b.setAttribute("aria-label", label); }
 const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "SPIKE ATTACK!", btn: "Spikes" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" } };
 let hero = "floyd";
 try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
@@ -499,9 +570,9 @@ function setHero(h) {
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 document.getElementById("heroBtn").addEventListener("click", () => { setHero({ floyd: "nia", nia: "dino", dino: "floyd" }[hero]); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!" };
+const LABEL = { chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!" };
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
-let manualUntil = 0, manualTimer = null;
+let manualUntil = 0, manualTimer = null, tornadoUntil = 0;
 const actionEl = document.getElementById("action");
 
 function setState(name, now, quiet) {
@@ -510,19 +581,20 @@ function setState(name, now, quiet) {
   state.name = name; state.since = now;
   if (name === "jump") { state.lockUntil = now + 900; sfx.jump(); }
   if (name === "slide") { state.lockUntil = now + 850; state.holdUntil = now + 1100; sfx.slide(); }
-  if (name === "run" && hero === "floyd") sfx.tornado();
   if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; state.power = pendingPower || (hero === "floyd" ? "fusion" : null); pendingPower = null;
     if (hero === "nia") { const fi = NIA_FORMS.findIndex(f => f.id === state.power); niaForm = fi >= 0 ? fi : (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); }
     else if (hero === "dino") fireSpikes(now);
+    else if (state.power === "ball") { state.ball = { style: ball.style, power: ball.power }; state.thrown = false; sfx.charge(ball.power); }
     else if (ELEMENT[state.power]) sfx[state.power === "ice" ? "ice" : state.power]();
     else sfx.fusion(); }
+  if (name === "chomp") { state.lockUntil = now + 550; sfx.chomp(); }
   if (name === "flip") { state.lockUntil = now + 1050; sfx.jump(); setTimeout(() => sfx.whirl(), 150); state.landed = false; }
   if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = (name === "run" && hero === "floyd") ? "Tornado Dash!" : name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
-  if (game.on && !["fusion", "roar", "dance", "flip"].includes(name)) { actionEl.textContent = game.label(); return; }
+  actionEl.textContent = (name === "run" && hero === "floyd" && tornadoUntil > now) ? "Tornado Dash!" : name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
+  if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
 function land(now) {
@@ -533,6 +605,7 @@ function land(now) {
 // manual buttons (also the fallback when motion is unavailable)
 document.getElementById("pad").addEventListener("click", ev => {
   const pb = ev.target.closest("button[data-power]"); if (!pb) return;
+  if (pb.dataset.power === "ball") { ballOpts.hidden = false; powersEl.hidden = true; }
   initAudio(); manualAct(null, pb.dataset.power);
 });
 function manualAct(act, powerId) {
@@ -540,7 +613,7 @@ function manualAct(act, powerId) {
   if (powerId) {
     const id = powerId;
     if (hero === "dino") act = id === "spikes" ? "fusion" : id;
-    else if (id === "tornado") { act = "run"; }
+    else if (id === "tornado") { act = "run"; tornadoUntil = now + 2600; sfx.tornado(); }
     else { act = "fusion"; pendingPower = id; }
     if (state.name === "fusion") state.name = "idle";   // allow switching powers straight away
   }
@@ -550,7 +623,7 @@ function manualAct(act, powerId) {
   state.lockUntil = 0;
   if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
   setState(act, now);
-  const len = act === "jump" ? 800 : act === "flip" ? 1000 : act === "dance" ? 4800 : act === "roar" ? 1900 : 2600;
+  const len = act === "jump" ? 800 : act === "flip" ? 1000 : act === "dance" ? 4800 : act === "roar" ? 1900 : act === "chomp" ? 600 : (act === "fusion" && state.power === "ball") ? 700 + ball.power * 250 : 2600;
   manualUntil = now + len;
   manualTimer = setTimeout(() => {
     const t = performance.now();
@@ -663,7 +736,7 @@ function targetPose(now, dt) {
     state.phase = (state.phase || 0) + dt * Math.PI * f;
     const ph = state.phase, s = Math.sin(ph);
     const idx = Math.floor(ph / Math.PI);
-    if (idx !== stepIdx) { stepIdx = idx; run ? (hero === "floyd" ? (idx % 3 === 0 && sfx.whirl()) : sfx.run(idx & 1)) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
+    if (idx !== stepIdx) { stepIdx = idx; run ? (hero === "floyd" && tornadoUntil > now ? (idx % 3 === 0 && sfx.whirl()) : sfx.run(idx & 1)) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
     const A = run ? 0.95 : 0.5;
     Object.assign(p, {
       y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06,
@@ -723,7 +796,14 @@ function targetPose(now, dt) {
     const rise = Math.min(1, el / 0.5), fall = el > 2.2 ? Math.min(1, (el - 2.2) / 0.4) : 0;
     if (Math.random() < 0.7) sparkle(charX() + (Math.random() - 0.5) * 90 * S(), groundY() - (40 + Math.random() * 140) * S());
     if (el > 2.6 && manualUntil < now && now > state.holdUntil) setState("idle", now);
+    if (state.power === "ball") {
+      const thrown = state.thrown;
+      Object.assign(p, { y: 0, rot: thrown ? 0.15 : -0.05, legF: 0.5, legB: -0.45, kneeF: 0.3, kneeB: 0.4, armF: thrown ? 1.75 : 1.45, armB: thrown ? 1.5 : 1.25, mouth: 2, eyes: 1 });
+    } else
     Object.assign(p, { y: 45 * rise * (1 - fall) + Math.sin(t * 5) * 4, rot: 0, legF: 0.25, legB: -0.25, kneeF: 0.3, kneeB: 0.3, armF: el > 1.8 ? 1.6 : 2.9, armB: el > 1.8 ? -0.6 : 2.7, mouth: 2, eyes: 1 });
+  } else if (st === "chomp") {
+    const bite = el < 0.22;
+    Object.assign(p, { y: 0, rot: bite ? -0.05 : 0.12, legF: 0.3, legB: -0.3, kneeF: 0.4, kneeB: 0.3, armF: 0.9, armB: 0.7, mouth: bite ? 2 : 0, eyes: 1 });
   } else if (st === "fly") {
     const b = Math.sin(t * 3);
     if (Math.random() < 0.5) sparkle(charX() - 40, groundY() - 120 * S());
@@ -933,6 +1013,14 @@ function hfLeg(x, y, ang, knee, back) {
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
   capsule(x, y, kx, ky, 9, 7.5, back ? HF.giShade : HF.gi);
   capsule(kx, ky, fx, fy, 7.5, 6, back ? HF.giShade : HF.gi);
+  if (HF.armor) {
+    ctx.save(); ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 1.6;            // ink brush marks
+    ctx.beginPath(); ctx.moveTo(x + Math.sin(ang) * 6 + 3, y + Math.cos(ang) * 6); ctx.lineTo(x + Math.sin(ang) * 14 - 1, y + Math.cos(ang) * 14 + 1); ctx.lineTo(x + Math.sin(ang) * 17 + 2, y + Math.cos(ang) * 17); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(kx, ky); ctx.rotate(-ang);                      // gold knee guard
+    ctx.fillStyle = back ? "#b98a1c" : goldGrad(-6, 6); ctx.beginPath(); ctx.moveTo(-6, -4); ctx.quadraticCurveTo(0, -8, 7, -4); ctx.lineTo(5, 5); ctx.quadraticCurveTo(0, 8, -5, 5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    const sx2 = kx + Math.sin(a2) * 13, sy2 = ky + Math.cos(a2) * 13;         // shin strap
+    ctx.save(); ctx.translate(sx2, sy2); ctx.rotate(-a2); ctx.fillStyle = back ? "#b98a1c" : goldGrad(-2, 2); ctx.fillRect(-6.5, -2, 13, 4); ctx.strokeRect(-6.5, -2, 13, 4); ctx.restore();
+  }
   ctx.save(); ctx.translate(fx, fy); ctx.rotate(-a2);
   ctx.fillStyle = HF.boot; ctx.beginPath();
   ctx.moveTo(-7, -4); ctx.lineTo(6, -4); ctx.quadraticCurveTo(17, -2, 17, 4); ctx.lineTo(-7, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -945,7 +1033,13 @@ function hfArm(x, y, ang, back) {
   capsule(x, y, ex, ey, 7.5, 6.5, back ? HF.giShade : HF.gi);
   capsule(ex, ey, hx, hy, 6.5, 5.5, back ? HF.giShade : HF.gi);
   const cx = ex + Math.sin(a2) * 11, cy = ey + Math.cos(a2) * 11;      // gold cuff
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-a2); ctx.fillStyle = HF.armor ? goldGrad(-3, 3) : HF.trim; ctx.fillRect(-6.5, -2.5, 13, 5); ctx.strokeRect(-6.5, -2.5, 13, 5); ctx.restore();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-a2);
+  if (HF.armor) {   // layered gold gauntlet with a black band
+    ctx.fillStyle = back ? "#b98a1c" : goldGrad(-8, 4); ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.lineTo(7.5, 4); ctx.lineTo(-7.5, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d1a22"; ctx.fillRect(-7, -2.5, 14, 2.5);
+    if (!back) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, -6.5); ctx.lineTo(-4, 2); ctx.stroke(); }
+  } else { ctx.fillStyle = HF.trim; ctx.fillRect(-6.5, -2.5, 13, 5); ctx.strokeRect(-6.5, -2.5, 13, 5); }
+  ctx.restore();
   const gx2 = hx + Math.sin(a2) * 3, gy2 = hy + Math.cos(a2) * 3;
   ctx.fillStyle = HF.glove; ctx.beginPath(); ctx.arc(gx2, gy2, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.5;
@@ -960,10 +1054,12 @@ function hfArm(x, y, ang, back) {
 function pauldron(x, y, back) {
   ctx.save(); ctx.translate(x, y);
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
-  for (let i = 0; i < 2; i++) {
-    ctx.fillStyle = back ? "#b98a1c" : goldGrad(-10 + i * 6, 6 + i * 6);
-    ctx.beginPath(); ctx.moveTo(-13, -4 + i * 6); ctx.quadraticCurveTo(0, -14 + i * 6, 14, -4 + i * 6);
-    ctx.lineTo(12, 2 + i * 6); ctx.quadraticCurveTo(0, -6 + i * 6, -11, 2 + i * 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const k = i * 5.5;
+    ctx.fillStyle = back ? "#b98a1c" : goldGrad(-12 + k, 6 + k);
+    ctx.beginPath(); ctx.moveTo(-15 + i, -5 + k); ctx.quadraticCurveTo(0, -17 + k, 16 - i, -5 + k);
+    ctx.lineTo(19 - i * 2, 1 + k); ctx.lineTo(13 - i, 3 + k); ctx.quadraticCurveTo(0, -6 + k, -12 + i, 3 + k); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (!back) { ctx.fillStyle = "#1d1a22"; ctx.beginPath(); ctx.moveTo(-11 + i, 0.5 + k); ctx.quadraticCurveTo(0, -7 + k, 11 - i, 0.5 + k); ctx.lineTo(10 - i, 2 + k); ctx.quadraticCurveTo(0, -5 + k, -10 + i, 2 + k); ctx.closePath(); ctx.fill(); }
   }
   if (!back) { ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.quadraticCurveTo(0, -10, 6, -7); ctx.stroke(); }
   ctx.restore();
@@ -1033,7 +1129,8 @@ function drawHero(now) {
   const lift = Math.max(0, pose.y), fusing = state.name === "fusion";
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
   ctx.beginPath(); ctx.ellipse(gx, gy + 4, 32 * s * Math.max(0.4, 1 - lift / 250), 7 * s, 0, 0, Math.PI * 2); ctx.fill();
-  if (fusing) (isNia ? waterPower : fusionAura)(gx, gy - pose.y * S() - 70 * s, (now - state.since) / 1000);
+  const balling = fusing && state.power === "ball";
+  if (fusing && !balling) (isNia ? waterPower : fusionAura)(gx, gy - pose.y * S() - 70 * s, (now - state.since) / 1000);
 
   ctx.save();
   ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
@@ -1070,6 +1167,13 @@ function drawHero(now) {
   ctx.beginPath(); ctx.moveTo(-10, -92); ctx.quadraticCurveTo(-2, -74, 8, -54); ctx.moveTo(10, -92); ctx.quadraticCurveTo(6, -80, 1, -72); ctx.stroke();
   ctx.strokeStyle = "rgba(42,38,48,.25)"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(-12, -60); ctx.quadraticCurveTo(-4, -56, 2, -60); ctx.stroke();
+  if (!isNia) {   // black ink brush strokes across the white gi, like the picture
+    ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 1.8; ctx.lineJoin = "miter";
+    ctx.beginPath(); ctx.moveTo(-16, -66); ctx.lineTo(-9, -62); ctx.lineTo(-12, -56); ctx.lineTo(-5, -52);
+    ctx.moveTo(15, -64); ctx.lineTo(9, -60); ctx.lineTo(12, -55);
+    ctx.moveTo(-15, -84); ctx.lineTo(-11, -80); ctx.moveTo(16, -82); ctx.lineTo(12, -77); ctx.lineTo(15, -72); ctx.stroke();
+    ctx.lineJoin = "round";
+  }
   // chest emblem: gold swirl (Floyd) or water drop (Nia)
   if (isNia) {
     ctx.save(); ctx.translate(-5, -72);
@@ -1078,10 +1182,12 @@ function drawHero(now) {
     ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(7, 0, 0, 6); ctx.quadraticCurveTo(-7, 0, 0, -9); ctx.fill(); ctx.stroke();
     ctx.restore();
   } else {
-  ctx.save(); ctx.translate(-4, -72); ctx.rotate(fusing ? time * 8 : 0.3);
-  ctx.fillStyle = goldGrad(-8, 8); ctx.strokeStyle = "#8a5e08"; ctx.lineWidth = 1.2;
-  for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(8, -2, 7, -9); ctx.quadraticCurveTo(3, -4, 0, -3.5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  ctx.fillStyle = "#fffbe8"; ctx.beginPath(); ctx.arc(0, 0, 2, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(0, -72); ctx.rotate(fusing ? time * 8 : 0.3);
+  ctx.fillStyle = "#1d1a22"; ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill();          // dark backing disc
+  ctx.fillStyle = goldGrad(-12, 12); ctx.strokeStyle = "#8a5e08"; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(12, -3, 11, -13); ctx.quadraticCurveTo(4.5, -6, 0, -5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = "#ffe9a0"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#fffbe8"; ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, 7); ctx.fill();
   ctx.restore();
   }
   // belt with knot and tails: gold for Floyd, black belt for Nia
@@ -1093,6 +1199,18 @@ function drawHero(now) {
   ctx.beginPath(); ctx.moveTo(8, -45); ctx.quadraticCurveTo(10 - 6 * flow, -36, 6 - 10 * flow + bw, -28); ctx.lineTo(11 - 10 * flow + bw, -28); ctx.quadraticCurveTo(14 - 5 * flow, -36, 13, -45); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = beltFill(-52, -40); ctx.beginPath(); ctx.ellipse(11, -47, 5, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   if (isNia) { ctx.strokeStyle = "#e9c44a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, -46.5); ctx.lineTo(4, -46.5); ctx.stroke(); }
+  else {
+    ctx.fillStyle = goldGrad(-46, -22);   // second belt tail
+    ctx.beginPath(); ctx.moveTo(12, -45); ctx.quadraticCurveTo(16 - 6 * flow, -34, 15 - 12 * flow - bw, -24); ctx.lineTo(19 - 12 * flow - bw, -25); ctx.quadraticCurveTo(19 - 5 * flow, -36, 16, -45); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // gold hip plates that swing with the legs
+    [[-9, pose.legB], [3, pose.legF]].forEach(([tx, la]) => {
+      ctx.save(); ctx.translate(tx + 4, -43); ctx.rotate(-la * 0.45);
+      ctx.fillStyle = goldGrad(0, 15); ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(7, 13); ctx.lineTo(0, 16); ctx.lineTo(-7, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d1a22"; ctx.fillRect(-5, 5, 10, 2);
+      ctx.restore();
+    });
+    ctx.fillStyle = "#1d1a22"; ctx.fillRect(-14, -48, 22, 2);   // dark belt band
+  }
 
   // neck and head
   ctx.fillStyle = HF.skinShade; ctx.fillRect(-4, -100, 9, 8);
@@ -1124,18 +1242,26 @@ function drawHero(now) {
   const lock = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); };
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
   lock([[-15, -2], [-27 - back, -8 + sway], [-17, -12], [-30 - back, -22 + sway], [-15, -22], [-22 - back, -34 + sway], [-6, -24], [-12, -14]], HF.hairShade);
+  lock([[-12, -18], [-30 - back, -36 + sway], [-14, -30], [-16 - back, -44 + sway], [0, -32], [8, -44 + sway * 0.5], [10, -30]], HF.hairShade);
   lock([[-14, -6], [-12, -22], [-18 - back, -32 + sway], [-4, -27], [-2, -38 + sway * 0.6], [7, -27], [16, -33 + sway * 0.4], [15, -22], [20, -17], [15, -12],
         [9, -9], [6, -15], [0, -8], [-4, -13], [-8, -5]], HF.hair);
   ctx.strokeStyle = "rgba(190,165,115,.7)"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(-3, -26, 4, -24); ctx.moveTo(2, -18); ctx.quadraticCurveTo(8, -22, 13, -19); ctx.moveTo(-10, -12); ctx.quadraticCurveTo(-6, -17, -1, -16); ctx.stroke();
+  lock([[-8, -26], [-20 - back, -40 + sway], [-2, -31], [6, -42 + sway * 0.4], [11, -29], [22, -30 + sway * 0.3], [14, -22]], HF.hair);
+  ctx.strokeStyle = "rgba(190,165,115,.7)"; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(-14, -32); ctx.quadraticCurveTo(-6, -36, 0, -33); ctx.moveTo(4, -34); ctx.quadraticCurveTo(10, -36, 15, -27); ctx.stroke();
   ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(-6, -27); ctx.quadraticCurveTo(-2, -31, 2, -30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, -27); ctx.quadraticCurveTo(-2, -31, 2, -30); ctx.moveTo(-10, -36); ctx.quadraticCurveTo(-4, -39, 2, -37); ctx.stroke();
   }
   ctx.restore();
 
   // front arm and armour
   hfArm(12, -84, pose.armF, false);
   if (HF.armor) pauldron(13, -88, false);
+  if (balling && !state.thrown && state.ball) {   // energy ball growing between his hands
+    const B = state.ball, grow = Math.min(1, elp / ballCharge(B.power));
+    drawEnergyBall(36, -74, (6 + B.power * 5) * (0.3 + 0.7 * grow), B.style, time, 1);
+  }
   ctx.restore();
   ctx.shadowBlur = 0;
   if (state.name === "fly" || state.name === "slide") speedLines(gx, gy - pose.y * S());
@@ -1162,7 +1288,7 @@ function drawTornado(now) {
   speedLines(gx - 30 * s, gy);
 }
 function drawFloyd(now) {
-  if (hero === "floyd" && state.name === "run") { drawTornado(now); return; }
+  if (hero === "floyd" && state.name === "run" && tornadoUntil > now) { drawTornado(now); return; }
   if (hero === "floyd" || hero === "nia") { drawHero(now); return; }
   floyd = hero === "nia" ? (state.name === "fusion" && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && (now - state.since) > 300 ? NIA_WATER : NIA_PAL) : FLOYD_PAL;
   const isNia = hero === "nia";
@@ -1369,6 +1495,95 @@ function drawSwords(dt) {
     ctx.restore();
   }
 }
+// ---------- Floyd's energy ball ----------
+const BALL_COL = { gold: "#ffd23f", fire: "#ff6a1f", ice: "#7fd8ff", lightning: "#ffe14d", earth: "#7bc043", rainbow: "#ff7ad9" };
+const balls = [], rings = [];
+let shakeUntil = 0;
+function ballCharge(n) { return 0.3 + n * 0.15; }
+function drawEnergyBall(x, y, r, style, t, a) {
+  const col = style === "rainbow" ? "hsl(" + ((t * 240) % 360) + ",95%,62%)" : BALL_COL[style];
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
+  ctx.globalCompositeOperation = "lighter";
+  const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 2.1);
+  g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.35, col); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (style === "gold" || style === "rainbow") {          // spinning swirl arms
+    for (let i = 0; i < 4; i++) {
+      ctx.strokeStyle = style === "rainbow" ? "hsl(" + ((t * 240 + i * 90) % 360) + ",95%,60%)" : (i % 2 ? "#fff6c8" : "#e0a21a");
+      ctx.lineWidth = Math.max(1.5, r * 0.18);
+      ctx.beginPath(); const a0 = t * 9 + i * Math.PI / 2;
+      ctx.arc(0, 0, r * 0.95, a0, a0 + 1.3); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.55, a0 + 0.8, a0 + 1.9); ctx.stroke();
+    }
+  } else if (style === "fire") {                           // flickering flame tongues
+    for (let i = 0; i < 7; i++) {
+      const a0 = i / 7 * Math.PI * 2 + t * 3, L = r * (1.2 + 0.35 * Math.sin(t * 20 + i * 2));
+      ctx.fillStyle = i % 2 ? "#ffcf3a" : "#ff4a1a";
+      ctx.beginPath(); ctx.moveTo(Math.cos(a0 - 0.35) * r * 0.7, Math.sin(a0 - 0.35) * r * 0.7);
+      ctx.quadraticCurveTo(Math.cos(a0) * L * 1.1, Math.sin(a0) * L * 1.1 - r * 0.3, Math.cos(a0 + 0.35) * r * 0.7, Math.sin(a0 + 0.35) * r * 0.7); ctx.fill();
+    }
+  } else if (style === "ice") {                            // crystal shards
+    ctx.fillStyle = "rgba(220,248,255,.95)"; ctx.strokeStyle = "#3aa6d8"; ctx.lineWidth = Math.max(1, r * 0.08);
+    for (let i = 0; i < 6; i++) {
+      const a0 = i / 6 * Math.PI * 2 + t * 1.5;
+      ctx.save(); ctx.rotate(a0); ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.18); ctx.lineTo(r * 1.45, 0); ctx.lineTo(r * 0.5, r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  } else if (style === "lightning") {                      // crackling bolts
+    ctx.strokeStyle = "#fffbe0"; ctx.lineWidth = Math.max(1.5, r * 0.12);
+    for (let i = 0; i < 4; i++) {
+      const a0 = Math.random() * Math.PI * 2; ctx.beginPath(); ctx.moveTo(0, 0);
+      for (let k = 1; k <= 4; k++) { const rr = r * 0.4 * k, j = (Math.random() - 0.5) * 0.7; ctx.lineTo(Math.cos(a0 + j) * rr, Math.sin(a0 + j) * rr); }
+      ctx.stroke();
+    }
+  } else if (style === "earth") {                          // orbiting rocks and leaves
+    for (let i = 0; i < 5; i++) {
+      const a0 = t * 4 + i * 1.256, rx = Math.cos(a0) * r * 1.25, ry = Math.sin(a0) * r * 0.9;
+      ctx.fillStyle = i % 2 ? "#8a6a3a" : "#5a9e34"; ctx.strokeStyle = "#3b2a14"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(rx, ry, r * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+const toScreenX = x => game.on ? (x - game.cam) * S() : W * 0.4 + x * S();
+function updateEnergyBall(now) {
+  if (state.name !== "fusion" || state.power !== "ball" || !state.ball || state.thrown) return;
+  if ((now - state.since) / 1000 < ballCharge(state.ball.power)) return;
+  state.thrown = true;
+  const B = state.ball, face = game.on ? game.face : freeFace, u = 1.15;
+  balls.push({ x: (game.on ? game.x : 0) + face * 36 * u, y: pose.y + 74 * u, vx: face * (480 + B.power * 100), r: (6 + B.power * 5) * u, style: B.style, power: B.power, t: 0 });
+  sfx.ballThrow(B.power);
+}
+function boomAt(x, y, power, style) {
+  const sx = toScreenX(x), sy = groundY() - y * S(), col = style === "rainbow" ? null : BALL_COL[style];
+  sfx.boom(power);
+  if (power >= 3) shakeUntil = performance.now() + 450;
+  rings.push({ x: sx, y: sy, r: 8, max: (50 + power * 45) * S(), life: 1, col: col || "#ff7ad9" });
+  for (let i = 0; i < 12 + power * 10; i++) {
+    const a = Math.random() * Math.PI * 2, v = (120 + Math.random() * 220) * (0.6 + power * 0.3);
+    particles.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6 + Math.random() * 0.4, size: 3 + power, kind: "star", color: col || "hsl(" + Math.floor(Math.random() * 360) + ",95%,62%)" });
+  }
+}
+function stepBalls(dt, now) {
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i]; b.t += dt; b.x += b.vx * dt;
+    const hit = game.on && game.ballHits(b);
+    if (hit || b.t > 1.3) {
+      boomAt(b.x, b.y, b.power, b.style);
+      if (game.on) game.blast(b.x, b.y, b.power, 70 + b.power * 40);
+      balls.splice(i, 1); continue;
+    }
+    drawEnergyBall(toScreenX(b.x), groundY() - b.y * S(), b.r * S(), b.style, time + i, 1);
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i]; r.life -= dt * 2.2; r.r += (r.max - r.r) * (1 - Math.exp(-dt * 10));
+    if (r.life <= 0) { rings.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = r.life; ctx.strokeStyle = r.col; ctx.lineWidth = 6 * r.life + 2;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+}
 // realistic-style theropod: horizontal spine, big skull, muscular digitigrade legs, long tail
 const DSC = Array.from({ length: 70 }, (_, i) => [((i * 53) % 97) / 97, ((i * 29) % 61) / 61, 1 + (i % 3)]);
 function rLeg(x, y, a, knee, back) {
@@ -1456,7 +1671,7 @@ function drawDino(now) {
   ctx.restore();
 
   // head: long skull, heavy jaw, rows of teeth, glowing red eye
-  const jaw = roaring ? 0.62 + Math.sin(time * 30) * 0.05 : (pose.mouth === 2 ? 0.32 : pose.mouth === 1 ? 0.16 : 0.05);
+  const jaw = state.name === "chomp" ? (el < 0.22 ? 0.75 : 0.02) : roaring ? 0.62 + Math.sin(time * 30) * 0.05 : (pose.mouth === 2 ? 0.32 : pose.mouth === 1 ? 0.16 : 0.05);
   ctx.save(); ctx.translate(54, -94); ctx.rotate(roaring ? -0.25 : 0);
   // lower jaw (hinged at the back)
   ctx.save(); ctx.rotate(jaw);
@@ -1625,7 +1840,7 @@ async function startCam() {
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
     camEl.srcObject = camStream; camEl.hidden = false;
     await camEl.play().catch(() => {});
-    camOn = true; camBtn.textContent = "Cartoon";
+    camOn = true; sideBtn("camBtn", "🎨", "Cartoon");
     notice.hidden = true;
   } catch (e) {
     stopCam();
@@ -1636,7 +1851,7 @@ async function startCam() {
 function stopCam() {
   if (camStream) camStream.getTracks().forEach(t => t.stop());
   camStream = null; camEl.srcObject = null; camEl.hidden = true;
-  camOn = false; camBtn.textContent = "Camera";
+  camOn = false; sideBtn("camBtn", "📷", "Camera");
 }
 camBtn.addEventListener("click", () => { camOn ? stopCam() : startCam(); });
 document.addEventListener("visibilitychange", () => {
@@ -1672,7 +1887,7 @@ function makeJoy(id) {
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
 const FLICK = { up: "jump", down: "slide", left: "backflip", right: "somersault" };
-const DEFAULT_POWER = { floyd: "fusion", nia: null, dino: "spikes" };
+const DEFAULT_POWER = { floyd: "ball", nia: null, dino: "chomp" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 joyR.onTap = () => doAction("power");
 function doAction(a) {
@@ -1700,29 +1915,95 @@ function freePlayJoy(now) {
 }
 
 // ---------- puppy rescue ----------
+let petMode = "dogs";
+try { petMode = localStorage.getItem("fmj-pets") || "dogs"; } catch (e) {}
+document.querySelectorAll(".pchoice").forEach(b => {
+  b.setAttribute("aria-pressed", String(b.dataset.pets === petMode));
+  b.addEventListener("click", () => { petMode = b.dataset.pets; try { localStorage.setItem("fmj-pets", petMode); } catch (e) {} document.querySelectorAll(".pchoice").forEach(c => c.setAttribute("aria-pressed", String(c === b))); });
+});
+const CAT_COLORS = [["#f2a65a", "#c46a1e"], ["#7d7d85", "#4a4a52"], ["#f4efe6", "#c9bfb0"], ["#2b2b2b", "#555"], ["#d9b38c", "#8a6a4a"]];
+const SNACK_LOOK = { dog: "bone", cat: "fish" };
 const PUP_COLORS = [["#c98a4b", "#8a5a2b"], ["#f2f2f2", "#9a9a9a"], ["#2b2b2b", "#555"], ["#e8c27a", "#b88a3a"], ["#a0522d", "#5e2f17"], ["#d9d0c7", "#7d6e62"]];
 const game = {
-  on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 3700,
-  plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0,
+  on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
+  plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {},
   start() {
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     this.plats = [
       { x: 470, w: 170, h: 75 }, { x: 760, w: 70, h: 55, crate: true }, { x: 930, w: 140, h: 140 },
       { x: 1450, w: 210, h: 90 }, { x: 1720, w: 150, h: 175 }, { x: 2120, w: 80, h: 65, crate: true },
-      { x: 2400, w: 190, h: 115 }, { x: 2650, w: 120, h: 210 }, { x: 3000, w: 230, h: 95 }, { x: 3300, w: 80, h: 60, crate: true }
+      { x: 2400, w: 190, h: 115 }, { x: 2650, w: 120, h: 210 }, { x: 3000, w: 230, h: 95 }, { x: 3300, w: 80, h: 60, crate: true },
+      { x: 3700, w: 160, h: 120 }, { x: 3950, w: 120, h: 230 }, { x: 4300, w: 200, h: 90 }, { x: 4600, w: 80, h: 60, crate: true },
+      { x: 4800, w: 150, h: 160 }, { x: 5050, w: 110, h: 265 }, { x: 5400, w: 220, h: 100 }, { x: 5760, w: 80, h: 60, crate: true },
+      // boulders: jump over them, or smash them with a power (big ones take two hits)
+      { x: 1120, w: 62, h: 66, rock: true, hp: 1 }, { x: 2000, w: 86, h: 118, rock: true, hp: 2 }, { x: 2900, w: 62, h: 66, rock: true, hp: 1 },
+      { x: 4150, w: 62, h: 66, rock: true, hp: 1 }, { x: 5250, w: 86, h: 118, rock: true, hp: 2 }
     ];
-    const P = [[330, 0], [560, 75], [1000, 140], [1260, 0, 1], [1790, 175], [2280, 0, 1], [2490, 115], [2700, 210], [3110, 95], [3520, 0, 1]];
-    this.pups = P.map(([x, y, caged], i) => ({ x, y, home: { x, y }, caged: !!caged, saved: false, order: 0, owner: null, slot: 0, fc: 1, col: PUP_COLORS[i % PUP_COLORS.length], ph: Math.random() * 6, bubble: Math.random() * 3 }));
-    document.getElementById("modeBtn").textContent = net.on ? "Leave" : "Free play";
+    this.mud = [{ x: 640, w: 110 }, { x: 3150, w: 130 }, { x: 4700, w: 90 }, { x: 5560, w: 130 }];
+    this.logs = [{ a: 1420, b: 1700, sp: 0.9 }, { a: 2420, b: 2640, sp: 1.15 }, { a: 3480, b: 3690, sp: 1.3 }, { a: 5420, b: 5700, sp: 1.0 }];
+    this.snacks = [[420, 0], [890, 0], [1560, 90], [2340, 0], [2700, 210], [3080, 95], [3610, 0], [3800, 120], [4400, 90], [5480, 100], [5900, 0]].map(([x, y]) => ({ x, y, eaten: false }));
+    // hiding spots: bushes and hollow logs. Most are empty, so you have to search them all
+    this.spots = [[330, 0, "bush"], [560, 75, "bush"], [860, 0, "bush"], [1000, 140, "bush"], [1290, 0, "log"], [1560, 90, "bush"], [2290, 0, "bush"],
+      [2500, 115, "bush"], [3100, 95, "bush"], [3420, 0, "log"], [3780, 120, "bush"], [4000, 230, "bush"], [4380, 90, "bush"], [4990, 0, "log"],
+      [5100, 265, "bush"], [5480, 100, "bush"], [5880, 0, "bush"], [2760, 0, "log"]].map(([x, y, kind], i) => ({ x, y, kind, seed: i * 1.7 }));
+    this.eaten = 0; this.hinted = {};
+    // [x, y, caged, hidden]: pets hide in bushes and hollow logs, and the caged ones are up high
+    const P = [[560, 75, 0, 1], [1000, 140, 0, 1], [1290, 0, 0, 1], [1790, 175, 1, 0], [2290, 0, 0, 1], [2700, 210, 1, 0], [3420, 0, 0, 1], [4000, 230, 0, 1], [4870, 160, 1, 0], [5100, 265, 0, 1]];
+    this.pups = P.map(([x, y, caged, hid], i) => {
+      const kind = petMode === "cats" ? "cat" : petMode === "both" ? (i % 2 ? "cat" : "dog") : "dog";
+      return { x, y, home: { x, y }, caged: !!caged, saved: false, order: 0, owner: null, slot: 0, fc: 1, kind, gulpUntil: 0, hidden: !!hid, whimperAt: 0,
+        col: kind === "cat" ? CAT_COLORS[i % CAT_COLORS.length] : PUP_COLORS[i % PUP_COLORS.length], ph: Math.random() * 6, bubble: Math.random() * 3 };
+    });
+    net.on ? sideBtn("modeBtn", "🚪", "Leave") : sideBtn("modeBtn", "🎈", "Free play");
     actionEl.textContent = this.label();
-    this.say("Find the lost puppies! Some are locked in cages, use a power to open them.", 5000);
+    this.say("The " + this.noun().toLowerCase() + " are hiding! Search the bushes and hollow logs. Listen for whimpers and watch for wiggling leaves.", 6000);
   },
   stop() {
     if (net.on) net.leave();
-    this.on = false; worldX = 0; document.getElementById("modeBtn").textContent = "Rescue";
+    this.on = false; worldX = 0; sideBtn("modeBtn", "🐾", "Rescue");
     setState("idle", performance.now()); actionEl.textContent = "Ready";
   },
-  label() { return "Puppies " + this.saved + " / " + this.pups.length; },
+  noun() { const c = this.pups.filter(p => p.kind === "cat").length; return c === 0 ? "Puppies" : c === this.pups.length ? "Kittens" : "Pets"; },
+  label() { return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
+  spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
+  inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
+  logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
+  ballHits(b) {
+    for (const r of this.plats) if (r.rock && !r.broken && b.x + b.r > r.x && b.x - b.r < r.x + r.w && b.y - b.r < r.h) return true;
+    for (const p of this.pups) if (p.caged && !p.hidden && Math.abs(p.x - b.x) < 30 + b.r && Math.abs(p.y + 25 - b.y) < 40 + b.r) return true;
+    return false;
+  },
+  blast(x, y, dmg, range) {
+    // powers open cages and break boulders, they never hurt other players
+    if (net.role === "guest") { net.send({ t: "pow", x: Math.round(x), y: Math.round(y), d: dmg, r: range }); return; }
+    this.openCages(x, y, range);
+    this.plats.forEach((r, i) => {
+      if (!r.rock || r.broken) return;
+      const cx = Math.max(r.x, Math.min(r.x + r.w, x));
+      if (Math.abs(cx - x) < range && y < r.h + range) { r.hp -= dmg; this.rockFx(r, r.hp <= 0); if (r.hp <= 0) r.broken = true; if (net.on) net.broadcast({ t: "evt", k: "rock", i, hp: r.hp }); }
+    });
+  },
+  rockFx(r, broke) {
+    sfx.rock(); const sx = (r.x + r.w / 2 - this.cam) * S(), sy = groundY() - r.h * 0.5 * S();
+    for (let i = 0; i < (broke ? 18 : 8); i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 220; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life: 0.9, size: 4 + Math.random() * 5, kind: "dust", color: Math.random() < 0.5 ? "#8a8278" : "#b5ab9c" }); }
+    if (broke) this.say("Boulder smashed!", 1600);
+  },
+  chomp(x, y) {
+    // Red Dino's CHOMP: gobble snacks, gulp up nearby pets to carry them home safely
+    this.snacks.forEach(sn => { if (!sn.eaten && Math.abs(sn.x - x) < 90 && Math.abs(sn.y - y) < 60) this.eatSnack(sn); });
+    if (net.role === "guest") { net.send({ t: "chomp", x: Math.round(x), y: Math.round(y) }); return; }
+    this.chompFor({ id: net.myId || "me", x, y, hero: "dino" });
+  },
+  chompFor(pl) {
+    const p = this.pups.find(q => !q.saved && !q.caged && !q.hidden && Math.abs(q.x - pl.x) < 95 && Math.abs(q.y - pl.y) < 60);
+    if (p) this.rescue(p, pl);
+  },
+  eatSnack(sn) {
+    sn.eaten = true; this.eaten++; sfx.crunch();
+    for (let i = 0; i < 8; i++) sparkle((sn.x - this.cam) * S(), groundY() - (sn.y + 12) * S());
+    actionEl.textContent = this.label();
+    this.say("Yum! Snack bonus! " + this.eaten + (this.eaten === 1 ? " snack" : " snacks") + " gobbled.", 1800);
+  },
   say(t, ms) { notice.textContent = t; notice.hidden = false; this.hintUntil = performance.now() + (ms || 3000); },
   canAct(a) {
     if (a === "jump") {
@@ -1736,15 +2017,26 @@ const game = {
   },
   afterAct(act) {
     if (act === "slide") manualUntil = performance.now() + 650;
+    if (act === "chomp") this.chomp(this.x + this.face * 40, this.y);
     if (act === "fusion" || act === "roar" || act === "dance") {
-      // powers open nearby cages (and never hurt other players)
-      if (net.role === "guest") net.send({ t: "pow", x: Math.round(this.x), y: Math.round(this.y) });
-      else this.openCages(this.x, this.y);
+      // powers open nearby cages and crack boulders (and never hurt other players); the energy ball does it where it lands
+      if (!(act === "fusion" && state.power === "ball")) this.blast(this.x, this.y, 1, 170);
     }
   },
-  openCages(x, y) {
+  reveal(p) {
+    p.hidden = false; this.revealFx(p);
+    if (net.on) net.broadcast({ t: "evt", k: "found", i: this.pups.indexOf(p) });
+  },
+  revealFx(p) {
+    (p.kind === "cat" ? sfx.meow : sfx.bark)();
+    for (let i = 0; i < 10; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 30) * S());
+    this.say("You found a hiding " + (p.kind === "cat" ? "kitten" : "puppy") + "!", 1800);
+  },
+  openCages(x, y, range) {
+    range = range || 170;
+    this.pups.forEach(p => { if (p.hidden && Math.abs(p.x - x) < Math.min(range, 120) && Math.abs(p.y - y) < 100) this.reveal(p); });   // powers shake the bushes too
     this.pups.forEach((p, i) => {
-      if (p.caged && Math.abs(p.x - x) < 170 && Math.abs(p.y - y) < 120) {
+      if (p.caged && Math.abs(p.x - x) < range && Math.abs(p.y - y) < Math.max(120, range)) {
         p.caged = false; this.cageFx(p);
         if (net.on) net.broadcast({ t: "evt", k: "cage", i });
       }
@@ -1753,31 +2045,37 @@ const game = {
   cageFx(p) { sfx.cage(); for (let i = 0; i < 14; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 30) * S()); },
   rescue(p, pl) {
     p.saved = true; p.owner = pl.id; p.slot = this.pups.filter(q => q.saved && q.owner === pl.id).length; p.order = ++this.saved;
+    if (pl.hero === "dino") p.gulpUntil = performance.now() + 1300;   // carried safely in his mouth, then pops out happy
     this.savedFx(p, pl.id, pl.hero);
     if (net.on) net.broadcast({ t: "evt", k: "saved", i: this.pups.indexOf(p), by: pl.id, h: pl.hero });
     if (this.saved === this.pups.length) { this.finish(); if (net.on) net.broadcast({ t: "evt", k: "win" }); }
   },
   savedFx(p, by, h) {
-    sfx.bark();
+    const hh = h || (by === net.myId || !net.on ? hero : (net.friends.get(by) || {}).hero);
+    if (hh === "dino") { sfx.chomp(); setTimeout(() => sfx.gulp(), 180); setTimeout(() => (p.kind === "cat" ? sfx.meow : sfx.bark)(), 1300); }
+    else (p.kind === "cat" ? sfx.meow : sfx.bark)();
     for (let i = 0; i < 10; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S());
     actionEl.textContent = this.label(); actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
     if (this.saved >= this.pups.length) return;
-    const who = by === net.myId || !net.on ? "You" : HEROES[h || (net.friends.get(by) || {}).hero || "floyd"].name;
-    this.say(who + " rescued a puppy! " + (this.pups.length - this.saved) + " to go.", 2200);
+    const who = by === net.myId || !net.on ? "You" : HEROES[hh || "floyd"].name;
+    const pet = p.kind === "cat" ? "kitten" : "puppy";
+    if (hh === "dino") this.say("GULP! " + (who === "You" ? "You're" : who + " is") + " carrying the " + pet + " safely. " + (this.pups.length - this.saved) + " to go.", 2400);
+    else this.say(who + " rescued a " + pet + "! " + (this.pups.length - this.saved) + " to go.", 2200);
   },
   floorAt(x, prevY) {
     let f = 0;
-    for (const p of this.plats) if (x > p.x - 10 && x < p.x + p.w + 10 && prevY >= p.h - 6) f = Math.max(f, p.h);
+    for (const p of this.plats) if (!p.broken && x > p.x - 10 && x < p.x + p.w + 10 && prevY >= p.h - 6) f = Math.max(f, p.h);
     return f;
   },
   step(dt, now) {
     const busy = ["dance", "roar"].includes(state.name) && now < manualUntil;
     const ax = Math.abs(joyL.x) > 0.15 ? joyL.x : 0;
     if (ax) this.face = ax > 0 ? 1 : -1;
-    const tornado = hero === "floyd" && Math.abs(ax) > 0.75;
-    const target = busy ? 0 : ax * (Math.abs(ax) > 0.75 ? (tornado ? 420 : 290) : 170);
+    const tornado = hero === "floyd" && tornadoUntil > now;   // Tornado power = a speed boost the way you face
+    let target = busy ? 0 : tornado ? 470 * this.face : ax * (Math.abs(ax) > 0.75 ? 290 : 170);
+    if (this.ground && !tornado && this.inMud(this.x) && !(state.name === "slide" && now < manualUntil)) target *= 0.4;
     const sliding = state.name === "slide" && now < manualUntil;
-    if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * 8));
+    if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * 8));
     else this.vx *= Math.exp(-dt * 1.5);
     // left stick up: jump from the ground, fly while in the air
     if (joyL.y < -0.6 && !busy) {
@@ -1788,21 +2086,36 @@ const game = {
     this.vy -= 1150 * dt;
     this.y += this.vy * dt;
     let nx = this.x + this.vx * dt;
-    for (const p of this.plats) if (p.crate && this.y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) { nx = prevX; this.vx = 0; }
+    for (const p of this.plats) if ((p.crate || (p.rock && !p.broken)) && this.y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) { nx = prevX; this.vx = 0; }
     this.x = Math.max(20, Math.min(this.end, nx));
     const floor = this.floorAt(this.x, prevY);
     if (this.y <= floor) {
       if (!this.ground && this.vy < -300) { sfx.land(); puff(charX(), groundY() - floor * S(), 6); }
       this.y = floor; this.vy = 0; this.ground = true; this.jumps = 0;
     } else this.ground = false;
+    // rolling logs bump you back (no harm), mud slows you down
+    for (const l of this.logs) {
+      const lx = this.logX(l);
+      if (now > this.bumpUntil && this.y < 34 && Math.abs(this.x - lx) < 34) {
+        const dir = this.x < lx ? -1 : 1;
+        this.vx = dir * 380; this.vy = 330; this.ground = false; this.bumpUntil = now + 600; sfx.oof(); puff(charX(), groundY(), 6);
+        if (!this.hinted.log) { this.hinted.log = true; this.say("Oof! Jump over the rolling logs.", 2600); }
+      }
+    }
+    if (this.ground && this.inMud(this.x)) {
+      if (!this.hinted.mud) { this.hinted.mud = true; this.say("Sticky mud! Slide through it to go faster.", 2600); }
+      if (Math.abs(this.vx) > 40 && Math.random() < dt * 3) { sfx.squelch(); puff(charX(), groundY(), 2, "#7a5a3a"); }
+    }
+    for (const r of this.plats) if (r.rock && !r.broken && !this.hinted.rock && Math.abs(r.x - this.x) < 160) { this.hinted.rock = true; this.say("A boulder! Jump over it or smash it with a power.", 2800); }
+    if (hero === "dino") this.snacks.forEach(sn => { if (!sn.eaten && Math.abs(sn.x - this.x) < 40 && Math.abs(sn.y - this.y) < 50) this.eatSnack(sn); });
     const viewW = W / S();
     this.cam += (Math.max(0, Math.min(this.end + 120 - viewW, this.x - viewW * 0.4)) - this.cam) * (1 - Math.exp(-dt * 6));
     worldX = this.cam * S();
     // pick the animation
-    const special = ["flip", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil;
+    const special = ["flip", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil;
     if (!special) {
       const sp = Math.abs(this.vx);
-      let want = !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : sp > 240 ? "run" : sp > 25 ? "walk" : "idle";
+      let want = !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
       state.stepRate = 1 + sp / 90;
       if (want !== state.name) { const ln = state.name; state.name = "_"; setState(want, now); if (want === "run" && ln === "run") {} }
     }
@@ -1814,21 +2127,25 @@ const game = {
       if (net.role === "guest") {
         if (p.tx != null) { p.x += (p.tx - p.x) * (1 - Math.exp(-dt * 8)); p.y += (p.ty - p.y) * (1 - Math.exp(-dt * 8)); }
       } else {
-        if (!p.saved && !p.caged && !this.won) for (const pl of team) if (Math.abs(p.x - pl.x) < 45 && Math.abs(p.y - pl.y) < 55) { this.rescue(p, pl); break; }
+        if (p.hidden) for (const pl of team) if (Math.abs(p.x - pl.x) < 48 && Math.abs(p.y - pl.y) < 60) { this.reveal(p); break; }
+        if (!p.saved && !p.caged && !p.hidden && !this.won) for (const pl of team) if (Math.abs(p.x - pl.x) < 45 && Math.abs(p.y - pl.y) < 55) { this.rescue(p, pl); break; }
         if (p.saved) {
           const o = team.find(t => t.id === p.owner) || me;
           const tx = o.x - o.face * (40 + p.slot * 30), ty = o.y; p.fc = o.face;
+          if (p.gulpUntil && now > p.gulpUntil) { p.gulpUntil = 0; p.x = o.x + o.face * 30; sfx.pop(); for (let i = 0; i < 10; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S()); }
           p.x += (tx - p.x) * (1 - Math.exp(-dt * 4)); p.y += (ty - p.y) * (1 - Math.exp(-dt * 6));
         }
       }
-      if (p.caged && !p.hinted && Math.abs(p.x - this.x) < 120) { p.hinted = true; this.say("This puppy is locked in a cage. Tap the right joystick to use your power!", 3500); }
+      if (p.hidden && Math.abs(p.x - this.x) < 280 && Math.abs(p.y - this.y) < 200 && now > p.whimperAt) { p.whimperAt = now + 3200 + Math.random() * 1500; p.wiggleAt = now; sfx.whimper(p.kind); }
+      if (p.caged && !p.hinted && Math.abs(p.x - this.x) < 120) { p.hinted = true; this.say("This " + (p.kind === "cat" ? "kitten" : "puppy") + " is locked in a cage. Tap the right joystick to use your power!", 3500); }
     });
     if (now > this.hintUntil && !notice.hidden && this.hintUntil) { notice.hidden = true; this.hintUntil = 0; }
   },
   finish() {
     this.won = true; sfx.win();
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
-    setTimeout(() => { document.getElementById("winText").textContent = net.on ? "Your team found all " + this.pups.length + " puppies and brought them home!" : HEROES[hero].name + " found all " + this.pups.length + " puppies and brought them home!"; document.getElementById("win").hidden = false; }, 1400);
+    const n = this.noun().toLowerCase();
+    setTimeout(() => { document.getElementById("winTitle").textContent = "All " + n + " saved!"; document.getElementById("winText").textContent = (net.on ? "Your team found all " + this.pups.length + " " + n : HEROES[hero].name + " found all " + this.pups.length + " " + n) + " and brought them home!" + (this.eaten ? " Bonus: " + this.eaten + " snacks gobbled." : ""); document.getElementById("win").hidden = false; }, 1400);
   },
   drawBehind(now) {
     const s = S(), gy = groundY();
@@ -1839,6 +2156,7 @@ const game = {
     for (const p of this.plats) {
       const x = (p.x - this.cam) * s, w = p.w * s, top = gy - p.h * s;
       if (x > W + 20 || x + w < -20) continue;
+      if (p.rock) { if (!p.broken) drawBoulder(x, top, w, p.h * s, p.hp); continue; }
       if (p.crate) {
         ctx.fillStyle = "#c58a4a"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3;
         ctx.fillRect(x, top, w, p.h * s); ctx.strokeRect(x, top, w, p.h * s);
@@ -1849,11 +2167,102 @@ const game = {
         ctx.fillStyle = "#58b85f"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4, top - 6 * s, w + 8, 14 * s, 7 * s) : ctx.rect(x - 4, top - 6 * s, w + 8, 14 * s); ctx.fill(); ctx.stroke();
       }
     }
-    // puppies that are still waiting
-    this.pups.forEach(p => { if (!p.saved) drawPuppy(p, now); });
+    for (const m of this.mud) {
+      const x = (m.x - this.cam) * s, w = m.w * s; if (x > W || x + w < 0) continue;
+      ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8a6238"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 5 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.25)";
+      for (let k = 0; k < 3; k++) { const bt = (now / 900 + k * 0.37) % 1; ctx.beginPath(); ctx.arc(x + w * (0.25 + k * 0.25), gy - bt * 5 * s, (2 + bt * 3) * s, 0, Math.PI * 2); ctx.fill(); }
+    }
+    for (const sn of this.snacks) if (!sn.eaten) drawSnack((sn.x - this.cam) * s, gy - sn.y * s, sn.x, now);
+    for (const l of this.logs) {
+      const lx = this.logX(l), x = (lx - this.cam) * s; if (x < -60 || x > W + 60) continue;
+      const r = 17 * s, ang = lx / 17;
+      ctx.save(); ctx.translate(x, gy - r); ctx.rotate(ang);
+      ctx.fillStyle = "#8b5a2b"; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#d9a66a"; ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#a8743c"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    // pets that are still waiting (a pet hiding in a log stays out of sight)
+    this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
+    for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now) { this.pups.forEach(p => { if (p.saved) drawPuppy(p, now); }); }
+  drawFront(now) { this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
 };
+function drawSpot(sp, now, pet) {
+  const s = S(), x = (sp.x - game.cam) * s, gy = groundY() - sp.y * s;
+  if (x < -90 || x > W + 90) return;
+  const wig = pet && pet.wiggleAt && now - pet.wiggleAt < 700 ? Math.sin((now - pet.wiggleAt) / 35) * 0.08 * (1 - (now - pet.wiggleAt) / 700) : 0;
+  ctx.save(); ctx.translate(x, gy); ctx.scale(s, s); ctx.rotate(wig);
+  ctx.strokeStyle = "#2c5a2a"; ctx.lineWidth = 2.5;
+  if (sp.kind === "bush") {
+    const blobs = [[-26, -16, 20], [0, -26, 25], [26, -16, 20], [-12, -8, 18], [14, -8, 18]];
+    ctx.fillStyle = "#3f9a45"; blobs.forEach(([bx, by, r]) => { ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    ctx.fillStyle = "#4fb558"; blobs.forEach(([bx, by, r]) => { ctx.beginPath(); ctx.arc(bx, by, r - 3, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = "#66cc6c"; for (let k = 0; k < 6; k++) { const a = sp.seed + k * 1.9; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 26, -20 + Math.sin(a * 1.3) * 12, 5, 3, a, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#ff6b8a"; for (let k = 0; k < 3; k++) { const a = sp.seed * 2 + k * 2.3; ctx.beginPath(); ctx.arc(Math.cos(a) * 22, -22 + Math.sin(a) * 10, 2.6, 0, Math.PI * 2); ctx.fill(); }
+  } else {
+    // hollow log lying on its side, dark opening facing you
+    ctx.fillStyle = "#8b5a2b"; ctx.strokeStyle = "#4a2c12";
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-44, -34, 80, 34, 14) : ctx.rect(-44, -34, 80, 34); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#6b4220"; ctx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-36 + k * 6, -26 + k * 8); ctx.lineTo(24 - k * 4, -26 + k * 8); ctx.stroke(); }
+    ctx.fillStyle = "#d9a66a"; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(36, -17, 10, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#24160b"; ctx.beginPath(); ctx.ellipse(36, -17, 6.5, 12, 0, 0, Math.PI * 2); ctx.fill();
+    if (pet) { const blink = (now / 1000 + sp.seed) % 3 < 0.15; if (!blink) { ctx.fillStyle = "#ffe14d"; ctx.beginPath(); ctx.arc(34, -20, 1.6, 0, 7); ctx.arc(39, -20, 1.6, 0, 7); ctx.fill(); } }   // eyes peeking out
+    ctx.fillStyle = "#5aa84f"; ctx.beginPath(); ctx.ellipse(-20, -34, 9, 4, -0.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawBoulder(x, top, w, h, hp) {
+  ctx.save();
+  const g = ctx.createLinearGradient(0, top, 0, top + h); g.addColorStop(0, "#b7afa3"); g.addColorStop(1, "#7a7268");
+  ctx.fillStyle = g; ctx.strokeStyle = "#3d3832"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, top + h); ctx.quadraticCurveTo(x - 6, top + h * 0.35, x + w * 0.3, top + 4); ctx.quadraticCurveTo(x + w * 0.6, top - 6, x + w * 0.85, top + h * 0.2);
+  ctx.quadraticCurveTo(x + w + 8, top + h * 0.6, x + w, top + h); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.ellipse(x + w * 0.38, top + h * 0.25, w * 0.14, h * 0.08, -0.4, 0, Math.PI * 2); ctx.fill();
+  if (hp < 2 && h > 90) { ctx.strokeStyle = "#2b2622"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + w * 0.5, top + 6); ctx.lineTo(x + w * 0.42, top + h * 0.35); ctx.lineTo(x + w * 0.58, top + h * 0.55); ctx.lineTo(x + w * 0.48, top + h * 0.85); ctx.stroke(); }
+  ctx.restore();
+}
+function drawSnack(x, y, seed, now) {
+  if (x < -40 || x > W + 40) return;
+  const s = S(), bob = Math.sin(now / 300 + seed) * 3 * s, kind = game.pups.some(p => p.kind === "cat") && (seed / 10) % 2 < 1 ? "fish" : "bone";
+  ctx.save(); ctx.translate(x, y - 16 * s + bob); ctx.scale(s, s); ctx.rotate(-0.2);
+  ctx.strokeStyle = "#5a4a3a"; ctx.lineWidth = 1.6;
+  if (kind === "bone") {
+    ctx.fillStyle = "#fff8e8"; ctx.fillRect(-9, -2.5, 18, 5); ctx.strokeRect(-9, -2.5, 18, 5);
+    for (const [cx, cy] of [[-10, -3], [-10, 3], [10, -3], [10, 3]]) { ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.fillRect(-8.5, -2, 17, 4);
+  } else {
+    ctx.fillStyle = "#7fb7e8"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-16, -6); ctx.lineTo(-16, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#123"; ctx.beginPath(); ctx.arc(5, -1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawKittenBody(p, c, d) {
+  // original kitten: pointy ears, tail curled up, whiskers
+  const sw = Math.sin(p.ph * (p.saved ? 6 : 3)) * 0.35;
+  ctx.save(); ctx.translate(-12, -14); ctx.rotate(-0.4 + sw);
+  ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-10, -12, -4, -24); ctx.stroke();
+  ctx.strokeStyle = c; ctx.lineWidth = 3.8; ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 1.8;
+  ctx.fillStyle = d;
+  for (const lx of [-8, -3, 5, 9]) { const k = p.saved ? Math.sin(p.ph * 14 + lx) * 2 : 0; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - 2 + k, -8, 4, 8, 2) : ctx.rect(lx - 2, -8, 4, 8); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, -13, 14, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = d; ctx.lineWidth = 2; for (const sx of [-6, -1, 4]) { ctx.beginPath(); ctx.moveTo(sx, -20); ctx.lineTo(sx + 2, -15); ctx.stroke(); }   // stripes
+  ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 1.8;
+  ctx.fillStyle = c;
+  for (const ex of [7, 18]) { ctx.beginPath(); ctx.moveTo(ex - 4, -29); ctx.lineTo(ex, -38); ctx.lineTo(ex + 4, -29); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(13, -24, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ff9fb5"; for (const ex of [7, 18]) { ctx.beginPath(); ctx.moveTo(ex - 2, -30); ctx.lineTo(ex, -35); ctx.lineTo(ex + 2, -30); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = "#2fae58"; for (const ex of [10, 17]) { ctx.beginPath(); ctx.ellipse(ex, -25, 2, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = "#111"; for (const ex of [10, 17]) { ctx.beginPath(); ctx.ellipse(ex + 0.3, -25, 0.8, 2.2, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = "#ff7aa0"; ctx.beginPath(); ctx.moveTo(18.5, -21); ctx.lineTo(21, -21); ctx.lineTo(19.7, -19.5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(19, -19); ctx.lineTo(29, -21); ctx.moveTo(19, -18.5); ctx.lineTo(29, -17); ctx.moveTo(19, -19); ctx.lineTo(9, -21); ctx.stroke();
+}
 function drawPuppy(p, now) {
   const s = S() * 0.9, gx = (p.x - game.cam) * S(), gy = groundY() - p.y * S();
   if (gx < -60 || gx > W + 60) return;
@@ -1862,6 +2271,7 @@ function drawPuppy(p, now) {
   ctx.save(); ctx.translate(gx, gy - hop * s); ctx.scale(face * s, s);
   ctx.fillStyle = "rgba(35,48,74,.2)"; ctx.beginPath(); ctx.ellipse(0, hop + 2, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
   const [c, d] = p.col; ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (p.kind === "cat") drawKittenBody(p, c, d); else {
   // tail wag
   const wag = Math.sin(p.ph * (p.saved ? 18 : 10)) * 0.6;
   ctx.save(); ctx.translate(-13, -16); ctx.rotate(-0.8 + wag); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, -6, 3, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -1877,6 +2287,7 @@ function drawPuppy(p, now) {
   ctx.beginPath(); ctx.arc(16, -26, 1.9, 0, 7); ctx.fill();                            // eye
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(16.7, -26.8, 0.7, 0, 7); ctx.fill();
   if (p.saved) { ctx.fillStyle = "#ff7aa0"; ctx.beginPath(); ctx.ellipse(22, -16.5, 2, 3, 0, 0, Math.PI); ctx.fill(); }   // happy tongue
+  }
   ctx.restore();
   if (p.caged) {
     const cs = S();
@@ -1885,13 +2296,13 @@ function drawPuppy(p, now) {
     for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx - 30 * cs + i * 12 * cs, gy - 52 * cs); ctx.lineTo(gx - 30 * cs + i * 12 * cs, gy); ctx.stroke(); }
     ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(gx, gy - 26 * cs, 5 * cs, 0, 7); ctx.fill();
   }
-  if (!p.saved) {   // little "help!" bubble
+  if (!p.saved && !p.hidden) {   // little "help!" bubble
     const b = (now / 1000 + p.bubble) % 4;
     if (b < 1.6) {
       const bx = gx + 8 * S(), by = gy - 62 * S();
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - 22, by - 14, 44, 22, 10) : ctx.rect(bx - 22, by - 14, 44, 22); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#23304a"; ctx.font = "800 12px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.caged ? "Help!" : "Woof!", bx, by + 1);
+      ctx.fillStyle = "#23304a"; ctx.font = "800 12px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.caged ? "Help!" : p.kind === "cat" ? "Meow!" : "Woof!", bx, by + 1);
     }
   }
 }
@@ -1991,16 +2402,17 @@ const net = {
     room.hidden = !this.on; talk.hidden = !this.on;
     document.body.classList.toggle("net", this.on);
     if (this.on) room.textContent = "Game code " + this.code + " · " + (this.friends.size + 1) + (this.friends.size ? " players" : " player");
-    document.getElementById("modeBtn").textContent = this.on ? "Leave" : game.on ? "Free play" : "Rescue";
+    this.on ? sideBtn("modeBtn", "🚪", "Leave") : game.on ? sideBtn("modeBtn", "🎈", "Free play") : sideBtn("modeBtn", "🐾", "Rescue");
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? 1 : 0, P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
   worldMsg() {
-    return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1]) };
+    return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, p.kind === "cat" ? 1 : 0, p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
+      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp) };
   },
   tick(now) {
     if (!game.on) return;
@@ -2022,7 +2434,8 @@ const net = {
     const now = performance.now();
     if (d.t === "me" && this.role === "host") { d.id = from; this.gotPlayer(d, now); }
     else if (d.t === "ps") d.l.forEach(p => { if (p.id !== this.myId) this.gotPlayer(p, now); });
-    else if (d.t === "pow" && this.role === "host") game.openCages(d.x, d.y);
+    else if (d.t === "pow" && this.role === "host") game.blast(d.x, d.y, Math.min(3, d.d || 1), Math.min(200, d.r || 170));
+    else if (d.t === "chomp" && this.role === "host") { const f = this.friends.get(from); game.chompFor({ id: from, x: d.x, y: d.y, hero: f ? f.hero : "dino" }); }
     else if (d.t === "again" && this.role === "host") { document.getElementById("win").hidden = true; game.start(); this.broadcast({ t: "reset" }); }
     else if (d.t === "bye") { const f = this.friends.get(d.id); if (f) { this.friends.delete(d.id); game.say(HEROES[f.hero].name + " left the game.", 2500); this.ui(); } }
     else if (this.role === "guest") {
@@ -2031,6 +2444,8 @@ const net = {
       else if (d.t === "evt") {
         const p = game.pups[d.i];
         if (d.k === "cage" && p) { p.caged = false; game.cageFx(p); }
+        if (d.k === "found" && p) { p.hidden = false; game.revealFx(p); }
+        if (d.k === "rock") { const r = game.plats[d.i]; if (r) { r.hp = d.hp; game.rockFx(r, d.hp <= 0); r.broken = d.hp <= 0; } }
         if (d.k === "saved" && p) { p.saved = true; game.saved++; game.savedFx(p, d.by, d.h); }
         if (d.k === "win" && !game.won) game.finish();
       }
@@ -2038,7 +2453,13 @@ const net = {
   },
   gotWorld(w) {
     if (!game.on) return;
-    w.p.forEach((a, i) => { const p = game.pups[i]; if (!p) return; p.tx = a[0]; p.ty = a[1]; p.caged = !!a[2]; p.saved = !!a[3]; p.fc = a[4]; });
+    w.p.forEach((a, i) => {
+      const p = game.pups[i]; if (!p) return;
+      const kind = a[5] ? "cat" : "dog";
+      if (p.kind !== kind) { p.kind = kind; p.col = kind === "cat" ? CAT_COLORS[i % CAT_COLORS.length] : PUP_COLORS[i % PUP_COLORS.length]; actionEl.textContent = game.label(); }
+      p.tx = a[0]; p.ty = a[1]; p.caged = !!a[2]; p.saved = !!a[3]; p.fc = a[4]; p.hidden = !!a[6]; p.gulp = !!a[7];
+    });
+    if (w.r) game.plats.filter(q => q.rock).forEach((q, i) => { q.hp = w.r[i]; q.broken = w.r[i] <= 0; });
     if (game.saved !== w.s) { game.saved = w.s; actionEl.textContent = game.label(); }
   },
   gotPlayer(m, now) {
@@ -2049,7 +2470,7 @@ const net = {
       sfx.pop(); game.say(HEROES[m.h] ? HEROES[m.h].name + " joined the game!" : "A friend joined!", 2500); this.ui();
     }
     if (!HEROES[m.h]) return;
-    f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.P = m.P; f.seen = now;
+    f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb; f.P = m.P; f.seen = now;
     if (f.st.name !== m.s) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 };
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
@@ -2062,9 +2483,9 @@ const net = {
       const sx = (f.x - game.cam) * S();
       if (sx < -200 || sx > W + 200) return;
       // borrow the shared drawing code: swap this friend in, draw, swap back
-      const keep = { hero, niaForm, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
+      const keep = { hero, niaForm, tornadoUntil, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
       try {
-        hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx;
+        hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0;
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
         ctx.save();
         if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
@@ -2075,7 +2496,7 @@ const net = {
         nameTag(charX(), top + (f.talk ? -6 : 18) * S(), HEROES[hero].name);
         if (f.talk) talkBubble(charX(), top - 22 * S(), now, null);
       } finally {
-        hero = keep.hero; niaForm = keep.niaForm; game.x = keep.gx; speed = keep.speed;
+        hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed;
         swapState(state, keep.st); Object.assign(pose, keep.po);
       }
     });
@@ -2186,7 +2607,7 @@ function frame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayJoy(now);
-    const target = ((state.name === "run" && hero === "floyd") ? SPEED.tornado : SPEED[state.name]);
+    const target = ((state.name === "run" && hero === "floyd" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * 3));
     worldX += speed * dt * S();
   }
@@ -2196,7 +2617,8 @@ function frame(now) {
   if (net.talking) pose.mouth = Math.floor(now / 130) % 3 === 0 ? 0 : 1;
   if (net.on) net.tick(now);
   ctx.clearRect(0, 0, W, H);
-  const shake = state.name === "roar" ? Math.max(0, 1 - (now - state.since) / 1700) * 9 : 0;
+  updateEnergyBall(now);
+  const shake = (state.name === "roar" ? Math.max(0, 1 - (now - state.since) / 1700) * 9 : 0) + (now < shakeUntil ? 7 : 0);
   ctx.save(); if (shake) ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
   if (camOn) drawCamGround(); else drawWorld(dt);
   if (game.on) game.drawBehind(now);
@@ -2208,6 +2630,7 @@ function frame(now) {
   ctx.restore();
   if (net.talking) talkBubble(charX(), groundY() - pose.y * S() - (hero === "dino" ? 170 : 190) * S(), now, null);
   if (game.on) game.drawFront(now);
+  stepBalls(dt, now);
   drawParticles(dt);
   ctx.restore();
   if (showDbg && now - lastReadout > 100) { lastReadout = now; readout(); }
@@ -2307,7 +2730,7 @@ document.getElementById("join").addEventListener("click", async () => {
     lobby.hidden = true; introCard.hidden = false;
     begin("rescue", granted);
     net.ui();
-    game.say("You joined your friend's game! Rescue the puppies together.", 4000);
+    game.say("You joined your friend's game! Rescue the " + game.noun().toLowerCase() + " together.", 4000);
   }, msg => showLobby(msg));
 });
 })();
