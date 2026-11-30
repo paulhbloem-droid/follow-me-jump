@@ -146,7 +146,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
     <p>Hold the phone upright like a doll, screen facing you. Pick a hero, then move the phone and your hero copies you.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
-      <li><b>Run</b><span>quick, bigger bounces</span></li>
+      <li><b>Run</b><span>quick, bigger bounces (Floyd turns into a tornado)</span></li>
       <li><b>Jump</b><span>a fast hop upward</span></li>
       <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
       <li><b>Slide</b><span>swoop it down quickly</span></li>
@@ -261,6 +261,8 @@ const sfx = {
   self() { [600, 500, 400, 300].forEach((f, i) => tone("sine", f, f * 0.5, 0.12, 0.15, { at: i * 0.09 })); hiss(0.6, 0.12, "bandpass", 900, 400, 2); },
   bubble() { tone("sine", 220, 700, 0.18, 0.2); tone("sine", 500, 1300, 0.1, 0.1, { at: 0.12 }); },
   wave() { hiss(0.9, 0.3, "lowpass", 2500, 300, 0.8); hiss(0.5, 0.15, "highpass", 5000, 2500, 1, 0.15); },
+  whirl() { hiss(0.7, 0.16, "bandpass", 400, 1600, 2.5); tone("sine", 300, 520, 0.6, 0.04, { vib: 40, vibF: 12 }); },
+  tornado() { hiss(0.6, 0.25, "bandpass", 200, 2400, 1.5); [523, 659, 784].forEach((f, k) => tone("triangle", f, f * 1.5, 0.25, 0.08, { at: k * 0.06 })); },
   roar() {
     tone("sawtooth", 210, 85, 0.9, 0.16, { vib: 22, vibF: 11 });
     tone("square", 105, 60, 0.9, 0.06, { vib: 12, vibF: 7 });
@@ -384,10 +386,11 @@ function setState(name, now, quiet) {
   state.name = name; state.since = now;
   if (name === "jump") { state.lockUntil = now + 900; sfx.jump(); }
   if (name === "slide") { state.lockUntil = now + 850; state.holdUntil = now + 1100; sfx.slide(); }
+  if (name === "run" && hero === "floyd") sfx.tornado();
   if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; if (hero === "nia") { niaForm = (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); } else hero === "dino" ? sfx.roar() : sfx.fusion(); }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : HEROES[hero].power) : LABEL[name];
+  actionEl.textContent = (name === "run" && hero === "floyd") ? "Tornado Dash!" : name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : HEROES[hero].power) : LABEL[name];
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
 function land(now) {
@@ -418,7 +421,7 @@ const groundY = () => H * 0.7;
 const charX = () => W * 0.4;
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360));
 let worldX = 0, speed = 0, time = 0;
-const SPEED = { idle: 0, walk: 70, run: 210, jump: null, slide: 240, fly: 300, fusion: 0 };
+const SPEED = { idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0 };
 
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
@@ -514,7 +517,7 @@ function targetPose(now, dt) {
     state.phase = (state.phase || 0) + dt * Math.PI * f;
     const ph = state.phase, s = Math.sin(ph);
     const idx = Math.floor(ph / Math.PI);
-    if (idx !== stepIdx) { stepIdx = idx; run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
+    if (idx !== stepIdx) { stepIdx = idx; run ? (hero === "floyd" ? (idx % 3 === 0 && sfx.whirl()) : sfx.run(idx & 1)) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
     const A = run ? 0.95 : 0.5;
     Object.assign(p, {
       y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06,
@@ -718,7 +721,29 @@ function waterPower(cx, cy, el) {
   }
   ctx.restore();
 }
+function drawTornado(now) {
+  // Floyd's Tornado Dash: a spinning white-and-gold funnel
+  const s = S() * 1.15, gx = charX(), gy = groundY();
+  const grow = Math.min(1, (now - state.since) / 250);
+  ctx.fillStyle = "rgba(35,48,74,.18)"; ctx.beginPath(); ctx.ellipse(gx, gy + 4, 40 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(gx, gy); ctx.lineCap = "round";
+  const H = 150 * s * grow;
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13, y = -u * H, rx = (8 + 52 * u * u + 6) * s * grow, lean = Math.sin(time * 6 + u * 3) * 10 * s * u;
+    const a0 = time * 14 + i * 0.7;
+    ctx.strokeStyle = i % 3 === 0 ? "rgba(240,190,40,.95)" : "rgba(255,255,255,.92)";
+    ctx.lineWidth = (3 + u * 4) * s;
+    ctx.beginPath(); ctx.ellipse(lean, y, rx, rx * 0.22, 0, a0, a0 + 4.2); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,240,190,.25)";
+  ctx.beginPath(); ctx.moveTo(-6 * s, 0); ctx.lineTo(-60 * s * grow, -H); ctx.lineTo(60 * s * grow, -H); ctx.lineTo(6 * s, 0); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  if (Math.random() < 0.6) particles.push({ x: gx + (Math.random() - 0.5) * 60 * s, y: gy - Math.random() * H, vx: -160 - Math.random() * 80, vy: -10, life: 0.7, size: 3, kind: "star", color: Math.random() < 0.5 ? "#ffd23f" : "#ffffff" });
+  if (Math.random() < 0.5) puff(gx, gy, 1);
+  speedLines(gx - 30 * s, gy);
+}
 function drawFloyd(now) {
+  if (hero === "floyd" && state.name === "run") { drawTornado(now); return; }
   floyd = hero === "nia" ? (state.name === "fusion" && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && (now - state.since) > 300 ? NIA_WATER : NIA_PAL) : FLOYD_PAL;
   const isNia = hero === "nia";
   const s = S() * 1.15, gx = charX(), gy = groundY();
@@ -1132,7 +1157,7 @@ document.addEventListener("visibilitychange", () => {
 let lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; time += dt;
-  const target = SPEED[state.name];
+  const target = (state.name === "run" && hero === "floyd") ? SPEED.tornado : SPEED[state.name];
   if (target !== null) speed += (target - speed) * (1 - Math.exp(-dt * 3));
   worldX += speed * dt * S();
   const p = targetPose(now, dt);
