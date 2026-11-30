@@ -69,6 +69,8 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pad button[data-act="slide"] { background: #d8f5d0; }
 .pad button[data-act="run"] { background: #ffd2bf; }
 .pad button[data-act="fusion"] { background: #e3d4ff; }
+.pad button[data-act="roar"] { background: #ffb3b3; }
+.pad button[data-act="dance"] { background: #b8f0e6; }
 .small { font-size: 15px; padding: 4px 12px; border-width: 2px; box-shadow: 0 3px 0 var(--ink); }
 
 .panel {
@@ -131,6 +133,8 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
     <button data-act="slide">Slide</button>
     <button data-act="fly">Fly</button>
     <button data-act="fusion" id="powerBtn">Fusion</button>
+    <button data-act="roar" class="dinoOnly" hidden>Roar</button>
+    <button data-act="dance" class="dinoOnly" hidden>Dance</button>
   </div>
   <div class="row">
     <button id="padBtn" class="small">Buttons</button>
@@ -263,6 +267,30 @@ const sfx = {
   wave() { hiss(0.9, 0.3, "lowpass", 2500, 300, 0.8); hiss(0.5, 0.15, "highpass", 5000, 2500, 1, 0.15); },
   whirl() { hiss(0.7, 0.16, "bandpass", 400, 1600, 2.5); tone("sine", 300, 520, 0.6, 0.04, { vib: 40, vibF: 12 }); },
   tornado() { hiss(0.6, 0.25, "bandpass", 200, 2400, 1.5); [523, 659, 784].forEach((f, k) => tone("triangle", f, f * 1.5, 0.25, 0.08, { at: k * 0.06 })); },
+  bigRoar() {
+    if (!ac || !soundOn) return;
+    const t = ac.currentTime, shaper = ac.createWaveShaper(), curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 6); }
+    shaper.curve = curve;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.08); g.gain.setValueAtTime(0.9, t + 1.0); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    shaper.connect(g).connect(master);
+    [[150, 70], [113, 52], [225, 95]].forEach(([a, b]) => {
+      const o = ac.createOscillator(); o.type = "sawtooth";
+      o.frequency.setValueAtTime(a * 0.8, t); o.frequency.linearRampToValueAtTime(a, t + 0.25); o.frequency.exponentialRampToValueAtTime(b, t + 1.8);
+      const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 13; lg.gain.value = 18; l.connect(lg).connect(o.frequency);
+      const og = ac.createGain(); og.gain.value = 0.35; o.connect(og).connect(shaper); o.start(t); l.start(t); o.stop(t + 1.9); l.stop(t + 1.9);
+    });
+    hiss(1.7, 0.45, "lowpass", 2500, 300, 0.7);
+    tone("sine", 70, 30, 1.2, 0.6);
+  },
+  shing() { tone("sawtooth", 2400, 900, 0.16, 0.08); hiss(0.18, 0.18, "highpass", 6000, 3000, 1); tone("sine", 1800, 2600, 0.1, 0.06); },
+  beat(i) {
+    const b = i % 8;
+    if (b === 0 || b === 3 || b === 5) { tone("sine", 140, 45, 0.18, 0.55); }
+    if (b === 2 || b === 6) { hiss(0.14, 0.32, "bandpass", 1800, 1400, 0.8); tone("triangle", 220, 180, 0.08, 0.12); }
+    hiss(0.04, 0.09, "highpass", 8000, 8000, 1);
+    if (i === 12) tone("sawtooth", 600, 200, 0.25, 0.06, { vib: 200, vibF: 18 });   // scratch
+  },
   roar() {
     tone("sawtooth", 210, 85, 0.9, 0.16, { vib: 22, vibF: 11 });
     tone("square", 105, 60, 0.9, 0.06, { vib: 12, vibF: 7 });
@@ -358,11 +386,11 @@ function detect(now) {
   if (M.h > 1.8 / s && (st === "idle" || st === "walk")) {
     state.stepRate = 1.6; setState("walk", now, true); state.holdUntil = now + 500; return;
   }
-  if ((st === "walk" || st === "run" || st === "slide" || st === "fusion") && now > state.holdUntil) setState("idle", now);
+  if ((st === "walk" || st === "run" || st === "slide" || st === "fusion" || st === "roar" || st === "dance") && now > state.holdUntil) setState("idle", now);
 }
 
 // ---------- state machine ----------
-const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "POISON ROAR!", btn: "Roar" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" } };
+const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "SPIKE ATTACK!", btn: "Spikes" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" } };
 let hero = "floyd";
 try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
 function setHero(h) {
@@ -370,12 +398,13 @@ function setHero(h) {
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
   document.getElementById("nametag").textContent = HEROES[h].name;
   document.getElementById("powerBtn").textContent = HEROES[h].btn;
+  document.querySelectorAll(".dinoOnly").forEach(b => { b.hidden = h !== "dino"; });
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 document.getElementById("heroBtn").addEventListener("click", () => { setHero({ floyd: "nia", nia: "dino", dino: "floyd" }[hero]); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!" };
+const LABEL = { idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!" };
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null;
 const actionEl = document.getElementById("action");
@@ -387,7 +416,9 @@ function setState(name, now, quiet) {
   if (name === "jump") { state.lockUntil = now + 900; sfx.jump(); }
   if (name === "slide") { state.lockUntil = now + 850; state.holdUntil = now + 1100; sfx.slide(); }
   if (name === "run" && hero === "floyd") sfx.tornado();
-  if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; if (hero === "nia") { niaForm = (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); } else hero === "dino" ? sfx.roar() : sfx.fusion(); }
+  if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; if (hero === "nia") { niaForm = (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); } else if (hero === "dino") fireSpikes(now); else sfx.fusion(); }
+  if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
+  if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
   actionEl.textContent = (name === "run" && hero === "floyd") ? "Tornado Dash!" : name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : HEROES[hero].power) : LABEL[name];
@@ -408,7 +439,7 @@ document.getElementById("pad").addEventListener("click", ev => {
   state.lockUntil = 0;
   if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
   setState(act, now);
-  const len = act === "jump" ? 800 : (act === "fusion" ? 2600 : 2600);
+  const len = act === "jump" ? 800 : act === "dance" ? 4800 : act === "roar" ? 1900 : 2600;
   manualUntil = now + len;
   manualTimer = setTimeout(() => {
     const t = performance.now();
@@ -421,7 +452,7 @@ const groundY = () => H * 0.7;
 const charX = () => W * 0.4;
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360));
 let worldX = 0, speed = 0, time = 0;
-const SPEED = { idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0 };
+const SPEED = { idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0 };
 
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
@@ -536,6 +567,31 @@ function targetPose(now, dt) {
   } else if (st === "slide") {
     if (Math.random() < 0.6) puff(charX() + 30, groundY(), 1);
     Object.assign(p, { y: -8, rot: -0.45, legF: 1.45, legB: 0.55, kneeF: 0, kneeB: 1.5, armF: -2.2, armB: 2.0, mouth: 1, eyes: 1 });
+  } else if (st === "fusion" && hero === "dino") {
+    // fires spikes: crouch and thrust forward with each shot
+    const k = Math.sin(el * 12) * 0.5 + 0.5;
+    if (el > 2.6 && manualUntil < now && now > state.holdUntil) setState("idle", now);
+    Object.assign(p, { y: 0, rot: 0.15 + k * 0.1, legF: 0.5, legB: -0.5, kneeF: 0.4, kneeB: 0.4, armF: 1.2, armB: 0.9, mouth: 2, eyes: 1, sy: 1 - k * 0.06, sx: 1 + k * 0.04 });
+  } else if (st === "roar") {
+    if (el > 1.9 && manualUntil < now && now > state.holdUntil) setState("idle", now);
+    Object.assign(p, { y: 0, rot: -0.3 + Math.sin(time * 40) * 0.02, legF: 0.35, legB: -0.35, kneeF: 0, kneeB: 0, armF: 1.6, armB: 1.3, mouth: 2, eyes: 1, sy: 1.06, sx: 0.97 });
+  } else if (st === "dance") {
+    // breakdance: toprock, windmill spin, freeze, with a beat
+    const beat = Math.floor(el * 110 / 60 * 2);
+    if (beat !== state.beat) { state.beat = beat; sfx.beat(beat); }
+    if (el > 4.8 && manualUntil < now && now > state.holdUntil) setState("idle", now);
+    if (el < 1.6) {
+      const ph = el * Math.PI * 2 * 1.85, sw = Math.sin(ph);
+      Object.assign(p, { y: Math.abs(Math.cos(ph)) * 8, rot: sw * 0.18, legF: sw * 0.6, legB: -sw * 0.3, kneeF: Math.max(0, sw) * 0.8, kneeB: 0.2, armF: 1.4 + sw * 0.8, armB: 1.2 - sw * 0.8, mouth: 1, eyes: 0 });
+    } else if (el < 3.4) {
+      const spin = (el - 1.6) * 13;
+      pose.rot = spin; // spin directly so it keeps turning
+      if (Math.random() < 0.5) puff(charX(), groundY(), 1);
+      Object.assign(p, { y: 30, rot: spin, legF: 1.4 + Math.sin(spin) * 0.5, legB: -1.4 - Math.sin(spin) * 0.5, kneeF: 0, kneeB: 0, armF: 2.6, armB: -2.6, mouth: 1, eyes: 1 });
+    } else {
+      // freeze upside down on one hand
+      Object.assign(p, { y: 70, rot: Math.PI * 0.92, legF: 0.9, legB: -0.5, kneeF: 0.9, kneeB: 0.2, armF: 0.1, armB: 1.6, mouth: 0, eyes: 0 });
+    }
   } else if (st === "fusion") {
     const rise = Math.min(1, el / 0.5), fall = el > 2.2 ? Math.min(1, (el - 2.2) / 0.4) : 0;
     if (Math.random() < 0.7) sparkle(charX() + (Math.random() - 0.5) * 90 * S(), groundY() - (40 + Math.random() * 140) * S());
@@ -920,12 +976,41 @@ function dinoArm(x, y, ang, back) {
   ctx.beginPath(); ctx.moveTo(-3, 17); ctx.lineTo(-1, 23); ctx.lineTo(1, 17); ctx.moveTo(1, 17); ctx.lineTo(4, 22); ctx.lineTo(4, 16); ctx.fill();
   ctx.restore();
 }
+const swords = [];
+function fireSpikes(now) {
+  for (let i = 0; i < 6; i++) setTimeout(() => {
+    if (hero !== "dino") return;
+    const s = S() * 1.1;
+    swords.push({ x: charX() + (-10 + i * 6) * s, y: groundY() - (85 + (i % 3) * 14) * s, vx: 0, vy: -260, t: 0 });
+    sfx.shing();
+  }, i * 330);
+}
+function drawSwords(dt) {
+  const s = S() * 1.1;
+  for (let i = swords.length - 1; i >= 0; i--) {
+    const w = swords[i]; w.t += dt;
+    if (w.t < 0.18) { w.y += w.vy * dt; }                   // pop up off his back
+    else { w.vx = Math.min(1300, w.vx + 4200 * dt); w.x += w.vx * dt; w.vy = 0; }
+    if (w.x > W + 80) { swords.splice(i, 1); continue; }
+    const ang = w.t < 0.18 ? -Math.PI / 2 : 0;
+    ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(ang);
+    // poison trail
+    ctx.strokeStyle = "rgba(156,255,58,.6)"; ctx.lineWidth = 5 * s; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-10 * s, 0); ctx.lineTo(-10 * s - Math.min(90, w.vx * 0.08) * s, 0); ctx.stroke();
+    // blade-like spike
+    ctx.fillStyle = dino.spike; ctx.strokeStyle = dino.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-12 * s, -6 * s); ctx.lineTo(24 * s, 0); ctx.lineTo(-12 * s, 6 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = dino.tip; ctx.beginPath(); ctx.moveTo(8 * s, -3 * s); ctx.lineTo(24 * s, 0); ctx.lineTo(8 * s, 3 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffd23f"; ctx.fillRect(-16 * s, -7 * s, 4 * s, 14 * s);   // sword guard
+    ctx.restore();
+  }
+}
 function drawDino(now) {
   const s = S() * 1.1, gx = charX(), gy = groundY();
   const lift = Math.max(0, pose.y);
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
   ctx.beginPath(); ctx.ellipse(gx - 10 * s, gy + 4, 46 * s * Math.max(0.4, 1 - lift / 250), 8 * s, 0, 0, Math.PI * 2); ctx.fill();
-  const roaring = state.name === "fusion", el = (now - state.since) / 1000;
+  const roaring = state.name === "roar", firing = state.name === "fusion", el = (now - state.since) / 1000;
 
   ctx.save();
   ctx.translate(gx, gy - pose.y * S());
@@ -946,10 +1031,10 @@ function drawDino(now) {
     const u = i / 12, p = qp(u), q = qp(Math.min(1, u + 0.01)), d = Math.atan2(q.y - p.y, q.x - p.x);
     const w = 16 * (1 - u) + 1.5;
     up.push({ x: p.x + Math.sin(d) * w, y: p.y - Math.cos(d) * w, d });
-    dn.push({ x: p.x - Math.sin(d) * w, y: p.y + Math.cos(d) * w });
+    dn.push({ x: p.x - Math.sin(d) * w, y: p.y + Math.cos(d) * w, d });
   }
   // tail spikes first so they sit behind the tail outline
-  for (let i = 2; i <= 11; i += 2) { const a = up[i]; spike(a.x, a.y, a.d - Math.PI / 2, 15 - i * 0.6, 5, roaring); }
+  for (let i = 2; i <= 11; i += 2) { const a = dn[i]; spike(a.x, a.y, a.d + Math.PI / 2, 15 - i * 0.6, 5, roaring || firing); }
   ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
   ctx.beginPath(); up.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
   for (let i = dn.length - 1; i >= 0; i--) ctx.lineTo(dn[i].x, dn[i].y);
@@ -961,7 +1046,7 @@ function drawDino(now) {
 
   // back spikes (behind body)
   const back = [[-24, -66, -2.2, 16], [-14, -80, -1.95, 19], [0, -88, -1.7, 20], [14, -90, -1.5, 18], [22, -112, -1.85, 15], [32, -120, -1.55, 13]];
-  back.forEach(([x, y, a, l]) => spike(x, y, a, l, 7, roaring));
+  back.forEach(([x, y, a, l]) => spike(x, y, a, l, 7, roaring || firing));
 
   // body
   ctx.fillStyle = dino.skin; ctx.strokeStyle = dino.line; ctx.lineWidth = 2.5;
@@ -1017,11 +1102,11 @@ function drawDino(now) {
   // poison drips now and then, roar rings when using the power
   if (Math.random() < (roaring ? 0.5 : 0.03)) particles.push({ x: gx - (10 + Math.random() * 60) * s, y: gy - pose.y * S() - (70 + Math.random() * 40) * s, vx: -20, vy: 30, life: 1, size: 3, kind: "dust", color: "#9cff3a" });
   if (roaring) {
-    ctx.strokeStyle = "rgba(156,255,58,.75)"; ctx.lineWidth = 4 * s;
-    for (let i = 0; i < 3; i++) {
-      const r = ((el * 140 + i * 50) % 150) * s;
-      ctx.globalAlpha = Math.max(0, 1 - r / (150 * s));
-      ctx.beginPath(); ctx.arc(gx + 50 * s, gy - pose.y * S() - 110 * s, r, -0.9, 0.9); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const r = ((el * 320 + i * 70) % 340) * s;
+      ctx.globalAlpha = Math.max(0, 1 - r / (340 * s));
+      ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.9)" : "rgba(156,255,58,.85)"; ctx.lineWidth = (8 - i) * s;
+      ctx.beginPath(); ctx.arc(gx + 55 * s, gy - pose.y * S() - 120 * s, r, -1.1, 1.1); ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
@@ -1163,9 +1248,13 @@ function frame(now) {
   const p = targetPose(now, dt);
   lerpPose(p, dt);
   ctx.clearRect(0, 0, W, H);
+  const shake = state.name === "roar" ? Math.max(0, 1 - (now - state.since) / 1700) * 9 : 0;
+  ctx.save(); if (shake) ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
   if (camOn) drawCamGround(); else drawWorld(dt);
   hero === "dino" ? drawDino(now) : drawFloyd(now);
+  drawSwords(dt);
   drawParticles(dt);
+  ctx.restore();
   if (showDbg && now - lastReadout > 100) { lastReadout = now; readout(); }
   if (M.started && !sensorChecked && now - M.startedAt > 1800) checkSensor();
   requestAnimationFrame(frame);
