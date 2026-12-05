@@ -150,6 +150,15 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #goRescue { font-size: 22px; padding: 10px; border-radius: 20px; background: #b8f0e6; }
 #go { font-size: 26px; padding: 10px; border-radius: 20px; background: var(--sun); }
 .fine { font-size: 13px; opacity: .8; }
+#goParkour { font-size: 22px; padding: 10px; border-radius: 20px; background: #ffe08a; }
+.pick.modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mchoice { font-size: 17px; padding: 6px 4px; }
+.mchoice[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.stage { display: flex; flex-direction: column; align-items: center; font-size: 15px; padding: 6px 2px; line-height: 1.1; }
+.stage small { font-family: var(--body); font-size: 11px; font-weight: 800; opacity: .75; }
+.stage.done { background: #d8f5d0; }
+.stage[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+#buddyBtn { background: #b8f0e6; }
 #goFriends { font-size: 22px; padding: 10px; border-radius: 20px; background: #ffd2bf; }
 #host { font-size: 22px; padding: 10px; border-radius: 20px; background: var(--sun); }
 .joinrow { display: flex; gap: 8px; align-items: stretch; }
@@ -173,9 +182,7 @@ body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
 body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 .spick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .schoice { font-size: 18px; padding: 4px 0; }
-.schoice[aria-pressed="true"], .mchoice[aria-pressed="true"] { background: #ffd2bf; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
-.mpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.mchoice { font-size: 17px; padding: 6px 4px; }
+.schoice[aria-pressed="true"] { background: #ffd2bf; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 #goSurv { font-size: 22px; padding: 10px; border-radius: 20px; background: #ffb38a; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 </style>
@@ -210,6 +217,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
   <button id="camBtn" class="sbtn" aria-label="Camera"><span class="ic">📷</span><span class="lb">Camera</span></button>
   <button id="setBtn" class="sbtn" aria-label="Settings"><span class="ic">⚙️</span><span class="lb">Settings</span></button>
   <button id="modeBtn" class="sbtn" aria-label="Rescue"><span class="ic">🐾</span><span class="lb">Rescue</span></button>
+  <button id="buddyBtn" class="sbtn" aria-label="Wait" hidden><span class="ic">✋</span><span class="lb">Wait</span></button>
 </div>
 
 <div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump or fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
@@ -254,6 +262,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="pchoice" data-pets="both" aria-pressed="false">Both</button>
     </div>
     <button id="goRescue">Rescue the pets</button>
+    <button id="goParkour">Team parkour</button>
     <p class="fine" style="opacity:1"><b>Team Survivor:</b> 5 team challenges. Everyone on the team has to help. Playing alone? A computer buddy joins you.</p>
     <div class="spick" role="group" aria-label="Choose a Team Survivor stage">
       <button class="schoice" data-stage="1" aria-pressed="true" aria-label="Stage 1, Supply Drop">1</button>
@@ -266,14 +275,23 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <button id="goFriends">Play with friends</button>
     <p class="fine">Allow "Motion &amp; Orientation" when your phone asks. If you hear nothing, flip off the silent switch.</p>
   </div>
+  <div class="card" id="pkCard" hidden>
+    <h1>Team parkour</h1>
+    <p>Five obstacle courses, each a little harder. Nobody gets through alone: every hero in the team has to help, on buttons, weights, giant blocks and power crystals.</p>
+    <p class="fine" style="opacity:1">Playing on your own? A practice buddy joins you. Tap <b>Wait</b> to leave them on a button or weight, and <b>Come</b> to call them back. To play with real friends, go back and tap Play with friends.</p>
+    <div class="pick stages" role="group" aria-label="Choose a stage"></div>
+    <button id="pkBack" class="small">Back</button>
+  </div>
   <div class="card" id="lobby" hidden>
     <h1>Play with friends</h1>
-    <p>Everyone plays on their own phone and works together. Up to 4 players. Only friends who know your game code can get in.</p>
-    <p><b>What will you play?</b></p>
-    <div class="mpick" role="group" aria-label="Choose the game for your friends">
+    <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your game code can get in.</p>
+    <p class="fine" style="opacity:1"><b>What will you play?</b> (the one who starts the game picks)</p>
+    <div class="pick modes" role="group" aria-label="Choose what to play">
       <button class="mchoice" data-mode="rescue" aria-pressed="true">Rescue pets</button>
+      <button class="mchoice" data-mode="parkour" aria-pressed="false">Team parkour</button>
       <button class="mchoice" data-mode="survivor" aria-pressed="false">Team Survivor</button>
     </div>
+    <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
     <button id="host">Start a new game</button>
     <p><b>Or join a friend's game.</b> Type their code:</p>
     <div class="joinrow">
@@ -454,7 +472,11 @@ const sfx = {
     hiss(0.9, 0.1, "bandpass", 450, 1500, 1);
     const f = 1500 + Math.random() * 800; tone("sine", f, f * 1.25, 0.09, 0.05, { at: 0.2 });
   },
-  pop() { tone("sine", 500, 900, 0.08, 0.15); }
+  pop() { tone("sine", 500, 900, 0.08, 0.15); },
+  splash(kind) { if (kind === "lava") { hiss(0.6, 0.3, "lowpass", 1200, 200, 0.8); tone("sine", 200, 60, 0.4, 0.2); } else { hiss(0.5, 0.3, "bandpass", 2400, 500, 1.2); tone("sine", 600, 180, 0.25, 0.12); } },
+  gate() { tone("sawtooth", 70, 50, 0.9, 0.12); hiss(0.9, 0.22, "lowpass", 700, 200, 0.8); [523, 659, 784, 1047].forEach((f, k) => tone("triangle", f, f, 0.18, 0.12, { at: 0.5 + k * 0.1 })); },
+  vine() { hiss(0.5, 0.2, "bandpass", 800, 2400, 2); [392, 523, 659].forEach((f, k) => tone("sine", f, f * 1.02, 0.15, 0.12, { at: k * 0.08 })); },
+  crystal() { [1319, 1760, 2093].forEach((f, k) => tone("sine", f, f, 0.25, 0.09, { at: k * 0.05 })); }
 };
 
 // ---------- motion sensing ----------
@@ -681,22 +703,25 @@ function sparkle(x, y) {
     color: ["#ffd23f", "#ffffff", "#ff9bd2", "#9be7ff"][Math.floor(Math.random() * 4)] });
 }
 
+// world look: the default meadow, or a stage theme (Team parkour sets TH)
+const THEME0 = { sky: ["#5fb6ff", "#c9ecff"], sun: "#ffd23f", sunRays: "rgba(255,210,63,.5)", cloud: "#ffffff", hills: ["#9ad7a6", "#6cc785"],
+  grass: "#58b85f", grassTop: "#4aa652", dirt: "#c98d5a", stripe: "#b37a4a", tuft: "#3f9e4a", rock: ["#9aa3b5", "#b9c0cf"], flower: "#ff6fa8" };
+let TH = null;
 function drawWorld(dt) {
-  const gy = groundY();
+  const gy = groundY(), T = TH || THEME0;
   const sky = ctx.createLinearGradient(0, 0, 0, gy);
-  const th = game.on && theme ? theme : null;
-  sky.addColorStop(0, th ? th.sky[0] : "#5fb6ff"); sky.addColorStop(1, th ? th.sky[1] : "#c9ecff");
+  sky.addColorStop(0, T.sky[0]); sky.addColorStop(1, T.sky[1]);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy + 2);
-  // sun
-  ctx.fillStyle = th && th.sun ? th.sun : "#ffd23f"; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.17, 34 * S(), 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(255,210,63,.5)"; ctx.lineWidth = 6 * S();
+  // sun (or moon)
+  ctx.fillStyle = T.sun; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.17, 34 * S(), 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = T.sunRays; ctx.lineWidth = 6 * S();
   for (let i = 0; i < 10; i++) {
     const a = i / 10 * Math.PI * 2 + time * 0.3, r1 = 46 * S(), r2 = 60 * S();
     ctx.beginPath(); ctx.moveTo(W * 0.82 + Math.cos(a) * r1, H * 0.17 + Math.sin(a) * r1);
     ctx.lineTo(W * 0.82 + Math.cos(a) * r2, H * 0.17 + Math.sin(a) * r2); ctx.stroke();
   }
   // clouds
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = T.cloud;
   const span = W + 400;
   for (const c of clouds) {
     const x = ((c.x - worldX * 0.12 - time * 8) % span + span) % span - 200, y = H * c.y, s = c.s * S();
@@ -704,38 +729,39 @@ function drawWorld(dt) {
     ctx.arc(x, y, 26 * s, 0, 7); ctx.arc(x + 28 * s, y - 12 * s, 30 * s, 0, 7); ctx.arc(x + 60 * s, y, 24 * s, 0, 7);
     ctx.fill();
   }
-  // far hills
-  if (th && th.sea) { ctx.fillStyle = th.hill2; ctx.fillRect(0, gy - 40 * S(), W, 41 * S()); ctx.fillStyle = th.hill1; ctx.fillRect(0, gy - 40 * S(), W, 6 * S()); }
-  else {
-  hills(gy, 0.25, 90, 340, th ? th.hill1 : "#9ad7a6", 0);
-  hills(gy, 0.55, 55, 220, th ? th.hill2 : "#6cc785", 1.7);
-  }
+  // far hills, then the theme's own scenery (trees, mesas, peaks, volcano, sky islands)
+  if (T.far) T.far(gy);
+  hills(gy, 0.25, 90, 340, T.hills[0], 0);
+  if (T.mid) T.mid(gy);
+  hills(gy, 0.55, 55, 220, T.hills[1], 1.7);
   // ground
-  ctx.fillStyle = th ? th.grass : "#58b85f"; ctx.fillRect(0, gy, W, H - gy);
-  ctx.fillStyle = th ? th.grass2 : "#4aa652"; ctx.fillRect(0, gy, W, 10 * S());
-  ctx.fillStyle = th ? th.dirt : "#c98d5a"; ctx.fillRect(0, gy + 34 * S(), W, H - gy);
-  ctx.fillStyle = th ? th.stripe : "#b37a4a";
+  ctx.fillStyle = T.grass; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = T.grassTop; ctx.fillRect(0, gy, W, 10 * S());
+  ctx.fillStyle = T.dirt; ctx.fillRect(0, gy + 34 * S(), W, H - gy);
+  ctx.fillStyle = T.stripe;
   const stripe = 60 * S();
   const off = (worldX % stripe + stripe) % stripe;
   for (let x = -off; x < W + stripe; x += stripe) ctx.fillRect(x, gy + 52 * S(), stripe * 0.45, 8 * S());
-  // tufts, flowers and little rocks (future obstacle course)
+  // tufts, flowers and little rocks
   const step = 140 * S();
   const o2 = (worldX % step + step) % step;
   for (let i = -1, x = -o2; x < W + step; x += step, i++) {
     const idx = Math.floor((worldX + x) / step);
     const kind = ((idx * 7919) % 5 + 5) % 5;
+    if (T.sprig && kind !== 2) { T.sprig(x, gy, kind); continue; }
     if (kind === 0) { // flower
       ctx.strokeStyle = "#2f8a3d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, gy + 4); ctx.lineTo(x, gy - 14 * S()); ctx.stroke();
-      ctx.fillStyle = "#ff6fa8"; for (let p = 0; p < 5; p++) { const a = p / 5 * 6.28; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 5 * S(), gy - 14 * S() + Math.sin(a) * 5 * S(), 4 * S(), 0, 7); ctx.fill(); }
+      ctx.fillStyle = T.flower; for (let p = 0; p < 5; p++) { const a = p / 5 * 6.28; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 5 * S(), gy - 14 * S() + Math.sin(a) * 5 * S(), 4 * S(), 0, 7); ctx.fill(); }
       ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(x, gy - 14 * S(), 3.5 * S(), 0, 7); ctx.fill();
     } else if (kind === 2) { // rock
-      ctx.fillStyle = "#9aa3b5"; ctx.beginPath(); ctx.ellipse(x, gy + 2, 16 * S(), 10 * S(), 0, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = "#b9c0cf"; ctx.beginPath(); ctx.ellipse(x - 4 * S(), gy - 3 * S(), 6 * S(), 3 * S(), -0.3, 0, 7); ctx.fill();
+      ctx.fillStyle = T.rock[0]; ctx.beginPath(); ctx.ellipse(x, gy + 2, 16 * S(), 10 * S(), 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = T.rock[1]; ctx.beginPath(); ctx.ellipse(x - 4 * S(), gy - 3 * S(), 6 * S(), 3 * S(), -0.3, 0, 7); ctx.fill();
     } else { // grass tuft
-      ctx.strokeStyle = "#3f9e4a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.strokeStyle = T.tuft; ctx.lineWidth = 3; ctx.lineCap = "round";
       for (let b = -1; b <= 1; b++) { ctx.beginPath(); ctx.moveTo(x + b * 4, gy + 6); ctx.quadraticCurveTo(x + b * 6, gy - 4, x + b * 9, gy - 10 * S()); ctx.stroke(); }
     }
   }
+  if (T.air) T.air(gy, dt);
 }
 function hills(gy, par, hgt, wid, color, seed) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, gy + 1);
@@ -2050,8 +2076,8 @@ const CAT_COLORS = [["#f2a65a", "#c46a1e"], ["#7d7d85", "#4a4a52"], ["#f4efe6", 
 const SNACK_LOOK = { dog: "bone", cat: "fish" };
 const PUP_COLORS = [["#c98a4b", "#8a5a2b"], ["#f2f2f2", "#9a9a9a"], ["#2b2b2b", "#555"], ["#e8c27a", "#b88a3a"], ["#a0522d", "#5e2f17"], ["#d9d0c7", "#7d6e62"]];
 const game = {
-  mode: "rescue", on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
-  plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {},
+  on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
+  plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
@@ -2062,7 +2088,15 @@ const game = {
       actionEl.textContent = this.label();
       return;
     }
-    theme = null; surv.st = null;
+    surv.st = null;
+    if (this.mode === "parkour") {
+      this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
+      pk.start(this);
+      net.on ? sideBtn("modeBtn", "🚪", "Leave") : sideBtn("modeBtn", "🎈", "Free play");
+      actionEl.textContent = this.label();
+      return;
+    }
+    TH = null; document.getElementById("again").textContent = "Play again";
     this.plats = [
       { x: 470, w: 170, h: 75 }, { x: 760, w: 70, h: 55, crate: true }, { x: 930, w: 140, h: 140 },
       { x: 1450, w: 210, h: 90 }, { x: 1720, w: 150, h: 175 }, { x: 2120, w: 80, h: 65, crate: true },
@@ -2095,15 +2129,18 @@ const game = {
   stop() {
     if (net.on) net.leave();
     this.on = false; worldX = 0; sideBtn("modeBtn", "🐾", "Rescue");
-    this.mode = "rescue"; theme = null; surv.st = null; document.body.classList.remove("surv"); notice.hidden = true;
+    if (this.mode === "parkour") pk.stop();
+    if (this.mode === "survivor") { surv.st = null; document.body.classList.remove("surv"); notice.hidden = true; }
+    this.mode = "rescue"; TH = null;
     setState("idle", performance.now()); actionEl.textContent = "Ready";
   },
   noun() { const c = this.pups.filter(p => p.kind === "cat").length; return c === 0 ? "Puppies" : c === this.pups.length ? "Kittens" : "Pets"; },
-  label() { if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
+  label() { if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
   spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
   inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
   logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
   ballHits(b) {
+    if (this.mode === "parkour") return pk.ballHits(b);
     for (const r of this.plats) if (r.rock && !r.broken && b.x + b.r > r.x && b.x - b.r < r.x + r.w && b.y - b.r < r.h) return true;
     for (const p of this.pups) if (p.caged && !p.hidden && Math.abs(p.x - b.x) < 30 + b.r && Math.abs(p.y + 25 - b.y) < 40 + b.r) return true;
     return false;
@@ -2152,6 +2189,7 @@ const game = {
   },
   afterAct(act) {
     if (act === "slide") manualUntil = performance.now() + 650;
+    if (this.mode === "parkour") { if (["fusion", "roar", "dance", "chomp"].includes(act)) pk.power(this.x, this.y, true); return; }
     if (this.mode === "survivor" && ["fusion", "roar", "dance", "chomp"].includes(act)) surv.power(surv.myId());   // every power counts for team tasks
     if (act === "chomp") this.chomp(this.x + this.face * 40, this.y);
     if (act === "fusion" || act === "roar" || act === "dance") {
@@ -2199,8 +2237,13 @@ const game = {
     if (hh === "dino") this.say("GULP! " + (who === "You" ? "You're" : who + " is") + " carrying the " + pet + " safely. " + (this.pups.length - this.saved) + " to go.", 2400);
     else this.say(who + " rescued a " + pet + "! " + (this.pups.length - this.saved) + " to go.", 2200);
   },
+  blocked(prevX, nx, y) {
+    // crates, boulders and (in Team parkour) cliffs, gates and push blocks stop you from walking through
+    for (const p of this.plats) if ((p.crate || ((p.rock || p.solid) && !p.broken)) && y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) return true;
+    return false;
+  },
   floorAt(x, prevY) {
-    let f = 0;
+    let f = this.mode === "parkour" && (pk.inPit(x) || prevY < -5) ? -9999 : 0;   // once you drop into a gap you can't pop back out
     for (const p of this.plats) if (!p.broken && x > p.x - 10 && x < p.x + p.w + 10 && prevY >= p.h - 6) f = Math.max(f, p.h);
     return f;
   },
@@ -2213,24 +2256,30 @@ const game = {
     if (this.mode === "survivor") target *= surv.slow(this);
     if (this.ground && !tornado && this.inMud(this.x) && !(state.name === "slide" && now < manualUntil)) target *= 0.4;
     const sliding = state.name === "slide" && now < manualUntil;
-    if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * 8));
+    const grip = this.mode === "parkour" && this.ground && pk.icy() ? 1.4 : 8;   // ice is slippery
+    if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * grip));
     else this.vx *= Math.exp(-dt * 1.5);
     // left stick up: jump from the ground, fly while in the air
-    if (joyL.y < -0.6 && !busy) {
+    const pkm = this.mode === "parkour";
+    if (pkm) pk.carry(this, now);
+    const climbing = pkm && pk.climb(this, joyL.y < -0.4, dt);
+    if (joyL.y < -0.6 && !busy && !climbing) {
       if (this.ground) { this.vy = 520; this.ground = false; this.jumps = 1; sfx.jump(); }
+      else if (pkm) this.vy = Math.max(this.vy, -230);   // Team parkour: you can glide, but not fly up
       else { this.vy = Math.min(200, this.vy + 1500 * dt); }
     }
     const prevY = this.y, prevX = this.x;
-    this.vy -= 1150 * dt;
+    if (!climbing) this.vy -= 1150 * dt;
     this.y += this.vy * dt;
     let nx = this.x + this.vx * dt;
-    for (const p of this.plats) if ((p.crate || (p.rock && !p.broken) || (p.gate && !p.open)) && this.y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) { nx = prevX; this.vx = 0; }
+    if (this.blocked(prevX, nx, this.y)) { nx = prevX; this.vx = 0; }
     this.x = Math.max(20, Math.min(this.end, nx));
     const floor = this.floorAt(this.x, prevY);
     if (this.y <= floor) {
       if (!this.ground && this.vy < -300) { sfx.land(); puff(charX(), groundY() - floor * S(), 6); }
       this.y = floor; this.vy = 0; this.ground = true; this.jumps = 0;
     } else this.ground = false;
+    if (this.mode === "parkour") pk.afterMove(this, dt, now);
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
       const lx = this.logX(l);
@@ -2297,7 +2346,6 @@ const game = {
   },
   finish() {
     if (this.mode === "survivor") return surv.finish();
-    document.getElementById("again").textContent = "Play again";
     this.won = true; sfx.win();
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const n = this.noun().toLowerCase();
@@ -2305,8 +2353,9 @@ const game = {
   },
   drawBehind(now) {
     const s = S(), gy = groundY();
-    // finish flag
+    if (this.mode === "parkour") { pk.drawBehind(now); return; }
     if (this.mode === "survivor") surv.drawBehind(now);
+    // finish flag
     const fx = (this.end - this.cam) * s;
     ctx.strokeStyle = "#23304a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(fx, gy); ctx.lineTo(fx, gy - 120 * s); ctx.stroke();
     ctx.fillStyle = "#ff5a7a"; ctx.beginPath(); ctx.moveTo(fx, gy - 120 * s); ctx.lineTo(fx + 46 * s, gy - 104 * s); ctx.lineTo(fx, gy - 88 * s); ctx.fill();
@@ -2346,12 +2395,7 @@ const game = {
     this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  again() {
-    if (this.mode === "survivor") surv.next();
-    this.start();
-    if (net.on) net.broadcast({ t: "reset", md: this.mode, sg: surv.stage });
-  },
-  drawFront(now, dt) { if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
+  drawFront(now, dt) { if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -2366,14 +2410,17 @@ const SV_STAGES = [
   { name: "Temple Puzzle", theme: "temple", intro: "Everyone balances on a pillar until the timer fills, even in the wind. Then turn the picture tiles to fix the puzzle." }
 ];
 const SV_SYMBOLS = ["🐚", "☀️", "🐟", "🍃"];
-const THEMES = {
+const SV_THEMES = {
   beach: { sky: ["#4fb4ff", "#d9f3ff"], hill1: "#7fd4e8", hill2: "#3fb2d6", grass: "#f2d48e", grass2: "#e6c277", dirt: "#d9b06a", stripe: "#c79a55", sea: true },
   jungle: { sky: ["#66c2a5", "#d6f5df"], hill1: "#3f9a63", hill2: "#2c7d4c", grass: "#3e9e4c", grass2: "#338a40", dirt: "#8a5a32", stripe: "#704622" },
   river: { sky: ["#6fb8ff", "#e1f1ff"], hill1: "#8fc9a0", hill2: "#5fae79", grass: "#5bb860", grass2: "#4aa652", dirt: "#a77a4c", stripe: "#8d6238" },
   sunset: { sky: ["#ff8a5c", "#ffd9a0"], hill1: "#b0747e", hill2: "#7e4f63", grass: "#6a9a4a", grass2: "#5a8a3c", dirt: "#7a4e2e", stripe: "#62391d", sun: "#ffef9a" },
   temple: { sky: ["#8ba7d9", "#e9e3cf"], hill1: "#a99a7c", hill2: "#8c7c5f", grass: "#b8ab8c", grass2: "#a39577", dirt: "#8a7a5c", stripe: "#73654a" }
 };
-let theme = null;
+function svTheme(k) {
+  const t = SV_THEMES[k];
+  return Object.assign({}, THEME0, { sky: t.sky, sun: t.sun || THEME0.sun, hills: [t.hill1, t.hill2], grass: t.grass, grassTop: t.grass2, dirt: t.dirt, stripe: t.stripe, far: null, mid: null });
+}
 const surv = {
   stage: 1, st: null, buddy: null, t0: 0, lastSec: -1, onPlate: {}, gustAt: 0, gustDir: 0, warnAt: 0, chestDraw: [],
   def() { return SV_STAGES[this.stage - 1]; },
@@ -2381,12 +2428,12 @@ const surv = {
   // ----- building a stage -----
   begin(g) {
     const s = this.stage, now = performance.now();
-    theme = THEMES[this.def().theme];
+    TH = svTheme(this.def().theme);
     g.plats = []; g.mud = []; g.logs = []; g.snacks = []; g.spots = []; g.pups = []; g.end = 2800;
     this.t0 = now; this.lastSec = -1; this.onPlate = {}; this.gustAt = now + 4000; this.warnAt = 0; this.chestDraw = [];
     const st = this.st = { sg: s, ph: "go", g: [], pl: [], n: 2, fin: 0, won: 0, time: 0 };
     this.plates = []; this.gates = [];
-    const gate = x => { const p = { x, w: 26, h: 2000, gate: true, open: false, nodraw: true }; g.plats.push(p); this.gates.push(p); st.g.push(0); };
+    const gate = x => { const p = { x, w: 26, h: 2000, svgate: true, solid: true, open: false, nodraw: true }; g.plats.push(p); this.gates.push(p); st.g.push(0); };
     if (s === 1) {
       g.end = 2750; this.camp = 2330;
       g.plats.push({ x: 690, w: 70, h: 55, crate: true }, { x: 1240, w: 70, h: 55, crate: true }, { x: 1950, w: 70, h: 55, crate: true });
@@ -2595,7 +2642,7 @@ const surv = {
     if (st.ph === "hold") return "Balance on " + N + " pillars, one each, until the bar is full. Watch out for wind!";
     return "Step on a plate to turn its tile. Make the picture right.";
   },
-  applyGates() { this.gates.forEach((p, i) => { p.open = !!this.st.g[i]; }); },
+  applyGates() { this.gates.forEach((p, i) => { p.open = p.broken = !!this.st.g[i]; }); },
   finish() {
     game.won = true; sfx.win();
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
@@ -2658,7 +2705,7 @@ const surv = {
     const prevY = b.y, prevX = b.x;
     b.vy -= 1150 * dt; b.y += b.vy * dt;
     let nx = b.x + b.vx * dt;
-    for (const p of g.plats) if ((p.crate || (p.rock && !p.broken) || (p.gate && !p.open)) && b.y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) { nx = prevX; b.vx = 0; }
+    if (g.blocked(prevX, nx, b.y)) { nx = prevX; b.vx = 0; }
     b.x = Math.max(20, Math.min(g.end, nx));
     const floor = g.floorAt(b.x, prevY);
     if (b.y <= floor) { b.y = floor; b.vy = 0; b.ground = true; } else b.ground = false;
@@ -2730,7 +2777,7 @@ const surv = {
         ctx.fillStyle = gr; ctx.strokeStyle = "#4d4433"; ctx.lineWidth = 3; ctx.fillRect(x, top, w, gy - top); ctx.strokeRect(x, top, w, gy - top);
         ctx.fillStyle = used ? (st.ph === "hold" ? (st.pl[i] ? "#7ee07e" : "#ffd23f") : "#7ee07e") : "#cfc3a5"; ctx.fillRect(x - 5, top - 8 * s, w + 10, 10 * s); ctx.strokeRect(x - 5, top - 8 * s, w + 10, 10 * s);
       });
-      if (st.ph === "hold") this.bar(this.X(820), this.Y(230), 260 * s, st.hold, "Balance");
+      if (st.ph === "hold") this.bar(W / 2, gy + 22 * s, Math.min(W * 0.7, 260 * s), st.hold, "Balance");
       this.drawTiles(now);
     }
     this.gates.forEach((p, i) => this.drawGate(this.X(p.x), gy, p, now));
@@ -2846,7 +2893,7 @@ const surv = {
     if (!st.g[0]) { ctx.beginPath(); ctx.moveTo(x - 40 * s, ry); ctx.lineTo(gx + 13 * s, ry); ctx.stroke(); }
     ctx.setLineDash([]);
     ctx.fillStyle = "#6b4a2b"; ctx.fillRect(x - 46 * s, ry, 8 * s, gy - ry);
-    if (st.ph === "stoke") { this.bar(x, ry - 50 * s, 200 * s, st.fire, "Fire"); this.badge(x, ry - 80 * s, "Stoking " + st.stk + " / " + st.n, st.stk >= st.n); }
+    if (st.ph === "stoke") { this.bar(x, gy + 22 * s, 200 * s, st.fire, "Fire"); this.badge(x, gy + 70 * s, "Stoking " + st.stk + " / " + st.n, st.stk >= st.n); }
     if (st.ph === "gather") this.badge(x, gy - 60 * s, "Sticks " + st.bd.filter(b => b[2] === 3).length + " / " + st.n, false);
     ctx.restore();
   },
@@ -3012,6 +3059,513 @@ function drawPuppy(p, now) {
   }
 }
 
+// ---------- Team parkour: themed obstacle courses that only a whole team can finish ----------
+// Every co-op obstacle needs ALL the heroes in the game (2 to 4): team switches, a team lift, a giant
+// block that only moves when everyone pushes, and power crystals that must all be hit at once.
+// Playing alone? A practice buddy joins you, and you tell it when to wait and when to follow.
+function pkPar(par) { return worldX * par; }
+function pkTrees(gy, par, col, leaf) {
+  const sp = 230 * S(), off = (pkPar(par) % sp + sp) % sp;
+  for (let x = -off - sp; x < W + sp; x += sp) {
+    const i = Math.floor((pkPar(par) + x) / sp), h = (150 + ((i * 37) % 5) * 22) * S();
+    ctx.fillStyle = col; ctx.fillRect(x - 9 * S(), gy - h, 18 * S(), h);
+    ctx.fillStyle = leaf;
+    for (const [dx, dy, r] of [[-34, 0, 42], [30, -8, 46], [0, -36, 52], [-60, 18, 30], [62, 16, 32]]) { ctx.beginPath(); ctx.arc(x + dx * S(), gy - h + dy * S(), r * S(), 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "#2f7a3a"; ctx.lineWidth = 3 * S();
+    for (const dx of [-40, 12, 50]) { ctx.beginPath(); ctx.moveTo(x + dx * S(), gy - h + 20 * S()); ctx.quadraticCurveTo(x + (dx + 10) * S(), gy - h * 0.55, x + dx * S(), gy - h * 0.35 + ((i + dx) % 3) * 12 * S()); ctx.stroke(); }
+  }
+}
+function pkPeaks(gy, par, hgt, col, cap, wid) {
+  const sp = wid * S(), off = (pkPar(par) % sp + sp) % sp;
+  for (let x = -off - sp; x < W + sp; x += sp) {
+    const i = Math.floor((pkPar(par) + x) / sp), h = hgt * S() * (0.75 + ((i * 53) % 7) / 14);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - sp * 0.7, gy); ctx.lineTo(x, gy - h); ctx.lineTo(x + sp * 0.7, gy); ctx.fill();
+    if (cap) { ctx.fillStyle = cap; ctx.beginPath(); ctx.moveTo(x - sp * 0.2, gy - h * 0.72); ctx.lineTo(x, gy - h); ctx.lineTo(x + sp * 0.2, gy - h * 0.72); ctx.lineTo(x + sp * 0.07, gy - h * 0.78); ctx.lineTo(x - sp * 0.05, gy - h * 0.7); ctx.fill(); }
+  }
+}
+const PK_THEMES = {
+  jungle: { sky: ["#3aa6c4", "#c4f0d6"], sun: "#fff2a8", sunRays: "rgba(255,242,168,.45)", cloud: "rgba(255,255,255,.85)", hills: ["#3f9a5c", "#2b7f47"],
+    grass: "#3c9a48", grassTop: "#2f8a3d", dirt: "#7a5230", stripe: "#66431f", tuft: "#2a7a36", rock: ["#7b8a7a", "#a1b0a0"], flower: "#ff5a8a",
+    pit: ["#2f8fc0", "#1b5f86"], pitName: "river", wall: ["#a8743c", "#6a4320", "#d9b26a"], cliff: ["#6b5a45", "#4a3c2c", "#3c9a48"], roll: "log", gateName: "bamboo gate",
+    far: gy => pkTrees(gy, 0.18, "#3d6b3a", "#2f7a3e"),
+    sprig: (x, gy, k) => { ctx.strokeStyle = k === 0 ? "#2f8a3d" : "#3aa04a"; ctx.lineWidth = 3; ctx.lineCap = "round"; for (let b = -2; b <= 2; b++) { ctx.beginPath(); ctx.moveTo(x, gy + 4); ctx.quadraticCurveTo(x + b * 8 * S(), gy - 14 * S(), x + b * 15 * S(), gy - (8 + (2 - Math.abs(b)) * 6) * S()); ctx.stroke(); } } },
+  desert: { sky: ["#ff9f5a", "#ffe6b0"], sun: "#fff3c4", sunRays: "rgba(255,243,196,.5)", cloud: "rgba(255,247,230,.7)", hills: ["#e2a465", "#cf8a4c"],
+    grass: "#e8c27a", grassTop: "#d9ae62", dirt: "#c9935a", stripe: "#b47e48", tuft: "#a8913f", rock: ["#b9875a", "#d6a878"], flower: "#ff7a5a",
+    pit: ["#7a3f1f", "#3e1d0c"], pitName: "canyon", wall: ["#d9a45f", "#8a5a2b", "#f2cf8a"], cliff: ["#c98a4f", "#8a5a2b", "#e8c27a"], roll: "boulder", gateName: "temple door",
+    far: gy => { pkPeaks(gy, 0.1, 150, "#e9b884", null, 260); const x = W * 0.25 - (pkPar(0.06) % (W * 2)); ctx.fillStyle = "#e0a35e"; ctx.beginPath(); ctx.moveTo(x - 110 * S(), gy); ctx.lineTo(x, gy - 140 * S()); ctx.lineTo(x + 110 * S(), gy); ctx.fill(); ctx.fillStyle = "#c98a4f"; ctx.beginPath(); ctx.moveTo(x, gy - 140 * S()); ctx.lineTo(x + 110 * S(), gy); ctx.lineTo(x + 30 * S(), gy); ctx.fill(); },
+    sprig: (x, gy, k) => { if (k !== 0) { ctx.strokeStyle = "#a8913f"; ctx.lineWidth = 2; for (let b = -1; b <= 1; b++) { ctx.beginPath(); ctx.moveTo(x, gy + 3); ctx.lineTo(x + b * 8 * S(), gy - 9 * S()); ctx.stroke(); } return; }
+      ctx.fillStyle = "#3f8f4a"; ctx.strokeStyle = "#2a6a33"; ctx.lineWidth = 2; const s = S();
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 6 * s, gy - 40 * s, 12 * s, 44 * s, 6 * s) : ctx.rect(x - 6 * s, gy - 40 * s, 12 * s, 44 * s); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 20 * s, gy - 30 * s, 9 * s, 18 * s, 4 * s) : ctx.rect(x - 20 * s, gy - 30 * s, 9 * s, 18 * s); ctx.fill(); ctx.stroke();
+      ctx.fillRect(x - 14 * s, gy - 16 * s, 9 * s, 6 * s); } },
+  snow: { sky: ["#8ccaff", "#eef8ff"], sun: "#fffbe6", sunRays: "rgba(255,255,255,.55)", cloud: "#ffffff", hills: ["#dcebfa", "#c3d9f0"],
+    grass: "#f4fbff", grassTop: "#d6e9f8", dirt: "#a9bfd4", stripe: "#94aac0", tuft: "#7fa0bf", rock: ["#8fa3b8", "#c4d2e0"], flower: "#9fd8ff",
+    pit: ["#5ab4e0", "#2a6f9a"], pitName: "icy water", wall: ["#bfe8ff", "#5a9cc8", "#ffffff"], cliff: ["#a9c3dc", "#6f8fae", "#f4fbff"], roll: "snowball", gateName: "ice wall", icy: true,
+    far: gy => pkPeaks(gy, 0.12, 210, "#b7cde3", "#ffffff", 240),
+    sprig: (x, gy, k) => { if (k !== 0) return; const s = S(); ctx.fillStyle = "#2f6a4a"; for (let t = 0; t < 3; t++) { ctx.beginPath(); ctx.moveTo(x - (16 - t * 4) * s, gy - t * 12 * s); ctx.lineTo(x, gy - (22 + t * 12) * s); ctx.lineTo(x + (16 - t * 4) * s, gy - t * 12 * s); ctx.fill(); } ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x - 6 * s, gy - 34 * s); ctx.lineTo(x, gy - 46 * s); ctx.lineTo(x + 6 * s, gy - 34 * s); ctx.fill(); },
+    air: () => { ctx.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 40; i++) { const x = ((i * 97 + time * 20 - pkPar(0.5)) % W + W) % W, y = ((i * 61 + time * (30 + (i % 5) * 8)) % H); ctx.beginPath(); ctx.arc(x, y, (1.5 + (i % 3)) * S(), 0, 7); ctx.fill(); } } },
+  volcano: { sky: ["#2b1a2e", "#c8563a"], sun: "#ff9a6a", sunRays: "rgba(255,120,80,.25)", cloud: "rgba(90,70,80,.75)", hills: ["#4a2a2e", "#36201f"],
+    grass: "#3d2c2a", grassTop: "#5a3a30", dirt: "#2a1d1d", stripe: "#1e1414", tuft: "#ff7a3a", rock: ["#4a3a3a", "#6a5252"], flower: "#ff7a3a",
+    pit: ["#ff6a1f", "#c22a0a"], pitName: "lava", wall: ["#5a4a4a", "#2a1d1d", "#ff8a3a"], cliff: ["#4a3434", "#2a1d1d", "#5a3a30"], roll: "lavarock", gateName: "iron gate",
+    far: gy => { const x = W * 0.6 - (pkPar(0.05) % (W * 2)), s = S(); ctx.fillStyle = "#3a2228"; ctx.beginPath(); ctx.moveTo(x - 260 * s, gy); ctx.lineTo(x - 50 * s, gy - 230 * s); ctx.lineTo(x + 50 * s, gy - 230 * s); ctx.lineTo(x + 260 * s, gy); ctx.fill();
+      ctx.fillStyle = "#ff6a1f"; ctx.beginPath(); ctx.ellipse(x, gy - 230 * s, 50 * s, 10 * s, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#ff8a3a"; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(x - 10 * s, gy - 228 * s); ctx.quadraticCurveTo(x - 40 * s, gy - 150 * s, x - 70 * s, gy - 90 * s); ctx.stroke();
+      ctx.fillStyle = "rgba(80,60,70,.6)"; for (let k = 0; k < 4; k++) { const t = (time * 0.25 + k / 4) % 1; ctx.beginPath(); ctx.arc(x + Math.sin(k + time) * 20 * s, gy - (240 + t * 160) * s, (20 + t * 40) * s, 0, 7); ctx.fill(); } },
+    sprig: (x, gy, k) => { if (k === 0) { ctx.strokeStyle = "rgba(255,110,40,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14 * S(), gy + 8); ctx.lineTo(x - 2, gy + 14); ctx.lineTo(x + 12 * S(), gy + 9); ctx.stroke(); } },
+    air: () => { for (let i = 0; i < 26; i++) { const x = ((i * 131 - pkPar(0.4)) % W + W) % W + Math.sin(time + i) * 10, y = H - ((i * 73 + time * (40 + (i % 4) * 15)) % H); ctx.fillStyle = i % 2 ? "rgba(255,150,60,.9)" : "rgba(255,210,90,.8)"; ctx.fillRect(x, y, 3 * S(), 3 * S()); } } },
+  sky: { sky: ["#8fb8ff", "#ffe4f2"], sun: "#fff6c8", sunRays: "rgba(255,246,200,.6)", cloud: "#ffffff", hills: ["#ffffff", "#f3ecff"],
+    grass: "#ffffff", grassTop: "#e9e4ff", dirt: "#ddd6ff", stripe: "#cfc6fb", tuft: "#c7bdf5", rock: ["#c7bdf5", "#ffffff"], flower: "#ffb3d9",
+    pit: ["#bcd8ff", "#7fa8ee"], pitName: "sky", wall: ["#ffe27a", "#b8902a", "#fff6c8"], cliff: ["#efe9ff", "#b9aee8", "#ffffff"], roll: "cloudball", gateName: "golden gate",
+    far: gy => { const sp = 380 * S(), off = (pkPar(0.15) % sp + sp) % sp; for (let x = -off - sp; x < W + sp; x += sp) { const i = Math.floor((pkPar(0.15) + x) / sp), y = gy - (150 + (i % 3) * 40) * S(), s = S();
+      ctx.fillStyle = "#b99a6a"; ctx.beginPath(); ctx.moveTo(x - 60 * s, y); ctx.lineTo(x + 60 * s, y); ctx.lineTo(x, y + 60 * s); ctx.fill(); ctx.fillStyle = "#7fcf86"; ctx.fillRect(x - 62 * s, y - 8 * s, 124 * s, 10 * s);
+      if (i % 2) { ctx.fillStyle = "#f6f0ff"; ctx.fillRect(x - 14 * s, y - 70 * s, 28 * s, 62 * s); ctx.fillStyle = "#ff8fbf"; ctx.beginPath(); ctx.moveTo(x - 20 * s, y - 70 * s); ctx.lineTo(x, y - 100 * s); ctx.lineTo(x + 20 * s, y - 70 * s); ctx.fill(); } } } }
+};
+const PK_STAGES = [
+  { name: "Jungle Run", theme: "jungle", win: 1.1, segs: [["run", 320], ["pit", 130], ["run", 120], ["switch"], ["roll", 240, 0.9], ["mud", 110], ["lift"], ["run", 200]] },
+  { name: "Canyon Temple", theme: "desert", win: 1.0, segs: [["run", 280], ["mud", 140], ["roll", 260, 1.1], ["switch", true], ["pit", 170], ["push"], ["roll", 240, 1.2], ["crystal"], ["run", 200]] },
+  { name: "Frozen Peaks", theme: "snow", win: 1.0, segs: [["run", 260], ["pit", 160], ["roll", 260, 1.2], ["crystal"], ["hop", 2], ["lift"], ["switch", true], ["run", 200]] },
+  { name: "Lava Mountain", theme: "volcano", win: 0.95, segs: [["run", 240], ["geyser"], ["pit", 190], ["push"], ["geyser"], ["geyser"], ["switch", true], ["hop", 3], ["crystal"], ["pit", 200], ["lift"], ["run", 200]] },
+  { name: "Cloud Castle", theme: "sky", win: 0.9, segs: [["run", 240], ["wind", 420], ["mover", 520], ["switch", true], ["push"], ["roll", 300, 1.4], ["crystal"], ["mover", 520], ["lift"], ["wind", 320], ["hop", 3], ["run", 200]] }
+];
+const PK_HINTS = {
+  switch: n => "Team switches! The gate only opens while ALL " + n + " glowing buttons are pressed at the same time. One hero on each button!",
+  lift: n => "Team lift! " + (n - 1) + (n === 2 ? " hero stands" : " heroes stand") + " on the low weight so one hero rides up. Up top, pull the lever to drop the vine for the others.",
+  push: n => "Giant stone block! It only moves when all " + n + " heroes push it together. Squeeze up close and push!",
+  crystal: n => "Power crystals! One hero at each crystal, then everyone uses their power at the SAME time (tap the right joystick). Count 3, 2, 1!",
+  geyser: () => "Watch out for the geyser! Wait for it to calm down, then run past.",
+  wind: () => "Strong wind! Keep pushing forward.",
+  mover: () => "Ride the moving cloud across the gap.",
+  pit: () => "Jump over the gap! If you fall you go back to the last flag."
+};
+const pk = {
+  stage: 0, nb: 2, nbForce: null, els: null, bot: null, cleared: false, dt: 0.016, meCp: 0, hinted: {}, last: {},
+  best() { try { return +localStorage.getItem("fmj-pk-best") || 0; } catch (e) { return 0; } },
+  teamSize() { return net.on ? 1 + net.friends.size : (this.bot ? 2 : 1); },
+  need() { return Math.min(this.nb, Math.max(2, this.teamSize())); },
+  T() { return PK_THEMES[PK_STAGES[this.stage].theme]; },
+  icy() { return !!this.T().icy; },
+  bodies() {
+    const l = [{ id: net.myId || "me", x: game.x, y: game.y, me: true }];
+    if (net.on) net.friends.forEach(f => { if (f.tx != null) l.push({ id: f.id, x: f.tx, y: f.ty, hero: f.hero }); });
+    if (this.bot) l.push({ id: "bot", x: this.bot.x, y: this.bot.y, bot: true });
+    return l;
+  },
+  start(g) {
+    this.stage = Math.max(0, Math.min(PK_STAGES.length - 1, this.stage));
+    this.nb = this.nbForce != null ? this.nbForce : Math.max(2, Math.min(4, this.teamSize() < 2 && !net.on ? 2 : this.teamSize()));
+    this.nbForce = null;
+    const st = PK_STAGES[this.stage], E = this.els = { pits: [], plates: [], gates: [], crystals: [], lifts: [], blocks: [], movers: [], geysers: [], winds: [], cps: [80] };
+    TH = Object.assign({}, THEME0, PK_THEMES[st.theme]);
+    this.cleared = false; this.hinted = {}; this.meCp = 80; this.last = {}; this.startAt = performance.now();
+    const n = this.nb;
+    let c = 0;
+    const plat = o => { const p = Object.assign({ pk: true }, o); g.plats.push(p); return p; };
+    const gate = (x, kind) => { const gt = { kind, open: false, anim: 0, plat: plat({ x, w: 44, h: 2000, solid: true, gate: true }) }; E.gates.push(gt); return gt; };
+    for (const [k, a, b] of st.segs) {
+      if (k === "run") c += a;
+      else if (k === "pit") { E.pits.push({ x: c, w: a }); c += a + 120; }
+      else if (k === "roll") { g.logs.push({ a: c, b: c + a, sp: b }); c += a + 120; }
+      else if (k === "mud") { g.mud.push({ x: c, w: a }); c += a + 90; }
+      else if (k === "switch") {
+        E.cps.push(c); const gt = gate(c + 60 + n * 170 + 40, "switch");
+        for (let i = 0; i < n; i++) {
+          const px = c + 60 + i * 170, hh = a && i % 2 ? (i === 1 ? 100 : 150) : 0;
+          if (hh) plat({ x: px - 20, w: 110, h: hh, pad: true });
+          E.plates.push({ x: px, w: 70, y: hh, gate: gt, on: false });
+        }
+        c = gt.plat.x + 44 + 150;
+      } else if (k === "lift") {
+        E.cps.push(c);
+        const R = plat({ x: c + 40, w: 110, h: 60, lift: true }), L = plat({ x: c + 240, w: 110, h: 0, lift: true });
+        const cl = plat({ x: c + 350, w: 380, h: 300, solid: true, cliff: true });
+        E.lifts.push({ R, L, cliff: cl, vine: { x: cl.x - 18, top: 300, down: false }, lever: { x: cl.x + 70 } });
+        c = cl.x + cl.w + 150;
+      } else if (k === "push") {
+        E.cps.push(c);
+        const p = plat({ x: c + 160, w: 110, h: 2000, solid: true, block: true });
+        E.blocks.push({ plat: p, x1: c + 160 + 380, gone: false, sink: 0, moving: false });
+        c = c + 160 + 380 + 110 + 160;
+      } else if (k === "crystal") {
+        E.cps.push(c); const gt = gate(c + 100 + (n - 1) * 760 + 230, "crystal");
+        for (let i = 0; i < n; i++) E.crystals.push({ x: c + 100 + i * 760, y: 0, gate: gt, litAt: -1e9 });
+        c = gt.plat.x + 44 + 150;
+      } else if (k === "geyser") { E.geysers.push({ x: c + 90, per: 2.8, off: (c % 7) / 3 }); c += 220; }
+      else if (k === "wind") { E.winds.push({ x: c, w: a }); c += a + 40; }
+      else if (k === "mover") { E.pits.push({ x: c, w: a }); E.movers.push({ plat: plat({ x: c + 10, w: 120, h: 0, mover: true }), a: c + 10, b: c + a - 130, sp: 0.55, dx: 0 }); c += a + 120; }
+      else if (k === "hop") { for (let i = 0; i < a; i++) { E.pits.push({ x: c, w: 220 }); plat({ x: c + 75, w: 70, h: 40, pillar: true }); c += 220 + 70; } c += 60; }
+    }
+    g.end = c + 260;
+    E.cps.sort((p, q) => p - q);
+    if (!net.on) this.addBot(); else this.removeBot();
+    this.ui();
+    const intro = st.name + "! Stage " + (this.stage + 1) + " of " + PK_STAGES.length + ". Nobody gets through alone: work as a team of " + (net.on ? this.teamSize() : 2) + ".";
+    g.say(net.on && this.teamSize() < 2 ? "Team parkour needs at least 2 heroes. Share your game code so a friend can join!" : intro + (this.bot ? " Your practice buddy follows you. Tap Wait to leave it on a button or weight." : ""), 6500);
+  },
+  stop() { this.removeBot(); this.els = null; TH = null; this.ui(); },
+  label() { return "Stage " + (this.stage + 1) + "/" + PK_STAGES.length; },
+  fresh() { const E = this.els; return E && !E.gates.some(g => g.open) && !E.lifts.some(l => l.vine.down) && !E.blocks.some(b => b.moving || b.gone); },
+  inPit(x) { const E = this.els; return !!E && E.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8); },
+  ballHits(b) { for (const g of this.els.gates) if (!g.open && Math.abs(b.x - g.plat.x - 22) < 26 + b.r) return true; for (const k of this.els.blocks) if (!k.gone && b.x + b.r > k.plat.x && b.x - b.r < k.plat.x + k.plat.w) return true; return false; },
+  // ---- moving clouds carry whoever stands on them ----
+  carry(body, now) {
+    const E = this.els; if (!E) return;
+    if (body === game) {
+      this.dt = Math.min(0.05, (now - (this.lastT || now)) / 1000) || 0.016; this.lastT = now;
+      for (const m of E.movers) { const nx = m.a + (m.b - m.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * m.sp)); m.dx = nx - m.plat.x; m.plat.x = nx; }
+    }
+    if (body.ground) for (const m of E.movers) { const p = m.plat; if (Math.abs(body.y - p.h) < 3 && body.x > p.x - m.dx - 10 && body.x < p.x - m.dx + p.w + 10) body.x += m.dx; }
+  },
+  climb(body, up, dt) {
+    for (const l of this.els.lifts) {
+      const v = l.vine;
+      if (!v.down || Math.abs(body.x - v.x) > 26 || body.y >= v.top || !up) continue;
+      body.vy = 0; body.ground = false; body.y += 230 * dt; body.x += (v.x - body.x) * 0.3;
+      if (body.y >= v.top - 4) { body.y = v.top; body.x = v.x + 48; body.ground = true; body.vy = 0; }
+      return true;
+    }
+    return false;
+  },
+  cpOf(x) { let c = 80; for (const p of this.els.cps) if (p <= x) c = p; return c; },
+  afterMove(body, dt, now) {
+    const E = this.els; if (!E) return;
+    const isMe = body === game;
+    if (body.ground && body.y === 0) { const c = this.cpOf(body.x); if (isMe) this.meCp = Math.max(this.meCp, c); else body.cp = Math.max(body.cp || 80, c); }
+    // fell in a pit: splash, then back to the last flag (no harm done)
+    if (body.y < -150) {
+      const sx = (body.x - game.cam) * S();
+      if (sx > -50 && sx < W + 50) { puff(sx, groundY(), 10, this.T().pit[0]); sfx.splash(this.T().pitName); }
+      body.x = (isMe ? this.meCp : body.cp || 80) + 30; body.y = 0; body.vx = 0; body.vy = 0; body.ground = true;
+      if (isMe) game.say(["Splash!", "Whoops!", "Oh no!"][Math.floor(Math.random() * 3)] + " You fell in the " + this.T().pitName + ". Back to the last flag.", 2200);
+    }
+    for (const gz of E.geysers) {
+      const on = ((Date.now() / 1000 + gz.off) % gz.per) < 0.9;
+      if (on && Math.abs(body.x - gz.x) < 34 && body.y < 170 && !(isMe && now < game.bumpUntil)) {
+        body.vy = 560; body.ground = false; body.vx = (body.x < gz.x ? -1 : 1) * 320; if (isMe) { game.bumpUntil = now + 550; sfx.oof(); }
+      }
+    }
+    for (const w of E.winds) if (body.x > w.x && body.x < w.x + w.w) { const nx = body.x - (90 + 60 * Math.sin(time * 1.4)) * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
+    if (isMe) this.update(dt, now);
+  },
+  // ---- the team rules (the host, or your own phone when practising, is in charge) ----
+  onCount(test) { return this.bodies().filter(test).length; },
+  update(dt, now) {
+    const E = this.els, need = this.need(), boss = net.role !== "guest";
+    if (this.bot) this.botStep(dt, now);
+    for (const p of E.plates) p.on = this.bodies().some(b => Math.abs(b.x - (p.x + p.w / 2)) < p.w / 2 + 8 && Math.abs(b.y - p.y) < 10);
+    for (const l of E.lifts) {
+      const cnt = this.onCount(b => b.x > l.R.x - 8 && b.x < l.R.x + l.R.w + 8 && Math.abs(b.y - l.R.h) < 14);
+      const full = cnt >= need - 1;
+      const rT = full ? 0 : 60 - 35 * Math.min(1, cnt / Math.max(1, need - 1)), lT = full ? l.cliff.h : 0;
+      l.R.h += Math.sign(rT - l.R.h) * Math.min(Math.abs(rT - l.R.h), 120 * dt);
+      const was = l.L.h; l.L.h += Math.sign(lT - l.L.h) * Math.min(Math.abs(lT - l.L.h), 110 * dt);
+      if (Math.abs(game.y - was) < 3 && game.x > l.L.x - 10 && game.x < l.L.x + l.L.w + 10 && game.ground) game.y = l.L.h;   // ride the lift
+      if (this.bot && Math.abs(this.bot.y - was) < 3 && this.bot.x > l.L.x - 10 && this.bot.x < l.L.x + l.L.w + 10) this.bot.y = l.L.h;
+      l.moving = Math.abs(l.L.h - was) > 0.01;
+      if (boss && !l.vine.down && this.bodies().some(b => Math.abs(b.x - l.lever.x) < 34 && Math.abs(b.y - l.cliff.h) < 12)) { l.vine.down = true; this.fx("vine", l); }
+    }
+    for (const g of E.gates) g.anim += ((g.open ? 1 : 0) - g.anim) * (1 - Math.exp(-dt * 3));
+    for (const k of E.blocks) { if (k.gone) k.sink = Math.min(1, k.sink + dt * 1.2); }
+    if (boss) {
+      for (const g of E.gates) {
+        if (g.open) continue;
+        if (g.kind === "switch" && E.plates.filter(p => p.gate === g && p.on).length >= need) { g.open = true; g.plat.broken = true; this.fx("gate", g); }
+        if (g.kind === "crystal" && E.crystals.filter(c => c.gate === g && now - c.litAt < PK_STAGES[this.stage].win * 1000).length >= need) { g.open = true; g.plat.broken = true; this.fx("gate", g); }
+      }
+      for (const k of E.blocks) {
+        if (k.gone) continue;
+        const p = k.plat, cnt = this.onCount(b => b.x > p.x - 120 && b.x < p.x + 4 && b.y < 80);
+        k.count = cnt; k.moving = cnt >= need;
+        if (k.moving) { p.x = Math.min(k.x1, p.x + 55 * dt); if (Math.random() < dt * 6) { sfx.rock(); } if (p.x >= k.x1) { k.gone = true; p.broken = true; this.fx("block", k); } }
+      }
+      if (!this.cleared && game.won === false) {
+        const all = this.bodies(), at = all.filter(b => b.x >= game.end - 140).length;
+        if (all.length >= 2 && at === all.length) this.clear();
+        else if (at > 0 && at < all.length && !this.hinted.flag) { this.hinted.flag = true; game.say("Made it to the flag! The stage is done when the WHOLE team gets here.", 3500); }
+      }
+    } else for (const k of E.blocks) { const p = k.plat; k.count = this.onCount(b => b.x > p.x - 120 && b.x < p.x + 4 && b.y < 80); }
+    // first-time tips as you reach each obstacle
+    const near = (x, d) => x > game.x - 60 && x - game.x < (d || 330);
+    const tip = (k, x) => { if (!this.hinted[k] && near(x, k === "pit" ? 200 : 330) && now > this.startAt + 6500) { this.hinted[k] = true; game.say(PK_HINTS[k](need), 6500); } };
+    E.plates.forEach(p => tip("switch", p.x)); E.lifts.forEach(l => tip("lift", l.R.x)); E.blocks.forEach(k => { if (!k.gone) tip("push", k.plat.x); });
+    E.crystals.forEach(c => tip("crystal", c.x)); E.geysers.forEach(g => tip("geyser", g.x)); E.winds.forEach(w => tip("wind", w.x)); E.movers.forEach(m => tip("mover", m.a)); E.pits.forEach(p => tip("pit", p.x));
+  },
+  power(x, y, mine) {
+    if (!this.els) return;
+    if (net.role === "guest") net.send({ t: "pkp", x: Math.round(x), y: Math.round(y) }); else this.hitCrystal(x, y);
+    if (mine && this.bot) { const b = this.bot; setTimeout(() => { if (this.bot === b && this.els) { b.powUntil = performance.now() + 1800; this.hitCrystal(b.x, b.y); } }, 180); }   // your buddy copies your power
+  },
+  hitCrystal(x, y) {
+    const now = performance.now();
+    for (const c of this.els.crystals) if (!c.gate.open && Math.abs(x - c.x) < 110 && Math.abs(y - c.y) < 140) { c.litAt = now; this.fx("crystal", c); }
+  },
+  fx(kind, o) {
+    const s = S(), gy = groundY();
+    if (kind === "gate") { sfx.gate(); for (let i = 0; i < 24; i++) sparkle((o.plat.x + 22 - game.cam) * s, gy - Math.random() * 300 * s); game.say(["Gate open! Amazing teamwork!", "You did it together! The way is open.", "Teamwork! Through you go!"][Math.floor(Math.random() * 3)], 2600); }
+    if (kind === "vine") { sfx.vine(); game.say("The vine dropped! Everyone else: push up on the left joystick at the vine to climb.", 4200); }
+    if (kind === "block") { sfx.rock(); puff((o.plat.x - game.cam) * s, gy, 16, "#b5ab9c"); game.say("The giant block sank into the ground! Great pushing, team!", 2600); }
+    if (kind === "crystal") { sfx.crystal(); for (let i = 0; i < 10; i++) sparkle((o.x - game.cam) * s, gy - (50 + Math.random() * 60) * s); }
+    if (net.role === "host") net.broadcast(net.worldMsg());
+  },
+  clear() {
+    this.cleared = true; game.won = true; sfx.win();
+    if (net.role === "host") net.broadcast(net.worldMsg());
+    try { if (this.stage + 1 > this.best()) localStorage.setItem("fmj-pk-best", String(this.stage + 1)); } catch (e) {}
+    for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
+    const last = this.stage >= PK_STAGES.length - 1, n = this.bodies().length;
+    setTimeout(() => {
+      document.getElementById("winTitle").textContent = last ? "All " + PK_STAGES.length + " stages done!" : "Stage " + (this.stage + 1) + " cleared!";
+      document.getElementById("winText").textContent = "Your team of " + n + " got through " + PK_STAGES[this.stage].name + " together." + (last ? " You are true parkour champions!" : " Next up: " + PK_STAGES[this.stage + 1].name + ", a bit harder.");
+      document.getElementById("again").textContent = last ? "Start again at stage 1" : "Next stage";
+      document.getElementById("win").hidden = false;
+    }, 900);
+  },
+  advance() { if (this.cleared) this.stage = (this.stage + 1) % PK_STAGES.length; },
+  // ---- sharing the team state with friends' phones ----
+  netState() {
+    const E = this.els, now = performance.now();
+    return { n: this.stage, nb: this.nb, g: E.gates.map(g => g.open ? 1 : 0), v: E.lifts.map(l => l.vine.down ? 1 : 0),
+      b: E.blocks.map(k => [Math.round(k.plat.x), k.gone ? 1 : 0]), c: E.crystals.map(c => Math.min(9999, Math.round(now - c.litAt))), clr: this.cleared ? 1 : 0 };
+  },
+  applyNet(k) {
+    const E = this.els, now = performance.now(); if (!E) return;
+    E.gates.forEach((g, i) => { if (k.g[i] && !g.open) { g.open = true; g.plat.broken = true; this.fx("gate", g); } });
+    E.lifts.forEach((l, i) => { if (k.v[i] && !l.vine.down) { l.vine.down = true; this.fx("vine", l); } });
+    E.blocks.forEach((b, i) => { const a = k.b[i]; if (!a) return; b.moving = a[0] > b.plat.x + 0.5; b.plat.x = a[0]; if (a[1] && !b.gone) { b.gone = true; b.plat.broken = true; this.fx("block", b); } });
+    E.crystals.forEach((c, i) => { const age = k.c[i]; if (age < 2000 && now - c.litAt > 400) { c.litAt = now - age; if (age < 300) this.fx("crystal", c); } });
+    if (k.clr && !this.cleared) this.clear();
+  },
+  // ---- practice buddy (only when you play on your own) ----
+  addBot() {
+    if (this.bot) { Object.assign(this.bot, { x: 30, y: 0, vx: 0, vy: 0, cp: 80, mode: "follow" }); this.ui(); return; }
+    const h = { floyd: "nia", nia: "dino", dino: "floyd" }[hero];
+    this.bot = { hero: h, x: 30, y: 0, vx: 0, vy: 0, face: 1, ground: true, jumps: 0, mode: "follow", cp: 80, nf: Math.floor(Math.random() * 7), powUntil: 0,
+      st: { name: "idle", since: performance.now(), lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 }, pose: Object.assign({}, pose, { rot: 0, y: 0 }), si: 0, bestD: 1e9, progAt: performance.now() };
+  },
+  removeBot() { this.bot = null; },
+  toggleBot() {
+    const b = this.bot; if (!b) return;
+    b.mode = b.mode === "follow" ? "wait" : "follow"; b.progAt = performance.now(); b.bestD = 1e9; sfx.pop(); b.spot = null;
+    if (b.mode === "wait") {
+      // wait on the nearest button, weight or crystal that you are not using yourself
+      const E = this.els, spots = [];
+      E.plates.forEach(p => { if (!p.gate.open) spots.push({ x: p.x + p.w / 2, y: p.y, what: "button" }); });
+      E.lifts.forEach(l => spots.push({ x: l.R.x + l.R.w / 2, y: 0, what: "weight" }));
+      E.crystals.forEach(c => { if (!c.gate.open) spots.push({ x: c.x, y: 0, what: "crystal" }); });
+      let best = null, bd = 280;
+      for (const sp of spots) { const d = Math.abs(sp.x - b.x); if (d < bd && Math.abs(sp.x - game.x) > 45) { bd = d; best = sp; } }
+      b.spot = best;
+    }
+    game.say(b.mode === "wait" ? (b.spot ? "Your buddy will wait on the " + b.spot.what + ". Tap Come when you need them." : "Your buddy will wait right here. Tap Come when you need them.") : "Your buddy is coming!", 2400); this.ui();
+  },
+  ui() {
+    const btn = document.getElementById("buddyBtn"); if (!btn) return;
+    btn.hidden = !(this.bot && game.on && game.mode === "parkour");
+    if (this.bot) this.bot.mode === "follow" ? sideBtn("buddyBtn", "✋", "Wait") : sideBtn("buddyBtn", "👋", "Come");
+  },
+  botStep(dt, now) {
+    const b = this.bot, me = game, E = this.els;
+    let tx = b.x, ty = b.y, wantUp = false;
+    if (b.mode === "wait" && b.spot) { tx = b.spot.x; ty = b.spot.what === "weight" ? (Math.abs(b.x - tx) < 50 ? b.y : 60) : b.spot.y; }
+    if (b.mode === "follow") {
+      ty = me.y;
+      tx = me.x - (me.x >= b.x ? 1 : -1) * 60;
+      const blk = E.blocks.find(k => !k.gone && me.x < k.plat.x + 4 && me.x > k.plat.x - 70);
+      if (blk) tx = blk.plat.x - 45;   // squeeze in and push too
+      const vl = E.lifts.find(l => l.vine.down && me.y > b.y + 80 && me.x > l.vine.x && b.x < l.vine.x + 30 && b.y < l.vine.top);
+      if (vl) { tx = vl.vine.x; wantUp = Math.abs(b.x - vl.vine.x) < 24; }
+    }
+    const dx = tx - b.x, dir = Math.abs(dx) > (b.mode === "wait" ? 6 : 14) ? Math.sign(dx) : 0;
+    if (dir) b.face = dir;
+    this.carry(b, now);
+    const climbing = this.climb(b, wantUp, dt);
+    const want = dir * (Math.abs(dx) > 220 ? 285 : 190);
+    b.vx += (want - b.vx) * (1 - Math.exp(-dt * (b.ground && this.icy() ? 1.6 : 8)));
+    if (!climbing && b.ground && dir) {
+      const wall = game.blocked(b.x, b.x + dir * 26, b.y), gap = this.inPit(b.x + dir * 55) && !this.inPit(b.x);
+      if (wall || gap || (ty > b.y + 30 && Math.abs(dx) < 140)) { b.vy = 520; b.ground = false; b.jumps = 1; }
+    } else if (!climbing && !b.ground && b.jumps === 1 && b.vy < 60 && dir && (this.inPit(b.x + dir * 60) || game.blocked(b.x, b.x + dir * 26, b.y) || ty > b.y + 60)) { b.vy = 470; b.jumps = 2; }
+    const prevY = b.y, prevX = b.x;
+    if (!climbing) b.vy -= 1150 * dt;
+    b.y += b.vy * dt;
+    let nx = b.x + b.vx * dt;
+    if (game.blocked(prevX, nx, b.y)) { nx = prevX; b.vx = 0; }
+    b.x = Math.max(20, Math.min(game.end, nx));
+    const floor = game.floorAt(b.x, prevY);
+    if (b.y <= floor) { b.y = floor; b.vy = 0; b.ground = true; b.jumps = 0; } else if (!climbing) b.ground = false;
+    this.afterMove(b, dt, now);
+    // if your buddy gets stuck far behind, it catches up to you
+    const d = Math.abs(me.x - b.x) + Math.abs(me.y - b.y);
+    if (b.mode === "follow" && d > 260) {
+      if (d < b.bestD - 30) { b.bestD = d; b.progAt = now; }
+      else if (now - b.progAt > 3500 && me.ground && !this.inPit(me.x)) { b.x = me.x - me.face * 50; b.y = me.y; b.vy = 0; b.vx = 0; b.bestD = 1e9; b.progAt = now; puff((b.x - game.cam) * S(), groundY() - b.y * S(), 10); sfx.pop(); }
+    } else { b.bestD = 1e9; b.progAt = now; }
+    const pw = now < b.powUntil;
+    const nm = pw ? (b.hero === "dino" ? "roar" : "fusion") : !b.ground ? "air" : Math.abs(b.vx) > 240 ? "run" : Math.abs(b.vx) > 25 ? "walk" : "idle";
+    if (b.st.name !== nm) b.st = { name: nm, since: now, lockUntil: 0, holdUntil: pw ? now + 1e6 : 0, stepRate: 1 + Math.abs(b.vx) / 90, lastFlyLoop: now, power: pw && b.hero === "floyd" ? "fusion" : null, phase: b.st.phase, beat: -1 };
+    b.st.stepRate = 1 + Math.abs(b.vx) / 90;
+  },
+  drawBot(now) {
+    const b = this.bot; if (!b) return;
+    const sx = (b.x - game.cam) * S(); if (sx < -220 || sx > W + 220) return;
+    const keep = { hero, niaForm, tornadoUntil, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose), snd: soundOn, si: stepIdx, mu: manualUntil };
+    try {
+      hero = b.hero; niaForm = b.nf; game.x = b.x; speed = b.vx; tornadoUntil = 0; soundOn = false; stepIdx = b.si; manualUntil = now + 1000;
+      swapState(state, b.st); Object.assign(pose, b.pose);
+      lerpPose(targetPose(now, this.dt), this.dt); pose.y = b.y;
+      ctx.save(); if (b.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
+      hero === "dino" ? drawDino(now) : drawFloyd(now);
+      ctx.restore();
+      b.st = Object.assign({}, state); b.pose = Object.assign({}, pose); b.si = stepIdx;
+      nameTag(charX(), groundY() - b.y * S() - (hero === "dino" ? 170 : 190) * S() + 18 * S(), "Buddy " + HEROES[hero].name + (b.mode === "wait" ? " · waiting" : ""));
+    } finally {
+      hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed; soundOn = keep.snd; stepIdx = keep.si; manualUntil = keep.mu;
+      swapState(state, keep.st); Object.assign(pose, keep.po);
+    }
+  },
+  // ---- drawing ----
+  drawBehind(now) {
+    const E = this.els; if (!E) return;
+    const s = S(), gy = groundY(), T = this.T(), X = x => (x - game.cam) * s, vis = (x, w) => X(x) < W + 40 && X(x + w) > -40;
+    // pits
+    for (const p of E.pits) {
+      if (!vis(p.x, p.w)) continue;
+      const x = X(p.x), w = p.w * s, g = ctx.createLinearGradient(0, gy, 0, H);
+      g.addColorStop(0, T.pit[0]); g.addColorStop(1, T.pit[1]); ctx.fillStyle = g; ctx.fillRect(x, gy - 1, w, H - gy + 1);
+      ctx.fillStyle = "rgba(255,255,255,.35)";
+      for (let k = 0; k < 4; k++) { const t = (now / 1400 + k * 0.25) % 1; ctx.fillRect(x + w * ((k * 0.29 + t * 0.2) % 1), gy + 10 * s + k * 9 * s, 26 * s, 3 * s); }
+      ctx.fillStyle = T.cliff[1]; ctx.fillRect(x - 4 * s, gy, 8 * s, H - gy); ctx.fillRect(x + w - 4 * s, gy, 8 * s, H - gy);
+    }
+    // checkpoint flags
+    for (const c of E.cps) if (c > 100 && vis(c, 10)) { const x = X(c); ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 60 * s); ctx.stroke(); ctx.fillStyle = c <= this.meCp ? "#4cbf6b" : "#ffd23f"; ctx.beginPath(); ctx.moveTo(x, gy - 60 * s); ctx.lineTo(x + 24 * s, gy - 52 * s); ctx.lineTo(x, gy - 44 * s); ctx.fill(); }
+    // mud / quicksand / snowdrift
+    for (const m of game.mud) { if (!vis(m.x, m.w)) continue; const x = X(m.x), w = m.w * s; ctx.fillStyle = shade(T.dirt, -20); ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 4 * s, 0, 0, 7); ctx.fill(); }
+    // platforms: pads, pillars, cliffs, lifts, clouds
+    for (const p of game.plats) {
+      if (!p.pk || p.gate || p.block || !vis(p.x, p.w)) continue;
+      const x = X(p.x), w = p.w * s, top = gy - p.h * s;
+      if (p.cliff) { ctx.fillStyle = T.cliff[0]; ctx.strokeStyle = T.cliff[1]; ctx.lineWidth = 3; ctx.fillRect(x, top, w, gy - top); ctx.strokeRect(x, top, w, gy - top); ctx.fillStyle = T.cliff[1]; for (let k = 0; k < 6; k++) ctx.fillRect(x + ((k * 67) % (p.w - 30)) * s, top + (40 + k * 52) * s % (gy - top - 10), 26 * s, 5 * s); ctx.fillStyle = T.cliff[2]; ctx.fillRect(x - 3, top - 6 * s, w + 6, 12 * s); continue; }
+      if (p.mover) { ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#b9aee8"; ctx.lineWidth = 2.5; ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.arc(x + w * (0.15 + k * 0.23), top + 6 * s, (16 + (k % 2) * 6) * s, Math.PI, 0); ctx.fill(); ctx.fillRect(x, top, w, 14 * s); ctx.stroke(); continue; }
+      if (p.lift) {
+        const hub = gy - 430 * s; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + w / 2, top); ctx.lineTo(x + w / 2, hub); ctx.stroke();
+        ctx.fillStyle = "#c58a4a"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3; ctx.fillRect(x, top - 4 * s, w, 16 * s); ctx.strokeRect(x, top - 4 * s, w, 16 * s);
+        continue;
+      }
+      ctx.fillStyle = p.pillar ? T.cliff[0] : T.wall[0]; ctx.strokeStyle = T.cliff[1]; ctx.lineWidth = 3;
+      ctx.fillRect(x, top, w, p.pillar ? H - top : gy - top); ctx.strokeRect(x, top, w, p.pillar ? H - top : gy - top); ctx.fillStyle = T.cliff[2]; ctx.fillRect(x - 3, top - 5 * s, w + 6, 10 * s);
+    }
+    // pulley beam between the two lift platforms, the vine and its lever
+    for (const l of E.lifts) {
+      if (!vis(l.R.x, l.cliff.x + 200 - l.R.x)) continue;
+      const hub = gy - 430 * s, a = X(l.R.x + l.R.w / 2), b = X(l.L.x + l.L.w / 2);
+      ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a, hub); ctx.lineTo(b, hub); ctx.stroke();
+      for (const x of [a, b]) { ctx.fillStyle = "#8a6a3a"; ctx.beginPath(); ctx.arc(x, hub, 12 * s, 0, 7); ctx.fill(); ctx.stroke(); }
+      const need = this.need(), cnt = this.onCount(q => q.x > l.R.x - 8 && q.x < l.R.x + l.R.w + 8 && Math.abs(q.y - l.R.h) < 14);
+      pkSign((a + b) / 2, hub - 26 * s, "⚖️ " + Math.min(cnt, need - 1) + "/" + (need - 1) + " on the weight");
+      const vx = X(l.vine.x), top = gy - l.cliff.h * s;
+      if (l.vine.down) { ctx.strokeStyle = "#2f8a3d"; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(vx, top); for (let k = 1; k <= 12; k++) ctx.lineTo(vx + Math.sin(k * 1.3 + time * 2) * 4 * s, top + (gy - top) * k / 12); ctx.stroke(); ctx.fillStyle = "#4cbf6b"; for (let k = 1; k < 12; k += 2) { ctx.beginPath(); ctx.ellipse(vx + (k % 4 ? 7 : -7) * s, top + (gy - top) * k / 12, 7 * s, 3.5 * s, 0.5, 0, 7); ctx.fill(); } }
+      else { ctx.strokeStyle = "#2f8a3d"; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.arc(vx + 10 * s, top - 8 * s, 10 * s, 0, 7); ctx.stroke(); }
+      const lx = X(l.lever.x), ang = l.vine.down ? 0.7 : -0.7;
+      ctx.strokeStyle = "#23304a"; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(lx, top); ctx.lineTo(lx + Math.sin(ang) * 34 * s, top - Math.cos(ang) * 34 * s); ctx.stroke();
+      ctx.fillStyle = l.vine.down ? "#4cbf6b" : "#ff5a7a"; ctx.beginPath(); ctx.arc(lx + Math.sin(ang) * 34 * s, top - Math.cos(ang) * 34 * s, 8 * s, 0, 7); ctx.fill();
+      if (!l.vine.down) pkSign(lx, top - 58 * s, "Lever: drops the vine");
+    }
+    // switch buttons
+    const need = this.need();
+    for (const p of E.plates) {
+      if (!vis(p.x, p.w)) continue;
+      const x = X(p.x), w = p.w * s, y = gy - p.y * s;
+      ctx.fillStyle = "#3a3f55"; ctx.fillRect(x, y - 6 * s, w, 8 * s);
+      if (p.on) { ctx.fillStyle = "rgba(255,230,90,.35)"; ctx.beginPath(); ctx.ellipse(x + w / 2, y - 8 * s, w * 0.8, 22 * s, 0, 0, 7); ctx.fill(); }
+      ctx.fillStyle = p.on ? "#ffe14d" : "#ff7a3d"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x + w / 2, y - (p.on ? 6 : 11) * s, w / 2 - 6 * s, 8 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    // crystals
+    const win = PK_STAGES[this.stage].win * 1000;
+    let readyAll = true;
+    for (const c of E.crystals) {
+      if (c.gate.open) { readyAll = false; }
+      const occupied = this.bodies().some(b => Math.abs(b.x - c.x) < 110); if (!occupied) readyAll = false;
+      if (!vis(c.x - 30, 60)) continue;
+      const x = X(c.x), y = gy - 215 * s, lit = c.gate.open || now - c.litAt < win, bob = Math.sin(time * 2 + c.x) * 4 * s;
+      ctx.fillStyle = "#5a5a6a"; ctx.fillRect(x - 18 * s, gy - 26 * s, 36 * s, 26 * s);
+      ctx.strokeStyle = lit ? "rgba(160,255,250,.8)" : "rgba(106,143,174,.5)"; ctx.lineWidth = (lit ? 6 : 3) * s; ctx.setLineDash([8 * s, 8 * s]); ctx.beginPath(); ctx.moveTo(x, gy - 26 * s); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+      if (lit) { const g = ctx.createRadialGradient(x, y - 40 * s, 4, x, y - 40 * s, 70 * s); g.addColorStop(0, "rgba(160,255,250,.85)"); g.addColorStop(1, "rgba(160,255,250,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 40 * s, 70 * s, 0, 7); ctx.fill(); }
+      ctx.fillStyle = lit ? "#a8fff6" : "#6a8fae"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, y - 82 * s + bob); ctx.lineTo(x + 20 * s, y - 40 * s + bob); ctx.lineTo(x, y - 2 * s + bob); ctx.lineTo(x - 20 * s, y - 40 * s + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.moveTo(x - 6 * s, y - 60 * s + bob); ctx.lineTo(x - 12 * s, y - 40 * s + bob); ctx.stroke();
+    }
+    if (readyAll && E.crystals.length) {
+      const ph = Math.floor(Date.now() / 900) % 4, label = ["3", "2", "1", "POWER!"][ph];
+      for (const c of E.crystals) if (vis(c.x - 30, 60)) pkSign(X(c.x), gy - 330 * s, label, true);
+    }
+    // gates and giant blocks (they reach above the screen, so you can't jump over)
+    for (const g of E.gates) {
+      const p = g.plat; if (!vis(p.x - 20, 90)) continue;
+      const x = X(p.x), w = p.w * s, lift = g.anim * (gy + 40);
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 20, 0, w + 40, gy); ctx.clip();
+      ctx.fillStyle = T.wall[0]; ctx.strokeStyle = T.wall[1]; ctx.lineWidth = 3;
+      for (let k = 0; k < 3; k++) { ctx.fillRect(x + k * w / 3, -lift, w / 3 - 2, gy); ctx.strokeRect(x + k * w / 3, -lift, w / 3 - 2, gy); }
+      ctx.fillStyle = T.wall[1]; for (let yy = gy - 40 * s; yy > 0; yy -= 80 * s) ctx.fillRect(x - 4, yy - lift, w + 8, 8 * s);
+      ctx.restore();
+      const kind = g.kind === "switch" ? E.plates.filter(q => q.gate === g) : E.crystals.filter(q => q.gate === g), on = g.kind === "switch" ? kind.filter(q => q.on).length : kind.filter(q => now - q.litAt < win).length;
+      if (!g.open) pkSign(x + w / 2, gy - 190 * s, (g.kind === "switch" ? "🔘 " : "💎 ") + Math.min(on, need) + " / " + need);
+    }
+    for (const k of E.blocks) {
+      const p = k.plat; if (!vis(p.x - 20, p.w + 40)) continue;
+      const x = X(p.x), w = p.w * s, sink = k.sink * (gy + 20);
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 10, 0, w + 20, gy); ctx.clip();
+      ctx.fillStyle = T.wall[0]; ctx.strokeStyle = T.wall[1]; ctx.lineWidth = 4;
+      ctx.fillRect(x, sink, w, gy); ctx.strokeRect(x, sink, w, gy);
+      ctx.fillStyle = T.wall[1]; for (let yy = gy - 70 * s; yy > -20; yy -= 120 * s) { ctx.fillRect(x + 12 * s, yy + sink, w - 24 * s, 6 * s); ctx.beginPath(); ctx.arc(x + w / 2, yy - 40 * s + sink, 14 * s, 0, 7); ctx.fill(); }
+      ctx.restore();
+      if (!k.gone) pkSign(x + w / 2, gy - 190 * s, "👐 PUSH " + Math.min(k.count || 0, need) + " / " + need);
+      if (k.moving && Math.random() < 0.3) puff(x, gy, 1, "#b5ab9c");
+    }
+    // geysers and wind
+    for (const gz of E.geysers) {
+      if (!vis(gz.x - 40, 80)) continue;
+      const x = X(gz.x), ph = ((Date.now() / 1000 + gz.off) % gz.per), on = ph < 0.9, warn = ph > gz.per - 0.8;
+      ctx.fillStyle = "#3a2c2c"; ctx.beginPath(); ctx.ellipse(x, gy, 30 * s, 9 * s, 0, 0, 7); ctx.fill();
+      if (on || warn) {
+        const h = on ? (200 * Math.min(1, ph * 4)) * s : 18 * s, g = ctx.createLinearGradient(0, gy - h, 0, gy);
+        const hot = this.stage === 3; g.addColorStop(0, hot ? "rgba(255,200,80,.2)" : "rgba(255,255,255,.2)"); g.addColorStop(1, hot ? "rgba(255,90,20,.95)" : "rgba(220,240,255,.95)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 18 * s, gy); ctx.quadraticCurveTo(x - 30 * s + Math.sin(time * 20) * 4, gy - h * 0.6, x, gy - h); ctx.quadraticCurveTo(x + 30 * s, gy - h * 0.6, x + 18 * s, gy); ctx.fill();
+      }
+    }
+    for (const w of E.winds) {
+      if (!vis(w.x, w.w)) continue;
+      ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+      for (let k = 0; k < 9; k++) { const x = X(w.x) + ((w.w * s) * (1 - ((now / 900 + k * 0.137) % 1))), y = gy - (20 + (k * 37) % 220) * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 34 * s, y); ctx.stroke(); }
+    }
+    // rolling hazards (logs, boulders, snowballs, lava rocks, cloud balls)
+    for (const l of game.logs) {
+      const lx = game.logX(l), x = X(lx); if (x < -60 || x > W + 60) continue;
+      const r = 17 * s, ang = lx / 17, kind = T.roll;
+      ctx.save(); ctx.translate(x, gy - r); ctx.rotate(ang);
+      const col = { log: ["#8b5a2b", "#d9a66a"], boulder: ["#a0703f", "#c99a66"], snowball: ["#ffffff", "#dfefff"], lavarock: ["#3a2a2a", "#ff6a1f"], cloudball: ["#ffffff", "#ffd6ec"] }[kind];
+      ctx.fillStyle = col[0]; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col[1]; ctx.beginPath(); ctx.arc(0, 0, r * (kind === "log" ? 0.7 : 0.35), 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    // team finish arch
+    const fx = X(game.end - 60);
+    if (fx < W + 120) {
+      ctx.fillStyle = "#ff5a7a"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3;
+      ctx.fillRect(fx - 70 * s, gy - 170 * s, 12 * s, 170 * s); ctx.fillRect(fx + 58 * s, gy - 170 * s, 12 * s, 170 * s);
+      ctx.fillRect(fx - 80 * s, gy - 196 * s, 160 * s, 30 * s); ctx.strokeRect(fx - 80 * s, gy - 196 * s, 160 * s, 30 * s);
+      const at = this.bodies().filter(b => b.x >= game.end - 140).length, all = this.bodies().length;
+      ctx.save(); ctx.font = "800 " + Math.round(15 * s) + "px 'Baloo 2', Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText("TEAM FINISH " + at + "/" + all, fx, gy - 180 * s); ctx.restore();
+    }
+    this.drawBot(now);
+  },
+  drawFront(now) {}
+};
+function pkSign(x, y, text, big) {
+  ctx.save(); ctx.font = "800 " + (big ? 30 : 13) + "px 'Baloo 2', Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(text).width + 18, h = big ? 40 : 22;
+  ctx.fillStyle = big ? "#ffe14d" : "rgba(255,250,240,.95)"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2) : ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#23304a"; ctx.fillText(text, x, y + 1); ctx.restore();
+}
+
 // ---------- playing together: private games joined only by a code ----------
 // Peer-to-peer (WebRTC via PeerJS). One phone hosts and is in charge of the puppies;
 // friends join by typing the host's 5-digit code. Nobody else can find or join the game.
@@ -3068,7 +3622,7 @@ const net = {
       c.on("open", () => {});
       c.on("data", d => {
         if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
-        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.listenCalls(); this.ui(); onReady(); }
+        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
       c.on("close", () => { if (done && this.on) { this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
@@ -3100,6 +3654,7 @@ const net = {
     const oc = this.outCalls.get(id); if (oc) { try { oc.close(); } catch (e) {} this.outCalls.delete(id); }
     this.ui();
   },
+  resetMsg() { return game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
   send(m) { if (this.conn && this.conn.open) try { this.conn.send(m); } catch (e) {} },
   broadcast(m, except) { if (this.role !== "host") return; this.conns.forEach((c, id) => { if (id !== except && c.open) try { c.send(m); } catch (e) {} }); },
   ui() {
@@ -3116,9 +3671,8 @@ const net = {
     return m;
   },
   worldMsg() {
-    if (game.mode === "survivor") return { t: "world", md: "survivor", sg: surv.stage, sv: surv.st, p: [], s: 0 };
-    return { t: "world", md: "rescue", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, p.kind === "cat" ? 1 : 0, p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
-      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp) };
+    return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, p.kind === "cat" ? 1 : 0, p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
+      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
   tick(now) {
     if (!game.on) return;
@@ -3142,13 +3696,14 @@ const net = {
     else if (d.t === "ps") d.l.forEach(p => { if (p.id !== this.myId) this.gotPlayer(p, now); });
     else if (d.t === "pow" && this.role === "host") game.blast(d.x, d.y, Math.min(3, d.d == null ? 1 : d.d), Math.min(200, d.r || 170));
     else if (d.t === "chomp" && this.role === "host") { const f = this.friends.get(from); game.chompFor({ id: from, x: d.x, y: d.y, hero: f ? f.hero : "dino" }); }
-    else if (d.t === "again" && this.role === "host") { if (game.won) { document.getElementById("win").hidden = true; game.again(); } }
+    else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); }
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
+    else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (d.t === "bye") { const f = this.friends.get(d.id); if (f) { this.friends.delete(d.id); game.say(HEROES[f.hero].name + " left the game.", 2500); this.ui(); } }
     else if (this.role === "guest") {
       if (d.t === "hi" || d.t === "world") this.gotWorld(d.w || d);
-      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.md) { game.mode = d.md; surv.stage = d.sg || 1; } game.start(); }
+      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
       else if (d.t === "evt") {
         const p = game.pups[d.i];
         if (d.k === "cage" && p) { p.caged = false; game.cageFx(p); }
@@ -3161,9 +3716,17 @@ const net = {
   },
   gotWorld(w) {
     if (!game.on) return;
-    const md = w.md || "rescue";
-    if (md !== game.mode || (md === "survivor" && w.sg !== surv.stage)) { game.mode = md; surv.stage = w.sg || 1; document.getElementById("win").hidden = true; game.start(); }
-    if (md === "survivor") { if (w.sv) surv.st = w.sv; return; }
+    if (w.m === "pk" && w.k) {
+      // the host is playing Team parkour: build the same stage, then copy the team's progress
+      if (game.mode !== "parkour" || pk.stage !== w.k.n || pk.nb !== w.k.nb) { game.mode = "parkour"; pk.stage = w.k.n; pk.nbForce = w.k.nb; document.getElementById("win").hidden = true; game.start(); }
+      pk.applyNet(w.k); return;
+    }
+    if (w.m === "sv" && w.k) {
+      // the host is playing Team Survivor: build the same stage, then copy the team's progress
+      if (game.mode !== "survivor" || surv.stage !== w.k.sg) { game.mode = "survivor"; surv.stage = w.k.sg; document.getElementById("win").hidden = true; game.start(); }
+      surv.st = w.k; return;
+    }
+    if (game.mode !== "rescue") { game.mode = "rescue"; game.start(); }
     w.p.forEach((a, i) => {
       const p = game.pups[i]; if (!p) return;
       const kind = a[5] ? "cat" : "dog";
@@ -3179,6 +3742,8 @@ const net = {
       f = { id: m.id, hero: m.h, x: m.x, y: m.y, face: m.f, vx: 0, st: { name: m.s, since: now - m.e, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now }, pose: Object.assign({}, pose), P: null, talk: 0 };
       this.friends.set(m.id, f);
       sfx.pop(); game.say(HEROES[m.h] ? HEROES[m.h].name + " joined the game!" : "A friend joined!", 2500); this.ui();
+      // Team parkour: when someone joins before the team has started, rebuild the stage for the bigger team
+      if (this.role === "host" && game.on && game.mode === "parkour" && pk.fresh() && pk.teamSize() > pk.nb && pk.nb < 4) setTimeout(() => { if (game.on && game.mode === "parkour" && pk.fresh()) { game.start(); this.broadcast(this.resetMsg()); } }, 300);
     }
     if (!HEROES[m.h]) return;
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
@@ -3401,14 +3966,15 @@ async function begin(mode, pre) {
   M.started = true; M.startedAt = performance.now();
   if (granted && window.DeviceMotionEvent) window.addEventListener("devicemotion", onMotion);
   else if (mode === "free") { sensorChecked = true; notice.textContent = "Motion access is off, so use the joysticks. Reload and tap Allow to move the phone instead."; notice.hidden = false; setTimeout(() => { notice.hidden = true; }, 6000); }
-  if (mode === "rescue" || mode === "survivor") { sensorChecked = true; game.mode = mode; game.start(); }
+  if (mode === "rescue") { sensorChecked = true; game.mode = "rescue"; game.start(); }
+  if (mode === "parkour") { sensorChecked = true; game.mode = "parkour"; game.start(); }
+  if (mode === "survivor") { sensorChecked = true; game.mode = "survivor"; game.start(); }
   document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false;
   keepAwake();
 }
 document.getElementById("go").addEventListener("click", () => begin("free"));
 document.getElementById("goRescue").addEventListener("click", () => begin("rescue"));
-document.getElementById("goSurv").addEventListener("click", () => { surv.stage = pickedStage; begin("survivor"); });
-// Team Survivor stage picker
+// Team Survivor: stage picker on the start card
 let pickedStage = 1;
 try { pickedStage = Math.min(5, Math.max(1, +(localStorage.getItem("fmj-svpick") || 1))); } catch (e) {}
 function pickStage(n) {
@@ -3418,13 +3984,14 @@ function pickStage(n) {
 }
 document.querySelectorAll(".schoice").forEach(b => b.addEventListener("click", () => pickStage(+b.dataset.stage)));
 pickStage(pickedStage);
-let hostMode = "rescue";
-document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { hostMode = b.dataset.mode; document.querySelectorAll(".mchoice").forEach(c => c.setAttribute("aria-pressed", String(c === b))); }));
-document.getElementById("modeBtn").addEventListener("click", () => { initAudio(); if (game.on) game.stop(); else { game.mode = "rescue"; game.start(); } });
+document.getElementById("goSurv").addEventListener("click", () => { surv.stage = pickedStage; begin("survivor"); });
+document.getElementById("modeBtn").addEventListener("click", () => { initAudio(); game.on ? game.stop() : game.start(); });
 document.getElementById("again").addEventListener("click", () => {
   document.getElementById("win").hidden = true;
   if (net.role === "guest") { net.send({ t: "again" }); return; }
-  game.again();
+  if (game.mode === "parkour") pk.advance();
+  if (game.mode === "survivor") surv.next();
+  game.start(); if (net.on) net.broadcast(net.resetMsg());
 });
 document.getElementById("toFree").addEventListener("click", () => { document.getElementById("win").hidden = true; game.stop(); });
 // lobby: start a private game, or join one with a code
@@ -3434,6 +4001,41 @@ function showLobby(msg) {
   document.getElementById("intro").hidden = false; introCard.hidden = true; lobby.hidden = false;
   lobbyMsg.textContent = msg || ""; document.getElementById("host").disabled = false; document.getElementById("join").disabled = false;
 }
+// Team parkour menu (solo practice with a buddy) and the lobby's game choice
+let lobbyMode = "rescue", lobbyStage = 0;
+const pkCard = document.getElementById("pkCard");
+function stageButtons(box, onPick, pickedIdx) {
+  box.textContent = "";
+  const best = pk.best();
+  PK_STAGES.forEach((st, i) => {
+    const b = document.createElement("button"); b.className = "stage" + (i < best ? " done" : "");
+    b.innerHTML = (i < best ? "✓ " : "") + (i + 1) + "<small>" + st.name + "</small>";
+    if (pickedIdx != null) b.setAttribute("aria-pressed", String(i === pickedIdx));
+    b.addEventListener("click", () => onPick(i)); box.appendChild(b);
+  });
+}
+document.getElementById("goParkour").addEventListener("click", () => {
+  initAudio(); sfx.pop(); introCard.hidden = true; pkCard.hidden = false;
+  stageButtons(pkCard.querySelector(".stages"), i => { pk.stage = i; pkCard.hidden = true; introCard.hidden = false; begin("parkour"); });
+});
+document.getElementById("pkBack").addEventListener("click", () => { pkCard.hidden = true; introCard.hidden = false; });
+document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(); pk.toggleBot(); });
+const lobbyStages = document.querySelector(".lobbyStages");
+function lobbyModeUi() {
+  document.querySelectorAll(".mchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mode === lobbyMode)));
+  lobbyStages.hidden = lobbyMode === "rescue";
+  if (lobbyMode === "parkour") stageButtons(lobbyStages, i => { lobbyStage = i; sfx.pop(); lobbyModeUi(); }, lobbyStage);
+  if (lobbyMode === "survivor") {
+    lobbyStages.textContent = "";
+    SV_STAGES.forEach((st, i) => {
+      const b = document.createElement("button"); b.className = "stage"; b.innerHTML = (i + 1) + "<small>" + st.name + "</small>";
+      b.setAttribute("aria-pressed", String(i + 1 === pickedStage));
+      b.addEventListener("click", () => { pickStage(i + 1); sfx.pop(); lobbyModeUi(); }); lobbyStages.appendChild(b);
+    });
+  }
+}
+document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
+if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, net, joyL, joyR, doAction };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
@@ -3444,8 +4046,9 @@ document.getElementById("host").addEventListener("click", async () => {
   document.getElementById("host").disabled = true; lobbyMsg.textContent = "Starting your game…";
   net.host(code => {
     lobby.hidden = true; introCard.hidden = false;
-    surv.stage = pickedStage;
-    begin(hostMode, granted);
+    if (lobbyMode === "parkour") pk.stage = lobbyStage;
+    if (lobbyMode === "survivor") surv.stage = pickedStage;
+    begin(lobbyMode, granted);
     net.ui();
     game.say("Your game code is " + code + ". Tell your friends so they can join!", 9000);
   }, msg => showLobby(msg));
@@ -3458,9 +4061,11 @@ document.getElementById("join").addEventListener("click", async () => {
   document.getElementById("join").disabled = true; lobbyMsg.textContent = "Joining game " + code + "…";
   net.join(code, () => {
     lobby.hidden = true; introCard.hidden = false;
-    begin("rescue", granted);
+    if (net.hostMode) { pk.stage = net.hostMode.n; pk.nbForce = net.hostMode.nb; begin("parkour", granted); }
+    else begin("rescue", granted);
     net.ui();
-    game.say(game.mode === "survivor" ? "You joined your friend's Team Survivor game! Everyone has to help." : "You joined your friend's game! Rescue the " + game.noun().toLowerCase() + " together.", 4000);
+    if (net.hostSv) game.say("You joined your friend's Team Survivor game! Everyone has to help.", 4000); else
+    game.say(game.mode === "parkour" ? "You joined your friend's Team parkour game! Work together to get through." : "You joined your friend's game! Rescue the " + game.noun().toLowerCase() + " together.", 4000);
   }, msg => showLobby(msg));
 });
 })();
