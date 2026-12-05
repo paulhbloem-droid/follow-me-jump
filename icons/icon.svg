@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4fb3ff"/><stop offset="0.7" stop-color="#9ad9ff"/><stop offset="1" stop-color="#c9ecff"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6b0"/><stop offset="0.6" stop-color="#ffd23f"/><stop offset="1" stop-color="#ffb81f"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3a8" stop-opacity="0.95"/><stop offset="0.55" stop-color="#ffd23f" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1a0"/><stop offset="0.5" stop-color="#f5b81c"/><stop offset="1" stop-color="#c98a00"/>
+    </linearGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e2ee"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fd884"/><stop offset="1" stop-color="#3aa857"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="398" cy="118" r="62" fill="url(#sun)"/>
+  <!-- clouds -->
+  <g fill="#fff" opacity="0.95">
+    <ellipse cx="110" cy="120" rx="52" ry="22"/><ellipse cx="140" cy="104" rx="34" ry="26"/><ellipse cx="88" cy="108" rx="26" ry="20"/>
+  </g>
+  <!-- ground and obstacles -->
+  <path d="M0 410 Q128 372 256 398 T512 392 V512 H0Z" fill="url(#hill)"/>
+  <rect x="64" y="368" width="58" height="46" rx="10" fill="#ff7a3d" stroke="#23304a" stroke-width="6"/>
+  <rect x="380" y="344" width="70" height="62" rx="12" fill="#ffd23f" stroke="#23304a" stroke-width="6"/>
+  <path d="M0 460 Q128 430 256 452 T512 446 V512 H0Z" fill="#2f9a4c"/>
+  <!-- jump arc -->
+  <path d="M96 360 Q190 150 318 250" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="4 22" opacity="0.9"/>
+  <!-- hero -->
+  <g transform="translate(258 234) rotate(-14) scale(1.12)">
+    <circle r="120" fill="url(#glow)"/>
+    <!-- scarf tails streaming back -->
+    <path d="M-18 -62 C-70 -70 -100 -40 -138 -54 C-108 -24 -70 -38 -26 -44Z" fill="url(#gold)" stroke="#23304a" stroke-width="5" stroke-linejoin="round"/>
+    <!-- back leg -->
+    <path d="M-10 28 L-58 52 L-82 34" fill="none" stroke="#23304a" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-10 28 L-58 52 L-82 34" fill="none" stroke="url(#suit)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- back arm -->
+    <path d="M-16 -26 L-54 -4 L-76 -24" fill="none" stroke="#23304a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-16 -26 L-54 -4 L-76 -24" fill="none" stroke="url(#suit)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="-78" cy="-26" r="13" fill="#ffd23f" stroke="#23304a" stroke-width="5"/>
+    <!-- body -->
+    <rect x="-34" y="-46" width="68" height="84" rx="28" fill="url(#suit)" stroke="#23304a" stroke-width="6"/>
+    <path d="M-30 -36 L28 20" stroke="url(#gold)" stroke-width="12"/>
+    <rect x="-34" y="10" width="68" height="14" fill="url(#gold)" stroke="#23304a" stroke-width="4"/>
+    <!-- front leg -->
+    <path d="M14 30 L52 58 L80 40" fill="none" stroke="#23304a" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 30 L52 58 L80 40" fill="none" stroke="url(#suit)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M70 46 L88 34" stroke="url(#gold)" stroke-width="16" stroke-linecap="round"/>
+    <!-- head -->
+    <circle cx="2" cy="-86" r="44" fill="url(#suit)" stroke="#23304a" stroke-width="6"/>
+    <path d="M-40 -96 Q2 -116 44 -96 L44 -74 Q2 -88 -40 -74Z" fill="#23304a"/>
+    <ellipse cx="-12" cy="-86" rx="9" ry="8" fill="#fff"/><ellipse cx="20" cy="-86" rx="9" ry="8" fill="#fff"/>
+    <circle cx="-9" cy="-86" r="5" fill="#23304a"/><circle cx="23" cy="-86" r="5" fill="#23304a"/>
+    <path d="M-42 -112 Q2 -142 46 -112" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="2" cy="-128" r="9" fill="url(#gold)" stroke="#23304a" stroke-width="4"/>
+    <!-- front arm raised -->
+    <path d="M22 -28 L58 -54 L76 -96" fill="none" stroke="#23304a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 -28 L58 -54 L76 -96" fill="none" stroke="url(#suit)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="78" cy="-100" r="15" fill="#ffd23f" stroke="#23304a" stroke-width="5"/>
+  </g>
+  <!-- sparkles -->
+  <g fill="#fff">
+    <path d="M372 222 l7 -20 l7 20 l20 7 l-20 7 l-7 20 l-7 -20 l-20 -7z"/>
+    <path d="M160 200 l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4z"/>
+  </g>
+</svg>
