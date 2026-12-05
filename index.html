@@ -158,7 +158,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #go { font-size: 26px; padding: 10px; border-radius: 20px; background: var(--sun); }
 .fine { font-size: 13px; opacity: .8; }
 #goParkour { font-size: 22px; padding: 10px; border-radius: 20px; background: #ffe08a; }
-.pick.modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pick.modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mchoice { font-size: 17px; padding: 6px 4px; }
 .mchoice[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 .stage { display: flex; flex-direction: column; align-items: center; font-size: 15px; padding: 6px 2px; line-height: 1.1; }
@@ -191,6 +191,10 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 .schoice { font-size: 18px; padding: 4px 0; }
 .schoice[aria-pressed="true"] { background: #ffd2bf; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 #goSurv { font-size: 22px; padding: 10px; border-radius: 20px; background: #ffb38a; }
+#goSafari { font-size: 22px; padding: 10px; border-radius: 20px; background: #ffc56b; }
+.sbtn.ready { background: #ffe08a; animation: sready 1s ease-in-out infinite; }
+@keyframes sready { 50% { transform: scale(1.1); } }
+#photoBtn { background: #d8f0ff; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 </style>
 
@@ -225,6 +229,8 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
   <button id="setBtn" class="sbtn" aria-label="Settings"><span class="ic">⚙️</span><span class="lb">Settings</span></button>
   <button id="modeBtn" class="sbtn" aria-label="Rescue"><span class="ic">🐾</span><span class="lb">Rescue</span></button>
   <button id="buddyBtn" class="sbtn" aria-label="Wait" hidden><span class="ic">✋</span><span class="lb">Wait</span></button>
+  <button id="rideBtn" class="sbtn" aria-label="Ride" hidden><span class="ic">🐾</span><span class="lb">Ride</span></button>
+  <button id="photoBtn" class="sbtn" aria-label="Photo" hidden><span class="ic">📸</span><span class="lb">Photo</span></button>
 </div>
 
 <div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump or fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
@@ -273,6 +279,8 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="pchoice" data-pets="both" aria-pressed="false">Both</button>
     </div>
     <button id="goRescue">Rescue the pets</button>
+    <p class="fine" style="opacity:1"><b>African Safari:</b> hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
+    <button id="goSafari">African Safari</button>
     <button id="goParkour">Team parkour</button>
     <p class="fine" style="opacity:1"><b>Team Survivor:</b> 5 team challenges. Everyone on the team has to help. Playing alone? A computer buddy joins you.</p>
     <div class="spick" role="group" aria-label="Choose a Team Survivor stage">
@@ -301,6 +309,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="mchoice" data-mode="rescue" aria-pressed="true">Rescue pets</button>
       <button class="mchoice" data-mode="parkour" aria-pressed="false">Team parkour</button>
       <button class="mchoice" data-mode="survivor" aria-pressed="false">Team Survivor</button>
+      <button class="mchoice" data-mode="safari" aria-pressed="false">African Safari</button>
     </div>
     <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
     <button id="host">Start a new game</button>
@@ -2907,6 +2916,15 @@ const game = {
       return;
     }
     surv.st = null;
+    if (this.mode !== "safari" && saf.an.length) saf.stop();
+    if (this.mode === "safari") {
+      this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
+      if (pk.els) pk.stop();
+      saf.start(this);
+      net.on ? sideBtn("modeBtn", "🚪", "Leave") : sideBtn("modeBtn", "🎈", "Free play");
+      actionEl.textContent = this.label();
+      return;
+    }
     if (this.mode === "parkour") {
       this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
       pk.start(this);
@@ -2949,11 +2967,12 @@ const game = {
     this.on = false; worldX = 0; sideBtn("modeBtn", "🐾", "Rescue");
     if (this.mode === "parkour") pk.stop();
     if (this.mode === "survivor") { surv.st = null; document.body.classList.remove("surv"); notice.hidden = true; }
+    if (this.mode === "safari") { saf.stop(); notice.hidden = true; }
     this.mode = "rescue"; TH = null;
     setState("idle", performance.now()); actionEl.textContent = "Ready";
   },
   noun() { const c = this.pups.filter(p => p.kind === "cat").length; return c === 0 ? "Puppies" : c === this.pups.length ? "Kittens" : "Pets"; },
-  label() { if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
+  label() { if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
   spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
   inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
   logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
@@ -2966,6 +2985,7 @@ const game = {
   blast(x, y, dmg, range) {
     // powers open cages and break boulders, they never hurt other players
     if (net.role === "guest") { net.send({ t: "pow", x: Math.round(x), y: Math.round(y), d: dmg, r: range }); return; }
+    if (this.mode === "safari" && dmg) saf.applyScare(x, y, Math.max(range, 260), "power");
     if (this.mode !== "survivor") this.openCages(x, y, range);
     this.plats.forEach((r, i) => {
       if (!r.rock || r.broken || !dmg) return;
@@ -2996,6 +3016,7 @@ const game = {
   },
   say(t, ms) { notice.textContent = t; notice.hidden = false; this.hintUntil = performance.now() + (ms || 3000); },
   canAct(a) {
+    if (this.mode === "safari") { const r = saf.canAct(a, this); if (r !== undefined) return r; }
     if (a === "jump") {
       if (this.ground) { this.vy = 520; this.ground = false; this.jumps = 1; return true; }
       if (this.jumps < 2) { this.vy = 470; this.jumps = 2; sfx.jump(); return false; }
@@ -3070,7 +3091,7 @@ const game = {
     return false;
   },
   floorAt(x, prevY) {
-    let f = this.mode === "parkour" && (pk.inPit(x) || prevY < -5) ? -9999 : 0;   // once you drop into a gap you can't pop back out
+    let f = (this.mode === "parkour" && (pk.inPit(x) || prevY < -5)) || (this.mode === "safari" && (saf.inPit(x) || prevY < -5)) ? -9999 : 0;   // once you drop into a gap you can't pop back out
     for (const p of this.plats) if (!p.broken && x > p.x - 10 && x < p.x + p.w + 10 && prevY >= p.h - 6) f = Math.max(f, p.h);
     return f;
   },
@@ -3081,16 +3102,18 @@ const game = {
     const tornado = tornadoUntil > now;   // Tornado power = a speed boost the way you face
     let target = busy ? 0 : tornado ? 470 * this.face : ax * (Math.abs(ax) > 0.75 ? 290 : 170);
     if (this.mode === "survivor") target *= surv.slow(this);
+    if (this.mode === "safari") target = saf.target(target, busy ? 0 : ax, now, this);
     if (this.ground && !tornado && this.inMud(this.x) && !(state.name === "slide" && now < manualUntil)) target *= 0.4;
     const sliding = state.name === "slide" && now < manualUntil;
-    const grip = this.mode === "parkour" && this.ground && pk.icy() ? 1.4 : 8;   // ice is slippery
+    const grip = this.mode === "parkour" && this.ground && pk.icy() ? 1.4 : this.mode === "safari" ? saf.grip(this) : 8;   // ice is slippery
     if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * grip));
     else this.vx *= Math.exp(-dt * 1.5);
     // left stick up: jump from the ground, fly while in the air
     const pkm = this.mode === "parkour";
     if (pkm) pk.carry(this, now);
     const climbing = pkm && pk.climb(this, joyL.y < -0.4, dt);
-    if (joyL.y < -0.6 && !busy && !climbing) {
+    if (this.mode === "safari") saf.stick(this, busy);
+    else if (joyL.y < -0.6 && !busy && !climbing) {
       if (this.ground) { this.vy = 520; this.ground = false; this.jumps = 1; sfx.jump(); }
       else if (pkm) this.vy = Math.max(this.vy, -230);   // Team parkour: you can glide, but not fly up
       else { this.vy = Math.min(200, this.vy + 1500 * dt); }
@@ -3107,6 +3130,7 @@ const game = {
       this.y = floor; this.vy = 0; this.ground = true; this.jumps = 0;
     } else this.ground = false;
     ride.step(this, now, prevY);
+    if (this.mode === "safari") saf.afterMove(this, dt, now, prevY);
     if (this.mode === "parkour") pk.afterMove(this, dt, now);
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
@@ -3171,6 +3195,7 @@ const game = {
     });
     if (now > this.hintUntil && !notice.hidden && this.hintUntil) { notice.hidden = true; this.hintUntil = 0; }
     if (this.mode === "survivor") surv.step(dt, now, this);
+    if (this.mode === "safari") saf.step(dt, now, this);
   },
   finish() {
     if (this.mode === "survivor") return surv.finish();
@@ -3182,6 +3207,7 @@ const game = {
   drawBehind(now) {
     const s = S(), gy = groundY();
     if (this.mode === "parkour") { pk.drawBehind(now); return; }
+    if (this.mode === "safari") { saf.drawBehind(now); return; }
     if (this.mode === "survivor") surv.drawBehind(now);
     // finish flag
     const fx = (this.end - this.cam) * s;
@@ -3223,7 +3249,7 @@ const game = {
     this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now, dt) { if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
+  drawFront(now, dt) { if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -3902,6 +3928,7 @@ const ride = {
   find(id) { return this.mounts().find(m => m.id === id) || null; },
   // called by game.step right after you land: climb on, stay on, or hop off
   step(g, now, prevY) {
+    if (saf.owns(this.on)) return;   // riding a safari animal: the safari steers it
     if (hero === "dino") { this.on = null; return; }   // dinos don't ride each other
     if (this.on) {
       const m = this.find(this.on);
@@ -3920,7 +3947,8 @@ const ride = {
     }
   },
   // where a friend who is riding should be drawn: right on their Dino's back (no wobble from lag)
-  seatFor(rd) {
+  seatFor(rd, h) {
+    if (saf.owns(rd)) return saf.seatFor(rd, h);
     if (!rd) return null;
     if (rd === net.myId) return hero === "dino" ? { x: game.x - game.face * 6, y: game.y + RIDE_SEAT, face: game.face } : null;
     const f = net.friends.get(rd); return f && f.hero === "dino" && f.x != null ? { x: f.x - (f.face || 1) * 6, y: f.y + RIDE_SEAT, face: f.face || 1 } : null;
@@ -4449,6 +4477,1182 @@ function pkSign(x, y, text, big) {
   ctx.fillStyle = "#23304a"; ctx.fillText(text, x, y + 1); ctx.restore();
 }
 
+// ---------- Safari: an African savanna full of animals you can ride ----------
+// Hop on any animal (the big five, an ostrich, zebras, giraffes and friendly dinosaurs). Each one feels
+// different: the ostrich is the fastest, the elephant is slow but strong and wades rivers, the leopard
+// jumps the highest. Take photos of every kind of animal for your safari album, ride past thorn thickets,
+// a ravine and a hippo river, and watch out for snakes, hyenas, vultures, stampedes and wild weather.
+// Drawing: all animals are original cartoon art in side view, facing +x, standing on y = 0.
+const SA_LINE = "#3b2a1c";
+function saIk(hx, hy, fx, fy, l1, l2, bend) {
+  // two-bone leg: returns the knee for a hip at (hx,hy) and a foot at (fx,fy); bend +1 = joint points back, -1 = forward
+  let dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy) || 1;
+  const mx = (l1 + l2) * 0.995; if (d > mx) { fx = hx + dx / d * mx; fy = hy + dy / d * mx; dx = fx - hx; dy = fy - hy; d = mx; }
+  const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  const ka = Math.atan2(dy, dx) + bend * a;
+  return [hx + Math.cos(ka) * l1, hy + Math.sin(ka) * l1, fx, fy];
+}
+function saLeg(hx, hy, len, w, ph, mv, stride, lift, bend, fill, foot) {
+  // one walking leg: the foot slides back on the ground, then lifts and swings forward
+  const s = Math.sin(ph), c = Math.cos(ph);
+  const fx = hx + stride * s * mv, fy = -Math.max(0, c) * lift * mv;
+  const [kx, ky, ex, ey] = saIk(hx, hy, fx, fy, len * 0.52, len * 0.5, bend);
+  ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+  capsule(hx, hy, kx, ky, w * 0.55, w * 0.4, fill);
+  capsule(kx, ky, ex, ey, w * 0.4, w * 0.32, fill);
+  if (foot) foot(ex, ey, w);
+}
+const saHoof = col => (x, y, w) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - w * 0.42, y - w * 0.5); ctx.lineTo(x + w * 0.45, y - w * 0.5); ctx.lineTo(x + w * 0.55, y + 1); ctx.lineTo(x - w * 0.5, y + 1); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+const saPaw = col => (x, y, w) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x + w * 0.25, y - w * 0.22, w * 0.62, w * 0.36, 0, 0, 7); ctx.fill(); ctx.stroke(); };
+const saPad = col => (x, y, w) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y - w * 0.2, w * 0.6, w * 0.28, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#efe6d6"; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.ellipse(x + w * 0.3 + k * w * 0.22, y - w * 0.12, w * 0.1, w * 0.12, 0, 0, 7); ctx.fill(); } };
+const saClaw = col => (x, y, w) => { ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, w * 0.25); ctx.beginPath(); ctx.moveTo(x - w * 0.4, y); ctx.lineTo(x + w * 0.9, y); ctx.moveTo(x, y - 1); ctx.lineTo(x + w * 0.6, y - w * 0.5); ctx.stroke(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; };
+function saGrad(y0, y1, a, b, c) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(0.55, b); g.addColorStop(1, c || b); return g; }
+function saPath(pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 6) ctx.bezierCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5]); ctx.closePath(); }
+function saEye(x, y, r, shut) {
+  if (shut) { ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - r * 0.3, r, 0.3, Math.PI - 0.3); ctx.stroke(); return; }
+  ctx.fillStyle = "#fffdf6"; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.05, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = "#2a1c12"; ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.05, r * 0.62, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + r * 0.45, y - r * 0.3, r * 0.24, 0, 7); ctx.fill();
+}
+function saSpots(path, list, col, ring) {
+  ctx.save(); path(); ctx.clip();
+  for (const [x, y, r] of list) {
+    if (ring) { ctx.strokeStyle = col; ctx.lineWidth = r * 0.55; ctx.beginPath(); ctx.arc(x, y, r, 0.4, 5.6); ctx.stroke(); ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, x * 0.1, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+}
+const SA_RNG = n => Array.from({ length: n }, (_, i) => [((i * 53) % 97) / 97, ((i * 29) % 61) / 61, ((i * 17) % 13) / 13]);
+const SA_R40 = SA_RNG(40);
+// quadruped helper: far legs (darker), body, near legs. o: {fx, bx, hy, len, w, stride, lift, col, far, foot}
+function saQuad(o, a, body) {
+  const ph = a.ph, mv = a.mv;
+  saLeg(o.fx + 6, o.hy, o.len, o.w, ph + Math.PI, mv, o.stride, o.lift, -1, o.far, o.foot);
+  saLeg(o.bx + 6, o.hyB || o.hy, o.lenB || o.len, o.wB || o.w, ph, mv, o.stride, o.lift, 1, o.far, o.foot);
+  body();
+  saLeg(o.fx, o.hy, o.len, o.w, ph, mv, o.stride, o.lift, -1, o.col, o.foot);
+  saLeg(o.bx, o.hyB || o.hy, o.lenB || o.len, o.wB || o.w, ph + Math.PI, mv, o.stride, o.lift, 1, o.col, o.foot);
+}
+function saTail(x, y, pts, w, col, tuft) {
+  ctx.strokeStyle = SA_LINE; ctx.lineWidth = w + 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(...pts); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(...pts); ctx.stroke();
+  if (tuft) { ctx.fillStyle = tuft; ctx.beginPath(); ctx.ellipse(pts[4], pts[5], w * 1.4, w * 2.2, 0.4, 0, 7); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = SA_LINE; ctx.stroke(); }
+  ctx.lineCap = "butt";
+}
+const SA_DRAW = {
+  lion(a, t) {
+    const sw = Math.sin(t * 2.4 + a.seed) * 8, roar = a.act === "roar";
+    saTail(-58, -76, [-84, -70 + sw * 0.3, -96, -40, -110 + sw, -60 + sw * 0.6], 6, "#d99a45", "#6e3a16");
+    saQuad({ fx: 40, bx: -40, hy: -58, len: 60, w: 19, stride: 26, lift: 14, col: "#e3a74e", far: "#b98238", foot: saPaw("#e8b260") }, a, () => {
+      const P = () => saPath([58, -62, 62, -90, 22, -92, -8, -88, -48, -86, -66, -78, -62, -56, -58, -40, -28, -42, 0, -44, 30, -46, 54, -44, 58, -62]);
+      P(); ctx.fillStyle = saGrad(-92, -40, "#f2c56c", "#e1a44c", "#f3d39b"); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = "rgba(150,90,30,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-40, -80); ctx.quadraticCurveTo(-30, -60, -38, -48); ctx.stroke();
+    });
+    // mane, head and face
+    ctx.save(); ctx.translate(70, -88); ctx.rotate(roar ? -0.25 : Math.sin(t * 0.8 + a.seed) * 0.05);
+    const mg = ctx.createRadialGradient(4, 0, 6, 0, 0, 40); mg.addColorStop(0, "#b0601f"); mg.addColorStop(1, "#6a2f10");
+    ctx.fillStyle = mg; ctx.beginPath();
+    for (let i = 0; i <= 28; i++) { const an = i / 28 * Math.PI * 2, r = i % 2 ? 31 : 40 + Math.sin(t * 3 + i) * 1.5; ctx.lineTo(Math.cos(an) * r - 4, Math.sin(an) * r); }
+    ctx.closePath(); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#e7ad57"; ctx.beginPath(); ctx.ellipse(4, -24, 7, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = saGrad(-22, 22, "#f0bd62", "#e3a650"); ctx.beginPath(); ctx.ellipse(8, 0, 21, 22, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f8e2b6"; ctx.beginPath(); ctx.ellipse(20, 9, 13, roar ? 13 : 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+    if (roar) { ctx.fillStyle = "#7a1f2b"; ctx.beginPath(); ctx.ellipse(24, 14, 8, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(18, 6, 3, 4); ctx.fillRect(27, 6, 3, 4); }
+    ctx.fillStyle = "#5a2e1c"; ctx.beginPath(); ctx.moveTo(24, -1); ctx.lineTo(34, -1); ctx.lineTo(29, 6); ctx.closePath(); ctx.fill();
+    if (!roar) { ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(29, 6); ctx.lineTo(29, 11); ctx.quadraticCurveTo(24, 15, 19, 12); ctx.moveTo(29, 11); ctx.quadraticCurveTo(33, 14, 35, 12); ctx.stroke(); }
+    saEye(14, -8, 4.5, a.blink);
+    ctx.strokeStyle = "rgba(80,40,20,.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -15); ctx.quadraticCurveTo(14, -18, 20, -15); ctx.stroke();
+    ctx.restore();
+  },
+  leopard(a, t) {
+    const sw = Math.sin(t * 2 + a.seed) * 10;
+    saTail(-56, -64, [-90, -50, -112, -30 + sw * 0.4, -124, -56 + sw], 6, "#e8b65a");
+    ctx.fillStyle = "#2a1c12"; ctx.beginPath(); ctx.arc(-124, -56 + sw, 4, 0, 7); ctx.fill();
+    const SP = SA_R40.map(([u, v, w]) => [-60 + u * 120, -76 + v * 38, 4 + w * 3]);
+    saQuad({ fx: 36, bx: -38, hy: -46, len: 48, w: 14, stride: 28, lift: 14, col: "#ebb95e", far: "#c08f3e", foot: saPaw("#f0c46c") }, a, () => {
+      const P = () => saPath([54, -52, 56, -74, 20, -76, -6, -72, -40, -72, -62, -66, -60, -48, -56, -34, -28, -36, 0, -38, 30, -38, 50, -36, 54, -52]);
+      P(); ctx.fillStyle = saGrad(-76, -34, "#f3c66a", "#e8b459", "#f8e6c2"); ctx.fill();
+      saSpots(P, SP, "#3b2414", "#c98a3a");
+      P(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2; ctx.stroke();
+    });
+    ctx.save(); ctx.translate(60, -66); ctx.scale(1.3, 1.3); ctx.rotate(Math.sin(t * 0.7 + a.seed) * 0.06);
+    ctx.fillStyle = "#e9b65a"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+    for (const ex of [-6, 4]) { ctx.beginPath(); ctx.arc(ex, -14, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(4, 0, 16, 15, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fbefd8"; ctx.beginPath(); ctx.ellipse(13, 6, 9, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#3b2414"; for (const [x, y] of [[-6, -4], [-2, 4], [-8, 6], [2, -8]]) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#4a2a1a"; ctx.beginPath(); ctx.moveTo(16, 1); ctx.lineTo(22, 1); ctx.lineTo(19, 5); ctx.closePath(); ctx.fill();
+    saEye(9, -4, 3.6, a.blink);
+    ctx.strokeStyle = "rgba(60,30,10,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(16, 7); ctx.lineTo(28, 5); ctx.moveTo(16, 8); ctx.lineTo(28, 10); ctx.stroke();
+    ctx.restore();
+  },
+  elephant(a, t) {
+    const spray = a.act === "spray", ear = Math.sin(t * 1.6 + a.seed) * 0.12;
+    saTail(-80, -150, [-92, -130, -90, -110, -96, -92], 4, "#8d939c", "#4a4a52");
+    saQuad({ fx: 46, bx: -48, hy: -96, len: 98, w: 34, stride: 18, lift: 10, col: "#9ba1aa", far: "#7d838c", foot: saPad("#9ba1aa") }, a, () => {
+      saPath([76, -110, 74, -170, 34, -186, -6, -182, -56, -178, -90, -160, -88, -118, -86, -84, -50, -78, -10, -80, 30, -82, 74, -82, 76, -110]);
+      ctx.fillStyle = saGrad(-186, -78, "#b7bcc4", "#9aa0a9", "#848a93"); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.strokeStyle = "rgba(60,60,70,.3)"; ctx.lineWidth = 2;
+      for (const x of [-60, -40]) { ctx.beginPath(); ctx.moveTo(x, -170); ctx.quadraticCurveTo(x - 8, -130, x + 2, -96); ctx.stroke(); }
+    });
+    // head, ear, trunk and tusks
+    ctx.save(); ctx.translate(78, -150);
+    ctx.fillStyle = saGrad(-36, 40, "#b9bec6", "#9ba1aa"); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(6, 0, 34, 36, 0, 0, 7); ctx.fill(); ctx.stroke();
+    const tr = spray ? -1 : Math.sin(t * 1.3 + a.seed) * 0.5;
+    ctx.lineCap = "round";
+    const trunk = spray ? [44, 6, 64, -30, 74, -56] : [44, 40, 34 + tr * 10, 80, 48 + tr * 12, 104];
+    ctx.strokeStyle = SA_LINE; ctx.lineWidth = 25; ctx.beginPath(); ctx.moveTo(28, 10); ctx.bezierCurveTo(...trunk); ctx.stroke();
+    ctx.strokeStyle = "#a0a6ae"; ctx.lineWidth = 21; ctx.beginPath(); ctx.moveTo(28, 10); ctx.bezierCurveTo(...trunk); ctx.stroke();
+    ctx.strokeStyle = "rgba(70,70,80,.35)"; ctx.lineWidth = 1.5;
+    for (let k = 1; k < 7; k++) { const u = k / 7, x = (1 - u) ** 3 * 28 + 3 * (1 - u) ** 2 * u * trunk[0] + 3 * (1 - u) * u * u * trunk[2] + u ** 3 * trunk[4], y = (1 - u) ** 3 * 10 + 3 * (1 - u) ** 2 * u * trunk[1] + 3 * (1 - u) * u * u * trunk[3] + u ** 3 * trunk[5]; ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y + 2); ctx.stroke(); }
+    ctx.lineCap = "butt";
+    ctx.fillStyle = "#fbf5e4"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(26, 28); ctx.quadraticCurveTo(52, 46, 62, 30); ctx.quadraticCurveTo(50, 36, 32, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    saEye(20, -10, 4, a.blink);
+    ctx.save(); ctx.translate(-14, -4); ctx.scale(1 + ear, 1);
+    ctx.fillStyle = saGrad(-34, 40, "#a8aeb6", "#8f959e"); ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(4, -32); ctx.bezierCurveTo(-30, -40, -46, -6, -36, 18); ctx.bezierCurveTo(-28, 38, -6, 46, 2, 34); ctx.bezierCurveTo(12, 14, 14, -10, 4, -32); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(220,170,170,.35)"; ctx.beginPath(); ctx.ellipse(-16, 4, 12, 20, 0.2, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+    if (spray && a.sprayFx !== false) for (let i = 0; i < 14; i++) { const u = ((t * 2.2 + i / 14) % 1), x = 152 + u * 170, y = -206 - 80 * Math.sin(u * Math.PI * 0.9) + u * u * 140; ctx.fillStyle = "rgba(120,200,255," + (0.85 - u * 0.6) + ")"; ctx.beginPath(); ctx.arc(x, y, 5 + u * 6, 0, 7); ctx.fill(); }
+  },
+  rhino(a, t) {
+    saTail(-70, -86, [-80, -78, -84, -70, -86, -62], 3, "#8a8480", "#4a4440");
+    saQuad({ fx: 42, bx: -44, hy: -58, len: 54, w: 28, stride: 20, lift: 12, col: "#938d88", far: "#76706c", foot: saPad("#938d88") }, a, () => {
+      saPath([62, -60, 62, -100, 30, -110, 0, -102, -40, -100, -76, -94, -74, -66, -72, -44, -40, -40, 0, -42, 40, -42, 60, -44, 62, -60]);
+      ctx.fillStyle = saGrad(-110, -40, "#aaa49e", "#938d88", "#7d7772"); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.strokeStyle = "rgba(60,50,45,.35)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(30, -106); ctx.quadraticCurveTo(22, -76, 30, -46); ctx.moveTo(-34, -100); ctx.quadraticCurveTo(-44, -72, -36, -44); ctx.stroke();
+    });
+    ctx.save(); ctx.translate(74, -66); ctx.rotate((a.act === "charge" ? 0.25 : 0) + Math.sin(t * 0.9 + a.seed) * 0.04);
+    ctx.fillStyle = "#e9e0d0"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(26, -8); ctx.quadraticCurveTo(34, -40, 30, -50); ctx.quadraticCurveTo(44, -30, 40, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -18); ctx.quadraticCurveTo(14, -32, 12, -36); ctx.quadraticCurveTo(22, -26, 20, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = saGrad(-26, 20, "#aaa49e", "#8f8984");
+    ctx.beginPath(); ctx.moveTo(-14, -24); ctx.quadraticCurveTo(20, -28, 44, -8); ctx.quadraticCurveTo(50, 10, 38, 18); ctx.quadraticCurveTo(0, 26, -16, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#8f8984"; ctx.beginPath(); ctx.ellipse(-10, -30, 5, 10, -0.3, 0, 7); ctx.fill(); ctx.stroke();
+    saEye(8, -10, 3.2, a.blink);
+    ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(30, 12); ctx.quadraticCurveTo(38, 14, 44, 8); ctx.stroke();
+    ctx.restore();
+  },
+  buffalo(a, t) {
+    saTail(-66, -90, [-78, -80, -84, -64, -86, -50], 3.5, "#3a3030", "#1d1717");
+    saQuad({ fx: 40, bx: -42, hy: -62, len: 60, w: 22, stride: 22, lift: 14, col: "#423838", far: "#2e2626", foot: saHoof("#1d1717") }, a, () => {
+      saPath([58, -64, 60, -108, 24, -112, -6, -100, -40, -94, -70, -92, -68, -66, -66, -48, -36, -46, 0, -48, 36, -48, 56, -48, 58, -64]);
+      ctx.fillStyle = saGrad(-112, -46, "#5a4e4c", "#3f3535", "#2c2424"); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-30, -92); ctx.quadraticCurveTo(10, -104, 40, -98); ctx.stroke();
+    });
+    ctx.save(); ctx.translate(70, -78); ctx.rotate(Math.sin(t * 0.8 + a.seed) * 0.05);
+    ctx.fillStyle = saGrad(-24, 24, "#4f4444", "#382f2f"); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-12, -16); ctx.quadraticCurveTo(14, -22, 28, -4); ctx.quadraticCurveTo(38, 16, 28, 26); ctx.quadraticCurveTo(6, 30, -8, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#2a2222"; ctx.beginPath(); ctx.ellipse(30, 22, 7, 6, 0, 0, 7); ctx.fill();
+    // horns: a thick boss on top that sweeps down and curls up
+    ctx.lineCap = "round"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.moveTo(-20, -6); ctx.bezierCurveTo(-34, -2, -40, 10, -30, -18); ctx.moveTo(-6, -20); ctx.bezierCurveTo(10, -30, 26, -24, 30, -40); ctx.stroke();
+    ctx.strokeStyle = "#cfc4b0"; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(-20, -6); ctx.bezierCurveTo(-34, -2, -40, 10, -30, -18); ctx.moveTo(-6, -20); ctx.bezierCurveTo(10, -30, 26, -24, 30, -40); ctx.stroke();
+    ctx.fillStyle = "#bfb39d"; ctx.beginPath(); ctx.ellipse(-10, -18, 15, 8, -0.2, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SA_LINE; ctx.stroke(); ctx.lineCap = "butt";
+    ctx.fillStyle = "#3a3030"; ctx.beginPath(); ctx.ellipse(-16, 2, 9, 5, 0.6, 0, 7); ctx.fill(); ctx.stroke();
+    saEye(10, -4, 3.4, a.blink);
+    ctx.restore();
+  },
+  zebra(a, t) {
+    const sw = Math.sin(t * 3 + a.seed) * 6;
+    saTail(-60, -88, [-70, -80, -74, -62 + sw * 0.3, -76 + sw, -52], 3.5, "#f4f2ec", "#1c1c20");
+    const stripes = (P, xs) => { ctx.save(); P(); ctx.clip(); ctx.strokeStyle = "#1c1c20"; ctx.lineWidth = 6; for (const x of xs) { ctx.beginPath(); ctx.moveTo(x, -120); ctx.quadraticCurveTo(x - 10, -80, x + 4, -40); ctx.stroke(); } ctx.restore(); };
+    const leg = { fx: 40, bx: -40, hy: -62, len: 64, w: 15, stride: 30, lift: 16, col: "#f5f3ee", far: "#d8d6d0", foot: saHoof("#1c1c20") };
+    saQuad(leg, a, () => {
+      const P = () => saPath([56, -66, 58, -94, 20, -98, -8, -96, -40, -96, -64, -90, -62, -70, -60, -56, -30, -58, 0, -60, 30, -60, 52, -56, 56, -66]);
+      P(); ctx.fillStyle = "#f7f5f0"; ctx.fill();
+      stripes(P, [-50, -36, -22, -8, 6, 20, 34, 48]);
+      P(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2; ctx.stroke();
+      // neck and head
+      const N = () => { ctx.beginPath(); ctx.moveTo(34, -90); ctx.quadraticCurveTo(52, -128, 70, -134); ctx.lineTo(86, -120); ctx.quadraticCurveTo(70, -100, 58, -66); ctx.closePath(); };
+      N(); ctx.fillStyle = "#f7f5f0"; ctx.fill(); ctx.save(); N(); ctx.clip(); ctx.strokeStyle = "#1c1c20"; ctx.lineWidth = 5; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(30 + k * 10, -130 + k * 4); ctx.lineTo(56 + k * 10, -84 + k * 6); ctx.stroke(); } ctx.restore();
+      N(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#1c1c20"; for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(36 + k * 6, -100 - k * 5.5, 4, 7, -0.6, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(80, -126); ctx.rotate(0.7 + Math.sin(t + a.seed) * 0.05);
+      ctx.fillStyle = "#f7f5f0"; ctx.beginPath(); ctx.ellipse(0, 12, 10, 22, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.stroke();
+      ctx.fillStyle = "#2a2a30"; ctx.beginPath(); ctx.ellipse(0, 28, 9, 8, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#1c1c20"; ctx.lineWidth = 3; for (const y of [0, 7, 14]) { ctx.beginPath(); ctx.moveTo(-9, y); ctx.lineTo(9, y + 2); ctx.stroke(); }
+      ctx.fillStyle = "#f7f5f0"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(-8, -12, 4, 9, -0.5, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      saEye(88, -120, 3.2, a.blink);
+    });
+  },
+  giraffe(a, t) {
+    const nk = Math.sin(t * 0.6 + a.seed) * 0.05 + (a.act === "kick" ? -0.12 : 0);
+    saTail(-46, -140, [-56, -126, -58, -104, -60, -88], 3, "#d9a256", "#3b2414");
+    const PT = SA_R40.slice(0, 26).map(([u, v, w]) => [-50 + u * 100, -166 + v * 50, 7 + w * 4]);
+    saQuad({ fx: 34, bx: -32, hy: -124, hyB: -112, len: 124, lenB: 112, w: 13, stride: 26, lift: 14, col: "#f1d39a", far: "#cfae74", foot: saHoof("#3b2414") }, a, () => {
+      const P = () => saPath([46, -140, 48, -172, 20, -172, -6, -160, -30, -152, -52, -150, -50, -128, -48, -108, -20, -110, 0, -114, 26, -118, 44, -118, 46, -140]);
+      P(); ctx.fillStyle = "#f4dca8"; ctx.fill(); saSpots(P, PT, "#c06f2c"); P(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.save(); ctx.translate(36, -150); ctx.rotate(nk);
+      const N = () => { ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(10, -80, 30, -150); ctx.lineTo(46, -146); ctx.quadraticCurveTo(30, -70, 24, 14); ctx.closePath(); };
+      N(); ctx.fillStyle = "#f4dca8"; ctx.fill(); saSpots(N, SA_R40.slice(0, 14).map(([u, v, w]) => [4 + u * 30 - v * 4, -10 - v * 140, 5 + w * 3]), "#c06f2c"); N(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "#7a4a22"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-4, -6); ctx.quadraticCurveTo(10, -80, 28, -146); ctx.stroke();
+      ctx.save(); ctx.translate(40, -160); ctx.rotate(0.6);
+      ctx.fillStyle = "#f1d39a"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+      for (const ox of [-6, 4]) { ctx.beginPath(); ctx.moveTo(ox, -10); ctx.lineTo(ox - 2, -26); ctx.stroke(); ctx.fillStyle = "#3b2414"; ctx.beginPath(); ctx.arc(ox - 2, -27, 3.5, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#f4dca8"; ctx.beginPath(); ctx.ellipse(0, 6, 11, 22, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e8c48a"; ctx.beginPath(); ctx.ellipse(0, 24, 9, 7, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#f4dca8"; ctx.beginPath(); ctx.ellipse(-12, -6, 9, 4, -0.5, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.restore(); saEye(46, -160, 3.4, a.blink);
+      ctx.restore();
+    });
+  },
+  ostrich(a, t) {
+    const flap = a.act === "flap" || a.act === "zoom", ph = a.ph, mv = a.mv;
+    const leg = (p, col) => { const hx = 2, hy = -104; const fx = hx + 34 * Math.sin(p) * mv, fy = -Math.max(0, Math.cos(p)) * 26 * mv;
+      const [kx, ky, ex, ey] = saIk(hx, hy, fx, fy, 50, 56, 1); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+      capsule(hx, hy, kx, ky, 9, 5, col); capsule(kx, ky, ex, ey, 5, 4, col);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ex - 4, ey); ctx.lineTo(ex + 14, ey); ctx.lineTo(ex + 12, ey - 5); ctx.lineTo(ex - 2, ey - 6); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+    leg(ph + Math.PI, "#d49a86");
+    // plumes, body, wing
+    ctx.fillStyle = "#fbf8f2"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(-40 - k * 4, -126 + k * 8, 16, 9, -0.5 + k * 0.3 + Math.sin(t * 4 + k) * 0.06, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = saGrad(-148, -96, "#3d3636", "#272222"); ctx.beginPath(); ctx.ellipse(-4, -122, 42, 26, -0.05, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.translate(-6, -126); ctx.rotate(flap ? -0.9 + Math.sin(t * 22) * 0.5 : 0.08);
+    ctx.fillStyle = "#211c1c"; ctx.beginPath(); ctx.ellipse(-8, 0, 30, 14, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fbf8f2"; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(-30 - k * 3, 4 + k * 3, 9, 5, 0.3, 0, 7); ctx.fill(); }
+    ctx.restore();
+    // neck and head
+    const nb = Math.sin(t * 1.8 + a.seed) * 4 + (mv > 0.6 ? 8 : 0);
+    ctx.lineCap = "round"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(28, -134); ctx.quadraticCurveTo(30 + nb, -180, 42 + nb, -212); ctx.stroke();
+    ctx.strokeStyle = "#e4b4a4"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(28, -134); ctx.quadraticCurveTo(30 + nb, -180, 42 + nb, -212); ctx.stroke(); ctx.lineCap = "butt";
+    ctx.save(); ctx.translate(44 + nb, -216);
+    ctx.fillStyle = "#e9bcae"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 11, 9, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e7a35a"; ctx.beginPath(); ctx.moveTo(8, -2); ctx.lineTo(24, 2); ctx.lineTo(8, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    saEye(3, -2, 4.4, a.blink); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(3, -10); ctx.moveTo(4, -8); ctx.lineTo(8, -10); ctx.stroke();
+    ctx.restore();
+    leg(ph, "#e8b19c");
+  },
+  trike(a, t) {
+    saTail(-70, -84, [-100, -80, -120, -66, -138, -56], 16, "#8c9e5c");
+    saQuad({ fx: 44, bx: -48, hy: -56, hyB: -60, len: 54, lenB: 58, w: 26, stride: 22, lift: 12, col: "#90a45f", far: "#6f8146", foot: saPad("#7d8f50") }, a, () => {
+      const P = () => saPath([66, -66, 66, -108, 30, -118, -6, -116, -50, -114, -82, -100, -78, -70, -74, -42, -40, -40, 0, -42, 40, -42, 64, -44, 66, -66]);
+      P(); ctx.fillStyle = saGrad(-118, -40, "#a7bb72", "#8fa35e", "#c9d49a"); ctx.fill();
+      ctx.save(); P(); ctx.clip(); ctx.fillStyle = "rgba(70,90,40,.45)"; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse(-62 + k * 22, -110, 7, 18, 0.2, 0, 7); ctx.fill(); } ctx.restore();
+      P(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4; ctx.stroke();
+    });
+    ctx.save(); ctx.translate(80, -82); ctx.rotate((a.act === "charge" ? 0.3 : 0) + Math.sin(t * 0.8 + a.seed) * 0.05);
+    ctx.fillStyle = saGrad(-50, 10, "#e7a256", "#c8763a"); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-6, 18); ctx.quadraticCurveTo(-40, -6, -20, -46); ctx.quadraticCurveTo(0, -62, 22, -40); ctx.quadraticCurveTo(14, -6, 10, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f3d39b"; for (let k = 0; k < 6; k++) { const an = -2.5 + k * 0.42; ctx.beginPath(); ctx.arc(-6 + Math.cos(an) * 34, -18 + Math.sin(an) * 34, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = saGrad(-20, 24, "#a7bb72", "#8fa35e");
+    ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(30, -20, 46, 4); ctx.quadraticCurveTo(50, 14, 40, 20); ctx.quadraticCurveTo(14, 26, 0, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f6eedb";
+    ctx.beginPath(); ctx.moveTo(14, -12); ctx.quadraticCurveTo(36, -36, 54, -40); ctx.quadraticCurveTo(38, -26, 22, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(38, -4); ctx.quadraticCurveTo(44, -16, 46, -18); ctx.quadraticCurveTo(48, -8, 44, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    saEye(16, -4, 3.6, a.blink);
+    ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(30, 14); ctx.quadraticCurveTo(38, 18, 46, 12); ctx.stroke();
+    ctx.restore();
+  },
+  longneck(a, t) {
+    const sw = Math.sin(t * 1.2 + a.seed) * 8 + (a.act === "swish" ? Math.sin(t * 18) * 40 : 0);
+    saTail(-84, -150, [-140, -140, -180, -110, -226, -96 + sw], 22, "#7ea597");
+    ctx.strokeStyle = "#7ea597"; ctx.lineWidth = 10; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-180, -110); ctx.quadraticCurveTo(-200, -102, -226, -96 + sw); ctx.stroke(); ctx.lineCap = "butt";
+    saQuad({ fx: 52, bx: -56, hy: -100, len: 100, w: 32, stride: 18, lift: 10, col: "#82a99b", far: "#628a7c", foot: saPad("#6f9688") }, a, () => {
+      const P = () => saPath([78, -130, 74, -196, 30, -204, -10, -202, -60, -200, -96, -180, -92, -134, -88, -88, -50, -84, -10, -86, 30, -86, 76, -90, 78, -130]);
+      P(); ctx.fillStyle = saGrad(-204, -84, "#9cc2b4", "#80a798", "#c3ddd2"); ctx.fill();
+      ctx.save(); P(); ctx.clip(); ctx.fillStyle = "rgba(50,90,80,.35)"; for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.arc(-80 + k * 18, -186 + (k % 3) * 9, 6, 0, 7); ctx.fill(); } ctx.restore();
+      P(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4; ctx.stroke();
+    });
+    const nb = Math.sin(t * 0.7 + a.seed) * 6;
+    ctx.lineCap = "round"; ctx.strokeStyle = SA_LINE;
+    ctx.lineWidth = 38; ctx.beginPath(); ctx.moveTo(56, -150); ctx.quadraticCurveTo(96, -230, 120 + nb, -296); ctx.stroke();
+    ctx.strokeStyle = "#86ad9f"; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(56, -150); ctx.quadraticCurveTo(96, -230, 120 + nb, -296); ctx.stroke();
+    ctx.strokeStyle = "#c3ddd2"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(74, -150); ctx.quadraticCurveTo(110, -224, 130 + nb, -286); ctx.stroke(); ctx.lineCap = "butt";
+    ctx.save(); ctx.translate(128 + nb, -304);
+    ctx.fillStyle = "#86ad9f"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(6, 0, 24, 15, 0.1, 0, 7); ctx.fill(); ctx.stroke();
+    saEye(8, -5, 4, a.blink); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(14, 7); ctx.quadraticCurveTo(22, 10, 28, 5); ctx.stroke();
+    ctx.restore();
+  },
+  raptor(a, t) {
+    const ph = a.ph, mv = a.mv;
+    const leg = (p, col) => { const hx = 0, hy = -76; const fx = hx + 32 * Math.sin(p) * mv, fy = -Math.max(0, Math.cos(p)) * 22 * mv;
+      const [kx, ky, ex, ey] = saIk(hx, hy, fx, fy, 38, 42, 1); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+      capsule(hx, hy, kx, ky, 13, 7, col); capsule(kx, ky, ex, ey, 6, 4, col); saClaw("#3a2a1c")(ex, ey, 10); };
+    leg(ph + Math.PI, "#b4652a");
+    ctx.lineCap = "round"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(-20, -86); ctx.quadraticCurveTo(-70, -92, -112, -86 + Math.sin(t * 3) * 4); ctx.stroke();
+    ctx.strokeStyle = "#cf7b34"; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(-20, -86); ctx.quadraticCurveTo(-70, -92, -112, -86 + Math.sin(t * 3) * 4); ctx.stroke();
+    ctx.fillStyle = "#2f7f86"; ctx.beginPath(); ctx.ellipse(-118, -86 + Math.sin(t * 3) * 4, 14, 6, 0.1, 0, 7); ctx.fill(); ctx.lineCap = "butt";
+    ctx.fillStyle = saGrad(-104, -66, "#e08b3e", "#c9732e", "#f3c48c"); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, -86, 44, 19, -0.08, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(47,127,134,.8)"; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(-26 + k * 14, -100, 4, 7, 0.3, 0, 7); ctx.fill(); }
+    ctx.save(); ctx.translate(36, -98); ctx.rotate(Math.sin(t * 1.6 + a.seed) * 0.08);
+    ctx.lineCap = "round"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -12, 22, -22); ctx.stroke();
+    ctx.strokeStyle = "#d9823a"; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -12, 22, -22); ctx.stroke(); ctx.lineCap = "butt";
+    ctx.fillStyle = saGrad(-34, -10, "#e8954a", "#cf7b34"); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(12, -30); ctx.quadraticCurveTo(30, -38, 50, -26); ctx.quadraticCurveTo(54, -18, 46, -16); ctx.quadraticCurveTo(28, -14, 16, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#2f7f86"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(8 + k * 6, -30); ctx.lineTo(4 + k * 6, -42 + k * 2); ctx.lineTo(14 + k * 6, -32); ctx.fill(); }
+    saEye(26, -27, 3.8, a.blink); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(32, -19); ctx.quadraticCurveTo(40, -16, 48, -20); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; capsule(26, -84, 40, -70, 4, 3, "#cf7b34");
+    leg(ph, "#d9823a");
+  },
+  hippo(a, t) {
+    // only the top of the back, ears, eyes and nostrils peek out of the river
+    ctx.fillStyle = saGrad(-44, 10, "#a08ea6", "#7f6d86"); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-46, 10); ctx.quadraticCurveTo(-46, -30, -6, -30); ctx.quadraticCurveTo(26, -30, 34, -20); ctx.quadraticCurveTo(52, -24, 58, -10); ctx.quadraticCurveTo(62, 4, 56, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e8b7bf"; ctx.beginPath(); ctx.ellipse(52, -2, 8, 5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8f7d96"; for (const x of [20, 30]) { ctx.beginPath(); ctx.ellipse(x, -32, 4, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+    saEye(30, -24, 4, a.blink); ctx.fillStyle = SA_LINE; ctx.beginPath(); ctx.arc(54, -14, 1.6, 0, 7); ctx.arc(58, -12, 1.6, 0, 7); ctx.fill();
+  }
+};
+
+let dt0 = 0.016;
+// ----- safari animals: who they are and how each one feels to ride -----
+// back: height of the saddle spot, seatX: where you sit along the body (from the middle, + = toward the head)
+// spd: top speed, jump: jump power, acc: how quickly it speeds up, dj: can double-jump (flap), strong: pushes through
+// thorn bushes and cracks boulders, wade: can cross deep rivers, brave: predators keep away, firm: stampedes run around it
+const SA_KINDS = {
+  lion: { name: "Lion", icon: "🦁", big5: 1, back: 88, seatX: -6, step: 52, spd: 420, jump: 640, acc: 5, brave: 1, sp: "roar", spName: "Roar", feel: "Brave and quick. Swipe down for a mighty ROAR that scares off hyenas, snakes and vultures." },
+  leopard: { name: "Leopard", icon: "🐆", big5: 1, back: 76, seatX: -6, step: 54, spd: 460, jump: 780, acc: 6, sp: "pounce", spName: "Pounce", feel: "The best jumper on the savanna. Swipe down to POUNCE over thorn bushes and gaps." },
+  elephant: { name: "Elephant", icon: "🐘", big5: 1, back: 180, seatX: 4, step: 40, spd: 230, jump: 380, acc: 2.2, strong: 1, wade: 1, brave: 1, firm: 1, sp: "spray", spName: "Trunk spray", feel: "Slow but super strong. Wades across rivers, and swipe down to SPRAY water on fires." },
+  rhino: { name: "Rhino", icon: "🦏", big5: 1, back: 102, seatX: -10, step: 44, spd: 340, jump: 440, acc: 3, strong: 1, brave: 1, sp: "charge", spName: "Charge", feel: "A tank on legs. Swipe down to CHARGE through thorn bushes and boulders." },
+  buffalo: { name: "Buffalo", icon: "🐃", big5: 1, back: 102, seatX: -12, step: 46, spd: 330, jump: 450, acc: 3.2, strong: 1, brave: 1, sp: "stomp", spName: "Stomp", feel: "Tough and strong. Swipe down to STOMP: it cracks rocks and scares snakes." },
+  ostrich: { name: "Ostrich", icon: "🪶", back: 146, seatX: -6, step: 72, spd: 580, jump: 560, acc: 5, dj: 1, sp: "zoom", spName: "Zoom", feel: "The fastest runner! Jump again in the air to flap, and swipe down to ZOOM." },
+  zebra: { name: "Zebra", icon: "🦓", back: 96, seatX: -6, step: 60, spd: 480, jump: 600, acc: 5, sp: "zoom", spName: "Gallop", feel: "Fast and nimble. Swipe down to GALLOP away from hyenas." },
+  giraffe: { name: "Giraffe", icon: "🦒", back: 162, seatX: -10, step: 60, spd: 330, jump: 420, acc: 3, brave: 1, firm: 1, sp: "kick", spName: "Kick", feel: "So tall! Nothing scares a giraffe. Swipe down to KICK and chase off vultures." },
+  trike: { name: "Three-Horn", icon: "🦕", dino: 1, back: 114, seatX: -12, step: 46, spd: 300, jump: 430, acc: 2.6, strong: 1, brave: 1, sp: "charge", spName: "Horn charge", feel: "A dinosaur with three horns! Swipe down to CHARGE through bushes and boulders." },
+  longneck: { name: "Long-Neck", icon: "🦕", dino: 1, back: 200, seatX: -6, step: 42, spd: 210, jump: 330, acc: 1.8, strong: 1, wade: 1, brave: 1, firm: 1, sp: "swish", spName: "Tail swish", feel: "The biggest dinosaur of all. Wades through rivers. Swipe down for a giant TAIL SWISH." },
+  raptor: { name: "Swift Raptor", icon: "🦖", dino: 1, back: 104, seatX: -4, step: 64, spd: 530, jump: 690, acc: 6, dj: 1, sp: "zoom", spName: "Sprint", feel: "A speedy little dinosaur. Double jump, and swipe down to SPRINT." }
+};
+const SA_ALBUM = ["lion", "leopard", "elephant", "rhino", "buffalo", "ostrich", "zebra", "giraffe", "trike", "longneck", "raptor", "hippo"];
+const SA_BONUS = { snake: "Snake", scorpion: "Scorpion", hyena: "Hyenas", vulture: "Vulture", stampede: "Wildebeest" };
+const SA_NAME = k => k === "hippo" ? "Hippo" : SA_KINDS[k] ? SA_KINDS[k].name : SA_BONUS[k] || k;
+const SA_ICON = { hippo: "🦛", snake: "🐍", scorpion: "🦂", hyena: "🐺", vulture: "🦅", stampede: "🐂" };
+const SA_ACTS = ["", "roar", "pounce", "spray", "charge", "stomp", "zoom", "kick", "swish", "flap"];
+const SA_DK = ["snake", "scorpion", "hyena", "vulture", "stampede", "storm", "flood", "fire", "devil"];
+const SA_DANGER = {
+  snake: { w: 2, life: 16, warn: "A snake in the grass! Jump over it, or scare it off with a power." },
+  scorpion: { w: 1.5, life: 16, warn: "A scorpion! Hop over its stinger, or ride a big animal to stomp it away." },
+  hyena: { w: 1.5, life: 14, warn: "Hyenas are chasing you! Run fast, ride a brave animal, or scare them off with a power." },
+  vulture: { w: 1.5, life: 13, warn: "Vultures circling! When one swoops, swipe down to duck, or use a power." },
+  stampede: { w: 1.2, life: 11, warn: "The ground is rumbling... STAMPEDE! Jump them, climb the rocks, or ride an elephant, giraffe or Long-Neck." },
+  storm: { w: 0.8, life: 20, warn: "A thunderstorm is rolling in! Rain makes the ground slippery." },
+  flood: { w: 0.8, life: 9, warn: "FLASH FLOOD! Jump, climb high, or ride an elephant or Long-Neck." },
+  fire: { w: 1, life: 24, warn: "Grass fire! Spray it with an elephant's trunk, use a power on it, or jump over." },
+  devil: { w: 1, life: 14, warn: "A dust devil! Dodge the whirlwind, or blast it away with a power." }
+};
+// the course: [kind, home x, roaming distance]
+const SA_LAYOUT = {
+  end: 8600,
+  animals: [["ostrich", 460], ["zebra", 740], ["lion", 1060], ["elephant", 1500, 170], ["buffalo", 1880, 90], ["leopard", 2520, 80], ["rhino", 2650, 70],
+    ["giraffe", 3080], ["trike", 3580], ["raptor", 3740, 90], ["lion", 4470, 80], ["longneck", 4560, 60], ["elephant", 4680, 80],
+    ["buffalo", 5520], ["rhino", 5820], ["giraffe", 6840], ["ostrich", 7080], ["zebra", 7340], ["trike", 7620, 90]],
+  pool: { x: 1300, w: 420 },
+  kopjes: [[2060, 130, 70], [2170, 120, 135], [2280, 140, 85], [6320, 120, 90], [6430, 120, 175], [6550, 150, 100]],
+  thickets: [2790, 6090, 7920],
+  rocks: [[3300, 2], [3440, 1], [5660, 2], [7420, 1]],
+  ravine: { x: 3960, w: 260 },
+  river: { x: 4860, w: 380 },
+  hippos: [4930, 5040, 5150],
+  trees: [240, 980, 1780, 2560, 3180, 3640, 4420, 5420, 5980, 6900, 7500, 8180],
+  cps: [80, 1240, 2720, 3860, 4760, 5360, 6000, 7000, 8000]
+};
+// golden-grass savanna with a sunset that deepens as you travel toward camp
+function saLerpCol(a, b, u) { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * u)).join(",") + ")"; }
+function saAcacia(x, gy, s, col, leaf, dark) {
+  // flat-topped umbrella tree
+  ctx.strokeStyle = col; ctx.lineCap = "round";
+  ctx.lineWidth = 9 * s; ctx.beginPath(); ctx.moveTo(x, gy); ctx.quadraticCurveTo(x - 4 * s, gy - 60 * s, x + 6 * s, gy - 100 * s); ctx.stroke();
+  ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(x + 4 * s, gy - 80 * s); ctx.quadraticCurveTo(x - 30 * s, gy - 100 * s, x - 62 * s, gy - 118 * s);
+  ctx.moveTo(x + 6 * s, gy - 96 * s); ctx.quadraticCurveTo(x + 40 * s, gy - 108 * s, x + 66 * s, gy - 122 * s); ctx.moveTo(x + 6 * s, gy - 100 * s); ctx.lineTo(x + 4 * s, gy - 124 * s); ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.fillStyle = leaf;
+  ctx.beginPath(); ctx.ellipse(x, gy - 128 * s, 92 * s, 18 * s, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x - 40 * s, gy - 136 * s, 46 * s, 14 * s, 0, 0, 7); ctx.ellipse(x + 38 * s, gy - 138 * s, 50 * s, 15 * s, 0, 0, 7); ctx.fill();
+  if (dark) { ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(x, gy - 120 * s, 86 * s, 8 * s, 0, 0, 7); ctx.fill(); }
+}
+const SA_THEME = {
+  sky: ["#5aa9e6", "#ffe2a0"], sun: "rgba(0,0,0,0)", sunRays: "rgba(0,0,0,0)", cloud: "rgba(255,230,205,.8)", hills: ["#d4a160", "#c48b48"],
+  grass: "#d8b25a", grassTop: "#c9a046", dirt: "#b4673b", stripe: "#9e5732", tuft: "#a8812f", rock: ["#9c7b5f", "#bb9a7c"], flower: "#ff8a3a",
+  far(gy) {
+    const u = saf.sunU || 0, s = S();
+    // a big low sun that sinks and reddens as you go
+    const sx = W * 0.72, sy = gy - H * (0.34 - u * 0.26), r = (46 + u * 22) * s;
+    const glow = ctx.createRadialGradient(sx, sy, r * 0.6, sx, sy, r * 4);
+    glow.addColorStop(0, "rgba(255,220,140,.55)"); glow.addColorStop(1, "rgba(255,200,120,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, gy);
+    ctx.fillStyle = saLerpCol("#fff3c0", "#ff7a3a", u); ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+    // a far-off flat-topped mountain with a snowy cap
+    const mx = W * 0.3 - (worldX * 0.02) % (W * 3);
+    ctx.fillStyle = saLerpCol("#b9a6c9", "#7a5a8a", u); ctx.beginPath(); ctx.moveTo(mx - 260 * s, gy); ctx.lineTo(mx - 70 * s, gy - 150 * s); ctx.lineTo(mx + 60 * s, gy - 156 * s); ctx.lineTo(mx + 280 * s, gy); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.moveTo(mx - 70 * s, gy - 150 * s); ctx.lineTo(mx + 60 * s, gy - 156 * s); ctx.lineTo(mx + 80 * s, gy - 136 * s); ctx.lineTo(mx + 30 * s, gy - 142 * s); ctx.lineTo(mx - 10 * s, gy - 132 * s); ctx.lineTo(mx - 50 * s, gy - 140 * s); ctx.lineTo(mx - 86 * s, gy - 132 * s); ctx.fill();
+    // birds heading home
+    ctx.strokeStyle = "rgba(60,40,50,.6)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { const bx = ((i * 83 + time * 22 - worldX * 0.05) % (W + 200) + W + 200) % (W + 200) - 100, by = H * (0.12 + (i % 3) * 0.04) + Math.sin(time * 2 + i) * 4, f = Math.sin(time * 8 + i) * 3;
+      ctx.beginPath(); ctx.moveTo(bx - 7, by - f); ctx.quadraticCurveTo(bx - 3, by - 4, bx, by); ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by - f); ctx.stroke(); }
+    // distant acacias
+    const sp = 330 * s, off = ((worldX * 0.15) % sp + sp) % sp, c = saLerpCol("#9a7a5a", "#5a3a4a", u);
+    for (let x = -off - sp; x < W + sp; x += sp) { const i = Math.round((worldX * 0.15 + x) / sp); if (i % 3 === 1) continue; saAcacia(x + (i % 2) * 90 * s, gy - 30 * s, s * 0.45, c, c); }
+  },
+  mid(gy) {
+    // kopjes (granite rock piles) and acacias in the middle distance
+    const u = saf.sunU || 0, s = S(), sp = 520 * s, off = ((worldX * 0.4) % sp + sp) % sp;
+    for (let x = -off - sp; x < W + sp; x += sp) {
+      const i = Math.round((worldX * 0.4 + x) / sp);
+      if (i % 2) { ctx.fillStyle = saLerpCol("#b48a64", "#7a5052", u); for (const [dx, dy, r] of [[-30, -18, 34], [12, -30, 40], [48, -14, 28], [-6, -54, 22]]) { ctx.beginPath(); ctx.ellipse(x + dx * s, gy - 30 * s + dy * s, r * 1.2 * s, r * s, 0, 0, 7); ctx.fill(); } }
+      else saAcacia(x, gy - 22 * s, s * 0.75, saLerpCol("#6a4a32", "#4a2a2a", u), saLerpCol("#7a8a3a", "#4a4a2a", u));
+    }
+  },
+  sprig(x, gy, k) {
+    const s = S();
+    if (k === 1 && Math.floor((worldX + x) / (140 * s)) % 3 === 0) {   // termite mound
+      ctx.fillStyle = "#b8743f"; ctx.strokeStyle = "#7a4a26"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - 18 * s, gy + 2); ctx.quadraticCurveTo(x - 14 * s, gy - 30 * s, x - 4 * s, gy - 52 * s); ctx.quadraticCurveTo(x + 2 * s, gy - 58 * s, x + 6 * s, gy - 40 * s); ctx.quadraticCurveTo(x + 10 * s, gy - 30 * s, x + 16 * s, gy - 34 * s); ctx.quadraticCurveTo(x + 20 * s, gy - 10 * s, x + 22 * s, gy + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      return;
+    }
+    // tall golden grass that sways
+    ctx.strokeStyle = k === 0 ? "#e8c46a" : "#b8902f"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    const sw = Math.sin(time * 1.6 + x * 0.02) * 4 * s;
+    for (let b = -3; b <= 3; b++) { ctx.beginPath(); ctx.moveTo(x + b * 3 * s, gy + 6); ctx.quadraticCurveTo(x + b * 6 * s, gy - 12 * s, x + b * 9 * s + sw, gy - (18 + (3 - Math.abs(b)) * 6) * s); ctx.stroke(); }
+    ctx.lineCap = "butt";
+  }
+};
+const saf = {
+  an: [], hippos: [], D: [], thickets: [], album: {}, bonus: {}, faced: 0, stormUntil: 0, nextD: 0, dSeq: 0, cleared: false, cp: 80, hinted: {}, rode: {},
+  cool: 0, zoomUntil: 0, chargeUntil: 0, hurtUntil: 0, photoAt: 0, flash: 0, pops: [], sunU: 0, near: new Set(), swept: 0, claimAt: 0, lastStep: 0,
+  owns(id) { return typeof id === "string" && id.slice(0, 2) === "sa"; },
+  mountIdx() { return this.owns(ride.on) ? +ride.on.slice(2) : -1; },
+  mount() { const i = this.mountIdx(); return i >= 0 ? this.an[i] || null : null; },
+  K() { const m = this.mount(); return m ? SA_KINDS[m.kind] : null; },
+  seatY(kind, h) { return SA_KINDS[kind].back - (h === "dino" ? 30 : 47); },
+  seat() { const m = this.mount(); return m ? this.seatY(m.kind, hero) : 0; },
+  seatFor(rd, h) {
+    const a = this.an[+String(rd).slice(2)]; if (!a || !game.on || game.mode !== "safari") return null;
+    const K = SA_KINDS[a.kind]; return { x: a.x + a.face * K.seatX, y: a.y + this.seatY(a.kind, h), face: a.face };
+  },
+  me() { return net.myId || "me"; },
+  bodies() {
+    const l = [{ id: this.me(), x: game.x, y: game.y, face: game.face, k: this.K() }];
+    if (net.on) net.friends.forEach(f => { if (f.tx != null) { const a = this.owns(f.rd) ? this.an[+f.rd.slice(2)] : null; l.push({ id: f.id, x: f.tx, y: f.ty, face: f.face || 1, k: a ? SA_KINDS[a.kind] : null }); } });
+    return l;
+  },
+  inPit(x) { const r = SA_LAYOUT.ravine; return x > r.x + 8 && x < r.x + r.w - 8; },
+  inRiver(x) { const r = SA_LAYOUT.river; return x > r.x + 10 && x < r.x + r.w - 10; },
+  inPool(x) { const p = SA_LAYOUT.pool; return x > p.x + 20 && x < p.x + p.w - 20; },
+  cpOf(x) { let c = 80; for (const p of SA_LAYOUT.cps) if (p <= x) c = p; return c; },
+  safeHome(x) {
+    const r = SA_LAYOUT.ravine, v = SA_LAYOUT.river;
+    if (x > r.x - 20 && x < r.x + r.w + 20) return x < r.x + r.w / 2 ? r.x - 60 : r.x + r.w + 60;
+    return x;
+  },
+  start(g) {
+    const L = SA_LAYOUT, now = performance.now();
+    TH = Object.assign({}, THEME0, SA_THEME); TH.sky = SA_THEME.sky.slice();
+    const plat = o => { g.plats.push(o); return o; };
+    L.kopjes.forEach(([x, w, h]) => plat({ x, w, h, kopje: true }));
+    this.thickets = L.thickets.map(x => plat({ x, w: 90, h: 250, solid: true, thicket: true }));
+    L.rocks.forEach(([x, hp]) => plat(hp === 2 ? { x, w: 86, h: 118, rock: true, hp: 2 } : { x, w: 62, h: 66, rock: true, hp: 1 }));
+    this.hippos = L.hippos.map((x, i) => ({ x, off: i * 1.7, up: 1, y: 0, plat: plat({ x: x - 42, w: 84, h: 14, hippo: true }) }));
+    this.an = L.animals.map(([kind, x, r], i) => ({ i, kind, x, y: 0, home: x, r: r || 110, face: i % 2 ? -1 : 1, vx: 0, tx: x, wait: 1 + (i % 4), rider: null, ph: i, mv: 0, seed: i * 1.3, act: "", actUntil: 0, si: 0 }));
+    g.end = L.end;
+    this.album = {}; this.bonus = {}; this.faced = 0; this.D = []; this.dSeq = 0; this.nextD = now + 16000; this.stormUntil = 0; this.cleared = false; this.cp = 80;
+    this.hinted = {}; this.rode = {}; this.cool = 0; this.zoomUntil = 0; this.chargeUntil = 0; this.hurtUntil = 0; this.flash = 0; this.pops = []; this.near = new Set(); this.swept = 0; this.startAt = now; this.campAt = 0;
+    this.ui();
+    g.say(net.on && net.role === "guest" ? "Safari time! Walk up to an animal and tap Ride to hop on." : "Welcome to the safari! Walk up to an animal and tap Ride to hop on. Photograph all 12 kinds of animals, then ride to camp before sunset.", 7000);
+  },
+  stop() { this.an = []; this.D = []; ride.on = null; TH = null; this.ui(); },
+  label() { const n = SA_ALBUM.filter(k => this.album[k]).length, K = this.K(); return "📸 " + n + "/" + SA_ALBUM.length + (K ? " · " + K.icon + " " + K.name : this.faced ? " · ⚠️ " + this.faced : ""); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  ui() {
+    const on = game.on && game.mode === "safari", rb = document.getElementById("rideBtn"), pb = document.getElementById("photoBtn");
+    if (!rb) return;
+    rb.hidden = pb.hidden = !on;
+    if (!on) return;
+    const m = this.mount();
+    m ? sideBtn("rideBtn", "⬇️", "Hop off") : sideBtn("rideBtn", "🐾", "Ride");
+    rb.classList.toggle("ready", !m && !!this.nearest());
+  },
+  nearest() {
+    let best = null, bd = 130;
+    for (const a of this.an) {
+      if (a.rider && a.rider !== this.me()) continue;
+      const d = Math.abs(a.x + a.face * SA_KINDS[a.kind].seatX - game.x);
+      if (d < bd && Math.abs(a.y - game.y) < 70) { bd = d; best = a; }
+    }
+    return best;
+  },
+  // ----- getting on and off -----
+  rideBtn() {
+    const g = game, now = performance.now();
+    if (this.mount()) { this.hop(g, now, "Hopped off!"); return; }
+    const a = this.nearest();
+    if (!a) { g.say("Walk right up to an animal, then tap Ride.", 2200); return; }
+    this.board(a, g, now);
+  },
+  board(a, g, now) {
+    const K = SA_KINDS[a.kind];
+    ride.on = "sa" + a.i; this.claimAt = now; a.rider = this.me(); a.act = ""; this.zoomUntil = this.chargeUntil = 0;
+    g.face = a.face; g.x = a.x + a.face * K.seatX; g.y = a.y; g.vy = 0; g.vx = 0; g.ground = true; g.jumps = 0;
+    sfx.pop(); this.call(a.kind);
+    if (!this.rode[a.kind]) { this.rode[a.kind] = 1; g.say("You're riding the " + K.name + "! " + K.feel, 5500); } else g.say("Riding the " + K.name + "!", 1500);
+    this.ui(); this.relabel();
+  },
+  hop(g, now, msg, toss) {
+    const a = this.mount(); if (!a) return;
+    ride.on = null; ride.offAt = now; a.rider = null; a.home = this.safeHome(a.x); a.tx = a.home; a.wait = 3; a.vx = 0;
+    g.y = a.y + this.seatY(a.kind, hero) * 0.7; g.vy = toss ? 560 : 300; g.ground = false; g.jumps = 1;
+    if (msg) g.say(msg, 1600);
+    this.ui(); this.relabel();
+  },
+  call(kind) {   // each animal's own sound when you hop on or use its special
+    if (kind === "elephant") this.sfx.trumpet();
+    else if (kind === "lion") sfx.roar();
+    else if (kind === "longneck" || kind === "trike") this.sfx.honk(kind === "longneck" ? 0.6 : 1);
+    else if (kind === "raptor") this.sfx.chirp();
+    else if (kind === "ostrich") this.sfx.boom();
+    else if (kind === "zebra") this.sfx.whinny();
+    else this.sfx.snort();
+  },
+  // ----- riding: called from game.step and game.canAct -----
+  target(base, ax, now, g) {
+    const K = this.K();
+    if (!K) return (g.ground && this.inPool(g.x)) ? base * 0.55 : base;
+    let t = ax * (Math.abs(ax) > 0.75 ? K.spd : K.spd * 0.55);
+    if (now < this.zoomUntil) t = (ax ? Math.sign(ax) : g.face) * K.spd * 1.45;
+    if (now < this.chargeUntil) t = g.face * K.spd * 1.8;
+    if (g.ground && this.inPool(g.x) && !K.wade) t *= 0.6;
+    if (g.ground && this.inRiver(g.x) && K.wade) t *= 0.75;
+    // strong animals push right through thorn bushes
+    if (K.strong && (Math.abs(ax) > 0.3 || now < this.chargeUntil)) {
+      const dir = now < this.chargeUntil ? g.face : Math.sign(ax);
+      this.thickets.forEach((th, i) => { if (!th.broken && g.y < th.h && dir * (th.x + th.w / 2 - g.x) > 0 && Math.abs(th.x + th.w / 2 - g.x) < th.w / 2 + 70) this.flatten(i, true); });
+      if (now < this.chargeUntil || Math.abs(g.vx) > K.spd * 0.6) g.plats.forEach(r => { if (r.rock && !r.broken && g.y < r.h && dir * (r.x + r.w / 2 - g.x) > 0 && Math.abs(r.x + r.w / 2 - g.x) < r.w / 2 + 60 && now > (r.hitAt || 0)) { r.hitAt = now + 500; g.blast(r.x + r.w / 2, 20, 1, 60); } });
+    }
+    return t;
+  },
+  grip(g) { const K = this.K(); let k = K ? K.acc : 8; if (performance.now() < this.stormUntil) k = Math.max(1.2, k * 0.45); return k; },
+  stick(g, busy) {
+    // left stick up: jump with your animal's own jump; in the air you can only glide (no flying on safari)
+    if (joyL.y >= -0.6 || busy) return;
+    const K = this.K();
+    if (g.ground) { g.vy = K ? K.jump : 520; g.ground = false; g.jumps = 1; K ? this.sfx.hoof(this.mount().kind, 1) : sfx.jump(); if (K) sfx.jump(); }
+    else g.vy = Math.max(g.vy, -230);
+  },
+  canAct(a, g) {
+    const K = this.K(), now = performance.now(); if (!K) return undefined;
+    const m = this.mount();
+    if (a === "jump") {
+      if (g.ground) { g.vy = K.jump; g.ground = false; g.jumps = 1; sfx.jump(); }
+      else if (K.dj && g.jumps < 2) { g.vy = K.jump * 0.85; g.jumps = 2; m.act = "flap"; m.actUntil = now + 500; this.sfx.flap(); }
+      return false;
+    }
+    if (a === "slide") { this.special(g, now); return false; }
+    if (a === "somersault" || a === "backflip") { this.hop(g, now, "Flip off!", true); return true; }
+    return true;
+  },
+  special(g, now) {
+    const a = this.mount(), K = SA_KINDS[a.kind];
+    if (now < this.cool) return;
+    this.cool = now + 2000; a.act = K.sp; a.actUntil = now + 1300;
+    const fx = (a.x - g.cam) * S(), fy = groundY() - a.y * S();
+    if (K.sp === "roar") { sfx.roar(); shakeUntil = now + 450; this.scare(a.x, a.y, 600, "roar"); g.say("ROAR! Everything nearby runs away!", 1800); }
+    else if (K.sp === "pounce") { g.vy = K.jump * 1.08; g.vx = g.face * 660; g.ground = false; g.jumps = 2; g.bumpUntil = now + 700; this.sfx.flap(); sfx.jump(); }
+    else if (K.sp === "spray") { sfx.water(); a.actUntil = now + 1700; this.scare(g.x + g.face * 210, g.y, 330, "spray"); }
+    else if (K.sp === "charge") { this.chargeUntil = now + 900; sfx.rock(); this.call(a.kind); g.say(K.spName + "!", 1200); }
+    else if (K.sp === "stomp") { sfx.earth(); shakeUntil = now + 400; puff(fx, groundY(), 16, "#c9a46a"); this.scare(a.x, a.y, 320, "stomp"); g.blast(g.x + g.face * 60, 30, 1, 130); }
+    else if (K.sp === "zoom") { this.zoomUntil = now + 1500; sfx.tornado(); }
+    else if (K.sp === "kick") { sfx.oof(); this.scare(g.x, g.y, 360, "kick"); }
+    else if (K.sp === "swish") { sfx.whirl(); shakeUntil = now + 300; this.scare(a.x, a.y, 440, "swish"); }
+    if (net.role === "guest") net.send({ t: "sfa", i: a.i, k: K.sp });
+  },
+  flatten(i, mine) {
+    const th = this.thickets[i]; if (!th || th.broken) return;
+    th.broken = true; th.flatAt = performance.now();
+    if (net.role === "guest" && mine) net.send({ t: "sft", i });
+    sfx.rock(); this.sfx.crash();
+    const sx = (th.x + th.w / 2 - game.cam) * S();
+    for (let k = 0; k < 14; k++) particles.push({ x: sx, y: groundY() - Math.random() * 120 * S(), vx: (Math.random() - 0.5) * 300, vy: -80 - Math.random() * 200, life: 0.9, size: 4 + Math.random() * 4, kind: "dust", color: Math.random() < 0.5 ? "#5a6a2a" : "#8a6a3a" });
+    const K = this.K();
+    if (mine) game.say("CRASH! " + (K ? "Your " + K.name + " pushed" : "You pushed") + " right through the thorn bush!", 2200);
+  },
+  // ----- scaring dangers away (powers, roars, stomps, sprays) -----
+  scare(x, y, r, k) {
+    if (net.role === "guest") { net.send({ t: "sfs", x: Math.round(x), y: Math.round(y), r: Math.round(r), k }); return; }
+    this.applyScare(x, y, r, k, true);
+  },
+  applyScare(x, y, r, k, mine) {
+    let n = 0, out = 0;
+    for (const d of this.D) {
+      if (d.st === "flee" || d.gone) continue;
+      const cx = d.k === "fire" ? d.x : d.k === "hyena" ? d.x - d.dir * 40 : d.x;
+      if (d.k === "storm" || d.k === "flood" || d.k === "stampede") continue;
+      if (d.k === "fire") { if (Math.abs(cx - x) < r + (d.w || 0) / 2 + 60) { d.st = "flee"; d.t = Math.max(d.t, this.life(d) - 1.2); out++; } continue; }
+      if (Math.abs(cx - x) < r && (d.k === "vulture" || Math.abs(d.y - y) < 260)) { d.st = "flee"; d.fleeDir = cx < x ? -1 : 1; n++; }
+    }
+    if (n || out) { this.fx(out ? "out" : "scared"); if (net.role === "host") net.broadcast({ t: "sfx", k: out ? "out" : "scared" }); }
+    return n + out;
+  },
+  fx(k) {
+    if (k === "scared") { this.sfx.scatter(); game.say(["Scared it off! Great job!", "Off it goes! The danger ran away.", "Shoo! Nice work, safari hero!"][Math.floor(Math.random() * 3)], 1800); }
+    if (k === "out") { sfx.water(); game.say("The fire is out! Phew!", 1800); }
+  },
+  life(d) { return SA_DANGER[d.k].life; },
+  // ----- the camera: snap a photo of everything on screen -----
+  photo() {
+    const g = game, now = performance.now();
+    if (now - this.photoAt < 650) return;
+    this.photoAt = now; this.flash = 1; this.sfx.shutter();
+    const vis = x => { const sx = (x - g.cam) * S(); return sx > -40 && sx < W + 40; };
+    const seen = new Set(), bonus = new Set();
+    for (const a of this.an) if (vis(a.x)) seen.add(a.kind);
+    for (const h of this.hippos) if (h.up > 0.5 && vis(h.x)) seen.add("hippo");
+    for (const d of this.D) if (SA_BONUS[d.k] && d.st !== "gone" && (vis(d.x) || (d.k === "stampede" && vis(d.x - d.dir * 300)))) bonus.add(d.k);
+    const fresh = [...seen].filter(k => !this.album[k]), freshB = [...bonus].filter(k => !this.bonus[k]);
+    this.addPhotos([...seen], [...bonus]);
+    fresh.concat(freshB).forEach((k, i) => this.pops.push({ k, t: now + i * 260 }));
+    if (net.role === "guest" && (seen.size || bonus.size)) net.send({ t: "sfp", l: [...seen], b: [...bonus] });
+    const n = SA_ALBUM.filter(k => this.album[k]).length;
+    if (fresh.length) g.say("Snap! New photo: " + fresh.map(SA_NAME).join(", ") + ". Album " + n + " of " + SA_ALBUM.length + "." + (n === SA_ALBUM.length ? " Album complete! Now ride to camp." : ""), 3200);
+    else if (freshB.length) g.say("Snap! A wild bonus photo: " + freshB.map(SA_NAME).join(", ") + "!", 2600);
+    else if (seen.size) g.say("Snap! You already have " + (seen.size > 1 ? "those" : "that one") + ". Look for new animals!", 2200);
+    else g.say("Snap! No animals in that picture. Get closer to one!", 2200);
+    if (SA_ALBUM.slice(0, 5).every(k => this.album[k]) && !this.hinted.big5) { this.hinted.big5 = true; setTimeout(() => { if (game.on) game.say("Amazing! You photographed the BIG FIVE: lion, leopard, elephant, rhino and buffalo!", 3500); }, 3300); }
+    this.relabel();
+  },
+  addPhotos(l, b) { (l || []).forEach(k => { if (SA_ALBUM.includes(k)) this.album[k] = 1; }); (b || []).forEach(k => { if (SA_BONUS[k]) this.bonus[k] = 1; }); },
+  // ----- every frame -----
+  afterMove(g, dt, now, prevY) {
+    const K = this.K(), m = this.mount();
+    if (g.ground && g.y >= 0 && !this.inRiver(g.x)) this.cp = Math.max(this.cp, this.cpOf(g.x));
+    // fell into the ravine: back to the last flag, animal and all
+    if (g.y < -150) {
+      const sx = (g.x - g.cam) * S(); puff(sx, groundY(), 10, "#b4673b"); sfx.land();
+      g.x = this.cp + 30; g.y = 0; g.vx = 0; g.vy = 0; g.ground = true;
+      g.say("Whoops! Down into the ravine. Back to the last flag. Tip: a fast runner like the ostrich, zebra, leopard or raptor can leap it!", 4000);
+    }
+    // the deep river: only big waders (elephant, Long-Neck) can cross. Or hop across on the hippos' backs
+    if (this.inRiver(g.x) && g.y <= 1 && g.ground && !(K && K.wade)) {
+      this.swept += dt;
+      if (Math.random() < dt * 20) puff((g.x - g.cam) * S(), groundY() - 6, 2, "rgba(170,220,255,.9)");
+      if (this.swept > 0.4) {
+        this.swept = 0; sfx.splash(); g.x = SA_LAYOUT.river.x - 90; g.y = 0; g.vx = 0; g.vy = 0;
+        g.say("Splash! The river is too deep. Ride an elephant or Long-Neck across, or hop over on the hippos' backs when they come up!", 4500);
+      }
+    } else this.swept = 0;
+    if (K && K.wade && this.inRiver(g.x) && Math.abs(g.vx) > 40 && Math.random() < dt * 10) puff((g.x - g.cam) * S(), groundY() - 4, 2, "rgba(170,220,255,.9)");
+    // jump down onto an animal's back to ride it
+    if (!m && g.vy < 0 && now - (ride.offAt || 0) > 700 && now > this.hurtUntil) for (const a of this.an) {
+      if (a.rider && a.rider !== this.me()) continue;
+      const sk = SA_KINDS[a.kind], seat = a.y + this.seatY(a.kind, hero);
+      if (Math.abs(a.x + a.face * sk.seatX - g.x) < 50 && prevY >= seat - 8 && g.y <= seat + 10) { this.board(a, g, now); break; }
+    }
+    this.hits(g, now);
+    this.tips(g, now);
+  },
+  hits(g, now) {
+    // dangers only bump you back (or knock you off your animal): nobody gets hurt
+    const K = this.K();
+    for (const d of this.D) {
+      if (d.st === "flee") continue;
+      const dx = Math.abs(d.x - g.x);
+      if (dx < 900) this.near.add(d.id);
+      if (d.k === "snake" || d.k === "scorpion") {
+        if (dx < 46 && g.y < 24) {
+          if (K && (K.strong || K.firm)) { if (!d.stompAsked) { d.stompAsked = 1; this.scare(d.x, 0, 90, "stomp"); game.say("Your " + K.name + " stomped and the " + SA_NAME(d.k).toLowerCase() + " scurried away!", 2200); } }
+          else { d.strikeAt = now; this.hurt(g, d.x, d.k === "snake" ? "Hiss! The snake made you jump back. Hop over it next time!" : "Pinch! The scorpion made you jump back. Hop over its tail!", false); }
+        }
+      } else if (d.k === "hyena") {
+        for (let j = 0; j < 3; j++) { const hx = d.x - d.dir * j * 46; if (Math.abs(hx - g.x) < 44 && g.y < 40) { if (K && K.brave) { if (!d.braveAsked) { d.braveAsked = 1; this.scare(hx, 0, 200, "brave"); } } else this.hurt(g, hx, "The hyenas caught up and bowled you over! Ride a fast or brave animal, or scare them off.", true); break; } }
+      } else if (d.k === "vulture") {
+        const top = g.y + (K ? this.seat() : 0) + 70;
+        if (d.st === "swoop" && dx < 60 && Math.abs(d.y - top) < 75 && state.name !== "slide") this.hurt(g, d.x, "Flap flap! A vulture swooped and knocked you over. Swipe down to duck next time!", true);
+      } else if (d.k === "stampede") {
+        if (K && K.firm) { if (dx < 1300 && !d.firmSaid) { d.firmSaid = 1; game.say("The herd runs right around your " + K.name + "!", 2400); } continue; }
+        for (let j = 0; j < (d.n || 8); j++) { const bx = d.x - d.dir * j * 64; if (Math.abs(bx - g.x) < 46 && g.y < 52) { this.hurt(g, bx, "Whoa! The stampede tumbled you over! Jump them, or get up on the rocks.", true); break; } }
+      } else if (d.k === "fire") {
+        if (Math.abs(d.x - g.x) < (d.w || 60) / 2 + 22 && g.y < 70) this.hurt(g, d.x, "Too hot! Back away from the fire. An elephant's spray or a power puts it out.", false);
+      } else if (d.k === "devil") {
+        if (dx < 50 && g.y < 220 && now > this.hurtUntil) { this.hurt(g, d.x, "Wheee! The dust devil spun you up in the air!", true); g.vy = 760; sfx.whirl(); }
+      } else if (d.k === "flood") {
+        const a = Math.min(d.x, d.x + d.dir * 520), b = Math.max(d.x, d.x + d.dir * 520);
+        if (g.x > a && g.x < b && g.y < 40 && !(K && K.wade) && d.st !== "flee") {
+          g.x += d.vx * dt0 * 0.75;
+          if (!this.hinted.flood || now - this.hinted.flood > 4000) { this.hinted.flood = now; game.say("Swept along by the flood! Climb high, jump, or ride an elephant or Long-Neck.", 2600); }
+        }
+      }
+    }
+  },
+  hurt(g, fromX, msg, knock) {
+    const now = performance.now(); if (now < this.hurtUntil) return;
+    this.hurtUntil = now + 1500;
+    if (knock && this.mount()) this.hop(g, now, null, true);
+    const dir = g.x < fromX ? -1 : 1; g.vx = dir * 340; g.vy = Math.max(g.vy, 380); g.ground = false; g.bumpUntil = now + 600;
+    sfx.oof(); puff((g.x - g.cam) * S(), groundY() - g.y * S(), 8);
+    game.say(msg, 2800);
+  },
+  tips(g, now) {
+    const near = (x, d) => x > g.x - 60 && x - g.x < (d || 320), L = SA_LAYOUT;
+    const tip = (k, x, t) => { if (!this.hinted[k] && near(x) && now > this.startAt + 7500) { this.hinted[k] = 1; game.say(t, 5500); } };
+    if (!this.mount()) { const a = this.nearest(); if (a && !this.hinted.ride && now > this.startAt + 1500) { this.hinted.ride = 1; game.say("A " + SA_KINDS[a.kind].name.toLowerCase() + "! Tap Ride to hop on its back.", 3000); } }
+    tip("pool", L.pool.x, "The watering hole! Animals come here to drink. Wading slows you down, unless you're on an elephant.");
+    this.thickets.forEach(th => { if (!th.broken) tip("thicket", th.x, "Thorny bush! A strong animal (elephant, rhino, buffalo, Three-Horn, Long-Neck) can push through. A leopard can pounce over it."); });
+    tip("ravine", L.ravine.x, "A deep ravine! Run fast and jump. The ostrich, zebra, leopard and raptor are great leapers.");
+    tip("river", L.river.x, "Hippo River! It's too deep to walk. Ride an elephant or Long-Neck across, or jump from hippo to hippo when they pop up.");
+    tip("rock", L.rocks[0][0], "Boulders! Jump them, smash them with a power, or charge into them on a rhino or Three-Horn.");
+    tip("camp", L.end - 300, "Safari Camp is just ahead! The safari ends when " + (net.on ? "the whole team gets" : "you get") + " to camp with all 12 animals in the album.");
+  },
+  step(dt, now, g) {
+    dt0 = dt;
+    const host = net.role !== "guest", mine = this.mountIdx(), k8 = 1 - Math.exp(-dt * 10);
+    // the sky turns from golden afternoon to sunset as you travel
+    const u = this.sunU = Math.max(0, Math.min(1, g.cam / (g.end - 300)));
+    TH.sky[0] = saLerpCol("#5aa9e6", "#9b4a8a", u); TH.sky[1] = saLerpCol("#ffe2a0", "#ff9a4a", u);
+    TH.hills[0] = saLerpCol("#d4a160", "#b3714a", u); TH.hills[1] = saLerpCol("#c48b48", "#9a5a3a", u);
+    // who is riding what (the host decides, so two friends can't sit on the same animal)
+    const claims = new Map();
+    if (host && net.on) net.friends.forEach(f => { if (this.owns(f.rd) && f.tx != null) { const i = +f.rd.slice(2); if (i !== mine && !claims.has(i)) claims.set(i, f); } });
+    for (const a of this.an) {
+      const px = a.x, K = SA_KINDS[a.kind];
+      if (a.i === mine) { a.face = g.face; a.x = g.x - a.face * K.seatX; a.y = g.y; a.rider = this.me(); }
+      else if (host) {
+        const f = claims.get(a.i);
+        if (f) { a.rider = f.id; a.face = f.face || 1; a.x += (f.tx - a.face * K.seatX - a.x) * (1 - Math.exp(-dt * 12)); a.y += (f.ty - a.y) * (1 - Math.exp(-dt * 12)); }
+        else { if (a.rider) { a.rider = null; a.home = this.safeHome(a.x); a.tx = a.home; a.wait = 2.5; a.y = Math.max(0, a.y); if (a.y > 0 && !g.plats.some(p => !p.broken && a.x > p.x - 10 && a.x < p.x + p.w + 10 && Math.abs(p.h - a.y) < 8)) a.y = 0; } this.roam(a, dt, K); }
+      } else if (a.nx != null) { a.x += (a.nx - a.x) * k8; a.y += (a.ny - a.y) * k8; a.face = a.nf; }
+      const v = Math.abs(a.x - px) / Math.max(dt, 0.001);
+      a.mv += (Math.min(1, v / 90) - a.mv) * (1 - Math.exp(-dt * 8));
+      a.ph += Math.min(Math.abs(a.x - px), 40) / K.step * Math.PI;
+      a.blink = ((time + a.seed * 3.1) % 4.3) < 0.13;
+      if (a.act && now > a.actUntil && host) a.act = "";
+      if (a.i === mine && a.mv > 0.3 && g.ground) { const si = Math.floor(a.ph / Math.PI); if (si !== a.si) { a.si = si; this.sfx.hoof(a.kind, 0); if (a.kind === "elephant" || a.kind === "longneck") shakeUntil = Math.max(shakeUntil, now + 60); if (Math.abs(g.vx) > 300 && Math.random() < 0.6) puff((g.x - g.cam) * S() - g.face * 30, groundY(), 2, "rgba(220,190,130,.9)"); } }
+    }
+    // hippos bob up and down: stand on their backs while they're up
+    for (const h of this.hippos) {
+      const ph = ((Date.now() / 1000 + h.off) % 5.2), up = ph < 3.4;
+      h.up += ((up ? 1 : 0) - h.up) * (1 - Math.exp(-dt * 5));
+      h.plat.broken = h.up < 0.6;
+      if (up && ph < 0.05 && Math.abs(h.x - g.x) < 600 && Math.random() < 0.5) this.sfx.blub();
+    }
+    if (host) this.dangers(dt, now, g);
+    else for (const d of this.D) { if (d.nx != null) { d.x += (d.nx - d.x) * k8; d.y += (d.ny - d.y) * k8; } d.t += dt; }
+    // camp: the safari is done when everyone is at camp and the album is full
+    if (host && !this.cleared && !game.won) {
+      const all = this.bodies(), at = all.filter(b => b.x >= g.end - 260).length, full = SA_ALBUM.every(k => this.album[k]);
+      if (at === all.length && full) this.clear();
+      else if (g.x >= g.end - 260 && now > this.campAt) {
+        this.campAt = now + 7000;
+        const miss = SA_ALBUM.filter(k => !this.album[k]).map(SA_NAME);
+        game.say(miss.length ? "Almost! Your album still needs: " + miss.join(", ") + ". Go back and find " + (miss.length > 1 ? "them" : "it") + "!" : "Wait at camp for the whole team!", 4500);
+      }
+    }
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 3);
+    if (Math.floor(now / 400) !== this.uiTick) { this.uiTick = Math.floor(now / 400); this.ui(); }
+  },
+  roam(a, dt, K) {
+    // animals wander around their home patch, stop to graze, then wander again
+    if (a.y > 0) { a.vx = 0; return; }
+    a.wait -= dt;
+    if (a.wait > 0) a.vx *= Math.exp(-dt * 6);
+    else {
+      const d = a.tx - a.x;
+      if (Math.abs(d) < 10) { a.wait = 2 + Math.random() * 4; a.tx = a.home + (Math.random() * 2 - 1) * a.r; }
+      else { a.face = Math.sign(d); a.vx += (a.face * Math.min(K.spd * 0.22, 90) - a.vx) * (1 - Math.exp(-dt * 3)); }
+    }
+    a.x += a.vx * dt;
+  },
+  // ----- dangers: the host (or your own phone) decides when and where they appear -----
+  dangers(dt, now, g) {
+    const bodies = this.bodies();
+    if (now > this.nextD && !this.cleared && now > this.startAt + 12000) {
+      this.nextD = now + 13000 + Math.random() * 9000;
+      const live = this.D.filter(d => d.k !== "storm").length;
+      const tgt = bodies[Math.floor(Math.random() * bodies.length)];
+      if (live < 2 && tgt.x > 500 && tgt.x < g.end - 500) this.spawn(tgt, now);
+    }
+    for (let i = this.D.length - 1; i >= 0; i--) {
+      const d = this.D[i]; d.t += dt;
+      const tgt = bodies.find(b => b.id === d.tgt) || bodies[0];
+      const life = this.life(d);
+      if (d.k === "snake" || d.k === "scorpion") {
+        if (d.st === "flee") d.x += d.fleeDir * 260 * dt;
+        else if (d.k === "scorpion") { const s = Math.sign(tgt.x - d.x); if (Math.abs(tgt.x - d.x) > 30) { d.x += s * 45 * dt; d.dir = s; } }
+        else d.dir = Math.sign(tgt.x - d.x) || 1;
+      } else if (d.k === "hyena") {
+        if (d.st === "flee") d.x += d.fleeDir * 560 * dt;
+        else {
+          const s = Math.sign(tgt.x - d.x) || 1; d.dir = s; d.x += s * 360 * dt;
+          if (bodies.some(b => b.k && b.k.brave && Math.abs(b.x - d.x) < 210)) { d.st = "flee"; d.fleeDir = -s; this.fx("scared"); if (net.role === "host") net.broadcast({ t: "sfx", k: "scared" }); }
+        }
+      } else if (d.k === "vulture") {
+        if (d.st === "flee") { d.y += 260 * dt; d.x += d.fleeDir * 200 * dt; }
+        else if (d.st === "circle") { d.x += (tgt.x + Math.sin(d.t * 1.5) * 140 - d.x) * (1 - Math.exp(-dt * 1.5)); d.y += (360 + Math.sin(d.t * 3) * 20 - d.y) * (1 - Math.exp(-dt * 2)); d.dir = Math.cos(d.t * 1.5) > 0 ? 1 : -1;
+          if (d.t > d.next) { d.st = "swoop"; d.sx = d.x; d.sy = d.y; d.ex = tgt.x; d.ey = tgt.y + (tgt.k ? tgt.k.back : 0) + 30; d.st0 = d.t; } }
+        else if (d.st === "swoop") { const u = Math.min(1, (d.t - d.st0) / 1.2); d.x = d.sx + (d.ex - d.sx) * 2 * u; d.y = d.sy - (d.sy - d.ey) * Math.sin(u * Math.PI); d.dir = d.ex >= d.sx ? 1 : -1;
+          if (u >= 1) { d.st = "circle"; d.next = d.t + 2.5; } }
+      } else if (d.k === "stampede") d.x += d.dir * 540 * dt;
+      else if (d.k === "flood") { d.vx = -d.dir * 430; d.x += d.vx * dt; }
+      else if (d.k === "fire") { d.w = Math.min(220, 40 + d.t * 30) * (d.st === "flee" ? Math.max(0, 1 - (d.t - life + 1.2) / 1.2) : 1); if (now < this.stormUntil && d.t > 3 && d.st !== "flee") { d.st = "flee"; d.t = Math.max(d.t, life - 1.2); } }
+      else if (d.k === "devil") { if (d.st === "flee") { d.x += d.fleeDir * 400 * dt; d.y += 0; } else d.x += (Math.sign(tgt.x - d.x) * 80 + Math.sin(d.t * 2) * 60) * dt; }
+      else if (d.k === "storm") {
+        if (now > this.stormUntil) d.t = life + 1;
+        else if (Math.random() < dt * 0.25) {   // lightning can light a grass fire
+          const fx = tgt.x + (Math.random() < 0.5 ? -1 : 1) * (380 + Math.random() * 200);
+          if (!this.D.some(q => q.k === "fire") && fx > 600 && fx < g.end - 500 && !this.inRiver(fx) && !this.inPit(fx)) this.add({ k: "fire", x: fx, y: 0, dir: 1, tgt: tgt.id, light: 1 });
+        }
+      }
+      const far = Math.abs(d.x - tgt.x) > 2600;
+      if (d.t > life + (d.st === "flee" ? 0 : 2) || (d.st === "flee" && d.t > (d.fleeT || (d.fleeT = d.t + 2.5))) || (far && d.t > 3 && d.k !== "storm")) {
+        if (this.near.has(d.id)) { this.faced++; this.near.delete(d.id); this.relabel(); }
+        this.D.splice(i, 1);
+      }
+    }
+  },
+  spawn(tgt, now) {
+    let tot = 0; const opts = SA_DK.filter(k => !(k === "storm" && now < this.stormUntil) && !(k === "flood" && (this.inRiver(tgt.x) || Math.abs(tgt.x - SA_LAYOUT.river.x) < 900)));
+    opts.forEach(k => tot += SA_DANGER[k].w);
+    let r = Math.random() * tot, k = opts[0];
+    for (const o of opts) { r -= SA_DANGER[o].w; if (r <= 0) { k = o; break; } }
+    const dir = tgt.face || 1, d = { k, dir, tgt: tgt.id, y: 0 };
+    if (k === "snake" || k === "scorpion") d.x = tgt.x + dir * (360 + Math.random() * 120);
+    else if (k === "hyena") d.x = tgt.x - dir * 760;
+    else if (k === "vulture") { d.x = tgt.x - dir * 400; d.y = 520; d.st = "circle"; d.next = 3; }
+    else if (k === "stampede") { d.x = tgt.x - dir * 1150; d.n = 8; }
+    else if (k === "storm") { d.x = tgt.x; this.stormUntil = now + SA_DANGER.storm.life * 1000; }
+    else if (k === "flood") d.x = tgt.x + dir * 1100;
+    else if (k === "fire") d.x = tgt.x + dir * 440;
+    else if (k === "devil") d.x = tgt.x + dir * 560;
+    // never put a ground danger in the river or the ravine
+    if (["snake", "scorpion", "fire", "devil"].includes(k) && (this.inRiver(d.x) || this.inPit(d.x) || this.inPool(d.x) || this.thickets.some(th => Math.abs(th.x - d.x) < 120))) return;
+    this.add(d);
+  },
+  add(d) {
+    d.id = ++this.dSeq; d.t = 0; d.st = d.st || "come"; d.w = d.k === "fire" ? 40 : 0;
+    this.D.push(d); this.warn(d);
+  },
+  warn(d) {
+    const me = game.x;
+    if (d.k !== "storm" && Math.abs(d.x - me) > 1400 && d.k !== "stampede") return;
+    game.say((d.light ? "Lightning struck the grass! " : "") + SA_DANGER[d.k].warn, d.k === "stampede" ? 5000 : 4200);
+    const s = this.sfx;
+    ({ snake: s.snakeHiss, scorpion: s.click, hyena: s.cackle, vulture: s.screech, stampede: s.rumble, storm: s.thunder, flood: s.flood, fire: s.crackle, devil: sfx.whirl })[d.k].call(s);
+  },
+  clear() {
+    this.cleared = true; game.won = true; sfx.win();
+    if (net.role === "host") net.broadcast(net.worldMsg());
+    for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
+    const rode = Object.keys(this.rode).length, bonus = Object.keys(this.bonus).length;
+    setTimeout(() => {
+      document.getElementById("winTitle").textContent = "Safari complete!";
+      document.getElementById("winText").textContent = (net.on ? "Your team" : HEROES[hero].name) + " photographed all " + SA_ALBUM.length + " animals and made it to camp at sunset!" +
+        (rode ? " You rode " + rode + (rode === 1 ? " kind" : " kinds") + " of animal" + (rode === 1 ? "" : "s") + "." : "") + (this.faced ? " You faced " + this.faced + (this.faced === 1 ? " danger" : " dangers") + " and escaped every time." : "") + (bonus ? " Bonus wild photos: " + Object.keys(this.bonus).map(SA_NAME).join(", ") + "." : "");
+      document.getElementById("again").textContent = "Ride again";
+      document.getElementById("win").hidden = false;
+    }, 900);
+  },
+  // ----- sharing with friends' phones -----
+  netState() {
+    const now = performance.now();
+    return { a: this.an.map(a => [Math.round(a.x), Math.round(a.y), a.face, a.rider || 0, SA_ACTS.indexOf(a.act)]), al: SA_ALBUM.filter(k => this.album[k]), bo: Object.keys(this.bonus),
+      th: this.thickets.map(t => t.broken ? 1 : 0), d: this.D.map(d => [d.id, SA_DK.indexOf(d.k), Math.round(d.x), Math.round(d.y), d.dir, d.st === "flee" ? 1 : d.st === "swoop" ? 2 : 0, Math.round(d.w || 0), d.n || 0]),
+      sm: Math.max(0, Math.round(this.stormUntil - now)), clr: this.cleared ? 1 : 0 };
+  },
+  applyNet(k) {
+    const now = performance.now(), mine = this.mountIdx();
+    (k.a || []).forEach((v, i) => {
+      const a = this.an[i]; if (!a) return;
+      if (i === mine) { if (v[3] && v[3] !== this.me() && now - this.claimAt > 900) { this.hop(game, now, "A friend is already riding that one!"); } return; }
+      if (a.nx == null) { a.x = v[0]; a.y = v[1]; }
+      a.nx = v[0]; a.ny = v[1]; a.nf = v[2] || 1; a.rider = v[3] || null; a.act = SA_ACTS[v[4]] || "";
+    });
+    const before = SA_ALBUM.filter(q => this.album[q]).length;
+    this.addPhotos(k.al, k.bo);
+    const after = SA_ALBUM.filter(q => this.album[q]).length;
+    if (after > before) { this.relabel(); if (now - this.photoAt > 1500) game.say("Your team took a new photo! Album " + after + " of " + SA_ALBUM.length + ".", 2200); }
+    (k.th || []).forEach((b, i) => { if (b && this.thickets[i] && !this.thickets[i].broken) this.flatten(i, false); });
+    const seen = new Set();
+    (k.d || []).forEach(v => {
+      seen.add(v[0]);
+      let d = this.D.find(q => q.id === v[0]);
+      if (!d) { d = { id: v[0], k: SA_DK[v[1]], x: v[2], y: v[3], t: 0 }; this.D.push(d); this.warn(d); }
+      d.nx = v[2]; d.ny = v[3]; d.dir = v[4]; d.st = ["come", "flee", "swoop"][v[5]]; d.w = v[6]; d.n = v[7];
+      if (d.k === "flood") d.vx = -d.dir * 430;
+      if (d.st === "flee" && !d.fleeDir) d.fleeDir = 1;
+    });
+    for (let i = this.D.length - 1; i >= 0; i--) if (!seen.has(this.D[i].id)) { if (this.near.has(this.D[i].id)) { this.faced++; this.near.delete(this.D[i].id); this.relabel(); } this.D.splice(i, 1); }
+    if (k.sm > 0) this.stormUntil = now + k.sm; else this.stormUntil = 0;
+    if (k.clr && !this.cleared) this.clear();
+  },
+  onData(from, d) {
+    if (game.mode !== "safari" || !game.on) return;
+    if (net.role === "host") {
+      if (d.t === "sfp") { const before = SA_ALBUM.filter(q => this.album[q]).length; this.addPhotos(d.l, d.b); if (SA_ALBUM.filter(q => this.album[q]).length > before) { this.relabel(); const f = net.friends.get(from); game.say((f ? HEROES[f.hero].name : "A friend") + " took a new photo for the team album!", 2000); } }
+      else if (d.t === "sfs") this.applyScare(+d.x || 0, +d.y || 0, Math.min(700, +d.r || 200), String(d.k));
+      else if (d.t === "sft") this.flatten(+d.i, false);
+      else if (d.t === "sfa") { const a = this.an[+d.i]; if (a && SA_ACTS.includes(d.k)) { a.act = d.k; a.actUntil = performance.now() + 1300; } }
+    } else if (d.t === "sfx") this.fx(d.k);
+  },
+  // ----- sounds -----
+  sfx: {
+    trumpet() { tone("sawtooth", 520, 780, 0.25, 0.1, { vib: 30, vibF: 9 }); tone("sawtooth", 780, 620, 0.55, 0.1, { at: 0.22, vib: 40, vibF: 11 }); tone("square", 390, 520, 0.6, 0.035, { at: 0.1 }); },
+    honk(p) { tone("sawtooth", 150 * p, 110 * p, 0.55, 0.12, { vib: 8, vibF: 6 }); tone("sine", 75 * p, 55 * p, 0.6, 0.2); },
+    chirp() { [0, 0.1, 0.2].forEach(at => tone("triangle", 1400, 2300, 0.07, 0.08, { at })); },
+    boom() { tone("sine", 115, 80, 0.35, 0.3); tone("sine", 95, 70, 0.4, 0.25, { at: 0.42 }); },
+    whinny() { tone("triangle", 700, 1150, 0.15, 0.08, { vib: 60, vibF: 18 }); tone("triangle", 1150, 480, 0.45, 0.08, { at: 0.15, vib: 80, vibF: 20 }); },
+    snort() { hiss(0.25, 0.25, "lowpass", 900, 300, 1); tone("sine", 160, 90, 0.25, 0.15); },
+    hoof(kind, big) {
+      if (["elephant", "longneck", "rhino", "buffalo", "trike"].includes(kind)) { tone("sine", kind === "elephant" || kind === "longneck" ? 75 : 110, 40, 0.14, big ? 0.45 : 0.32); hiss(0.08, 0.12, "lowpass", 500, 200, 1); }
+      else if (kind === "ostrich" || kind === "raptor") tone("triangle", 430, 300, 0.05, 0.12);
+      else if (kind === "lion" || kind === "leopard") hiss(0.05, 0.1, "lowpass", 900, 400, 1);
+      else { tone("triangle", Math.random() < 0.5 ? 640 : 540, 420, 0.05, 0.12); hiss(0.03, 0.06, "highpass", 3000, 2000, 1); }
+    },
+    flap() { for (let i = 0; i < 3; i++) hiss(0.08, 0.2, "bandpass", 700, 300, 1.5, i * 0.09); },
+    crash() { hiss(0.5, 0.3, "bandpass", 1800, 400, 1); [0, 0.06, 0.12, 0.2].forEach(at => hiss(0.04, 0.2, "highpass", 4000, 3000, 2, at)); },
+    scatter() { [880, 660, 440].forEach((f, k) => tone("triangle", f, f * 0.8, 0.1, 0.08, { at: k * 0.07 })); },
+    shutter() { hiss(0.04, 0.3, "highpass", 5000, 3000, 2); tone("square", 1800, 1200, 0.03, 0.05, { at: 0.06 }); hiss(0.05, 0.2, "highpass", 6000, 4000, 2, 0.08); },
+    blub() { tone("sine", 300, 700, 0.08, 0.08); tone("sine", 250, 600, 0.08, 0.06, { at: 0.12 }); },
+    snakeHiss() { hiss(1.0, 0.16, "highpass", 3500, 5000, 1); },
+    click() { [0, 0.08, 0.16, 0.24].forEach(at => hiss(0.02, 0.2, "highpass", 5000, 5000, 3, at)); },
+    cackle() { for (let i = 0; i < 7; i++) tone("square", 720 + (i % 2) * 320, 520, 0.08, 0.05, { at: i * 0.11 }); },
+    screech() { tone("sawtooth", 1800, 900, 0.5, 0.05, { vib: 60, vibF: 14 }); hiss(0.4, 0.1, "bandpass", 3000, 2000, 2); },
+    rumble() { tone("sine", 52, 40, 2.2, 0.4, { vib: 5, vibF: 7 }); hiss(2.2, 0.22, "lowpass", 300, 150, 1); for (let i = 0; i < 10; i++) tone("sine", 85, 50, 0.08, 0.14, { at: 0.3 + i * 0.17 }); },
+    thunder() { hiss(2.4, 0.4, "lowpass", 600, 80, 0.7); tone("sine", 60, 30, 1.6, 0.4, { at: 0.1 }); },
+    flood() { hiss(2.0, 0.35, "lowpass", 1500, 400, 0.8); hiss(1.5, 0.15, "highpass", 4000, 2000, 1, 0.2); },
+    crackle() { hiss(1.4, 0.15, "lowpass", 800, 1500, 1); for (let i = 0; i < 14; i++) hiss(0.02, 0.15, "highpass", 3000, 3000, 2, Math.random() * 1.4); }
+  },
+  // ----- drawing -----
+  drawAnimal(a) {
+    const s = S(), sx = (a.x - game.cam) * s; if (sx < -420 * s || sx > W + 420 * s) return;
+    const K = SA_KINDS[a.kind], gy = groundY() - a.y * s, run = a.mv * Math.abs(Math.sin(a.ph)) * (K.back > 150 ? 2 : 4);
+    ctx.fillStyle = "rgba(70,40,20,.22)"; ctx.beginPath(); ctx.ellipse(sx, gy + 3, (K.back > 150 ? 80 : 60) * s, 8 * s, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(sx, gy - run * s); ctx.scale(a.face * s, s);
+    if (a.act === "charge" || (a.i === this.mountIdx() && performance.now() < this.chargeUntil)) ctx.rotate(0.06);
+    SA_DRAW[a.kind](a, time);
+    ctx.restore();
+  },
+  drawBehind(now) {
+    const s = S(), gy = groundY(), g = game, X = x => (x - g.cam) * s, vis = (x, w) => X(x) < W + 260 * s && X(x + w) > -260 * s, L = SA_LAYOUT;
+    for (const tx of L.trees) if (vis(tx - 140, 280)) saAcacia(X(tx), gy + 4, s * 1.3, "#5a3a22", saLerpCol("#7a9234", "#4f5a2a", this.sunU), "rgba(40,50,20,.35)");
+    if (vis(200, 80)) pkSign(X(230), gy - 70 * s, "SAFARI ➜", true);
+    // watering hole
+    const P = L.pool; if (vis(P.x, P.w)) {
+      const cx = X(P.x + P.w / 2), w = P.w * s;
+      ctx.fillStyle = "#8a6a3a"; ctx.beginPath(); ctx.ellipse(cx, gy + 8 * s, w / 2 + 10 * s, 18 * s, 0, 0, 7); ctx.fill();
+      const wg = ctx.createLinearGradient(0, gy - 6 * s, 0, gy + 20 * s); wg.addColorStop(0, "#7ec3d6"); wg.addColorStop(1, "#3f8aa6");
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(cx, gy + 6 * s, w / 2, 14 * s, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { const o = Math.sin(time * 1.5 + k) * 10 * s; ctx.beginPath(); ctx.moveTo(cx - w * 0.35 + k * w * 0.2 + o, gy + 4 * s); ctx.lineTo(cx - w * 0.28 + k * w * 0.2 + o, gy + 4 * s); ctx.stroke(); }
+      ctx.strokeStyle = "#4f7a2a"; ctx.lineWidth = 3; for (const dx of [-0.48, -0.44, 0.45, 0.49]) { ctx.beginPath(); ctx.moveTo(cx + dx * w, gy + 6 * s); ctx.quadraticCurveTo(cx + dx * w + 4 * s, gy - 30 * s, cx + dx * w - 4 * s, gy - 50 * s); ctx.stroke(); ctx.fillStyle = "#6a4a2a"; ctx.fillRect(cx + dx * w - 6 * s, gy - 52 * s, 5 * s, 14 * s); }
+    }
+    // the ravine
+    const R = L.ravine; if (vis(R.x, R.w)) {
+      const x = X(R.x), w = R.w * s, rg = ctx.createLinearGradient(0, gy, 0, H); rg.addColorStop(0, "#7a3a1f"); rg.addColorStop(1, "#2a120a");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(x, gy - 1); ctx.lineTo(x + w, gy - 1); ctx.lineTo(x + w - 20 * s, H); ctx.lineTo(x + 20 * s, H); ctx.fill();
+      ctx.fillStyle = "#a0522d"; for (const [ex, d] of [[x, 1], [x + w, -1]]) { ctx.beginPath(); ctx.moveTo(ex, gy - 1); ctx.lineTo(ex + d * 26 * s, gy + 40 * s); ctx.lineTo(ex + d * 10 * s, gy + 90 * s); ctx.lineTo(ex + d * 30 * s, H); ctx.lineTo(ex, H); ctx.fill(); }
+      pkSign(X(R.x - 70), gy - 60 * s, "RAVINE! JUMP");
+    }
+    // Hippo River
+    const V = L.river; if (vis(V.x, V.w)) {
+      const x = X(V.x), w = V.w * s, wg = ctx.createLinearGradient(0, gy - 20 * s, 0, H); wg.addColorStop(0, "#5aa5c4"); wg.addColorStop(1, "#235a78");
+      ctx.fillStyle = "#7a5a30"; ctx.fillRect(x - 12 * s, gy - 2, w + 24 * s, H - gy);
+      ctx.fillStyle = wg; ctx.fillRect(x, gy - 18 * s, w, H - gy + 18 * s);
+      pkSign(X(V.x - 80), gy - 60 * s, "HIPPO RIVER");
+      for (const h of this.hippos) { if (!vis(h.x - 60, 120)) continue; const rise = (1 - h.up) * 46; ctx.save(); ctx.translate(X(h.x), gy - (14 - rise) * s); ctx.scale(s, s); SA_DRAW.hippo({ blink: ((time + h.off) % 3.7) < 0.15 }, time); ctx.restore();
+        if (h.up < 0.6 && h.up > 0.05) for (let k = 0; k < 2; k++) { ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(X(h.x) + (k * 24 - 12) * s, gy - 18 * s - ((time * 3 + k) % 1) * 12 * s, 3 * s, 0, 7); ctx.fill(); } }
+    }
+    // kopjes, thorn thickets, boulders
+    for (const p of g.plats) {
+      if (!vis(p.x, p.w)) continue;
+      const x = X(p.x), w = p.w * s, top = gy - p.h * s;
+      if (p.kopje) {
+        ctx.fillStyle = saGrad(top, gy, "#c7a27a", "#a67f5a", "#8a6646"); ctx.strokeStyle = "#5a3e28"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x - 6 * s, gy); ctx.quadraticCurveTo(x - 10 * s, top + 8 * s, x + 18 * s, top); ctx.lineTo(x + w - 18 * s, top); ctx.quadraticCurveTo(x + w + 10 * s, top + 8 * s, x + w + 6 * s, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(80,50,30,.45)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, top + 6 * s); ctx.lineTo(x + w * 0.36, top + p.h * s * 0.5); ctx.moveTo(x + w * 0.7, top + p.h * s * 0.3); ctx.lineTo(x + w * 0.62, gy - 6 * s); ctx.stroke();
+        ctx.fillStyle = "rgba(255,240,210,.35)"; ctx.beginPath(); ctx.ellipse(x + w * 0.4, top + 6 * s, w * 0.3, 4 * s, 0, 0, 7); ctx.fill();
+      } else if (p.thicket) {
+        const flat = p.broken ? Math.min(1, (now - (p.flatAt || 0)) / 400) : 0, hh = p.h * s * (1 - flat * 0.86);
+        ctx.save(); ctx.translate(x + w / 2, gy);
+        ctx.strokeStyle = "#4a3418"; ctx.lineWidth = 3;
+        for (let k = 0; k < 14; k++) { const a0 = -Math.PI / 2 + (k / 13 - 0.5) * 1.9, r = hh * (0.7 + (k % 3) * 0.12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(a0) * r * 0.5 + 8, Math.sin(a0) * r * 0.5, Math.cos(a0) * r * 0.7, Math.sin(a0) * r); ctx.stroke(); }
+        ctx.fillStyle = "#56662a"; for (let k = 0; k < 16; k++) { const a0 = -Math.PI / 2 + ((k * 0.61) % 1 - 0.5) * 1.8, r = hh * (0.35 + ((k * 0.37) % 1) * 0.6); ctx.beginPath(); ctx.arc(Math.cos(a0) * r * 0.7, Math.sin(a0) * r, (14 + (k % 3) * 5) * s, 0, 7); ctx.fill(); }
+        ctx.fillStyle = "#e9e2d0"; ctx.strokeStyle = "#e9e2d0"; ctx.lineWidth = 1.5;
+        for (let k = 0; k < 22; k++) { const a0 = -Math.PI / 2 + ((k * 0.71) % 1 - 0.5) * 1.9, r = hh * (0.3 + ((k * 0.43) % 1) * 0.68), px = Math.cos(a0) * r * 0.7, py = Math.sin(a0) * r; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 6 * s, py - 5 * s); ctx.stroke(); if (k % 4 === 0) { ctx.fillStyle = "#fff6f0"; ctx.beginPath(); ctx.arc(px, py, 3 * s, 0, 7); ctx.fill(); } }
+        ctx.restore();
+      } else if (p.rock) { if (!p.broken) drawBoulder(x, top, w, p.h * s, p.hp); }
+    }
+    // camp at the end
+    const cx = X(L.end - 140);
+    if (cx > -300 && cx < W + 300) {
+      for (const [dx, c] of [[-120, "#e8d2a6"], [40, "#d9b27a"]]) { ctx.fillStyle = c; ctx.strokeStyle = "#5a3e28"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx + (dx - 70) * s, gy); ctx.lineTo(cx + dx * s, gy - 100 * s); ctx.lineTo(cx + (dx + 70) * s, gy); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#5a3e28"; ctx.beginPath(); ctx.moveTo(cx + (dx - 14) * s, gy); ctx.lineTo(cx + dx * s, gy - 46 * s); ctx.lineTo(cx + (dx + 14) * s, gy); ctx.fill(); }
+      const fx = cx - 40 * s; ctx.fillStyle = "#5a3e28"; ctx.fillRect(fx - 18 * s, gy - 6 * s, 36 * s, 6 * s);
+      for (let k = 0; k < 5; k++) { const fl = 24 + Math.sin(time * 12 + k * 2) * 8; ctx.fillStyle = k % 2 ? "#ffb02e" : "#ff6a1f"; ctx.beginPath(); ctx.moveTo(fx + (k - 2) * 7 * s - 6 * s, gy - 4 * s); ctx.quadraticCurveTo(fx + (k - 2) * 7 * s, gy - fl * s, fx + (k - 2) * 7 * s + 6 * s, gy - 4 * s); ctx.fill(); }
+      const all = this.bodies(), at = all.filter(b => b.x >= L.end - 260).length;
+      pkSign(cx - 40 * s, gy - 150 * s, "SAFARI CAMP", true);
+      if (net.on) pkSign(cx - 40 * s, gy - 118 * s, "AT CAMP " + at + "/" + all.length);
+    }
+    // ground dangers behind the animals
+    for (const d of this.D) if (["snake", "scorpion", "fire", "devil", "hyena"].includes(d.k)) this.drawDanger(d, now);
+    for (const a of this.an) if (a.i !== this.mountIdx()) this.drawAnimal(a);
+    const m = this.mount(); if (m) this.drawAnimal(m);
+    // a bouncing "Ride" tag over the animal you can hop on
+    if (!m && g.on) { const a = this.nearest(); if (a) { const K = SA_KINDS[a.kind]; pkSign((a.x + a.face * K.seatX - g.cam) * s, gy - (a.y + K.back + 40 + Math.abs(Math.sin(time * 4)) * 8) * s, "🐾 Tap Ride: " + K.name); } }
+  },
+  drawFront(now, dt) {
+    const s = S(), gy = groundY(), g = game, X = x => (x - g.cam) * s, L = SA_LAYOUT;
+    // river and pool surfaces cover waders' legs and the hippos' bellies
+    const V = L.river; if (X(V.x) < W && X(V.x + V.w) > 0) {
+      ctx.fillStyle = "rgba(70,150,190,.55)"; ctx.fillRect(X(V.x), gy - 22 * s, V.w * s, 30 * s);
+      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 0; x <= V.w; x += 12) { const y = gy - 22 * s + Math.sin(time * 3 + x * 0.08) * 2.5 * s; x ? ctx.lineTo(X(V.x + x), y) : ctx.moveTo(X(V.x + x), y); } ctx.stroke();
+    }
+    const P = L.pool; if (X(P.x) < W && X(P.x + P.w) > 0) { ctx.fillStyle = "rgba(90,165,195,.4)"; ctx.beginPath(); ctx.ellipse(X(P.x + P.w / 2), gy + 4 * s, P.w * s / 2 - 10 * s, 8 * s, 0, Math.PI, 0); ctx.fill(); }
+    for (const d of this.D) if (["vulture", "stampede", "flood"].includes(d.k)) this.drawDanger(d, now);
+    // thunderstorm: dark sky, rain and lightning
+    const sm = this.stormUntil - now;
+    if (sm > 0) {
+      const f = Math.min(1, sm / 1500, (SA_DANGER.storm.life * 1000 - sm) / 1500 + 0.05);
+      ctx.fillStyle = "rgba(25,30,60," + 0.38 * f + ")"; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(200,220,255," + 0.55 * f + ")"; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i < 70; i++) { const x = ((i * 137 + time * 90) % (W + 60)) - 30, y = ((i * 89 + time * 900) % (H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); } ctx.stroke();
+      if (Math.random() < dt * 0.35 && now > (this.boltAt || 0) + 2500) { this.boltAt = now; this.boltX = W * (0.2 + Math.random() * 0.6); setTimeout(() => this.sfx.thunder(), 250); }
+      const ba = (now - (this.boltAt || 0)) / 1000;
+      if (ba < 0.35) {
+        ctx.fillStyle = "rgba(255,255,255," + (0.5 * (1 - ba / 0.35)) + ")"; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "#fffbe0"; ctx.lineWidth = 4; ctx.beginPath(); let bx = this.boltX, by = 0; ctx.moveTo(bx, by);
+        for (let k = 0; k < 8; k++) { bx += Math.sin(k * 7.3 + this.boltAt) * 26; by += gy / 8; ctx.lineTo(bx, by); } ctx.stroke();
+      }
+    }
+    // photo flash and the new photos popping up
+    if (this.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + this.flash * 0.75 + ")"; ctx.fillRect(0, 0, W, H); }
+    for (let i = this.pops.length - 1; i >= 0; i--) {
+      const p = this.pops[i], age = (now - p.t) / 1000; if (age < 0) continue; if (age > 2.8) { this.pops.splice(i, 1); continue; }
+      const up = Math.min(1, age / 0.35), out = age > 2.3 ? (age - 2.3) / 0.5 : 0, cx = W / 2 + (i % 3 - 1) * 96, cy = H * 0.36 - (1 - up) * 30 + out * 60;
+      ctx.save(); ctx.globalAlpha = up * (1 - out); ctx.translate(cx, cy); ctx.rotate((i % 2 ? 1 : -1) * 0.08);
+      ctx.fillStyle = "#fffdf6"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.5; ctx.fillRect(-46, -54, 92, 110); ctx.strokeRect(-46, -54, 92, 110);
+      ctx.fillStyle = "#ffd99a"; ctx.fillRect(-38, -46, 76, 76);
+      ctx.save(); ctx.beginPath(); ctx.rect(-38, -46, 76, 76); ctx.clip();
+      if (SA_DRAW[p.k]) { const tall = { giraffe: 0.2, longneck: 0.17, elephant: 0.26, ostrich: 0.26 }[p.k] || 0.32; ctx.translate(0, 26); ctx.scale(tall, tall); SA_DRAW[p.k]({ ph: 0, mv: 0, seed: 1, act: "", blink: false }, time); }
+      else { ctx.font = "44px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(SA_ICON[p.k] || "📸", 0, -8); }
+      ctx.restore();
+      ctx.fillStyle = "#23304a"; ctx.font = "800 13px 'Baloo 2', Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText(SA_NAME(p.k), 0, 46);
+      ctx.restore();
+    }
+  },
+  drawDanger(d, now) {
+    const s = S(), gy = groundY(), sx = (d.x - game.cam) * s, t = time;
+    if (d.k !== "stampede" && d.k !== "flood" && (sx < -300 || sx > W + 300)) return;
+    ctx.save(); ctx.lineJoin = "round";
+    if (d.k === "snake") {
+      ctx.translate(sx, gy); ctx.scale(s * (d.dir || 1), s);
+      if (d.st === "flee") {
+        ctx.strokeStyle = SA_LINE; ctx.lineWidth = 11; ctx.lineCap = "round"; const path = () => { ctx.beginPath(); for (let k = 0; k <= 12; k++) { const x = -k * 7, y = -6 + Math.sin(t * 14 - k * 0.8) * 5; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
+        path(); ctx.stroke(); ctx.strokeStyle = "#6c9a3a"; ctx.lineWidth = 8; path(); ctx.stroke();
+      } else {
+        const strike = now - (d.strikeAt || -1e9) < 450, lunge = strike ? Math.sin((now - d.strikeAt) / 450 * Math.PI) * 24 : 0;
+        ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.fillStyle = "#6c9a3a";
+        for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(-4, -6 - k * 8, 22 - k * 5, 6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = "#3f5a20"; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-18 + k * 8, -8); ctx.lineTo(-14 + k * 8, -11); ctx.lineTo(-10 + k * 8, -8); ctx.lineTo(-14 + k * 8, -5); ctx.fill(); }
+        const hx = 14 + lunge, hy = -40 + Math.sin(t * 3) * 3;
+        ctx.lineCap = "round"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(4, -22); ctx.quadraticCurveTo(0, -38, hx, hy); ctx.stroke();
+        ctx.strokeStyle = "#7cab44"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(4, -22); ctx.quadraticCurveTo(0, -38, hx, hy); ctx.stroke();
+        ctx.fillStyle = "#7cab44"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(hx + 6, hy, 11, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+        saEye(hx + 8, hy - 2, 2.6, false);
+        if ((t * 1.7) % 1 < 0.35 || strike) { ctx.strokeStyle = "#d8304a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx + 16, hy + 1); ctx.lineTo(hx + 25, hy + 1); ctx.lineTo(hx + 29, hy - 2); ctx.moveTo(hx + 25, hy + 1); ctx.lineTo(hx + 29, hy + 4); ctx.stroke(); }
+      }
+    } else if (d.k === "scorpion") {
+      ctx.translate(sx, gy); ctx.scale(s * (d.dir || 1) * 1.2, s * 1.2);
+      ctx.strokeStyle = "#4a2a14"; ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) { const w = Math.sin(t * 16 + k) * 2; ctx.beginPath(); ctx.moveTo(-6 + k * 5, -6); ctx.lineTo(-10 + k * 6 + w, -1); ctx.lineTo(-12 + k * 6 + w, 0); ctx.stroke(); }
+      ctx.fillStyle = "#8a5a2a"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(2, -8, 13, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+      for (const [cx, cy] of [[18, -10], [20, -4]]) { ctx.beginPath(); ctx.moveTo(12, -8); ctx.lineTo(cx, cy); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx + 4, cy, 5, 3, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+      const sw = Math.sin(t * 5) * 0.15; let px = -10, py = -10;
+      for (let k = 0; k < 5; k++) { const an = -2.2 - k * 0.42 + sw; px += Math.cos(an) * 6; py += Math.sin(an) * 6; ctx.beginPath(); ctx.arc(px, py, 3.6 - k * 0.3, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = "#3a2010"; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 6, py + 3); ctx.lineTo(px + 1, py + 5); ctx.fill();
+    } else if (d.k === "hyena") {
+      for (let j = 2; j >= 0; j--) {
+        const hx = (d.x - d.dir * j * 46 - game.cam) * s, ph = t * 11 + j * 1.7;
+        ctx.save(); ctx.translate(hx, gy - Math.abs(Math.sin(ph)) * 3 * s); ctx.scale(s * (d.st === "flee" ? d.fleeDir : d.dir) * 0.85, s * 0.85);
+        this.drawHyena({ ph, mv: 1, seed: j, blink: false }, t, d.st !== "flee");
+        ctx.restore();
+      }
+    } else if (d.k === "vulture") {
+      const vy = gy - d.y * s, flap = d.st === "swoop" ? -0.2 : Math.sin(t * 5) * 0.5;
+      ctx.translate(sx, vy); ctx.scale(s * (d.dir || 1), s);
+      ctx.fillStyle = "#5a4232"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+      for (const side of [-1, 1]) { ctx.save(); ctx.scale(1, side < 0 ? 0.6 : 1); ctx.rotate(-0.4 * side + flap * side); ctx.beginPath(); ctx.moveTo(0, -4); ctx.quadraticCurveTo(-30, -50, -76, -40); ctx.lineTo(-64, -30); ctx.lineTo(-70, -22); ctx.lineTo(-56, -16); ctx.quadraticCurveTo(-26, -8, 0, 4); ctx.closePath(); ctx.fillStyle = side < 0 ? "#3e2e22" : "#5a4232"; ctx.fill(); ctx.stroke(); ctx.restore(); }
+      ctx.fillStyle = "#4a3628"; ctx.beginPath(); ctx.ellipse(0, 0, 24, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f4efe6"; ctx.beginPath(); ctx.ellipse(18, -6, 9, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e8a0a0"; ctx.beginPath(); ctx.ellipse(28, -10, 8, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#cfc4a8"; ctx.beginPath(); ctx.moveTo(34, -12); ctx.quadraticCurveTo(44, -10, 40, -2); ctx.lineTo(34, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      saEye(28, -12, 2.4, false);
+    } else if (d.k === "stampede") {
+      const n = d.n || 8;
+      for (let j = n - 1; j >= 0; j--) {
+        const bx = (d.x - d.dir * j * 64 + ((j * 37) % 20) - game.cam) * s; if (bx < -120 || bx > W + 120) continue;
+        const ph = t * 12 + j * 1.3;
+        ctx.save(); ctx.translate(bx, gy - Math.abs(Math.sin(ph)) * 5 * s + (j % 2) * 4 * s); ctx.scale(s * d.dir * 0.9, s * 0.9);
+        this.drawGnu({ ph, mv: 1, seed: j, blink: false }, t);
+        ctx.restore();
+        if (Math.random() < 0.3) puff(bx - d.dir * 30 * s, gy, 1, "rgba(210,180,130,.9)");
+      }
+    } else if (d.k === "fire") {
+      const w = (d.w || 40) * s;
+      ctx.fillStyle = "rgba(40,25,15,.55)"; ctx.beginPath(); ctx.ellipse(sx, gy + 2, w / 2 + 10 * s, 7 * s, 0, 0, 7); ctx.fill();
+      const n = Math.max(3, Math.round(w / (14 * s)));
+      for (let k = 0; k < n; k++) {
+        const fx = sx - w / 2 + (k + 0.5) * w / n, fl = (44 + Math.sin(t * 13 + k * 2.1) * 14 + (k % 3) * 10) * s, fw = 11 * s;
+        const fg = ctx.createLinearGradient(0, gy - fl, 0, gy); fg.addColorStop(0, "rgba(255,240,120,.95)"); fg.addColorStop(0.5, "rgba(255,140,30,.95)"); fg.addColorStop(1, "rgba(220,50,20,.95)");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(fx - fw, gy); ctx.quadraticCurveTo(fx - fw, gy - fl * 0.5, fx + Math.sin(t * 9 + k) * 4 * s, gy - fl); ctx.quadraticCurveTo(fx + fw, gy - fl * 0.5, fx + fw, gy); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(90,80,80,.35)"; for (let k = 0; k < 4; k++) { const u = (t * 0.4 + k / 4) % 1; ctx.beginPath(); ctx.arc(sx + Math.sin(k * 3 + t) * w * 0.3, gy - (70 + u * 120) * s, (14 + u * 20) * s, 0, 7); ctx.fill(); }
+    } else if (d.k === "devil") {
+      ctx.translate(sx, gy);
+      for (let k = 0; k < 12; k++) {
+        const y = -k * 18 * s, rx = (10 + k * 5 + Math.sin(t * 6 + k) * 3) * s, wob = Math.sin(t * 3 + k * 0.5) * 8 * s;
+        ctx.strokeStyle = "rgba(190,150,100," + (0.65 - k * 0.04) + ")"; ctx.lineWidth = 4 * s;
+        ctx.beginPath(); ctx.ellipse(wob, y, rx, rx * 0.28, 0, t * 8 + k, t * 8 + k + 4.4); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(140,110,70,.8)"; for (let k = 0; k < 8; k++) { const an = t * 7 + k * 0.8, r = (20 + k * 5) * s; ctx.beginPath(); ctx.arc(Math.cos(an) * r, -k * 22 * s - 10 * s, 3 * s, 0, 7); ctx.fill(); }
+    } else if (d.k === "flood") {
+      const a = (Math.min(d.x, d.x + d.dir * 520) - game.cam) * s, b = (Math.max(d.x, d.x + d.dir * 520) - game.cam) * s, fh = 46 * s;
+      const fg = ctx.createLinearGradient(0, gy - fh, 0, gy + 30 * s); fg.addColorStop(0, "rgba(120,170,200,.85)"); fg.addColorStop(1, "rgba(110,90,60,.85)");
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(a, gy + 20 * s);
+      for (let x = a; x <= b; x += 10) { const e = Math.min(1, (x - a) / (60 * s), (b - x) / (60 * s)); ctx.lineTo(x, gy - fh * (0.4 + 0.6 * e) + Math.sin(t * 6 + x * 0.05) * 4 * s); }
+      ctx.lineTo(b, gy + 20 * s); ctx.closePath(); ctx.fill();
+      const fx = (d.x - game.cam) * s; ctx.fillStyle = "rgba(255,255,255,.85)"; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc(fx + d.dir * k * 9 * s, gy - fh * 0.5 - Math.abs(Math.sin(t * 9 + k)) * 14 * s, (6 - k * 0.6) * s, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  },
+  drawHyena(a, t, laugh) {
+    saTail(-30, -50, [-40, -46, -46, -36, -48, -30], 4, "#8a7a5a", "#3a2e22");
+    saQuad({ fx: 28, bx: -28, hy: -54, hyB: -42, len: 54, lenB: 42, w: 12, stride: 24, lift: 14, col: "#bda57c", far: "#94805e", foot: saPaw("#8a7a5a") }, a, () => {
+      const P = () => saPath([42, -60, 42, -80, 14, -78, -6, -66, -24, -58, -40, -54, -38, -40, -36, -30, -16, -34, 0, -36, 20, -40, 40, -44, 42, -60]);
+      P(); ctx.fillStyle = saGrad(-80, -30, "#cdb68a", "#b49c72"); ctx.fill(); saSpots(P, SA_R40.slice(0, 14).map(([u, v, w]) => [-36 + u * 74, -74 + v * 38, 3 + w * 2]), "#5a4630"); P(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#3a2e22"; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse(16 + k * 4, -80 + k * 1, 3, 6, -0.3, 0, 7); ctx.fill(); }
+    });
+    ctx.save(); ctx.translate(48, -70);
+    ctx.fillStyle = "#bda57c"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(-6, -14, 6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(2, 0, 14, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#4a3a2a"; ctx.beginPath(); ctx.ellipse(14, 4, 9, laugh ? 8 : 6, 0, 0, 7); ctx.fill();
+    if (laugh) { ctx.fillStyle = "#fff"; ctx.fillRect(12, 4, 3, 3); ctx.fillRect(17, 4, 3, 3); }
+    saEye(4, -3, 3, false);
+    ctx.restore();
+  },
+  drawGnu(a, t) {
+    saTail(-46, -70, [-56, -64, -62, -50, -64, -40], 3, "#4a4440", "#1d1a18");
+    saQuad({ fx: 32, bx: -34, hy: -58, len: 58, w: 13, stride: 30, lift: 16, col: "#5c5550", far: "#3e3834", foot: saHoof("#1d1a18") }, a, () => {
+      saPath([46, -66, 48, -94, 20, -96, -4, -86, -30, -80, -50, -76, -48, -60, -46, -46, -20, -48, 0, -50, 24, -50, 44, -50, 46, -66]);
+      ctx.fillStyle = saGrad(-96, -46, "#6e6660", "#55504b"); ctx.fill(); ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(30,25,20,.5)"; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(10 + k * 8, -92); ctx.lineTo(4 + k * 8, -60); ctx.stroke(); }
+    });
+    ctx.save(); ctx.translate(56, -76);
+    ctx.fillStyle = "#4a4440"; ctx.strokeStyle = SA_LINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-8, -14); ctx.quadraticCurveTo(14, -12, 22, 12); ctx.quadraticCurveTo(14, 22, 2, 14); ctx.quadraticCurveTo(-8, 2, -8, -14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d1a18"; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(6, 26); ctx.lineTo(10, 10); ctx.fill();
+    ctx.strokeStyle = "#cfc4b0"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-2, -12); ctx.quadraticCurveTo(-16, -16, -12, -28); ctx.moveTo(4, -12); ctx.quadraticCurveTo(14, -22, 8, -30); ctx.stroke(); ctx.lineCap = "butt";
+    saEye(6, -4, 2.6, false);
+    ctx.restore();
+  }
+};
+
 // ---------- playing together: private games joined only by a code ----------
 // Peer-to-peer (WebRTC via PeerJS). One phone hosts and is in charge of the puppies;
 // friends join by typing the host's 5-digit code. Nobody else can find or join the game.
@@ -4505,7 +5709,7 @@ const net = {
       c.on("open", () => {});
       c.on("data", d => {
         if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
-        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.listenCalls(); this.ui(); onReady(); }
+        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
       c.on("close", () => { if (done && this.on) { this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
@@ -4537,7 +5741,7 @@ const net = {
     const oc = this.outCalls.get(id); if (oc) { try { oc.close(); } catch (e) {} this.outCalls.delete(id); }
     this.ui();
   },
-  resetMsg() { return game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
+  resetMsg() { return game.mode === "safari" ? { t: "reset", m: "sf" } : game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
   send(m) { if (this.conn && this.conn.open) try { this.conn.send(m); } catch (e) {} },
   broadcast(m, except) { if (this.role !== "host") return; this.conns.forEach((c, id) => { if (id !== except && c.open) try { c.send(m); } catch (e) {} }); },
   ui() {
@@ -4555,7 +5759,7 @@ const net = {
   },
   worldMsg() {
     return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, p.kind === "cat" ? 1 : 0, p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
-      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
+      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
   tick(now) {
     if (!game.on) return;
@@ -4584,10 +5788,11 @@ const net = {
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
+    else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
     else if (d.t === "bye") { const f = this.friends.get(d.id); if (f) { this.friends.delete(d.id); game.say(HEROES[f.hero].name + " left the game.", 2500); this.ui(); } }
     else if (this.role === "guest") {
       if (d.t === "hi" || d.t === "world") this.gotWorld(d.w || d);
-      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
+      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "sf") game.mode = "safari"; else if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
       else if (d.t === "evt") {
         const p = game.pups[d.i];
         if (d.k === "cage" && p) { p.caged = false; game.cageFx(p); }
@@ -4600,6 +5805,11 @@ const net = {
   },
   gotWorld(w) {
     if (!game.on) return;
+    if (w.m === "sf" && w.k) {
+      // the host is on safari: build the same savanna, then follow the animals, dangers and team album
+      if (game.mode !== "safari") { game.mode = "safari"; document.getElementById("win").hidden = true; game.start(); }
+      saf.applyNet(w.k); return;
+    }
     if (w.m === "pk" && w.k) {
       // the host is playing Team parkour: build the same stage, then copy the team's progress
       if (game.mode !== "parkour" || pk.stage !== w.k.n || pk.nb !== w.k.nb) { game.mode = "parkour"; pk.stage = w.k.n; pk.nbForce = w.k.nb; document.getElementById("win").hidden = true; game.start(); }
@@ -4641,7 +5851,7 @@ const net = {
     const k = 1 - Math.exp(-dt * 12);
     this.friends.forEach(f => {
       if (f.tx == null) return;
-      const seat = ride.seatFor(f.rd);
+      const seat = ride.seatFor(f.rd, f.hero);
       if (!!seat !== !!riders) return;
       if (seat) { f.x = seat.x; f.y = seat.y; f.face = seat.face; }
       else { f.x += (f.tx - f.x) * k; f.y += (f.ty - f.y) * k; }
@@ -4792,7 +6002,7 @@ function frame(now) {
   }
   const p = targetPose(now, dt);
   lerpPose(p, dt);
-  if (game.on) pose.y = game.y;
+  if (game.on) pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
   if (net.talking) pose.mouth = Math.floor(now / 130) % 3 === 0 ? 0 : 1;
   if (net.on) net.tick(now);
   ctx.clearRect(0, 0, W, H);
@@ -4872,11 +6082,15 @@ async function begin(mode, pre) {
   if (mode === "rescue") { sensorChecked = true; game.mode = "rescue"; game.start(); }
   if (mode === "parkour") { sensorChecked = true; game.mode = "parkour"; game.start(); }
   if (mode === "survivor") { sensorChecked = true; game.mode = "survivor"; game.start(); }
+  if (mode === "safari") { sensorChecked = true; game.mode = "safari"; game.start(); }
   document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false;
   keepAwake();
 }
 document.getElementById("go").addEventListener("click", () => begin("free"));
 document.getElementById("goRescue").addEventListener("click", () => begin("rescue"));
+document.getElementById("goSafari").addEventListener("click", () => begin("safari"));
+document.getElementById("rideBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "safari") saf.rideBtn(); });
+document.getElementById("photoBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "safari") saf.photo(); });
 // Team Survivor: stage picker on the start card
 let pickedStage = 1;
 try { pickedStage = Math.min(5, Math.max(1, +(localStorage.getItem("fmj-svpick") || 1))); } catch (e) {}
@@ -4926,7 +6140,7 @@ document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(
 const lobbyStages = document.querySelector(".lobbyStages");
 function lobbyModeUi() {
   document.querySelectorAll(".mchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mode === lobbyMode)));
-  lobbyStages.hidden = lobbyMode === "rescue";
+  lobbyStages.hidden = lobbyMode === "rescue" || lobbyMode === "safari";
   if (lobbyMode === "parkour") stageButtons(lobbyStages, i => { lobbyStage = i; sfx.pop(); lobbyModeUi(); }, lobbyStage);
   if (lobbyMode === "survivor") {
     lobbyStages.textContent = "";
@@ -4938,7 +6152,7 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, net, joyL, joyR, doAction };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
@@ -4964,9 +6178,11 @@ document.getElementById("join").addEventListener("click", async () => {
   document.getElementById("join").disabled = true; lobbyMsg.textContent = "Joining game " + code + "…";
   net.join(code, () => {
     lobby.hidden = true; introCard.hidden = false;
-    if (net.hostMode) { pk.stage = net.hostMode.n; pk.nbForce = net.hostMode.nb; begin("parkour", granted); }
+    if (net.hostSf) begin("safari", granted);
+    else if (net.hostMode) { pk.stage = net.hostMode.n; pk.nbForce = net.hostMode.nb; begin("parkour", granted); }
     else begin("rescue", granted);
     net.ui();
+    if (net.hostSf) game.say("You joined your friend's safari! Hop on an animal and explore together.", 4000); else
     if (net.hostSv) game.say("You joined your friend's Team Survivor game! Everyone has to help.", 4000); else
     game.say(game.mode === "parkour" ? "You joined your friend's Team parkour game! Work together to get through." : "You joined your friend's game! Rescue the " + game.noun().toLowerCase() + " together.", 4000);
   }, msg => showLobby(msg));
