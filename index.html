@@ -243,7 +243,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost pets, and watch out for rolling logs, mud and boulders.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
-      <li><b>Run</b><span>quick, bigger bounces (Floyd's Tornado power is a speed boost)</span></li>
+      <li><b>Run</b><span>quick, bigger bounces (speed powers like Floyd's Tornado or Rover's Zoomies make you dash)</span></li>
       <li><b>Jump</b><span>a fast hop upward</span></li>
       <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
       <li><b>Slide</b><span>swoop it down quickly</span></li>
@@ -253,6 +253,10 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="choice" data-hero="floyd" aria-pressed="true">Floyd<small>white ninja</small></button>
       <button class="choice" data-hero="nia" aria-pressed="false">Nia<small>black belt, water</small></button>
       <button class="choice" data-hero="dino" aria-pressed="false">Red Dino<small>poison spikes</small></button>
+      <button class="choice" data-hero="rover" aria-pressed="false">Rocket Rover<small>super dog</small></button>
+      <button class="choice" data-hero="kit" aria-pressed="false">Kit Comet<small>star cat</small></button>
+      <button class="choice" data-hero="sprocket" aria-pressed="false">Sprocket<small>robot</small></button>
+      <button class="choice" data-hero="owlivia" aria-pressed="false">Owlivia<small>night owl</small></button>
     </div>
     <button id="go">Free play</button>
     <p class="fine" style="opacity:1"><b>Who needs rescuing?</b></p>
@@ -468,6 +472,25 @@ const sfx = {
     [0.3, 0.55].forEach(at => hiss(0.12, 0.12, "highpass", 4000, 6000, 1, at));
   },
   blast() { tone("sawtooth", 160, 40, 0.5, 0.12); hiss(0.6, 0.3, "lowpass", 3000, 200, 0.8); tone("sine", 600, 1800, 0.25, 0.12); },
+  sniff() { for (let i = 0; i < 5; i++) hiss(0.08, 0.16, "bandpass", 1600, 2600, 4, i * 0.15); tone("sine", 900, 1300, 0.15, 0.05, { at: 0.8 }); },
+  megaBark() { [0, 0.24, 0.48].forEach(at => { tone("square", 560, 260, 0.13, 0.12, { at }); tone("sawtooth", 280, 130, 0.15, 0.08, { at }); hiss(0.1, 0.2, "bandpass", 1300, 700, 2, at); }); },
+  boomerang() { for (let i = 0; i < 7; i++) hiss(0.12, 0.12, "bandpass", 500 + (i % 3) * 400, 1500, 3, i * 0.14); },
+  slime() { [0, 0.18, 0.36].forEach(at => { tone("sine", 320, 90, 0.16, 0.18, { at }); hiss(0.1, 0.1, "lowpass", 900, 300, 2, at); }); },
+  dig() { for (let i = 0; i < 7; i++) hiss(0.11, 0.22, "lowpass", 900, 260, 1, i * 0.17); tone("sine", 70, 45, 0.6, 0.3); },
+  claw() { [0, 0.14, 0.28].forEach(at => { hiss(0.1, 0.24, "highpass", 4200, 1400, 1, at); tone("sawtooth", 2200, 700, 0.08, 0.05, { at }); }); },
+  whoosh() { hiss(0.7, 0.28, "bandpass", 300, 2200, 1.2); tone("sine", 400, 900, 0.4, 0.05); },
+  stars() { [1568, 2093, 2637, 3136, 2637, 2093].forEach((f, k) => tone("sine", f, f, 0.25, 0.05, { at: k * 0.1 })); },
+  catHiss() { hiss(0.9, 0.32, "highpass", 3000, 5200, 1); tone("sawtooth", 320, 220, 0.25, 0.03); },
+  boing() { tone("sine", 200, 760, 0.3, 0.2, { vib: 30, vibF: 18 }); tone("sine", 300, 900, 0.25, 0.1, { at: 0.5, vib: 30, vibF: 18 }); },
+  purr() { tone("sawtooth", 52, 48, 1.3, 0.12, { vib: 6, vibF: 24 }); hiss(1.3, 0.08, "lowpass", 300, 250, 1); [784, 988, 1175].forEach((f, k) => tone("sine", f, f, 0.3, 0.06, { at: 0.3 + k * 0.22 })); },
+  laser() { tone("sawtooth", 1500, 300, 0.6, 0.07, { vib: 70, vibF: 30 }); tone("square", 2300, 1900, 0.7, 0.03, { at: 0.05 }); },
+  rocket() { hiss(0.9, 0.26, "lowpass", 500, 2600, 1); tone("sawtooth", 80, 170, 0.8, 0.08); },
+  magnet() { tone("sine", 110, 220, 1.3, 0.18, { vib: 30, vibF: 8 }); tone("triangle", 440, 880, 1.1, 0.05, { vib: 15, vibF: 12 }); },
+  drill() { tone("sawtooth", 140, 190, 1.5, 0.07, { vib: 20, vibF: 40 }); hiss(1.5, 0.12, "bandpass", 1200, 1700, 2); },
+  scan() { [880, 1320, 880, 1320, 1760].forEach((f, k) => tone("sine", f, f, 0.12, 0.08, { at: k * 0.18 })); hiss(0.9, 0.05, "bandpass", 2000, 4000, 4); },
+  bots() { [0, 0.25, 0.5, 0.75].forEach((at, k) => { tone("square", 1100 + k * 150, 1600 + k * 150, 0.06, 0.05, { at }); tone("sine", 700, 500, 0.08, 0.06, { at: at + 0.08 }); }); },
+  hoot() { [0, 0.45].forEach(at => tone("sine", 430, 360, 0.38, 0.24, { at, vib: 6, vibF: 5, attack: 0.05 })); },
+  hypno() { tone("sine", 300, 620, 1.5, 0.08, { vib: 120, vibF: 3 }); tone("triangle", 600, 1240, 1.5, 0.03, { vib: 200, vibF: 3 }); },
   flyLoop() {
     hiss(0.9, 0.1, "bandpass", 450, 1500, 1);
     const f = 1500 + Math.random() * 800; tone("sine", f, f * 1.25, 0.09, 0.05, { at: 0.2 });
@@ -566,9 +589,74 @@ function detect(now) {
 // ---------- state machine ----------
 const POWERS = {
   floyd: [["ball", "Energy ball"], ["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["fusion", "Fusion"], ["tornado", "Tornado boost"]],
-  nia: [["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"]],
-  dino: [["chomp", "Chomp"], ["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"]]
+  nia: [["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"],
+    ["whirlpool", "Whirlpool"], ["geyser", "Geyser"], ["bubbles", "Bubble trap"], ["hail", "Hailstorm"], ["surf", "Wave surf"]],
+  dino: [["chomp", "Chomp"], ["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"], ["firebreath", "Fire breath"], ["poison", "Poison cloud"],
+    ["tailspin", "Tail spin"], ["stomp", "Stomp"], ["charge", "Dino charge"]],
+  rover: [["bone", "Bone boomerang"], ["megabark", "Mega bark"], ["sniff", "Super sniff"], ["zoomies", "Zoomies"], ["dig", "Super dig"],
+    ["pawshield", "Paw shield"], ["slobber", "Slobber splash"], ["copter", "Tail copter"]],
+  kit: [["claws", "Star claws"], ["pounce", "Comet pounce"], ["moonshield", "Moon shield"], ["nightvision", "Night vision"], ["stardust", "Stardust storm"],
+    ["hiss", "Hiss blast"], ["yarn", "Yarn lasso"], ["purr", "Purr power"]],
+  sprocket: [["laser", "Laser eyes"], ["rocketfist", "Rocket fist"], ["magnet", "Mega magnet"], ["forcefield", "Force field"], ["jet", "Jet boost"],
+    ["drill", "Drill down"], ["scan", "Scanner"], ["minibots", "Mini bots"]],
+  owlivia: [["feathers", "Feather darts"], ["gust", "Wing gust"], ["hypno", "Hypno eyes"], ["owlsight", "Owl sight"], ["swoop", "Silent swoop"],
+    ["moonbeam", "Moonbeam"], ["hoot", "Hoot blast"], ["featherstorm", "Feather storm"]]
 };
+// Extra powers for every hero. kind picks how the power looks (see FXK); snd picks the sound; boost powers are speed dashes.
+const FX = {
+  // Nia: more water powers
+  whirlpool: { label: "WHIRLPOOL!", icon: "🌀", kind: "swirl", c: "#2fa8ff", c2: "#dff8ff", snd: "wave" },
+  geyser: { label: "GEYSER!", icon: "⛲", kind: "geyser", c: "#3fb8ff", c2: "#ffffff", snd: "steam" },
+  bubbles: { label: "BUBBLE TRAP!", icon: "🫧", kind: "shot", sp: "bubble", n: 7, c: "#8fe3ff", snd: "bubble" },
+  hail: { label: "HAILSTORM!", icon: "🌨️", kind: "rainfx", sp: "hail", c: "#e6f8ff", snd: "ice" },
+  surf: { label: "WAVE SURF!", icon: "🏄", kind: "boost", c: "#3fb8ff", snd: "wave" },
+  // Red Dino
+  firebreath: { label: "FIRE BREATH!", icon: "🔥", kind: "beam", from: "mouth", c: "#ff5a1a", c2: "#ffe75a", snd: "fire" },
+  poison: { label: "POISON CLOUD!", icon: "🟢", kind: "cloud", c: "120,230,60", snd: "steam" },
+  tailspin: { label: "TAIL SPIN!", icon: "💫", kind: "swirl", c: "#ff3a3a", c2: "#9cff3a", snd: "whirl" },
+  stomp: { label: "EARTHQUAKE STOMP!", icon: "🦶", kind: "quake", c: "#8a6a4a", snd: "earth" },
+  charge: { label: "DINO CHARGE!", icon: "🐾", kind: "boost", c: "#ff3a3a", snd: "tornado" },
+  // Rocket Rover, the super dog
+  sniff: { label: "SUPER SNIFF!", icon: "👃", kind: "seek", sp: "nose", c: "#ffd23f", word: "SNIFF SNIFF!", snd: "sniff" },
+  megabark: { label: "MEGA BARK!", icon: "📢", kind: "rings", c: "#ffd23f", c2: "#ffffff", word: "WOOF!", snd: "megaBark" },
+  bone: { label: "BONE BOOMERANG!", icon: "🦴", kind: "shot", sp: "bone", n: 3, snd: "boomerang" },
+  zoomies: { label: "ZOOMIES!", icon: "💨", kind: "boost", c: "#ffd23f", snd: "tornado" },
+  dig: { label: "SUPER DIG!", icon: "⛏️", kind: "quake", sp: "dig", c: "#9a6a3a", snd: "dig" },
+  pawshield: { label: "PAW SHIELD!", icon: "🐾", kind: "shield", sp: "paw", c: "60,140,255", c2: "#bfe0ff", snd: "shield" },
+  slobber: { label: "SLOBBER SPLASH!", icon: "💦", kind: "shot", sp: "drool", n: 5, snd: "slime" },
+  copter: { label: "TAIL COPTER!", icon: "🚁", kind: "swirl", c: "#ffd23f", c2: "#e0373f", snd: "whirl" },
+  // Kit Comet, the star cat
+  claws: { label: "STAR CLAWS!", icon: "🐱", kind: "slash", c: "#c9a6ff", c2: "#ffffff", snd: "claw" },
+  pounce: { label: "COMET POUNCE!", icon: "☄️", kind: "boost", c: "#b98cff", snd: "whoosh" },
+  moonshield: { label: "MOON SHIELD!", icon: "🌙", kind: "shield", sp: "moon", c: "150,110,255", c2: "#e6dcff", snd: "shield" },
+  nightvision: { label: "NIGHT VISION!", icon: "👁️", kind: "seek", sp: "eye", c: "#6fdc5a", word: "I SEE YOU!", snd: "scan" },
+  stardust: { label: "STARDUST STORM!", icon: "🌟", kind: "rainfx", sp: "star", c: "#ffe066", snd: "stars" },
+  hiss: { label: "HISS BLAST!", icon: "😾", kind: "rings", c: "#b98cff", c2: "#ffffff", word: "HISSS!", snd: "catHiss" },
+  yarn: { label: "YARN LASSO!", icon: "🧶", kind: "shot", sp: "yarn", n: 2, snd: "boing" },
+  purr: { label: "PURR POWER!", icon: "💜", kind: "heal", c: "#ff7ad9", word: "purrrr", snd: "purr" },
+  // Sprocket, the robot
+  laser: { label: "LASER EYES!", icon: "🔴", kind: "beam", from: "eyes", thin: 1, c: "#ff2d3d", c2: "#ffffff", snd: "laser" },
+  rocketfist: { label: "ROCKET FIST!", icon: "👊", kind: "shot", sp: "fist", n: 2, snd: "rocket" },
+  magnet: { label: "MEGA MAGNET!", icon: "🧲", kind: "magnet", c: "#e8333a", c2: "#9ad7ff", snd: "magnet" },
+  forcefield: { label: "FORCE FIELD!", icon: "🔷", kind: "shield", sp: "hex", c: "60,230,255", c2: "#bff8ff", snd: "shield" },
+  jet: { label: "JET BOOST!", icon: "🚀", kind: "boost", c: "#ffb02e", snd: "rocket" },
+  drill: { label: "DRILL DOWN!", icon: "🔩", kind: "quake", sp: "drill", c: "#7a7f8a", snd: "drill" },
+  scan: { label: "SCANNER!", icon: "📡", kind: "seek", sp: "eye", c: "#4af0ff", word: "SCANNING...", snd: "scan" },
+  minibots: { label: "MINI BOTS!", icon: "🤖", kind: "shot", sp: "bot", n: 4, snd: "bots" },
+  // Owlivia, the night owl
+  feathers: { label: "FEATHER DARTS!", icon: "🪶", kind: "shot", sp: "feather", n: 7, snd: "shing" },
+  gust: { label: "WING GUST!", icon: "🌬️", kind: "wind", c: "#5aa8e8", snd: "whoosh" },
+  hypno: { label: "HYPNO EYES!", icon: "🌀", kind: "rings", spiral: 1, c: "#ffb21e", c2: "#b98cff", snd: "hypno" },
+  owlsight: { label: "OWL SIGHT!", icon: "🦉", kind: "seek", sp: "eye", c: "#ffb21e", word: "WHOO'S THERE?", snd: "scan" },
+  swoop: { label: "SILENT SWOOP!", icon: "🌙", kind: "boost", c: "#9fb8ff", snd: "whoosh" },
+  moonbeam: { label: "MOONBEAM!", icon: "🌕", kind: "skybeam", c: "#fff6c8", snd: "stars" },
+  hoot: { label: "HOOT BLAST!", icon: "📣", kind: "rings", c: "#ffd56a", c2: "#ffffff", word: "HOOOOT!", snd: "hoot" },
+  featherstorm: { label: "FEATHER STORM!", icon: "🌪️", kind: "rainfx", sp: "feather", c: "#e9d2a6", snd: "whoosh" }
+};
+const BOOST_OF = { nia: "surf", dino: "charge", rover: "zoomies", kit: "pounce", sprocket: "jet", owlivia: "swoop" };
+const HERO_ORDER = ["floyd", "nia", "dino", "rover", "kit", "sprocket", "owlivia"];
+let boostId = null;
+
 const ELEMENT = { fire: { c: "#ff6a1f", label: "FIRE!" }, ice: { c: "#7fd8ff", label: "ICE!" }, lightning: { c: "#ffe14d", label: "LIGHTNING!" }, earth: { c: "#5cbf4a", label: "EARTH!" } };
 let pendingPower = null;
 const powersEl = document.getElementById("powers"), powerBtn = document.getElementById("powerBtn");
@@ -580,7 +668,7 @@ try { const b = JSON.parse(localStorage.getItem("fmj-ball") || "null"); if (b &&
 const ballOpts = document.getElementById("ballOpts");
 function buildPowers() {
   powersEl.textContent = "";
-  POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.innerHTML = '<span class="ic">' + (ICON[id] || "✨") + '</span>' + label; powersEl.appendChild(b); });
+  POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.innerHTML = '<span class="ic">' + ((FX[id] && FX[id].icon) || ICON[id] || "✨") + '</span>' + label; powersEl.appendChild(b); });
   buildBallOpts();
 }
 function buildBallOpts() {
@@ -607,7 +695,10 @@ powerBtn.addEventListener("click", () => { const open = !powersEl.hidden || !bal
 const ICON = { fire: "🔥", ice: "❄️", lightning: "⚡", earth: "🪨", fusion: "🌀", tornado: "🌪️", ball: "🔮", wave: "🌊", snow: "☃️", rain: "🌧️", steam: "♨️",
   shield: "🛡️", self: "💧", chomp: "🦷", spikes: "🗡️", roar: "📣", dance: "🕺", gold: "✨", rainbow: "🌈" };
 function sideBtn(id, icon, label) { const b = document.getElementById(id); b.innerHTML = '<span class="ic">' + icon + '</span><span class="lb">' + label + '</span>'; b.setAttribute("aria-label", label); }
-const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "SPIKE ATTACK!", btn: "Spikes" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" } };
+const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "SPIKE ATTACK!", btn: "Spikes" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" },
+  rover: { name: "Rocket Rover", power: "WOOF POWER!", btn: "Bone" }, kit: { name: "Kit Comet", power: "STAR POWER!", btn: "Claws" },
+  sprocket: { name: "Sprocket", power: "ROBO POWER!", btn: "Laser" }, owlivia: { name: "Owlivia", power: "OWL POWER!", btn: "Feathers" } };
+const nextHero = h => HERO_ORDER[(HERO_ORDER.indexOf(h) + 1) % HERO_ORDER.length];
 let hero = "floyd";
 try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
 function setHero(h) {
@@ -618,7 +709,7 @@ function setHero(h) {
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
-document.getElementById("heroBtn").addEventListener("click", () => { setHero({ floyd: "nia", nia: "dino", dino: "floyd" }[hero]); initAudio(); sfx.pop(); });
+document.getElementById("heroBtn").addEventListener("click", () => { setHero(nextHero(hero)); initAudio(); sfx.pop(); });
 setHero(hero);
 const LABEL = { chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!" };
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
@@ -631,8 +722,9 @@ function setState(name, now, quiet) {
   state.name = name; state.since = now;
   if (name === "jump") { state.lockUntil = now + 900; sfx.jump(); }
   if (name === "slide") { state.lockUntil = now + 850; state.holdUntil = now + 1100; sfx.slide(); }
-  if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; state.power = pendingPower || (hero === "floyd" ? "fusion" : null); pendingPower = null;
-    if (hero === "nia") { const fi = NIA_FORMS.findIndex(f => f.id === state.power); niaForm = fi >= 0 ? fi : (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); }
+  if (name === "fusion") { state.lockUntil = now + 2600; state.holdUntil = now + 2600; state.power = pendingPower || (hero === "floyd" ? "fusion" : DEFAULT_FX[hero] || null); pendingPower = null;
+    if (FX[state.power]) (sfx[FX[state.power].snd] || sfx.fusion)();
+    else if (hero === "nia") { const fi = NIA_FORMS.findIndex(f => f.id === state.power); niaForm = fi >= 0 ? fi : (niaForm + 1) % NIA_FORMS.length; state.formSfx = false; sfx.water(); }
     else if (hero === "dino") fireSpikes(now);
     else if (state.power === "ball") { state.ball = { style: ball.style, power: ball.power }; state.thrown = false; sfx.charge(ball.power); }
     else if (ELEMENT[state.power]) sfx[state.power === "ice" ? "ice" : state.power]();
@@ -643,7 +735,7 @@ function setState(name, now, quiet) {
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = (name === "run" && hero === "floyd" && tornadoUntil > now) ? "Tornado Dash!" : name === "fusion" ? (hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
+  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (hero === "floyd" ? "Tornado Dash!" : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
   if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
@@ -662,8 +754,8 @@ function manualAct(act, powerId) {
   const now = performance.now();
   if (powerId) {
     const id = powerId;
-    if (hero === "dino") act = id === "spikes" ? "fusion" : id;
-    else if (id === "tornado") { act = "run"; tornadoUntil = now + 2600; sfx.tornado(); }
+    if (id === "tornado" || (FX[id] && FX[id].kind === "boost")) { act = "run"; tornadoUntil = now + 2600; boostId = id; (FX[id] ? sfx[FX[id].snd] || sfx.tornado : sfx.tornado)(); }
+    else if (hero === "dino" && ["chomp", "roar", "dance"].includes(id)) act = id;
     else { act = "fusion"; pendingPower = id; }
     if (state.name === "fusion") state.name = "idle";   // allow switching powers straight away
   }
@@ -857,6 +949,10 @@ function targetPose(now, dt) {
     if (state.power === "ball") {
       const thrown = state.thrown;
       Object.assign(p, { y: 0, rot: thrown ? 0.15 : -0.05, legF: 0.5, legB: -0.45, kneeF: 0.3, kneeB: 0.4, armF: thrown ? 1.75 : 1.45, armB: thrown ? 1.5 : 1.25, mouth: 2, eyes: 1 });
+    } else if (FX[state.power] && hero !== "dino") {   // new powers: aim forward, crouch to hit the ground, or float with arms spread
+      const kd = FX[state.power].kind, low = kd === "quake", fwd = ["beam", "shot", "rings", "slash", "magnet", "seek", "wind"].includes(kd);
+      if (fwd || low) Object.assign(p, { y: 0, rot: low ? 0.05 : 0.08, legF: 0.5, legB: -0.45, kneeF: low ? 0.7 : 0.3, kneeB: low ? 0.8 : 0.4, armF: low ? 0.6 : 1.65, armB: low ? 0.9 : 0.5 + Math.sin(t * 4) * 0.1, mouth: 2, eyes: 1 });
+      else Object.assign(p, { y: 30 * rise * (1 - fall) + Math.sin(t * 5) * 4, rot: 0, legF: 0.25, legB: -0.25, kneeF: 0.3, kneeB: 0.3, armF: 1.9, armB: 2.4, mouth: 2, eyes: 1 });
     } else
     Object.assign(p, { y: 45 * rise * (1 - fall) + Math.sin(t * 5) * 4, rot: 0, legF: 0.25, legB: -0.25, kneeF: 0.3, kneeB: 0.3, armF: el > 1.8 ? 1.6 : 2.9, armB: el > 1.8 ? -0.6 : 2.7, mouth: 2, eyes: 1 });
   } else if (st === "chomp") {
@@ -1259,6 +1355,7 @@ function flexTarget(now, dino) {
   else if (st === "fly") { f.tb = -0.16 + Math.sin(t * 3) * 0.04; f.hd = -0.75; f.nA = -0.55; f.eF = 0.08; f.eB = 0.25; }   // superhero arch, head up to see ahead
   else if (st === "fusion") {
     if (dino) { const k = Math.sin(el * 12) * 0.5 + 0.5; f.tb = k * 0.04; f.nA = -0.1 - k * 0.15; }   // recoil with each volley
+    else if (FX[state.power] && ["beam", "shot", "rings", "slash", "magnet", "seek"].includes(FX[state.power].kind)) { f.tb = 0.16; f.hd = -0.05; f.tw = 0.7; f.eF = 0.15; f.eB = 0.9; }   // aim it forward
     else if (state.power === "ball") { f.tb = state.thrown ? 0.32 : 0.16; f.hd = -0.08; f.tw = state.thrown ? 0.9 : -0.4; f.eF = f.eB = state.thrown ? 0.1 : 1.0; }
     else if (el > 1.8) { f.tb = 0.22; f.hd = 0; f.tw = 0.6; f.eF = 0.1; f.eB = 0.9; }   // throwing the power forward
     else { f.tb = -0.16; f.hd = -0.3; f.eF = f.eB = 0.25; }   // arching up, looking at the power
@@ -1299,9 +1396,9 @@ function bodyFlex(now, dino) {
   return F;
 }
 function drawHero(now) {
-  const isNia = hero === "nia";
+  const isNia = hero === "nia", isFloyd = hero === "floyd", X = HX[hero];
   const elp = (now - state.since) / 1000;
-  HF = isNia ? ((state.name === "fusion" && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && elp > 0.3) ? HF_WATER : HF_NIA) : HF_FLOYD;
+  HF = X ? X.pal : isNia ? ((state.name === "fusion" && !FX[state.power] && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && elp > 0.3) ? HF_WATER : HF_NIA) : HF_FLOYD;
   glowAmt = state.name === "fusion" && elp < 2.3 ? Math.min(1, elp / 0.35) * (elp > 1.9 ? (2.3 - elp) / 0.4 : 1) : 0;
   const s = S() * 1.15, gx = charX(), gy = groundY();
   const lift = Math.max(0, pose.y), fusing = state.name === "fusion";
@@ -1312,25 +1409,27 @@ function drawHero(now) {
     const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sr);
     sg.addColorStop(0, "rgba(25,30,50," + a + ")"); sg.addColorStop(0.6, "rgba(25,30,50," + a * 0.55 + ")"); sg.addColorStop(1, "rgba(25,30,50,0)");
     ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    // warm golden aura and drifting sparkles
+    if (isFloyd) {   // warm golden aura and drifting sparkles
     const ay = gy - pose.y * S() - 75 * s, ar = 80 * s;
     const ag = ctx.createRadialGradient(gx, ay, 0, gx, ay, ar);
     ag.addColorStop(0, "rgba(255,215,110," + (0.22 + 0.06 * Math.sin(time * 3)) + ")"); ag.addColorStop(1, "rgba(255,215,110,0)");
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(gx, ay, ar, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     if (Math.random() < 0.07) particles.push({ x: gx + (Math.random() - 0.5) * 90 * s, y: ay + (Math.random() - 0.5) * 120 * s, vx: (Math.random() - 0.5) * 20, vy: -30, life: 0.9, size: 2.5, kind: "star", color: Math.random() < 0.6 ? "#ffd23f" : "#ffffff" });
+    }
   } else {
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
   ctx.beginPath(); ctx.ellipse(gx, gy + 4, 32 * s * Math.max(0.4, 1 - lift / 250), 7 * s, 0, 0, Math.PI * 2); ctx.fill();
   }
   const balling = fusing && state.power === "ball";
-  if (fusing && !balling) (isNia ? waterPower : fusionAura)(gx, gy - pose.y * S() - 70 * s, (now - state.since) / 1000);
+  const fxId = fusing && X && !FX[state.power] ? DEFAULT_FX[hero] : state.power;
+  if (fusing && !balling) { if (FX[fxId]) powerFx(heroFxPts(fxId, gx, gy - pose.y * S(), s, elp)); else (isNia ? waterPower : fusionAura)(gx, gy - pose.y * S() - 70 * s, elp); }
 
   ctx.save();
   ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
   const hipY = -40;
   ctx.translate(0, hipY); ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (fusing && !isNia) { ctx.shadowColor = "#ffd75a"; ctx.shadowBlur = 16; }
+  if (fusing && !isNia) { ctx.shadowColor = "#ffd75a"; ctx.shadowBlur = X ? 0 : 16; }
   const flow = Math.min(1, Math.abs(speed) / 200) + (state.name === "fly" ? 0.6 : 0);
   // bend at the waist and turn the head like a person: everything above the belt pivots at the waist, the head at the neck
   const F = bodyFlex(now, false), WAIST = -47, tw = F.tw * 3.5;
@@ -1338,11 +1437,13 @@ function drawHero(now) {
   const headTurn = () => { ctx.translate(2, -100); ctx.rotate(F.hd); ctx.translate(-2, 100); };
   const WD = breeze(time), HB = F.hb, gust = Math.sin(time * 11) * WD * 2.5;   // wind flutter and hair bounce
   const flowH = Math.min(1.5, flow + WD * 0.35);
+  const XO = { flow, flowH, HB, WD, gust, tw, fusing, el: elp, F };
   bend(F.tb);
 
   // scarf tails streaming behind (Floyd) / long ponytail (Nia)
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
-  if (isNia) { ctx.save(); headTurn(); niaPonytail(flowH, HB, WD); ctx.restore(); }
+  if (X) X.back(XO);
+  else if (isNia) { ctx.save(); headTurn(); niaPonytail(flowH, HB, WD); ctx.restore(); }
   else for (let i = 0; i < 2; i++) {
     const flow = flowH, w = Math.sin(time * (7 + 6 * flow) + i * 1.7) * (3 + 7 * flow) + gust + HB * (8 + i * 3);
     ctx.fillStyle = i ? HF.giShade : HF.gi;
@@ -1352,7 +1453,7 @@ function drawHero(now) {
     ctx.quadraticCurveTo(-22 - 8 * flow, -88 + w + i * 6, -6, -92 + i * 4); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
-  if (sh3d) { backStaff(-6, -52, -40, -134); backStaff(-22, -56, 24, -140); }
+  if (isFloyd) { backStaff(-6, -52, -40, -134); backStaff(-22, -56, 24, -140); }
   // back limbs
   if (HF.armor) pauldron(-11 - tw, -86, true);
   hfArm(-10 - tw, -84, pose.armB, true, F.eB);
@@ -1378,11 +1479,12 @@ function drawHero(now) {
     ctx.fillStyle = vg; ctx.fill();
   }
   ctx.stroke();
+  if (X) X.chest(XO); else {
   ctx.strokeStyle = HF.trim; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(-10, -92); ctx.quadraticCurveTo(-2, -74, 8, -54); ctx.moveTo(10, -92); ctx.quadraticCurveTo(6, -80, 1, -72); ctx.stroke();
   ctx.strokeStyle = "rgba(42,38,48,.25)"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(-12, -60); ctx.quadraticCurveTo(-4, -56, 2, -60); ctx.stroke();
-  if (!isNia) {   // black ink brush strokes across the white gi, like the picture
+  if (isFloyd) {   // black ink brush strokes across the white gi, like the picture
     ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 1.8; ctx.lineJoin = "miter";
     ctx.beginPath(); ctx.moveTo(-16, -66); ctx.lineTo(-9, -62); ctx.lineTo(-12, -56); ctx.lineTo(-5, -52);
     ctx.moveTo(15, -64); ctx.lineTo(9, -60); ctx.lineTo(12, -55);
@@ -1410,9 +1512,11 @@ function drawHero(now) {
     ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(tw * 0.5, -72, 12.5, 0, Math.PI * 2); ctx.fill();
   }
   }
+  }
   ctx.restore();
   bend(F.tb * 0.4);   // the belt follows the hips a little
   // belt with knot and tails: gold for Floyd, black belt for Nia
+  if (X) X.belt(XO); else {
   const beltFill = (a, b) => isNia ? "#141418" : goldGrad(a, b);
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
   ctx.fillStyle = beltFill(-51, -42); ctx.beginPath(); ctx.moveTo(-15, -51); ctx.lineTo(16, -51); ctx.lineTo(15, -42); ctx.lineTo(-15, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1433,12 +1537,14 @@ function drawHero(now) {
     });
     ctx.fillStyle = "#1d1a22"; ctx.fillRect(-14, -48, 22, 2);   // dark belt band
   }
+  }
   ctx.restore();
   bend(F.tb);
 
   // neck and head
   ctx.fillStyle = HF.skinShade; ctx.fillRect(-4, -100, 9, 8);
   ctx.save(); headTurn(); ctx.translate(3, -112);
+  if (X) X.head(XO); else {
   ctx.fillStyle = HF.skin; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-13, -10); ctx.quadraticCurveTo(-14, 8, -6, 14); ctx.quadraticCurveTo(4, 19, 13, 10); ctx.quadraticCurveTo(16, -2, 13, -12); ctx.quadraticCurveTo(0, -20, -13, -10); ctx.closePath(); ctx.fill();
   if (sh3d) {
@@ -1491,6 +1597,7 @@ function drawHero(now) {
   ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(-6, -27); ctx.quadraticCurveTo(-2, -31, 2, -30); ctx.moveTo(-10, -36); ctx.quadraticCurveTo(-4, -39, 2, -37); ctx.stroke();
   }
+  }
   ctx.restore();
 
   // front arm and armour
@@ -1508,7 +1615,7 @@ function drawHero(now) {
 function drawTornado(now) {
   // Floyd's Tornado Dash: a spinning white-and-gold funnel
   const s = S() * 1.15, gx = charX(), gy = groundY();
-  const grow = Math.min(1, (now - state.since) / 250);
+  const grow = Math.max(0.01, Math.min(1, (now - state.since) / 250));
   ctx.fillStyle = "rgba(35,48,74,.18)"; ctx.beginPath(); ctx.ellipse(gx, gy + 4, 40 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save(); ctx.translate(gx, gy); ctx.lineCap = "round";
   const H = 150 * s * grow;
@@ -1530,9 +1637,602 @@ function drawTornado(now) {
   if (Math.random() < 0.5) puff(gx, gy, 1);
   speedLines(gx - 30 * s, gy);
 }
+// ---------- more heroes: Rocket Rover (super dog), Kit Comet (star cat), Sprocket (robot), Owlivia (night owl) ----------
+// They share drawHero's bendy body (waist, elbows, knees, head turn, breeze); each brings its own head, back piece, chest emblem and belt.
+const HF_ROVER = { line: "#3a2a1e", gi: "#e0373f", giShade: "#a82430", skin: "#d9a066", skinShade: "#b07a44", hair: "#8a5228", hairShade: "#5e3418",
+  eye: "#6a4420", glove: "#f6f2e8", boot: "#1f4fae", armor: false, trim: "#ffd23f", glow: "255,205,90", nia: false };
+const HF_KIT = { line: "#2a1b3a", gi: "#7b4fd6", giShade: "#56329f", skin: "#f2a24e", skinShade: "#c9772a", hair: "#b4601d", hairShade: "#8a4512",
+  eye: "#5fd84a", glove: "#eeeaf8", boot: "#eeeaf8", armor: false, trim: "#d6dcff", glow: "205,160,255", nia: false };
+const HF_SPROCKET = { line: "#1c2a3a", gi: "#4a8ff0", giShade: "#2f64b8", skin: "#d8e0ea", skinShade: "#98a6b9", hair: "#ffb02e", hairShade: "#c47a10",
+  eye: "#4af0ff", glove: "#aab7c9", boot: "#2b3a52", armor: false, trim: "#ffb02e", glow: "80,240,255", nia: false };
+const HF_OWL = { line: "#2a2030", gi: "#2e4596", giShade: "#1f2d6a", skin: "#a8774a", skinShade: "#7a522e", hair: "#8a5f38", hairShade: "#5e3d20",
+  eye: "#ffb21e", glove: "#f0d58a", boot: "#1b2350", armor: false, trim: "#ffd56a", glow: "255,230,140", nia: false };
+function blinkNow() {
+  const b = time > blinkAt && time < blinkAt + 0.12;
+  if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
+  return b;
+}
+function starPath(x, y, r1, r2, n, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n - Math.PI / 2, r = i % 2 ? r2 : r1; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+}
+function bonePath(L, r) {   // a cartoon dog bone centred on 0,0, lying along x
+  ctx.beginPath(); ctx.rect(-L / 2, -r * 0.55, L, r * 1.1);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { ctx.moveTo(sx * L / 2 + r, sy * r * 0.6); ctx.arc(sx * L / 2, sy * r * 0.6, r, 0, Math.PI * 2); }
+}
+function pawPath(x, y, r) {
+  ctx.beginPath(); ctx.ellipse(x, y + r * 0.35, r * 0.62, r * 0.5, 0, 0, Math.PI * 2);
+  [[-0.62, -0.28], [-0.22, -0.62], [0.22, -0.62], [0.62, -0.28]].forEach(([dx, dy]) => { ctx.moveTo(x + dx * r + r * 0.22, y + dy * r); ctx.arc(x + dx * r, y + dy * r, r * 0.22, 0, Math.PI * 2); });
+}
+function suitBelt(fill, buckle) {
+  ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(-15, -51); ctx.lineTo(16, -51); ctx.lineTo(15, -42); ctx.lineTo(-15, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-14, -50, 29, 2);
+  ctx.save(); ctx.translate(5, -46.5); buckle(); ctx.restore();
+}
+function headGrad(light, mid, dark) {
+  const g = ctx.createRadialGradient(7, -10, 1, 2, -2, 22);
+  g.addColorStop(0, light); g.addColorStop(0.55, mid); g.addColorStop(1, dark);
+  return g;
+}
+function toonEye(x, y, rx, ry, iris, ir, slit, blink, lidCol) {
+  if (blink) { ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y + 2, x + rx, y); ctx.stroke(); return; }
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const ig = ctx.createRadialGradient(x + 1, y + 1, 0.3, x + 1, y, ir);
+  ig.addColorStop(0, "#ffffff"); ig.addColorStop(0.25, iris); ig.addColorStop(1, shade(iris, -45));
+  ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(x + 1, y + 0.3, ir, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0d0d16"; ctx.beginPath();
+  if (slit) ctx.ellipse(x + 1.2, y + 0.3, ir * 0.28, ir * 0.85, 0, 0, Math.PI * 2); else ctx.arc(x + 1.2, y + 0.3, ir * 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + 2.2, y - ir * 0.45, ir * 0.32, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 0.4, y + ir * 0.5, ir * 0.15, 0, Math.PI * 2); ctx.fill();
+  if (lidCol) { ctx.strokeStyle = lidCol; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+}
+const HX = {
+  rover: {
+    pal: HF_ROVER,
+    back(o) {
+      // a wagging tail, then a big blue cape that streams out behind
+      const wag = Math.sin(time * (state.name === "idle" ? 10 : 15)) * 0.45;
+      ctx.save(); ctx.translate(-12, -50); ctx.rotate(-0.7 + wag);
+      ctx.fillStyle = HF.skin; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(1, -3); ctx.quadraticCurveTo(-12, -8, -17, -24); ctx.quadraticCurveTo(-14, -27, -11, -23); ctx.quadraticCurveTo(-8, -10, 2, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f6ead4"; ctx.beginPath(); ctx.moveTo(-17, -24); ctx.quadraticCurveTo(-14, -27, -11, -23); ctx.lineTo(-13, -19); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      const fl = o.flowH, w = Math.sin(time * (5 + 6 * fl)) * (3 + 6 * fl) + o.gust * 1.5 + o.HB * 9, w2 = Math.sin(time * (5 + 6 * fl) - 1.3) * (3 + 7 * fl) + o.gust;
+      const cg = ctx.createLinearGradient(-60, 0, 10, 0); cg.addColorStop(0, "#123a8c"); cg.addColorStop(0.6, "#1f5fd1"); cg.addColorStop(1, "#2d74f0");
+      ctx.fillStyle = cg; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, -94);
+      ctx.quadraticCurveTo(-24 - 16 * fl, -76 + w * 0.3, -30 - 38 * fl, -30 + w - fl * 34);
+      ctx.quadraticCurveTo(-22 - 34 * fl, -24 + w2 - fl * 32, -14 - 28 * fl, -30 + w * 0.8 - fl * 28);
+      ctx.quadraticCurveTo(-7 - 20 * fl, -24 + w2 * 0.7 - fl * 22, 0 - 12 * fl, -32 + w * 0.4 - fl * 16);
+      ctx.quadraticCurveTo(-2, -70, 9, -94); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(10,30,90,.45)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-8, -88); ctx.quadraticCurveTo(-16 - 14 * fl, -62 + w * 0.4, -20 - 26 * fl, -34 + w * 0.8 - fl * 28); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.beginPath(); ctx.moveTo(-3, -90); ctx.quadraticCurveTo(-8 - 10 * fl, -64 + w * 0.3, -8 - 16 * fl, -36 + w * 0.5 - fl * 20); ctx.stroke();
+    },
+    chest(o) {
+      // gold cape clasps and a round badge with a bone on it
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.5;
+      for (const x of [-11, 11]) { ctx.fillStyle = goldGrad(-94, -86); ctx.beginPath(); ctx.arc(x, -90, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -60); ctx.quadraticCurveTo(-16, -78, -12, -88); ctx.stroke();
+      const ex = -1 + o.tw * 0.5;
+      ctx.save(); ctx.translate(ex, -72); ctx.rotate(o.fusing ? Math.sin(time * 12) * 0.2 : 0);
+      ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#e0373f"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(-0.5); ctx.strokeStyle = HF.line; ctx.lineWidth = 2.4; bonePath(9, 2.6); ctx.stroke(); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.restore();
+      const eg = ctx.createRadialGradient(ex - 3, -76, 0.5, ex, -72, 11); eg.addColorStop(0, "rgba(255,255,255,.7)"); eg.addColorStop(0.5, "rgba(255,255,255,0)"); eg.addColorStop(1, "rgba(0,0,0,.2)");
+      ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, -72, 10.5, 0, Math.PI * 2); ctx.fill();
+    },
+    belt() { suitBelt(goldGrad(-51, -42), () => { ctx.fillStyle = "#e0373f"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; pawPath(0, 0.3, 3.6); ctx.fill(); }); },
+    head(o) {
+      const blink = blinkNow(), fl = o.flowH;
+      const earSw = Math.sin(time * (5 + 6 * fl)) * (0.08 + 0.14 * fl) + o.HB * 0.3 + Math.sin(time * 11) * o.WD * 0.06 + fl * 0.35;
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.save(); ctx.translate(8, -15); ctx.rotate(0.2 + earSw * 0.7);   // far ear peeks over the top
+      ctx.fillStyle = HF.hairShade; ctx.beginPath(); ctx.ellipse(3, -1, 4.5, 8, 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = headGrad("#f2cf9c", HF.skin, HF.skinShade);
+      ctx.beginPath(); ctx.ellipse(1, -3, 15, 15.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f6e3c2"; ctx.beginPath(); ctx.moveTo(3, -2); ctx.quadraticCurveTo(4, -13, 9, -18.4); ctx.quadraticCurveTo(12, -11, 13, -2); ctx.closePath(); ctx.fill();   // white blaze
+      const open = pose.mouth === 2 || (o.fusing && state.power === "megabark");
+      const mg = ctx.createLinearGradient(0, -8, 0, 12); mg.addColorStop(0, "#fff4e0"); mg.addColorStop(1, "#e6c79a");
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.moveTo(5, -4); ctx.quadraticCurveTo(19, -8.5, 27, -3.5); ctx.quadraticCurveTo(31.5, 3, 27, 8); ctx.quadraticCurveTo(17, 12, 6, 9); ctx.closePath(); ctx.fill(); ctx.stroke();   // snout
+      if (open) {
+        ctx.fillStyle = "#6e1a26"; ctx.beginPath(); ctx.moveTo(11, 7.5); ctx.lineTo(27, 7); ctx.quadraticCurveTo(24, 17, 15, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ff7a92"; ctx.beginPath(); ctx.ellipse(18, 15, 4.2, 3.4, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(23, 7.2); ctx.lineTo(24.5, 10.5); ctx.lineTo(25.8, 7.1); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.moveTo(27, 4.5); ctx.lineTo(26, 7.5); ctx.quadraticCurveTo(21, 11, 15, 8.5); ctx.stroke();
+        if (Math.sin(time * 0.8) > 0.2 && state.name !== "fly") { ctx.fillStyle = "#ff7a92"; ctx.beginPath(); ctx.ellipse(21, 11, 2.6, 3.4, 0.3, 0, Math.PI); ctx.fill(); ctx.stroke(); }   // happy tongue
+      }
+      const ng = ctx.createRadialGradient(26, -0.8, 0.3, 27, 0.3, 5); ng.addColorStop(0, "#6b5a55"); ng.addColorStop(0.35, "#1d1412"); ng.addColorStop(1, "#000");
+      ctx.fillStyle = ng; ctx.beginPath(); ctx.ellipse(27.4, 0.4, 4.6, 3.5, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(26.2, -1, 1.3, 0.8, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(90,50,20,.5)"; for (const [x, y] of [[17, 3], [20, 4.5], [17.5, 6]]) { ctx.beginPath(); ctx.arc(x, y, 0.7, 0, 7); ctx.fill(); }   // whisker dots
+      for (const ex of [2, 12.5]) toonEye(ex, -5.5, 3.9, 4.5, HF.eye, 2.8, false, blink);
+      ctx.strokeStyle = HF.hairShade; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-2, -12); ctx.quadraticCurveTo(2, -14, 6, -12.5); ctx.moveTo(9.5, -12.5); ctx.quadraticCurveTo(13, -14.5, 16.5, -12); ctx.stroke();
+      // flying goggles pushed up on his forehead
+      ctx.strokeStyle = "#2b2b33"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14.5, -8); ctx.quadraticCurveTo(-4, -19, 15.5, -13.5); ctx.stroke();
+      ctx.save(); ctx.translate(7, -16.5);
+      ctx.fillStyle = goldGrad(-5, 5); ctx.strokeStyle = HF.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, 6.2, 5, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const lg = ctx.createLinearGradient(-4, -4, 4, 4); lg.addColorStop(0, "#fff7d0"); lg.addColorStop(0.4, "#ff9a3c"); lg.addColorStop(1, "#b8460e");
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(0.3, 0.2, 4.2, 3.3, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-2.5, -0.8); ctx.lineTo(-0.6, -2.4); ctx.stroke();
+      ctx.restore();
+      // big floppy ear: swings as he runs, bounces as he lands
+      ctx.save(); ctx.translate(-5, -14); ctx.rotate(0.22 + earSw);
+      const eg = ctx.createLinearGradient(-12, 0, 4, 0); eg.addColorStop(0, HF.hairShade); eg.addColorStop(1, HF.hair);
+      ctx.fillStyle = eg; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(1, -1); ctx.quadraticCurveTo(-13, 0, -12, 18); ctx.quadraticCurveTo(-10, 27, -3, 24); ctx.quadraticCurveTo(4, 13, 4, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-1, 2); ctx.quadraticCurveTo(-6, 10, -6, 20); ctx.stroke();
+      ctx.restore();
+    }
+  },
+  kit: {
+    pal: HF_KIT,
+    back(o) {
+      // long striped tail that curls up and sways
+      const fl = o.flowH, w = Math.sin(time * (2.6 + 4 * fl)) * (6 + 6 * fl) + o.gust * 1.5 + o.HB * 7, curl = Math.sin(time * 1.7) * 4;
+      const path = () => { ctx.beginPath(); ctx.moveTo(-11, -48);
+        ctx.bezierCurveTo(-34 - 12 * fl, -46 + w * 0.3, -46 - 22 * fl, -70 + w * 0.6 + fl * 20, -38 - 28 * fl, -96 + w + fl * 36);
+        ctx.quadraticCurveTo(-32 - 28 * fl + curl, -110 + w + fl * 38, -22 - 24 * fl + curl, -102 + w * 1.1 + fl * 36); };
+      ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      path(); ctx.strokeStyle = HF.line; ctx.lineWidth = 11; ctx.stroke();
+      path(); ctx.strokeStyle = HF.skin; ctx.lineWidth = 7.5; ctx.stroke();
+      path(); ctx.strokeStyle = HF.hair; ctx.setLineDash([4, 7]); ctx.lineDashOffset = 2; ctx.stroke(); ctx.setLineDash([]);
+      path(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    },
+    chest(o) {
+      // silver piping and a comet emblem
+      ctx.strokeStyle = HF.trim; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-15, -90); ctx.quadraticCurveTo(-4, -82, 0, -92); ctx.quadraticCurveTo(6, -82, 16, -90); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-15, -64); ctx.lineTo(-13, -46); ctx.moveTo(15, -64); ctx.lineTo(13, -46); ctx.stroke();
+      const ex = -1 + o.tw * 0.5;
+      ctx.save(); ctx.translate(ex, -72);
+      ctx.strokeStyle = "rgba(214,220,255,.9)"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-3, -1 + i * 3); ctx.quadraticCurveTo(-9, 1 + i * 3, -14, 5 + i * 4); ctx.stroke(); }
+      ctx.fillStyle = "#ffe066"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;
+      starPath(2, -2, 8, 3.6, 5, o.fusing ? time * 6 : 0.2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(0, -4, 1.6, 0, 7); ctx.fill();
+      ctx.restore();
+    },
+    belt() { suitBelt("#d6dcff", () => { ctx.fillStyle = "#ffe066"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3; starPath(0, 0, 5.5, 2.5, 5, 0); ctx.fill(); ctx.stroke(); }); },
+    head(o) {
+      const blink = blinkNow(), twitch = Math.sin(time * 0.7) > 0.88 ? Math.sin(time * 40) * 0.18 : 0, hb = o.HB * 0.1;
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      const ear = (x, y, rot, k, inner) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+        ctx.fillStyle = HF.skin; ctx.beginPath(); ctx.moveTo(-7 * k, 3); ctx.quadraticCurveTo(-3 * k, -9 * k, 1, -17 * k); ctx.quadraticCurveTo(6 * k, -6 * k, 8 * k, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (inner) { ctx.fillStyle = "#ffb3c7"; ctx.beginPath(); ctx.moveTo(-3.5 * k, 1); ctx.quadraticCurveTo(-1 * k, -7 * k, 1, -11 * k); ctx.quadraticCurveTo(4 * k, -4 * k, 4.5 * k, 1); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+      };
+      ear(-7, -12, -0.45 - hb, 0.9, false);
+      // round head with fluffy cheek tufts
+      ctx.fillStyle = headGrad("#ffd29a", HF.skin, HF.skinShade);
+      ctx.beginPath(); ctx.moveTo(-14, -5); ctx.quadraticCurveTo(-13, -18, 2, -18.5); ctx.quadraticCurveTo(17, -18.5, 18, -5);
+      ctx.lineTo(22, 1); ctx.lineTo(17.5, 3.5); ctx.lineTo(20, 8.5); ctx.lineTo(13, 10); ctx.quadraticCurveTo(6, 16, -2, 14); ctx.lineTo(-9, 15.5); ctx.lineTo(-9, 10.5); ctx.lineTo(-16, 9); ctx.lineTo(-13, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ear(10, -14, 0.22 + twitch + hb, 1, true);
+      ctx.strokeStyle = HF.hair; ctx.lineWidth = 2.4;   // tabby stripes
+      ctx.beginPath(); ctx.moveTo(1, -18); ctx.lineTo(2, -12.5); ctx.moveTo(6, -18.5); ctx.lineTo(6.4, -13); ctx.moveTo(11, -17.5); ctx.lineTo(10.4, -12.5);
+      ctx.moveTo(-13.5, -3); ctx.lineTo(-8, -2); ctx.moveTo(-13.5, 2); ctx.lineTo(-8.5, 2.5); ctx.stroke();
+      ctx.fillStyle = "#fff4e4"; ctx.beginPath(); ctx.ellipse(11.5, 6, 8, 5.2, 0, 0, Math.PI * 2); ctx.fill();   // muzzle
+      for (const ex of [2, 13.5]) toonEye(ex, -4, 4.2, 4.6, HF.eye, 3.4, true, blink, HF.line);
+      ctx.fillStyle = "#ff8fb0"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(10, 2.3); ctx.lineTo(15, 2.3); ctx.lineTo(12.5, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.beginPath();
+      if (pose.mouth === 2 || (o.fusing && state.power === "hiss")) {
+        ctx.fillStyle = "#8a2b3a"; ctx.moveTo(9, 7.5); ctx.quadraticCurveTo(12.5, 13.5, 16, 7.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(9.8, 7.8); ctx.lineTo(10.6, 10); ctx.lineTo(11.4, 7.9); ctx.moveTo(13.6, 7.9); ctx.lineTo(14.4, 10); ctx.lineTo(15.2, 7.8); ctx.fill();
+      } else { ctx.moveTo(12.5, 5); ctx.lineTo(12.5, 7); ctx.moveTo(9.5, 8); ctx.quadraticCurveTo(11, 9.5, 12.5, 7); ctx.quadraticCurveTo(14, 9.5, 15.5, 8); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 1;   // whiskers
+      const wq = Math.sin(time * 3) * 0.6;
+      ctx.beginPath(); ctx.moveTo(17, 5); ctx.lineTo(31, 2 + wq); ctx.moveTo(17, 6.8); ctx.lineTo(32, 7 + wq); ctx.moveTo(16.5, 8.5); ctx.lineTo(30, 12 + wq); ctx.stroke();
+      ctx.strokeStyle = "rgba(60,30,20,.5)"; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(-5, 4); ctx.moveTo(6, 8); ctx.lineTo(-4, 9); ctx.stroke();
+      ctx.fillStyle = "rgba(255,120,150,.35)"; ctx.beginPath(); ctx.ellipse(-3, 6, 3, 2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#d6dcff"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1; starPath(-9, 13, 2.6, 1.1, 4, time); ctx.fill(); ctx.stroke();   // little star earring
+    }
+  },
+  sprocket: {
+    pal: HF_SPROCKET,
+    back(o) {
+      // jetpack: the thrusters fire while flying or boosting
+      const now = performance.now();
+      const flame = state.name === "fly" || (state.name === "run" && tornadoUntil > now) || (o.fusing && state.power === "rocketfist");
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      const jg = ctx.createLinearGradient(-34, 0, -12, 0); jg.addColorStop(0, "#7d8aa0"); jg.addColorStop(0.45, "#eef2f8"); jg.addColorStop(1, "#9aa6b8");
+      ctx.fillStyle = jg; rrect(-34, -95, 20, 38, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = HF.trim; ctx.fillRect(-33, -84, 18, 4); ctx.strokeRect(-33, -84, 18, 4);
+      ctx.fillStyle = "#38465c"; rrect(-34, -60, 9, 8, 2); ctx.fill(); ctx.stroke(); rrect(-23, -60, 9, 8, 2); ctx.fill(); ctx.stroke();
+      if (flame) for (const x of [-29.5, -18.5]) {
+        const L = 16 + Math.random() * 12 + (state.name === "fly" ? 8 : 0);
+        const fg = ctx.createLinearGradient(0, -52, 0, -52 + L); fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.3, "#ffd23f"); fg.addColorStop(0.7, "#ff6a1f"); fg.addColorStop(1, "rgba(255,80,20,0)");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(x - 4.5, -52); ctx.quadraticCurveTo(x, -52 + L * 1.1, x + 4.5, -52); ctx.closePath(); ctx.fill();
+      }
+    },
+    chest(o) {
+      const ex = o.tw * 0.5;
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6;
+      ctx.fillStyle = "#1d3156"; rrect(ex - 11, -86, 22, 24, 5); ctx.fill(); ctx.stroke();
+      ["#ff4d5e", "#ffd23f", "#5cff8a"].forEach((c, i) => { ctx.fillStyle = Math.sin(time * 5 + i * 2) > -0.2 ? c : "#334"; ctx.beginPath(); ctx.arc(ex - 6 + i * 6, -81, 2, 0, 7); ctx.fill(); });
+      ctx.fillStyle = o.fusing ? "#ffffff" : HF.trim; ctx.beginPath();   // lightning bolt badge
+      ctx.moveTo(ex + 1, -77); ctx.lineTo(ex - 5, -70); ctx.lineTo(ex - 0.5, -70); ctx.lineTo(ex - 2.5, -64); ctx.lineTo(ex + 5, -72); ctx.lineTo(ex + 0.5, -72); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#c5d0de"; for (const [x, y] of [[-14, -88], [14, -88], [-12, -52], [12, -52]]) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill(); ctx.stroke(); }   // rivets
+      ctx.strokeStyle = "rgba(20,40,80,.35)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-15, -60); ctx.lineTo(15, -60); ctx.stroke();
+    },
+    belt() { suitBelt("#38465c", () => { ctx.fillStyle = "#4af0ff"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3; rrect(-5, -3.5, 10, 7, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(-3.5, -2, 3, 1.5); }); },
+    head(o) {
+      const blink = blinkNow(), sway = Math.sin(time * (4 + 5 * o.flowH)) * (2 + 3 * o.flowH) + o.HB * 6 + Math.sin(time * 9) * o.WD;
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(2, -18); ctx.quadraticCurveTo(2 - sway * 0.3, -27, 2 - sway, -34); ctx.stroke();   // springy antenna
+      ctx.save(); const on = Math.sin(time * 4) > 0; ctx.shadowColor = "#ffb02e"; ctx.shadowBlur = on ? 10 : 0;
+      ctx.fillStyle = on ? "#ffd23f" : "#ff8a1f"; ctx.beginPath(); ctx.arc(2 - sway, -35, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.restore(); ctx.stroke();
+      const hg = ctx.createLinearGradient(-14, -18, 16, 14); hg.addColorStop(0, "#ffffff"); hg.addColorStop(0.35, "#dfe6ef"); hg.addColorStop(1, "#7f8ca1");
+      ctx.fillStyle = hg; rrect(-14, -19, 31, 33, 10); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-9, -15); ctx.quadraticCurveTo(-2, -18, 6, -17); ctx.stroke();
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.fillStyle = HF.skinShade; ctx.beginPath(); ctx.arc(-12, -1, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // ear bolt
+      ctx.fillStyle = HF.trim; ctx.beginPath(); ctx.arc(-12, -1, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0f1d2b"; rrect(-3, -12, 21, 16, 6); ctx.fill(); ctx.stroke();   // visor screen
+      const laser = o.fusing && state.power === "laser", ec = laser ? "#ff2d3d" : HF.eye;
+      ctx.save(); ctx.shadowColor = ec; ctx.shadowBlur = 8; ctx.fillStyle = ec;
+      for (const ex of [4, 12]) { if (blink && !laser) ctx.fillRect(ex - 2.5, -4.5, 5, 1.8); else { rrect(ex - 2.3, -8.5 + (pose.eyes === 1 ? -0.6 : 0), 4.6, 7.5, 2); ctx.fill(); } }
+      ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.moveTo(-1, -11); ctx.lineTo(7, -11); ctx.lineTo(1, 2); ctx.lineTo(-2, 2); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.shadowColor = HF.eye; ctx.shadowBlur = 5; ctx.fillStyle = HF.eye;   // LED mouth
+      if (pose.mouth === 2) { ctx.strokeStyle = HF.eye; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(8, 8.5, 2.6, 0, Math.PI * 2); ctx.stroke(); }
+      else for (let i = 0; i < 5; i++) { const x = 3 + i * 2.6, y = 7.5 + Math.sin((i / 4) * Math.PI) * 2; ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8); }
+      ctx.restore();
+    }
+  },
+  owlivia: {
+    pal: HF_OWL,
+    back(o) {
+      // feathered wings: folded on her back, they spread when she flies, jumps or uses a power
+      const st = state.name, now = performance.now();
+      const open = st === "fly" ? 1 : (st === "jump" || st === "air" || st === "flip") ? 0.65 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > now) ? 0.9 : 0;
+      const F = o.F; F.wing = (F.wing || 0) + (open - (F.wing || 0)) * 0.14;
+      const spread = st === "fly" ? 1.25 : 2.15;   // flying flat out, the wings reach up; standing, they reach up and back
+      F.wa = (F.wa == null ? spread : F.wa) + (spread - (F.wa == null ? spread : F.wa)) * 0.12;
+      const flap = Math.sin(time * (st === "fly" ? 10 : 6)) * 0.45 * F.wing + Math.sin(time * 1.3) * 0.03 + o.HB * 0.06;
+      const wing = (dx, dark, extra) => {
+        ctx.save(); ctx.translate(-7 + dx, -88); ctx.rotate(0.18 + F.wing * (F.wa - 0.18) + flap + extra * (1 - F.wing * 0.6)); ctx.scale(1 + 0.35 * F.wing, 1 + 0.35 * F.wing);
+        const g = ctx.createLinearGradient(-14, 0, 8, 0); g.addColorStop(0, dark ? HF.hairShade : HF.hair); g.addColorStop(1, dark ? shade(HF.hairShade, -10) : "#b98a5a");
+        ctx.fillStyle = g; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(4, -3); ctx.bezierCurveTo(-11, 1, -18, 26, -10, 56);
+        for (let k = 1; k <= 5; k++) { const u = k / 5, x = -10 + 16 * u, y = 56 - 48 * u; ctx.quadraticCurveTo(x - 2 + 5, y + 6, x, y); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = dark ? "rgba(255,240,210,.25)" : "rgba(255,240,210,.55)"; ctx.lineWidth = 1.3;
+        for (let k = 1; k <= 4; k++) { const u = k / 5; ctx.beginPath(); ctx.moveTo(1, 2); ctx.quadraticCurveTo(-8 + 8 * u, 20, -10 + 16 * u, 56 - 48 * u); ctx.stroke(); }
+        ctx.fillStyle = "rgba(244,228,196,.85)"; ctx.beginPath(); ctx.ellipse(-3, 10, 3.5, 8, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      wing(5, true, 0.25);
+      wing(0, false, 0);
+    },
+    chest(o) {
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1.6;   // feather pattern
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = -12 + c * 8 + (r % 2) * 4, y = -60 + r * 5; ctx.beginPath(); ctx.arc(x, y, 3.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
+      const ex = -1 + o.tw * 0.5;
+      ctx.save(); ctx.translate(ex, -76);
+      ctx.fillStyle = goldGrad(-10, 10); ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, 9, 0.6, Math.PI * 2 - 0.6); ctx.arc(4.5, 0, 7.2, Math.PI * 2 - 0.95, 0.95, true); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff6c8"; starPath(6, -3, 3, 1.3, 4, o.fusing ? time * 6 : 0); ctx.fill();
+      ctx.restore();
+    },
+    belt() { suitBelt(goldGrad(-51, -42), () => { ctx.fillStyle = HF.gi; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(0, 0, 3, 0.7, Math.PI * 2 - 0.7); ctx.arc(1.8, 0, 2.4, Math.PI * 2 - 1, 1, true); ctx.closePath(); ctx.fill(); }); },
+    head(o) {
+      const blink = blinkNow(), hb = o.HB * 0.12, hyp = o.fusing && state.power === "hypno";
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      const tuft = (x, y, rot) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = HF.hairShade;
+        ctx.beginPath(); ctx.moveTo(-4.5, 2); ctx.quadraticCurveTo(-4, -9, 0, -17); ctx.quadraticCurveTo(2, -9, 5, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,240,210,.4)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-0.5, -12); ctx.stroke(); ctx.restore(); };
+      tuft(-6, -14, -0.4 - hb); tuft(11, -15, 0.25 + hb);
+      ctx.fillStyle = headGrad("#c99a6a", HF.skin, HF.skinShade);
+      ctx.beginPath(); ctx.ellipse(2, -2, 16.5, 16.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(60,35,15,.35)"; ctx.lineWidth = 1.2;   // little feather scallops
+      for (const [x, y] of [[-8, -11], [-3, -14], [-11, -4], [-10, 4], [-6, 10]]) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0.3, Math.PI - 0.3); ctx.stroke(); }
+      ctx.fillStyle = "#f6e8c8"; ctx.strokeStyle = HF.skinShade; ctx.lineWidth = 1.5;   // heart-shaped face disc
+      ctx.beginPath(); ctx.arc(1.5, -2, 8.6, 0, Math.PI * 2); ctx.moveTo(22.3, -2); ctx.arc(13.7, -2, 8.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f6e8c8"; ctx.beginPath(); ctx.ellipse(7.6, 1, 6, 7, 0, 0, Math.PI * 2); ctx.fill();
+      for (const ex of [1.5, 13.7]) {
+        if (blink) { ctx.fillStyle = HF.skin; ctx.beginPath(); ctx.arc(ex, -2, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ex - 5.5, -2); ctx.quadraticCurveTo(ex, 0.5, ex + 5.5, -2); ctx.stroke(); continue; }
+        const ig = ctx.createRadialGradient(ex + 1, -1, 0.5, ex, -2, 6); ig.addColorStop(0, "#fff3b0"); ig.addColorStop(0.5, HF.eye); ig.addColorStop(1, "#c46a00");
+        ctx.fillStyle = ig; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ex, -2, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (hyp) { ctx.strokeStyle = "#5a2a8a"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let a = 0; a < 12; a += 0.4) { const r = a * 0.42, aa = a - time * 8; ctx.lineTo(ex + Math.cos(aa) * r, -2 + Math.sin(aa) * r); } ctx.stroke(); }
+        else { ctx.fillStyle = "#120a10"; ctx.beginPath(); ctx.arc(ex + 0.8, -1.6, pose.eyes === 1 ? 2.4 : 3.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + 2.3, -3.6, 1.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(ex - 0.6, 0.4, 0.6, 0, 7); ctx.fill(); }
+      }
+      ctx.strokeStyle = HF.hairShade; ctx.lineWidth = 2.6;   // feathery brows
+      ctx.beginPath(); ctx.moveTo(-5, -10.5); ctx.quadraticCurveTo(1, -12, 7, -8.5); ctx.moveTo(8.5, -8.5); ctx.quadraticCurveTo(14, -12, 20, -10.5); ctx.stroke();
+      ctx.fillStyle = "#f0b43c"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;   // little hooked beak
+      if (pose.mouth === 2 || (o.fusing && state.power === "hoot")) {
+        ctx.beginPath(); ctx.moveTo(5.2, 2); ctx.quadraticCurveTo(7.7, 0, 10.2, 2); ctx.lineTo(7.7, 5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e09a20"; ctx.beginPath(); ctx.moveTo(5.8, 7.5); ctx.lineTo(9.6, 7.5); ctx.lineTo(7.7, 10.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else { ctx.beginPath(); ctx.moveTo(5.2, 2); ctx.quadraticCurveTo(7.7, 0, 10.2, 2); ctx.quadraticCurveTo(9.5, 7, 7.4, 9.5); ctx.quadraticCurveTo(5.8, 6, 5.2, 2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,130,150,.3)"; ctx.beginPath(); ctx.ellipse(-4, 6, 2.8, 1.8, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(19, 6, 2.4, 1.6, 0, 0, 7); ctx.fill();
+    }
+  }
+};
+const DEFAULT_FX = { rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers" };
+
+// ---------- power effects for the new powers ----------
+function fxSpark(x, y, vx, vy, life, size, kind, color) {
+  // particles live in screen space, so mirror them when the hero faces left
+  const f = Math.sign(ctx.getTransform().a) || 1, cx = charX();
+  particles.push({ x: cx + f * (x - cx), y, vx: vx * f, vy, life, size, kind, color });
+}
+function fxWord(x, y, text, col, k) {
+  ctx.save(); ctx.translate(x, y); const sc = 0.6 + 0.4 * Math.min(1, k * 3); ctx.scale(sc, sc); ctx.rotate(-0.12);
+  ctx.font = "900 " + Math.round(20 * S()) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 5 * S(); ctx.strokeText(text, 0, 0); ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+const SPR = {
+  bone(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.strokeStyle = "#3a2a1e"; ctx.lineWidth = 4 * s; bonePath(22 * s, 6 * s); ctx.stroke(); ctx.fillStyle = "#fff8ea"; ctx.fill(); ctx.restore(); },
+  bubble(x, y, s, r, d, t) { const R = (12 + 4 * Math.sin(t * 6)) * s; const g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.3, 1, x, y, R);
+    g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(0.5, "rgba(150,225,255,.2)"); g.addColorStop(1, "rgba(80,180,255,.55)");
+    ctx.fillStyle = g; ctx.strokeStyle = "rgba(220,250,255,.95)"; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x - R * 0.4, y - R * 0.45, R * 0.22, R * 0.13, -0.6, 0, 7); ctx.fill(); },
+  drool(x, y, s) { ctx.fillStyle = "rgba(190,240,255,.9)"; ctx.strokeStyle = "rgba(90,170,220,.9)"; ctx.lineWidth = 1.5 * s;
+    ctx.beginPath(); ctx.moveTo(x - 12 * s, y - 14 * s); ctx.quadraticCurveTo(x - 10 * s, y + 4 * s, x, y + 10 * s); ctx.quadraticCurveTo(x + 12 * s, y + 4 * s, x + 10 * s, y - 8 * s); ctx.quadraticCurveTo(x, y - 4 * s, x - 12 * s, y - 14 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x - 3 * s, y - 2 * s, 2.5 * s, 0, 7); ctx.fill(); },
+  yarn(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#ff6fae"; ctx.strokeStyle = "#8a1f52"; ctx.lineWidth = 1.6 * s;
+    ctx.beginPath(); ctx.arc(0, 0, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.ellipse(0, 0, 11 * s, Math.abs(i) * 3.5 * s + 1, 0.7, 0, Math.PI * 2); ctx.stroke(); } ctx.restore(); },
+  fist(x, y, s) { const fg = ctx.createLinearGradient(x - 50 * s, 0, x, 0); fg.addColorStop(0, "rgba(255,120,30,0)"); fg.addColorStop(1, "rgba(255,200,60,.9)");
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(x - 14 * s, y - 7 * s); ctx.lineTo(x - (46 + Math.random() * 12) * s, y); ctx.lineTo(x - 14 * s, y + 7 * s); ctx.fill();
+    ctx.strokeStyle = "#1c2a3a"; ctx.lineWidth = 2 * s; const g = ctx.createLinearGradient(0, y - 12 * s, 0, y + 12 * s); g.addColorStop(0, "#eef2f8"); g.addColorStop(1, "#7f8ca1");
+    ctx.fillStyle = "#4a8ff0"; rrect(x - 20 * s, y - 8 * s, 10 * s, 16 * s, 3 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = g; rrect(x - 12 * s, y - 11 * s, 22 * s, 22 * s, 7 * s); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(x + 2 * s, y - 6 * s + i * 6 * s); ctx.lineTo(x + 9 * s, y - 6 * s + i * 6 * s); } ctx.stroke(); },
+  bot(x, y, s, r, d, t) { ctx.strokeStyle = "#1c2a3a"; ctx.lineWidth = 1.5 * s; ctx.fillStyle = "#d8e0ea"; rrect(x - 8 * s, y - 14 * s, 16 * s, 14 * s, 4 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f1d2b"; rrect(x - 5 * s, y - 11 * s, 11 * s, 6 * s, 2 * s); ctx.fill(); ctx.fillStyle = "#4af0ff"; ctx.fillRect(x - 3 * s, y - 10 * s, 2 * s, 3 * s); ctx.fillRect(x + 2 * s, y - 10 * s, 2 * s, 3 * s);
+    ctx.beginPath(); ctx.moveTo(x, y - 14 * s); ctx.lineTo(x, y - 19 * s); ctx.stroke(); ctx.fillStyle = "#ffb02e"; ctx.beginPath(); ctx.arc(x, y - 20 * s, 2 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#4a8ff0"; const k = Math.sin(t * 20) * 2 * s; ctx.fillRect(x - 6 * s, y, 4 * s, 4 * s + k); ctx.fillRect(x + 2 * s, y, 4 * s, 4 * s - k); },
+  feather(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#f4e4c4"; ctx.strokeStyle = "#5e3d20"; ctx.lineWidth = 1.3 * s;
+    ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.quadraticCurveTo(0, -6 * s, -12 * s, -3 * s); ctx.lineTo(-10 * s, 0); ctx.lineTo(-12 * s, 3 * s); ctx.quadraticCurveTo(0, 6 * s, 14 * s, 0); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-14 * s, 0); ctx.lineTo(14 * s, 0); ctx.stroke(); ctx.restore(); },
+  star(x, y, s, r) { ctx.fillStyle = "#ffe066"; ctx.strokeStyle = "#a86a00"; ctx.lineWidth = 1.2 * s; starPath(x, y, 8 * s, 3.5 * s, 5, r); ctx.fill(); ctx.stroke(); },
+  hail(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#f2fbff"; ctx.strokeStyle = "#7cc8ef"; ctx.lineWidth = 1.4 * s;
+    ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(6 * s, -2 * s); ctx.lineTo(4 * s, 6 * s); ctx.lineTo(-4 * s, 6 * s); ctx.lineTo(-6 * s, -2 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+};
+const FXK = {
+  beam(o, d, s, el, k) {
+    const ox = d.from === "eyes" ? o.ex : o.mx, oy = d.from === "eyes" ? o.ey : o.my, L = Math.min(W * 0.8, 400 * s) * k;
+    if (d.thin) {   // twin laser beams with a glowing core
+      for (const dy of [-2.5, 2.5]) {
+        ctx.strokeStyle = d.c; ctx.globalAlpha *= 0.5; ctx.lineWidth = 10 * s; ctx.beginPath(); ctx.moveTo(ox, oy + dy * s); ctx.lineTo(ox + L, oy + dy * s + L * 0.12); ctx.stroke(); ctx.globalAlpha /= 0.5;
+        ctx.strokeStyle = d.c; ctx.lineWidth = 4.5 * s; ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8 * s; ctx.stroke();
+      }
+      const g = ctx.createRadialGradient(ox + L, oy + L * 0.12, 0, ox + L, oy + L * 0.12, 26 * s); g.addColorStop(0, "#fff"); g.addColorStop(0.4, d.c); g.addColorStop(1, "rgba(255,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox + L, oy + L * 0.12, 26 * s, 0, 7); ctx.fill();
+      if (k >= 1 && Math.random() < 0.5) fxSpark(ox + L, oy + L * 0.12, (Math.random() - 0.5) * 200, -80 - Math.random() * 120, 0.5, 3, "star", Math.random() < 0.5 ? d.c : "#fff");
+      return;
+    }
+    const top = [], bot = [];   // a flickering cone of fire
+    for (let i = 0; i <= 16; i++) { const u = i / 16, x = ox + L * u, hw = (3 + 30 * u) * s * (1 + 0.18 * Math.sin(time * 30 + u * 11)), y = oy + u * u * L * 0.1; top.push([x, y - hw]); bot.push([x, y + hw]); }
+    const g = ctx.createLinearGradient(ox, 0, ox + L, 0); g.addColorStop(0, d.c2); g.addColorStop(0.35, d.c); g.addColorStop(1, "rgba(255,60,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); top.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(255,240,180,.5)"; ctx.beginPath();
+    top.forEach(([x, y], i) => { const b = bot[i], m = (y + b[1]) / 2; i ? ctx.lineTo(x, m - (m - y) * 0.4) : ctx.moveTo(x, m); });
+    for (let i = bot.length - 1; i >= 0; i--) { const m = (top[i][1] + bot[i][1]) / 2; ctx.lineTo(bot[i][0], m + (bot[i][1] - m) * 0.4); } ctx.fill();
+    if (Math.random() < 0.7) fxSpark(ox + L * (0.4 + Math.random() * 0.6), oy + (Math.random() - 0.5) * 30 * s, 120 + Math.random() * 120, -60 - Math.random() * 60, 0.7, 3 + Math.random() * 3, "star", Math.random() < 0.5 ? d.c : d.c2);
+  },
+  rings(o, d, s, el, k) {
+    const ox = d.spiral ? o.ex : o.mx, oy = d.spiral ? o.ey : o.my;
+    for (let i = 0; i < 5; i++) {
+      const r = ((el * 300 + i * 64) % 330) * s, a = Math.max(0, 1 - r / (330 * s));
+      ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = i % 2 ? d.c2 : d.c; ctx.lineWidth = (8 - i) * s;
+      ctx.beginPath(); ctx.arc(ox + 6 * s, oy, r, -0.9, 0.9); ctx.stroke(); ctx.restore();
+    }
+    if (d.spiral) {   // spinning hypno spirals in front of her eyes
+      for (let j = 0; j < 3; j++) { const cx = ox + (60 + j * 70) * s * k, R = (16 + j * 4) * s;
+        ctx.strokeStyle = j % 2 ? d.c2 : d.c; ctx.lineWidth = 3 * s; ctx.beginPath();
+        for (let a = 0; a < 14; a += 0.3) { const r = a / 14 * R, aa = a - time * 9; ctx.lineTo(cx + Math.cos(aa) * r, oy + Math.sin(aa) * r); } ctx.stroke(); }
+    }
+    if (d.word) fxWord(ox + 70 * s, oy - 40 * s, d.word, d.c, el);
+  },
+  shot(o, d, s, el, k) {
+    const n = d.n || 5, ox = o.hx, oy = o.hy;
+    for (let i = 0; i < n; i++) {
+      const t = el - 0.2 - i * (d.sp === "feather" ? 0.16 : 0.32); if (t < 0 || t > 1.7) continue;
+      let x, y, r = 0;
+      if (d.sp === "bone") { const u = Math.min(Math.PI, t * 2.2); x = ox + Math.sin(u) * 300 * s; y = oy - Math.sin(u) * 26 * s + i * 8 * s; r = t * 20; if (u >= Math.PI) continue; }
+      else if (d.sp === "bubble") { x = ox + t * 230 * s; y = oy - t * 50 * s + Math.sin(t * 7 + i) * 10 * s - (i % 3) * 14 * s; }
+      else if (d.sp === "drool") { x = ox + t * 270 * s; y = oy + (-150 * t + 300 * t * t) * s; if (y > o.base) { if (Math.random() < 0.3) { for (let q = 0; q < 2; q++) fxSpark(x, o.base, (Math.random() - 0.5) * 160, -60 - Math.random() * 80, 0.5, 3, "dust", "rgba(190,240,255,.95)"); } continue; } }
+      else if (d.sp === "bot") { x = ox + t * 170 * s; y = o.base - 4 * s - Math.abs(Math.sin(t * 9 + i)) * 26 * s; }
+      else if (d.sp === "yarn") { x = ox + t * 300 * s; y = Math.min(o.base - 11 * s, oy + t * t * 260 * s); r = t * 14;
+        ctx.strokeStyle = "#ff6fae"; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + x) / 2, Math.max(oy, y) + 20 * s, x, y); ctx.stroke(); }
+      else { x = ox + t * (d.sp === "feather" ? 420 : 330) * s; y = oy + ((i % 3) - 1) * 12 * s; r = 0; }
+      ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, (1.7 - t) / 0.3)); SPR[d.sp](x, y, s, r, d, t); ctx.restore();
+    }
+  },
+  shield(o, d, s, el) {
+    const pop = Math.min(1, el / 0.25), wob = Math.sin(time * 14) * 3 * s * pop, R = 96 * s * pop, cx = o.x, cy = o.y - 4 * s;
+    const g = ctx.createRadialGradient(cx - 25 * s, cy - 30 * s, 5, cx, cy, R + 1);
+    g.addColorStop(0, "rgba(255,255,255,.45)"); g.addColorStop(0.65, "rgba(" + d.c + ",.15)"); g.addColorStop(1, "rgba(" + d.c + ",.55)");
+    ctx.fillStyle = g; ctx.strokeStyle = d.c2; ctx.lineWidth = 4 * s;
+    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, R + wob), Math.max(1, R * 1.06 - wob), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(" + d.c + ",.6)"; ctx.lineWidth = 2 * s; ctx.fillStyle = "rgba(255,255,255,.55)";
+    if (d.sp === "hex") { const h = 18 * s; for (let y = -6; y <= 6; y++) for (let x = -5; x <= 5; x++) { const px = cx + x * h * 1.5, py = cy + y * h * 1.73 + (x % 2 ? h * 0.86 : 0); ctx.beginPath(); for (let a = 0; a < 6; a++) ctx.lineTo(px + Math.cos(a * Math.PI / 3) * h, py + Math.sin(a * Math.PI / 3) * h); ctx.closePath(); ctx.stroke(); } }
+    else if (d.sp === "paw") { pawPath(cx + 48 * s, cy - 8 * s, 18 * s); ctx.fill(); pawPath(cx - 40 * s, cy + 30 * s, 10 * s); ctx.fill(); pawPath(cx - 20 * s, cy - 55 * s, 9 * s); ctx.fill(); }
+    else { for (let i = 0; i < 6; i++) { const a = time * 1.5 + i * 1.05; starPath(cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8, 6 * s, 2.6 * s, 5, a); ctx.fill(); }
+      ctx.fillStyle = "rgba(255,250,220,.8)"; ctx.beginPath(); ctx.arc(cx + 50 * s, cy - 30 * s, 16 * s, 0.6, Math.PI * 2 - 0.6); ctx.arc(cx + 58 * s, cy - 30 * s, 13 * s, Math.PI * 2 - 0.95, 0.95, true); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.ellipse(cx - 40 * s, cy - 50 * s, 12 * s * pop, 7 * s * pop, -0.6, 0, 7); ctx.fill();
+  },
+  quake(o, d, s, el, k) {
+    const base = o.base, len = 320 * s * k;
+    ctx.strokeStyle = "#2e2218"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(o.x + 10 * s, base + 2 * s);   // zig-zag crack along the ground
+    for (let x = 0; x < len; x += 16 * s) ctx.lineTo(o.x + 10 * s + x, base + 2 * s + ((x / (16 * s)) % 2 ? 5 : -2) * s);
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) {   // rocks and dirt pop up one after another
+      const t = el - 0.15 - i * 0.12; if (t < 0 || t > 1.3) continue;
+      const x = o.x + (40 + i * 36) * s, h = Math.sin(Math.min(1, t / 1.3) * Math.PI) * (36 + (i % 3) * 22) * s;
+      ctx.save(); ctx.translate(x, base - h); ctx.rotate(t * 6 + i);
+      ctx.fillStyle = i % 2 ? d.c : shade(d.c, 25); ctx.strokeStyle = "#2e2218"; ctx.lineWidth = 2 * s; const r = (7 + (i % 3) * 3) * s;
+      ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(-r * 0.4, -r); ctx.lineTo(r * 0.7, -r * 0.7); ctx.lineTo(r, r * 0.3); ctx.lineTo(0, r); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (Math.random() < 0.15) fxSpark(x, base, (Math.random() - 0.5) * 80, -40 - Math.random() * 60, 0.6, 6, "dust", "rgba(150,120,90,.7)");
+    }
+    if (d.sp === "drill") {   // spinning drill bit going into the ground ahead
+      const x = o.x + 34 * s, y = base - 6 * s;
+      ctx.fillStyle = "#c5ccd8"; ctx.strokeStyle = "#1c2a3a"; ctx.lineWidth = 2 * s;
+      ctx.beginPath(); ctx.moveTo(x - 12 * s, y - 18 * s); ctx.lineTo(x + 12 * s, y - 18 * s); ctx.lineTo(x, y + 12 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#5a6474"; for (let i = 0; i < 4; i++) { const v = ((time * 4 + i / 4) % 1); ctx.beginPath(); ctx.moveTo(x - 12 * s * (1 - v), y - 18 * s + v * 30 * s); ctx.lineTo(x + 8 * s * (1 - v), y - 12 * s + v * 30 * s); ctx.stroke(); }
+    }
+    if (d.sp === "dig" && Math.random() < 0.8) fxSpark(o.x - 10 * s, base - 4 * s, -80 - Math.random() * 160, -160 - Math.random() * 160, 0.8, 5, "dust", Math.random() < 0.5 ? "#8a5a2b" : "#b5895a");   // dirt flying out behind
+  },
+  cloud(o, d, s, el, k) {
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4 + time * 0.7, r = (30 + 90 * k + (i % 4) * 16) * s;
+      const x = o.x + 50 * s * k + Math.cos(a) * r * 1.1, y = o.y + Math.sin(a) * r * 0.45 - 6 * s, R = ((18 + (i % 3) * 9) * (0.5 + 0.5 * k) + Math.sin(time * 3 + i) * 3) * s;
+      ctx.fillStyle = "rgba(" + d.c + "," + (0.28 + (i % 3) * 0.08) + ")"; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(" + d.c + ",.9)"; ctx.lineWidth = 2.5 * s;   // wiggly stink lines
+    for (let j = 0; j < 4; j++) { const x = o.x + (20 + j * 40) * s, y = o.y - 40 * s; ctx.beginPath(); for (let u = 0; u < 1; u += 0.1) ctx.lineTo(x + Math.sin(u * 12 + time * 8 + j) * 4 * s, y - u * 50 * s); ctx.stroke(); }
+  },
+  swirl(o, d, s, el, k) {
+    for (let i = 0; i < 5; i++) {
+      const yy = o.y + (62 - i * 32) * s, rx = (72 - i * 5) * s * k, a0 = time * (8 + i) + i * 1.3;
+      ctx.strokeStyle = i % 2 ? d.c2 : d.c; ctx.lineWidth = (7 - i) * s;
+      ctx.beginPath(); ctx.ellipse(o.x, yy, Math.max(1, rx), Math.max(1, rx * 0.28), -0.1, a0, a0 + 3.8); ctx.stroke();
+    }
+    for (let i = 0; i < 14; i++) { const a = time * 7 + i * 0.45, y = o.y + (60 - (i * 9) % 120) * s, rx = (60 + (i % 3) * 14) * s * k;
+      ctx.fillStyle = i % 2 ? d.c : d.c2; ctx.beginPath(); ctx.arc(o.x + Math.cos(a) * rx, y + Math.sin(a) * rx * 0.25, 3.5 * s, 0, 7); ctx.fill(); }
+  },
+  seek(o, d, s, el, k) {
+    for (let i = 0; i < 3; i++) {   // radar rings sweeping along the ground
+      const r = ((el * 430 + i * 150) % 600) * s; ctx.save(); ctx.globalAlpha *= Math.max(0, 1 - r / (600 * s));
+      ctx.strokeStyle = d.c; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.ellipse(o.x, o.base, r, r * 0.12, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    const ox = d.sp === "nose" ? o.mx : o.ex, oy = d.sp === "nose" ? o.my : o.ey, sw = Math.sin(time * 3) * 0.3, L = 320 * s * k;
+    const g = ctx.createLinearGradient(ox, oy, ox + L, oy); g.addColorStop(0, d.c); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.save(); ctx.globalAlpha *= 0.35; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy);
+    ctx.lineTo(ox + Math.cos(sw - 0.28) * L, oy + Math.sin(sw - 0.28) * L + 40 * s); ctx.lineTo(ox + Math.cos(sw + 0.28) * L, oy + Math.sin(sw + 0.28) * L + 40 * s); ctx.closePath(); ctx.fill(); ctx.restore();
+    if (d.sp === "nose") { ctx.strokeStyle = d.c; ctx.lineWidth = 2.5 * s; for (let j = 0; j < 3; j++) { const x = ox + (14 + ((el * 60 + j * 14) % 42)) * s; ctx.beginPath(); for (let u = 0; u < 1; u += 0.1) ctx.lineTo(x - u * 12 * s, oy - 10 * s + j * 8 * s + Math.sin(u * 9 + time * 10) * 3 * s); ctx.stroke(); } }
+    if (d.word) fxWord(o.x + 60 * s, o.y - 120 * s, d.word, d.c, el);
+  },
+  rainfx(o, d, s, el, k) {
+    for (let i = 0; i < 18; i++) {
+      const t = (el * 1.3 + i * 0.137) % 1; if (el < 0.4 && t > el * 2.5) continue;
+      const x = o.x + (30 + ((i * 53) % 300)) * s + t * 40 * s, y = -20 + t * (o.base + 20);
+      if (d.sp === "star") { ctx.strokeStyle = "rgba(255,230,120,.5)"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 14 * s, y - 34 * s); ctx.stroke(); }
+      SPR[d.sp](x, y, s, d.sp === "feather" ? Math.sin(time * 4 + i) * 0.8 + 1.4 : time * 3 + i, d, t);
+      if (t > 0.93 && Math.random() < 0.3) fxSpark(x, o.base, (Math.random() - 0.5) * 120, -60 - Math.random() * 80, 0.5, 3, "star", d.c);
+    }
+  },
+  heal(o, d, s, el, k) {
+    const g = ctx.createRadialGradient(o.x, o.y, 5, o.x, o.y, 110 * s); g.addColorStop(0, "rgba(255,150,220,.35)"); g.addColorStop(1, "rgba(255,150,220,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, 110 * s, 0, 7); ctx.fill();
+    for (let i = 0; i < 9; i++) {   // hearts float up
+      const t = (el * 0.8 + i * 0.111) % 1, x = o.x + Math.sin(i * 2.3 + t * 5) * 70 * s, y = o.y + 60 * s - t * 170 * s, r = (5 + (i % 3) * 2) * s;
+      ctx.save(); ctx.globalAlpha *= 1 - t; ctx.fillStyle = i % 3 ? d.c : "#ffffff"; ctx.beginPath();
+      ctx.moveTo(x, y + r); ctx.bezierCurveTo(x - r * 2, y - r * 0.4, x - r * 0.9, y - r * 1.8, x, y - r * 0.6); ctx.bezierCurveTo(x + r * 0.9, y - r * 1.8, x + r * 2, y - r * 0.4, x, y + r); ctx.fill(); ctx.restore();
+    }
+    if (d.word) fxWord(o.x + 40 * s, o.y - 110 * s, d.word, d.c, el);
+  },
+  slash(o, d, s, el) {
+    for (let j = 0; j < 3; j++) {   // three sets of glowing claw swipes
+      const t = el - 0.15 - j * 0.55; if (t < 0 || t > 0.6) continue;
+      const u = Math.min(1, t / 0.15), a = 1 - Math.max(0, (t - 0.25) / 0.35), dx = o.x + (50 + j * 26) * s, dy = o.y - (j % 2 ? 10 : 40) * s;
+      ctx.save(); ctx.globalAlpha *= a; ctx.globalCompositeOperation = "lighter";
+      for (let c = 0; c < 3; c++) {
+        const x0 = dx + c * 12 * s, y0 = dy - 30 * s, x1 = x0 + 44 * s * u, y1 = y0 + 62 * s * u;
+        ctx.strokeStyle = d.c; ctx.lineWidth = 9 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + 30 * s * u, y0 + 20 * s * u, x1, y1); ctx.stroke();
+        ctx.strokeStyle = d.c2; ctx.lineWidth = 3 * s; ctx.stroke();
+      }
+      ctx.restore();
+      if (u >= 1 && Math.random() < 0.5) fxSpark(dx + 40 * s, dy + 20 * s, (Math.random() - 0.3) * 200, -80 - Math.random() * 100, 0.6, 4, "star", Math.random() < 0.5 ? "#ffe066" : d.c);
+    }
+  },
+  geyser(o, d, s, el, k) {
+    const x = o.x + 110 * s, h = Math.min(1, el / 0.35) * 230 * s * (1 + 0.05 * Math.sin(time * 20)), w = 26 * s;
+    const g = ctx.createLinearGradient(0, o.base - h, 0, o.base); g.addColorStop(0, d.c2); g.addColorStop(1, d.c);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, o.base);
+    for (let u = 0; u <= 1; u += 0.1) ctx.lineTo(x - w * (1 - u * 0.4) + Math.sin(u * 10 + time * 14) * 3 * s, o.base - h * u);
+    for (let u = 1; u >= 0; u -= 0.1) ctx.lineTo(x + w * (1 - u * 0.4) + Math.sin(u * 10 + time * 14 + 2) * 3 * s, o.base - h * u);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 6; i++) { const a = time * 5 + i; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 18 * s, o.base - h + Math.sin(a * 1.3) * 8 * s, (8 + (i % 3) * 3) * s, 0, 7); ctx.fill(); }
+    if (Math.random() < 0.8) fxSpark(x, o.base - h, (Math.random() - 0.5) * 220, -40 - Math.random() * 80, 1, 4, "dust", "rgba(190,240,255,.95)");
+  },
+  wind(o, d, s, el, k) {
+    for (let i = 0; i < 16; i++) {
+      const t = (el * 1.6 + i * 0.071) % 1, x = o.x + 20 * s + t * Math.min(W, 520 * s), y = o.y - 70 * s + ((i * 37) % 140) * s + Math.sin(t * 8 + i) * 6 * s;
+      ctx.save(); ctx.globalAlpha *= (1 - t) * Math.min(1, k * 2); ctx.strokeStyle = d.c; ctx.lineWidth = 3 * s;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 25 * s, y - 6 * s, x - 50 * s, y); ctx.stroke();
+      if (i % 4 === 0) SPR.feather(x + 10 * s, y, s * 0.7, time * 6 + i);
+      ctx.restore();
+    }
+  },
+  skybeam(o, d, s, el, k) {
+    const x = o.x + 130 * s, w = (34 + Math.sin(time * 9) * 4) * s * k;
+    const g = ctx.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(255,246,200,0)"); g.addColorStop(0.5, "rgba(255,250,225,.85)"); g.addColorStop(1, "rgba(255,246,200,0)");
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(x - w, 0, w * 2, o.base); ctx.restore();
+    ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(x, 40 * s, 22 * s, 0.6, Math.PI * 2 - 0.6); ctx.arc(x + 10 * s, 40 * s, 18 * s, Math.PI * 2 - 0.95, 0.95, true); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,250,220,.6)"; ctx.beginPath(); ctx.ellipse(x, o.base + 2 * s, w * 1.6, 8 * s, 0, 0, 7); ctx.fill();
+    if (Math.random() < 0.6) fxSpark(x + (Math.random() - 0.5) * w * 2, o.base - Math.random() * 200 * s, (Math.random() - 0.5) * 40, -40, 0.8, 3, "star", "#fff6c8");
+  },
+  magnet(o, d, s, el, k) {
+    const x = o.hx + 14 * s, y = o.hy;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2);   // horseshoe magnet, poles facing forward
+    ctx.lineCap = "butt"; ctx.strokeStyle = "#1c2a3a"; ctx.lineWidth = 15 * s; ctx.beginPath(); ctx.arc(0, 0, 13 * s, Math.PI, 0, true); ctx.stroke();
+    ctx.strokeStyle = d.c; ctx.lineWidth = 11 * s; ctx.stroke();
+    ctx.fillStyle = "#e9eef5"; ctx.fillRect(-19 * s, -1, 12 * s, 12 * s); ctx.fillRect(7 * s, -1, 12 * s, 12 * s); ctx.restore();
+    ctx.strokeStyle = d.c2; ctx.lineWidth = 2.5 * s;   // field lines and sparkles being pulled in
+    for (let j = 1; j <= 3; j++) { ctx.beginPath(); ctx.ellipse(x + 30 * s + j * 22 * s * k, y, j * 22 * s * k, j * 14 * s, 0, Math.PI * 0.6, Math.PI * 1.4, true); ctx.stroke(); }
+    for (let i = 0; i < 10; i++) { const t = 1 - ((el * 1.2 + i * 0.1) % 1), px = x + 20 * s + t * 260 * s, py = y + Math.sin(i * 2.1) * 60 * s * t;
+      ctx.fillStyle = i % 2 ? "#ffd23f" : "#c5ccd8"; ctx.beginPath(); ctx.arc(px, py, 3.5 * s, 0, 7); ctx.fill(); }
+  }
+};
+function powerFx(o) {
+  const d = FX[o.id]; if (!d || !FXK[d.kind]) return;
+  const el = o.el = Math.max(0, o.el), k = Math.min(1, el / 0.4);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.globalAlpha = Math.min(1, el / 0.12) * Math.max(0, Math.min(1, (2.6 - el) / 0.4));
+  FXK[d.kind](o, d, o.s, el, k);
+  ctx.restore();
+}
+function heroFxPts(id, gx, gyl, s, el) {   // where powers come from on a two-legged hero (gyl: the ground line, lifted by jumps)
+  return { id, el, s, x: gx, y: gyl - 70 * s, mx: gx + (hero === "rover" ? 32 : 22) * s, my: gyl - 106 * s, ex: gx + 12 * s, ey: gyl - 116 * s, hx: gx + 44 * s, hy: gyl - 82 * s, base: groundY() };
+}
+function boostTrail(now) {
+  // speed boosts leave a glowing trail in the hero's colour (Floyd has his tornado instead)
+  const d = FX[BOOST_OF[hero]] || { c: "#ffffff" }, dino = hero === "dino", s = S() * (dino ? 0.95 : 1.15), gx = charX(), gy = groundY() - pose.y * S();
+  ctx.save(); ctx.lineCap = "round"; ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 6; i++) {
+    const y = gy - (14 + i * (dino ? 15 : 22)) * s, L = (80 + 50 * Math.sin(time * 22 + i * 2)) * s, x0 = gx - (dino ? 50 : 16) * s;
+    const g = ctx.createLinearGradient(x0, 0, x0 - L, 0); g.addColorStop(0, d.c); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.strokeStyle = g; ctx.globalAlpha = 0.7; ctx.lineWidth = (9 - i) * s; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 - L, y); ctx.stroke();
+  }
+  ctx.restore();
+  if (hero === "nia") {   // she surfs on her own little wave
+    const w = 70 * s, g = ctx.createLinearGradient(0, gy - 24 * s, 0, groundY()); g.addColorStop(0, "#bdf2ff"); g.addColorStop(1, "#1f8fe0");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(gx - w * 1.6, groundY());
+    ctx.quadraticCurveTo(gx - w, gy - 30 * s, gx + 10 * s, gy + 4 * s); ctx.quadraticCurveTo(gx + w * 0.7, gy + 6 * s, gx + w * 0.8, groundY()); ctx.closePath(); ctx.fill();
+  }
+  if (Math.random() < 0.5) particles.push({ x: gx - 30 * s, y: gy - Math.random() * 120 * s, vx: -200, vy: (Math.random() - 0.5) * 40, life: 0.6, size: 3, kind: "star", color: d.c });
+}
+function drawAnyHero(now) {
+  if (state.name === "run" && tornadoUntil > now && hero !== "floyd") boostTrail(now);
+  if (hero !== "dino") { drawFloyd(now); return; }
+  const d = state.name === "fusion" ? FX[state.power] : null, m = pose.mouth;
+  if (d && d.kind === "beam") pose.mouth = 2;   // open wide for fire breath
+  drawDino(now); pose.mouth = m;
+  if (d) {
+    const s = S() * 0.95, gx = charX(), gyl = groundY() - pose.y * S(), el = (now - state.since) / 1000;
+    powerFx({ id: state.power, el, s, x: gx, y: gyl - 70 * s, mx: gx + 98 * s, my: gyl - 92 * s, ex: gx + 72 * s, ey: gyl - 100 * s, hx: gx + 60 * s, hy: gyl - 70 * s, base: groundY() });
+  }
+}
 function drawFloyd(now) {
   if (hero === "floyd" && state.name === "run" && tornadoUntil > now) { drawTornado(now); return; }
-  if (hero === "floyd" || hero === "nia") { drawHero(now); return; }
+  if (hero === "floyd" || hero === "nia" || HX[hero]) { drawHero(now); return; }
   floyd = hero === "nia" ? (state.name === "fusion" && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && (now - state.since) > 300 ? NIA_WATER : NIA_PAL) : FLOYD_PAL;
   const isNia = hero === "nia";
   const s = S() * 1.15, gx = charX(), gy = groundY();
@@ -2144,7 +2844,7 @@ function makeJoy(id) {
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
 const FLICK = { up: "jump", down: "slide", left: "backflip", right: "somersault" };
-const DEFAULT_POWER = { floyd: "ball", nia: null, dino: "chomp" };
+const DEFAULT_POWER = { floyd: "ball", nia: null, dino: "chomp", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 joyR.onTap = () => doAction("power");
 function doAction(a) {
@@ -2298,10 +2998,19 @@ const game = {
     if (this.mode === "parkour") { if (["fusion", "roar", "dance", "chomp"].includes(act)) pk.power(this.x, this.y, true); return; }
     if (this.mode === "survivor" && ["fusion", "roar", "dance", "chomp"].includes(act)) surv.power(surv.myId());   // every power counts for team tasks
     if (act === "chomp") this.chomp(this.x + this.face * 40, this.y);
+    if (act === "fusion" && this.mode === "rescue" && FX[state.power] && FX[state.power].kind === "seek") this.seek(this.x);
     if (act === "fusion" || act === "roar" || act === "dance") {
       // powers open nearby cages and crack boulders (and never hurt other players); the energy ball does it where it lands
       if (!(act === "fusion" && state.power === "ball")) this.blast(this.x, this.y, 1, 170);
     }
+  },
+  seek(x) {
+    // Super sniff, Night vision, Scanner and Owl sight find hiding pets from far away
+    if (net.role === "guest") { net.send({ t: "pow", x: Math.round(x), y: 0, d: 0, r: 0, sk: 1 }); return; }
+    const near = this.pups.filter(p => p.hidden && Math.abs(p.x - x) < 700);
+    near.forEach(p => this.reveal(p));
+    if (near.length > 1) this.say("Found " + near.length + " hiding pets!", 2200);
+    else if (!near.length) { const left = this.pups.filter(p => p.hidden); this.say(left.length ? "No one hiding nearby. Try further " + (left.some(p => p.x > x) ? "ahead" : "back") + "!" : "Everyone has been found!", 2200); }
   },
   reveal(p) {
     p.hidden = false; this.revealFx(p);
@@ -2357,7 +3066,7 @@ const game = {
     const busy = ["dance", "roar"].includes(state.name) && now < manualUntil;
     const ax = Math.abs(joyL.x) > 0.15 ? joyL.x : 0;
     if (ax) this.face = ax > 0 ? 1 : -1;
-    const tornado = hero === "floyd" && tornadoUntil > now;   // Tornado power = a speed boost the way you face
+    const tornado = tornadoUntil > now;   // Tornado power = a speed boost the way you face
     let target = busy ? 0 : tornado ? 470 * this.face : ax * (Math.abs(ax) > 0.75 ? 290 : 170);
     if (this.mode === "survivor") target *= surv.slow(this);
     if (this.ground && !tornado && this.inMud(this.x) && !(state.name === "slide" && now < manualUntil)) target *= 0.4;
@@ -2833,7 +3542,7 @@ const surv = {
       const p = targetPose(now, dt); lerpPose(p, dt); pose.y = b.y + (b.st.name === "fly" ? 0 : 0);
       b.pose = Object.assign({}, pose); b.st = Object.assign({}, state); b.stepIdx = stepIdx;
       ctx.save(); if (b.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
-      hero === "dino" ? drawDino(now) : drawFloyd(now);
+      drawAnyHero(now);
       ctx.restore();
       nameTag(charX(), groundY() - b.y * S() - 172 * S(), "Buddy " + HEROES[hero].name);
     } finally {
@@ -3442,7 +4151,7 @@ const pk = {
   // ---- practice buddy (only when you play on your own) ----
   addBot() {
     if (this.bot) { Object.assign(this.bot, { x: 30, y: 0, vx: 0, vy: 0, cp: 80, mode: "follow" }); this.ui(); return; }
-    const h = { floyd: "nia", nia: "dino", dino: "floyd" }[hero];
+    const h = nextHero(hero);
     this.bot = { hero: h, x: 30, y: 0, vx: 0, vy: 0, face: 1, ground: true, jumps: 0, mode: "follow", cp: 80, nf: Math.floor(Math.random() * 7), powUntil: 0,
       st: { name: "idle", since: performance.now(), lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 }, pose: Object.assign({}, pose, { rot: 0, y: 0 }), si: 0, bestD: 1e9, progAt: performance.now() };
   },
@@ -3506,7 +4215,7 @@ const pk = {
     } else { b.bestD = 1e9; b.progAt = now; }
     const pw = now < b.powUntil;
     const nm = pw ? (b.hero === "dino" ? "roar" : "fusion") : !b.ground ? "air" : Math.abs(b.vx) > 240 ? "run" : Math.abs(b.vx) > 25 ? "walk" : "idle";
-    if (b.st.name !== nm) b.st = { name: nm, since: now, lockUntil: 0, holdUntil: pw ? now + 1e6 : 0, stepRate: 1 + Math.abs(b.vx) / 90, lastFlyLoop: now, power: pw && b.hero === "floyd" ? "fusion" : null, phase: b.st.phase, beat: -1 };
+    if (b.st.name !== nm) b.st = { name: nm, since: now, lockUntil: 0, holdUntil: pw ? now + 1e6 : 0, stepRate: 1 + Math.abs(b.vx) / 90, lastFlyLoop: now, power: pw ? (b.hero === "floyd" ? "fusion" : DEFAULT_FX[b.hero] || null) : null, phase: b.st.phase, beat: -1 };
     b.st.stepRate = 1 + Math.abs(b.vx) / 90;
   },
   drawBot(now) {
@@ -3518,7 +4227,7 @@ const pk = {
       swapState(state, b.st); Object.assign(pose, b.pose);
       lerpPose(targetPose(now, this.dt), this.dt); pose.y = b.y;
       ctx.save(); if (b.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
-      hero === "dino" ? drawDino(now) : drawFloyd(now);
+      drawAnyHero(now);
       ctx.restore();
       b.st = Object.assign({}, state); b.pose = Object.assign({}, pose); b.si = stepIdx;
       nameTag(charX(), groundY() - b.y * S() - (hero === "dino" ? 170 : 190) * S() + 18 * S(), "Buddy " + HEROES[hero].name + (b.mode === "wait" ? " · waiting" : ""));
@@ -3800,6 +4509,7 @@ const net = {
     const now = performance.now();
     if (d.t === "me" && this.role === "host") { d.id = from; this.gotPlayer(d, now); }
     else if (d.t === "ps") d.l.forEach(p => { if (p.id !== this.myId) this.gotPlayer(p, now); });
+    else if (d.t === "pow" && this.role === "host" && d.sk) game.seek(d.x);
     else if (d.t === "pow" && this.role === "host") game.blast(d.x, d.y, Math.min(3, d.d == null ? 1 : d.d), Math.min(200, d.r || 170));
     else if (d.t === "chomp" && this.role === "host") { const f = this.friends.get(from); game.chompFor({ id: from, x: d.x, y: d.y, hero: f ? f.hero : "dino" }); }
     else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); }
@@ -3873,7 +4583,7 @@ const net = {
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
         ctx.save();
         if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
-        hero === "dino" ? drawDino(now) : drawFloyd(now);
+        drawAnyHero(now);
         ctx.restore();
         f.st = Object.assign({}, state);
         const top = groundY() - f.y * S() - (hero === "dino" ? 170 : 190) * S();
@@ -3915,7 +4625,7 @@ const net = {
     if (this.voiceIn && this.voiceHero !== hero) this.setVoice(hero);
   },
   setVoice(h) {
-    // each hero gets their own voice: Red Dino growls, Floyd and Nia get a little hero echo
+    // each hero gets their own voice: Red Dino growls, Sprocket sounds robotic, Owlivia echoes, Floyd and Nia get a little hero echo
     this.voiceHero = h;
     try { this.voiceIn.disconnect(); } catch (e) {}
     const t = ac.currentTime, out = this.gate, inp = this.voiceIn;
@@ -3925,6 +4635,19 @@ const net = {
       const dry = ac.createGain(); dry.gain.value = 0.7;
       const rm = ac.createGain(); rm.gain.value = 0; const osc = ac.createOscillator(); osc.frequency.value = 38; const og = ac.createGain(); og.gain.value = 0.6; osc.connect(og).connect(rm.gain); osc.start(t);
       inp.connect(lp); lp.connect(sh); sh.connect(dry).connect(out); sh.connect(rm).connect(out);
+    } else if (h === "sprocket") {   // robot: ring modulator plus a short metal echo
+      const rm = ac.createGain(); rm.gain.value = 0; const osc = ac.createOscillator(); osc.frequency.value = 55; osc.connect(rm.gain); osc.start(t);
+      const comb = ac.createDelay(0.05); comb.delayTime.value = 0.011; const cfb = ac.createGain(); cfb.gain.value = 0.5; const wet = ac.createGain(); wet.gain.value = 0.6;
+      inp.connect(rm); rm.connect(out); rm.connect(comb); comb.connect(cfb).connect(comb); comb.connect(wet).connect(out);
+    } else if (h === "rover" || h === "kit") {   // Rover: warm and a bit gruff; Kit: bright with a purry wobble
+      const f = ac.createBiquadFilter(); f.type = h === "rover" ? "lowshelf" : "highshelf"; f.frequency.value = h === "rover" ? 350 : 3000; f.gain.value = 7;
+      const trem = ac.createGain(); trem.gain.value = 0.85; const lfo = ac.createOscillator(); lfo.frequency.value = h === "kit" ? 26 : 7; const lg = ac.createGain(); lg.gain.value = h === "kit" ? 0.15 : 0.08; lfo.connect(lg).connect(trem.gain); lfo.start(t);
+      const d = ac.createDelay(0.5); d.delayTime.value = h === "rover" ? 0.07 : 0.11; const fb = ac.createGain(); fb.gain.value = 0.2; const wet = ac.createGain(); wet.gain.value = 0.25;
+      inp.connect(f); f.connect(trem).connect(out); trem.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(out);
+    } else if (h === "owlivia") {   // night-forest echo
+      const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 220;
+      const d = ac.createDelay(0.6); d.delayTime.value = 0.24; const fb = ac.createGain(); fb.gain.value = 0.35; const wet = ac.createGain(); wet.gain.value = 0.4;
+      inp.connect(f); f.connect(out); f.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(out);
     } else {
       const f = ac.createBiquadFilter();
       if (h === "nia") { f.type = "highshelf"; f.frequency.value = 2800; f.gain.value = 5; } else { f.type = "highpass"; f.frequency.value = 140; }
@@ -3991,7 +4714,7 @@ function frame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayJoy(now);
-    const target = ((state.name === "run" && hero === "floyd" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]);
+    const target = ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * 3));
     worldX += speed * dt * S();
   }
@@ -4012,7 +4735,7 @@ function frame(now) {
   if (Math.abs(face - faceS) < 0.01) faceS = face;
   const fs = Math.sign(faceS || face) * Math.max(0.12, Math.abs(faceS));
   ctx.save(); if (fs !== 1) { ctx.translate(charX(), 0); ctx.scale(fs, 1); ctx.translate(-charX(), 0); }
-  hero === "dino" ? drawDino(now) : drawFloyd(now);
+  drawAnyHero(now);
   drawSwords(dt);
   ctx.restore();
   if (net.talking) talkBubble(charX(), groundY() - pose.y * S() - (hero === "dino" ? 170 : 190) * S(), now, null);
