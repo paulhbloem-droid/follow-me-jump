@@ -283,7 +283,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 <div id="intro">
   <div class="card" id="introCard">
     <h1>Follow Me Jump</h1>
-    <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost pets, and watch out for rolling logs, mud and boulders.</p>
+    <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost animals and carry them one at a time to a safe pen, and watch out for rolling logs, mud and boulders.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
       <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Rover's Zoomies make you dash)</span></li>
@@ -315,8 +315,10 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="pchoice" data-pets="lambs" aria-pressed="false">Lambs</button>
       <button class="pchoice" data-pets="chickens" aria-pressed="false">Chickens</button>
       <button class="pchoice" data-pets="bunnies" aria-pressed="false">Bunnies</button>
+      <button class="pchoice" data-pets="piglets" aria-pressed="false">Piglets</button>
+      <button class="pchoice" data-pets="ducks" aria-pressed="false">Ducks</button>
       <button class="pchoice" data-pets="farm" aria-pressed="false">Farm mix</button>
-      <button class="pchoice" data-pets="both" aria-pressed="false" style="grid-column: 1 / -1">Mix all</button>
+      <button class="pchoice" data-pets="both" aria-pressed="false">Mix all</button>
     </div>
     <button id="goRescue">Rescue the pets</button>
     <p class="fine" style="opacity:1"><b>African Safari:</b> hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
@@ -488,10 +490,13 @@ const sfx = {
   chomp() { tone("square", 260, 90, 0.08, 0.16); hiss(0.07, 0.25, "bandpass", 1800, 600, 2, 0.06); tone("square", 140, 70, 0.06, 0.12, { at: 0.07 }); },
   gulp() { tone("sine", 420, 140, 0.18, 0.14); tone("sine", 700, 1100, 0.12, 0.08, { at: 0.5 }); },
   crunch() { [0, 0.09, 0.18].forEach(at => hiss(0.06, 0.22, "bandpass", 2500, 1200, 3, at)); },
-  whimper(k) { const f = { cat: 900, lamb: 520, chick: 1100, bunny: 1500 }[k] || 650; tone("sine", f, f * 1.4, 0.18, 0.035); tone("sine", f * 1.3, f, 0.22, 0.03, { at: 0.2 }); },
+  whimper(k) { const f = { cat: 900, lamb: 520, chick: 1100, bunny: 1500, pig: 330, duck: 800 }[k] || 650; tone("sine", f, f * 1.4, 0.18, 0.035); tone("sine", f * 1.3, f, 0.22, 0.03, { at: 0.2 }); },
   meow() { tone("triangle", 700, 1150, 0.12, 0.1); tone("triangle", 1150, 620, 0.22, 0.1, { at: 0.12 }); },
   baa() { tone("sawtooth", 560, 520, 0.5, 0.06, { vib: 40, vibF: 14 }); tone("triangle", 1120, 1040, 0.5, 0.04, { vib: 60, vibF: 14 }); },
   cluck() { [0, 0.13, 0.24].forEach((at, i) => tone("square", 900 - i * 60, 520, 0.06, 0.06, { at })); tone("triangle", 700, 1300, 0.18, 0.06, { at: 0.36 }); },
+  oink() { [0, 0.2].forEach(at => { tone("sawtooth", 210, 150, 0.14, 0.07, { at }); hiss(0.12, 0.08, "bandpass", 700, 400, 3, at); }); },
+  quack() { [0, 0.18].forEach(at => { tone("sawtooth", 640, 470, 0.12, 0.06, { at }); hiss(0.1, 0.07, "bandpass", 1500, 1000, 4, at); }); },
+  pen() { [523, 659, 784].forEach((f, k) => tone("triangle", f, f, 0.14, 0.09, { at: k * 0.08 })); },
   squeak() { tone("sine", 1500, 2300, 0.08, 0.07); tone("sine", 1700, 2500, 0.07, 0.06, { at: 0.12 }); hiss(0.05, 0.05, "highpass", 5000, 5000, 1, 0.2); },
   fart(v = 1, big) {
     // silly toot: a wobbly low buzz that sputters out (a whopper is long, loud and deep)
@@ -3706,6 +3711,8 @@ const SNACK_LOOK = { dog: "bone", cat: "fish" };
 const PUP_COLORS = [["#c98a4b", "#8a5a2b"], ["#f2f2f2", "#9a9a9a"], ["#2b2b2b", "#555"], ["#e8c27a", "#b88a3a"], ["#a0522d", "#5e2f17"], ["#d9d0c7", "#7d6e62"]];
 const LAMB_COLORS = [["#fbf8f0", "#2b2b2b"], ["#f3ead8", "#3a2a20"], ["#fffdf8", "#5a4636"], ["#ece6da", "#1d1d1d"]];   // [wool, face and legs]
 const CHICK_COLORS = [["#fffaf0", "#e2d4bf"], ["#c8743a", "#8a4a1e"], ["#f2d27a", "#c99a3a"], ["#4a4a4a", "#262626"], ["#e8e2d6", "#9a8f80"]];
+const PIG_COLORS = [["#ffb6c4", "#f08aa2"], ["#f7c9b0", "#d99a80"], ["#ffc2cf", "#3a2a2a"], ["#e9a8b6", "#c57a8c"]];   // [skin, ears/snout/patches]
+const DUCK_COLORS = [["#ffffff", "#e6e6e6"], ["#ffe066", "#f2c230"], ["#c8a27a", "#2f7a4a"], ["#f6f2ea", "#d8cfc0"]];   // [body, wing/head]
 const BUNNY_COLORS = [["#f4f2ee", "#dcd3c8"], ["#b9895c", "#8a6038"], ["#8a8a92", "#5a5a62"], ["#e8d2b0", "#c4a57a"], ["#4a3c38", "#6a5a54"]];
 // every animal you can rescue: what it's called, what it says, its sound, colours and favourite snack
 const PETS = {
@@ -3713,17 +3720,21 @@ const PETS = {
   cat: { one: "kitten", many: "kittens", says: "Meow!", snd: "meow", cols: CAT_COLORS, snack: "fish" },
   lamb: { one: "lamb", many: "lambs", says: "Baa!", snd: "baa", cols: LAMB_COLORS, snack: "clover", farm: 1 },
   chick: { one: "chicken", many: "chickens", says: "Cluck!", snd: "cluck", cols: CHICK_COLORS, snack: "corn", farm: 1 },
-  bunny: { one: "bunny", many: "bunnies", says: "Squeak!", snd: "squeak", cols: BUNNY_COLORS, snack: "carrot", farm: 1 }
+  bunny: { one: "bunny", many: "bunnies", says: "Squeak!", snd: "squeak", cols: BUNNY_COLORS, snack: "carrot", farm: 1 },
+  pig: { one: "piglet", many: "piglets", says: "Oink!", snd: "oink", cols: PIG_COLORS, snack: "apple", farm: 1 },
+  duck: { one: "duck", many: "ducks", says: "Quack!", snd: "quack", cols: DUCK_COLORS, snack: "peas", farm: 1 }
 };
-const PET_KINDS = ["dog", "cat", "lamb", "chick", "bunny"];
-const PET_MODES = { dogs: ["dog"], cats: ["cat"], lambs: ["lamb"], chickens: ["chick"], bunnies: ["bunny"], farm: ["lamb", "chick", "bunny"], both: PET_KINDS };
+const PET_KINDS = ["dog", "cat", "lamb", "chick", "bunny", "pig", "duck"];
+const PET_MODES = { dogs: ["dog"], cats: ["cat"], lambs: ["lamb"], chickens: ["chick"], bunnies: ["bunny"], piglets: ["pig"], ducks: ["duck"], farm: ["lamb", "chick", "bunny", "pig", "duck"], both: PET_KINDS };
+// safe pens: carry each rescued animal to one of these, one at a time
+const PENS = [{ x: 200, w: 150 }, { x: 1935, w: 112 }, { x: 4550, w: 94 }];
 const petOf = p => PETS[p.kind] || PETS.dog;
 const petCry = p => sfx[petOf(p).snd]();
 const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
-    ride.reset();
+    ride.reset(); this.pens = []; this.fullHintAt = 0;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
     if (this.mode === "survivor") {
@@ -3783,12 +3794,13 @@ const game = {
     const P = [[560, 75, 0, 1], [1000, 140, 0, 1], [1290, 0, 0, 1], [1790, 175, 1, 0], [2290, 0, 0, 1], [2700, 210, 1, 0], [3420, 0, 0, 1], [4000, 230, 0, 1], [4870, 160, 1, 0], [5100, 265, 0, 1]];
     this.pups = P.map(([x, y, caged, hid], i) => {
       const ks = PET_MODES[petMode] || PET_MODES.dogs, kind = ks[i % ks.length];
-      return { x, y, home: { x, y }, caged: !!caged, saved: false, order: 0, owner: null, slot: 0, fc: 1, kind, gulpUntil: 0, hidden: !!hid, whimperAt: 0,
+      return { x, y, home: { x, y }, caged: !!caged, saved: false, carry: null, pen: -1, order: 0, owner: null, fc: 1, kind, hidden: !!hid, whimperAt: 0,
         col: PETS[kind].cols[i % PETS[kind].cols.length], ph: Math.random() * 6, bubble: Math.random() * 3 };
     });
     net.on ? sideBtn("modeBtn", "🚪", "Leave") : sideBtn("modeBtn", "🎈", "Free play");
     actionEl.textContent = this.label();
-    this.say("The " + this.noun().toLowerCase() + " are hiding! Search the bushes, hollow logs" + (this.pups.some(p => petOf(p).farm) ? " and hay bales" : "") + ". Listen for whimpers and watch for wiggling leaves.", 6000);
+    this.pens = PENS.map(q => ({ x: q.x, w: q.w }));
+    this.say("The " + this.noun().toLowerCase() + " are hiding! Search the bushes, hollow logs" + (this.pups.some(p => petOf(p).farm) ? " and hay bales" : "") + ". Pick them up one at a time and carry each one to a safe pen.", 6500);
   },
   stop() {
     if (net.on) net.leave();
@@ -3842,8 +3854,8 @@ const game = {
     this.chompFor({ id: net.myId || "me", x, y, hero: "dino" });
   },
   chompFor(pl) {
-    const p = this.pups.find(q => !q.saved && !q.caged && !q.hidden && Math.abs(q.x - pl.x) < 95 && Math.abs(q.y - pl.y) < 60);
-    if (p) this.rescue(p, pl);
+    const p = this.pups.find(q => !q.saved && q.carry == null && !q.caged && !q.hidden && Math.abs(q.x - pl.x) < 95 && Math.abs(q.y - pl.y) < 60);
+    if (p) this.pickUp(p, pl);
   },
   eatSnack(sn) {
     sn.eaten = true; this.eaten++; sfx.crunch();
@@ -3911,25 +3923,46 @@ const game = {
     });
   },
   cageFx(p) { sfx.cage(); for (let i = 0; i < 14; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 30) * S()); },
-  rescue(p, pl) {
-    p.saved = true; p.owner = pl.id; p.slot = this.pups.filter(q => q.saved && q.owner === pl.id).length; p.order = ++this.saved;
-    if (pl.hero === "dino") p.gulpUntil = performance.now() + 1300;   // carried safely in his mouth, then pops out happy
-    this.savedFx(p, pl.id, pl.hero);
-    if (net.on) net.broadcast({ t: "evt", k: "saved", i: this.pups.indexOf(p), by: pl.id, h: pl.hero });
+  // rescuing: pick up one animal, carry it to a safe pen, then go back for the next one
+  carrying(id) { return this.pups.find(q => q.carry === id && !q.saved); },
+  nearestPen(x) { let b = null; for (const pn of this.pens || []) if (!b || Math.abs(pn.x - x) < Math.abs(b.x - x)) b = pn; return b; },
+  pickUp(p, pl) {
+    if (this.carrying(pl.id)) return false;
+    p.carry = pl.id; p.owner = pl.id; p.hidden = false;
+    this.pickFx(p, pl.id, pl.hero);
+    if (net.on) net.broadcast({ t: "evt", k: "pick", i: this.pups.indexOf(p), by: pl.id, h: pl.hero });
+    return true;
+  },
+  pickFx(p, by, h) {
+    const mine = by === (net.myId || "me"), hh = h || (mine || !net.on ? hero : (net.friends.get(by) || {}).hero);
+    if (hh === "dino") { sfx.chomp(); setTimeout(() => petCry(p), 300); } else petCry(p);
+    for (let i = 0; i < 8; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S());
+    if (!mine) return;
+    const pn = this.nearestPen(this.x), way = pn ? (Math.abs(pn.x - this.x) < 90 ? "right here" : pn.x < this.x ? "back that way" : "ahead") : "";
+    this.say((hh === "dino" ? "CHOMP! Gently does it. " : "") + "You picked up a " + petOf(p).one + "! Carry it to the safe pen" + (way ? " (" + way + ")" : "") + ".", 2800);
+  },
+  deliver(p, pn) {
+    const k = this.pens.indexOf(pn), inPen = this.pups.filter(q => q.saved && q.pen === k).length;
+    p.carry = null; p.saved = true; p.pen = k; p.order = ++this.saved; p.y = 0;
+    p.px = (inPen % 5 - 2) * Math.min(22, pn.w / 6); p.x = pn.x + p.px;
+    this.savedFx(p, p.owner);
+    if (net.on) net.broadcast({ t: "evt", k: "saved", i: this.pups.indexOf(p), by: p.owner });
     if (this.saved === this.pups.length) { this.finish(); if (net.on) net.broadcast({ t: "evt", k: "win" }); }
   },
   savedFx(p, by, h) {
     if (by === (net.myId || "me")) this.carried++;
     const hh = h || (by === net.myId || !net.on ? hero : (net.friends.get(by) || {}).hero);
-    if (hh === "dino") { sfx.chomp(); setTimeout(() => sfx.gulp(), 180); setTimeout(() => petCry(p), 1300); }
-    else petCry(p);
-    for (let i = 0; i < 10; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S());
+    petCry(p); sfx.pen();
+    for (let i = 0; i < 12; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S());
     actionEl.textContent = this.label(); actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
     if (this.saved >= this.pups.length) return;
-    const who = by === net.myId || !net.on ? "You" : HEROES[hh || "floyd"].name;
-    const pet = petOf(p).one;
-    if (hh === "dino") this.say("GULP! " + (who === "You" ? "You're" : who + " is") + " carrying the " + pet + " safely. " + (this.pups.length - this.saved) + " to go.", 2400);
-    else this.say(who + " rescued a " + pet + "! " + (this.pups.length - this.saved) + " to go.", 2200);
+    const who = by === net.myId || !net.on ? "You" : HEROES[hh || "floyd"].name, left = this.pups.length - this.saved;
+    this.say("Safe in the pen! " + (who === "You" ? "Now go back for the next one. " : who + " saved a " + petOf(p).one + ". ") + left + " to go.", 2400);
+  },
+  holdPos(o) {
+    // where a carried animal sits: in a hero's arms, or dangling from Red Dino's jaws
+    const h = o.hero, big = h === "dino" || h === "spino" || h === "galli" || h === "raptor";
+    return { x: o.x + o.face * (h === "dino" ? 66 : big ? 36 : 16), y: o.y + (h === "dino" ? 50 : big ? 52 : h === "rover" || h === "kit" ? 26 : 44) };
   },
   blocked(prevX, nx, y) {
     // crates, boulders and (in Team parkour) cliffs, gates and push blocks stop you from walking through
@@ -4040,14 +4073,25 @@ const game = {
         if (p.tx != null) { p.x += (p.tx - p.x) * (1 - Math.exp(-dt * 8)); p.y += (p.ty - p.y) * (1 - Math.exp(-dt * 8)); }
       } else {
         if (p.hidden) for (const pl of team) if (Math.abs(p.x - pl.x) < 48 && Math.abs(p.y - pl.y) < 60) { this.reveal(p); break; }
-        if (!p.saved && !p.caged && !p.hidden && !this.won) for (const pl of team) if (Math.abs(p.x - pl.x) < 45 && Math.abs(p.y - pl.y) < 55) { this.rescue(p, pl); break; }
-        if (p.saved) {
-          const o = team.find(t => t.id === p.owner) || me;
-          const tx = o.x - o.face * (40 + p.slot * 30), ty = o.y; p.fc = o.face;
-          if (p.gulpUntil && now > p.gulpUntil) { p.gulpUntil = 0; p.x = o.x + o.face * 30; sfx.pop(); for (let i = 0; i < 10; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S()); }
-          p.x += (tx - p.x) * (1 - Math.exp(-dt * 4)); p.y += (ty - p.y) * (1 - Math.exp(-dt * 6));
+        if (!p.saved && p.carry == null && !p.caged && !p.hidden && !this.won) for (const pl of team) if (Math.abs(p.x - pl.x) < 45 && Math.abs(p.y - pl.y) < 55) {
+          if (this.pickUp(p, pl)) break;
+          if (pl === me && now > this.fullHintAt) { this.fullHintAt = now + 4000; const c = this.carrying(me.id); this.say("Your arms are full! Take the " + petOf(c).one + " to a safe pen first, then come back for this " + petOf(p).one + ".", 3000); }
+        }
+        if (p.carry != null && !p.saved) {
+          const o = team.find(t => t.id === p.carry);
+          if (!o) { p.carry = null; p.y = 0; }   // a friend left: the animal hops down and waits
+          else {
+            const hp = this.holdPos(o); p.x = hp.x; p.y = hp.y; p.fc = o.face;
+            const pn = this.pens.find(q => Math.abs(o.x - q.x) < q.w / 2 + 10 && o.y < 40);
+            if (pn) this.deliver(p, pn);
+          }
+        } else if (p.saved && this.pens[p.pen]) {
+          // safe in the pen: trot about happily
+          const pn = this.pens[p.pen], half = pn.w / 2 - 14;
+          p.x = pn.x + Math.max(-half, Math.min(half, (p.px || 0) + Math.sin(p.ph * 0.7 + p.order) * 14)); p.y = 0; p.fc = Math.cos(p.ph * 0.7 + p.order) > 0 ? 1 : -1;
         }
       }
+      if (p.carry === me.id && !p.saved) { const hp = this.holdPos(me); p.x = hp.x; p.y = hp.y; p.fc = me.face; }   // my own carry never lags
       if (p.hidden && Math.abs(p.x - this.x) < 280 && Math.abs(p.y - this.y) < 200 && now > p.whimperAt) { p.whimperAt = now + 3200 + Math.random() * 1500; p.wiggleAt = now; sfx.whimper(p.kind); }
       if (p.caged && !p.hinted && Math.abs(p.x - this.x) < 120) { p.hinted = true; this.say("This " + petOf(p).one + " is locked in a cage. Tap the right joystick to use your power!", 3500); }
     });
@@ -4062,7 +4106,7 @@ const game = {
     this.won = true; sfx.win();
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const n = this.noun().toLowerCase();
-    setTimeout(() => { document.getElementById("winTitle").textContent = "All " + n + " saved!"; document.getElementById("winText").textContent = (net.on ? "Your team found all " + this.pups.length + " " + n : HEROES[hero].name + " found all " + this.pups.length + " " + n) + " and brought them home!" + (this.eaten ? " Bonus: " + this.eaten + " snacks gobbled." : ""); document.getElementById("win").hidden = false; }, 1400);
+    setTimeout(() => { document.getElementById("winTitle").textContent = "All " + n + " saved!"; document.getElementById("winText").textContent = (net.on ? "Your team found all " + this.pups.length + " " + n : HEROES[hero].name + " found all " + this.pups.length + " " + n) + " and carried every one to a safe pen!" + (this.eaten ? " Bonus: " + this.eaten + " snacks gobbled." : ""); document.getElementById("win").hidden = false; }, 1400);
   },
   drawBehind(now) {
     const s = S(), gy = groundY();
@@ -4108,10 +4152,12 @@ const game = {
       ctx.restore();
     }
     // pets that are still waiting (a pet hiding in a log stays out of sight)
-    this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
+    if (this.mode === "rescue") for (const pn of this.pens || []) drawPen(pn, now, false);
+    this.pups.forEach(p => { if (p.carry == null && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
+    if (this.mode === "rescue") for (const pn of this.pens || []) drawPen(pn, now, true);
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now, dt) { if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
+  drawFront(now, dt) { if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.carry != null && !p.saved) drawPuppy(p, now); }); if (this.mode === "rescue") drawPenArrow(now); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -4659,6 +4705,43 @@ function dinoToot(sx, face, vol, big) {
   for (let i = 0; i < n; i++) particles.push({ x: x + (Math.random() - 0.5) * 20 * s * k, y: y + (Math.random() - 0.5) * 16 * s * k, vx: -face * (30 + Math.random() * 70) * k, vy: (-10 - Math.random() * 35) * k,
     life: 1.2, size: (8 + Math.random() * 10) * (big ? 1.6 : 1), kind: "dust", color: Math.random() < 0.5 ? "rgba(140,195,60,.95)" : "rgba(185,220,95,.92)" });
 }
+function drawPen(pn, now, front) {
+  // a safe pen: little wooden fence with a sign; animals inside are safe
+  const s = S(), gy = groundY(), cx = (pn.x - game.cam) * s, hw = pn.w / 2 * s;
+  if (cx + hw < -40 || cx - hw > W + 40) return;
+  ctx.save(); ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 2.5;
+  if (!front) {
+    ctx.fillStyle = "rgba(255,235,150,.35)"; ctx.beginPath(); ctx.ellipse(cx, gy + 2, hw + 6, 9 * s, 0, 0, Math.PI * 2); ctx.fill();   // straw floor
+    // sign on a post
+    const sx = cx - hw + 6 * s, mine = game.carrying(net.myId || "me"), pulse = mine ? 1 + Math.sin(now / 160) * 0.08 : 1;
+    ctx.fillStyle = "#8b5a2b"; ctx.fillRect(sx - 3 * s, gy - 78 * s, 6 * s, 78 * s); ctx.strokeRect(sx - 3 * s, gy - 78 * s, 6 * s, 78 * s);
+    ctx.save(); ctx.translate(sx, gy - 84 * s); ctx.scale(pulse * s, pulse * s);
+    ctx.fillStyle = mine ? "#fff3a0" : "#fff8e8"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-34, -14, 68, 26, 7) : ctx.rect(-34, -14, 68, 26); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#2f7a3a"; ctx.font = "900 13px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("SAFE PEN", 0, 0);
+    ctx.restore();
+    // back rail
+    ctx.fillStyle = "#c58a4a";
+    for (const yy of [30, 14]) { ctx.beginPath(); ctx.rect(cx - hw, gy - (yy + 8) * s, hw * 2, 5 * s); ctx.fill(); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = "#d9a066";
+    const n = Math.max(3, Math.round(pn.w / 26));
+    for (let i = 0; i <= n; i++) { const px = cx - hw + (hw * 2) * i / n; ctx.beginPath(); ctx.moveTo(px - 3.5 * s, gy); ctx.lineTo(px - 3.5 * s, gy - 18 * s); ctx.lineTo(px, gy - 22 * s); ctx.lineTo(px + 3.5 * s, gy - 18 * s); ctx.lineTo(px + 3.5 * s, gy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = "#c58a4a"; ctx.beginPath(); ctx.rect(cx - hw, gy - 13 * s, hw * 2, 4 * s); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawPenArrow(now) {
+  // carrying an animal and no pen in sight? an arrow at the edge points to the nearest one
+  const c = game.carrying(net.myId || "me"); if (!c) return;
+  const pn = game.nearestPen(game.x); if (!pn) return;
+  const s = S(), sx = (pn.x - game.cam) * s; if (sx > 0 && sx < W) return;
+  const left = sx <= 0, x = left ? 46 : W - 46, y = H * 0.45 + Math.sin(now / 200) * 6;
+  ctx.save(); ctx.translate(x, y); ctx.scale(left ? -1 : 1, 1);
+  ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-26, -10); ctx.lineTo(4, -10); ctx.lineTo(4, -22); ctx.lineTo(28, 0); ctx.lineTo(4, 22); ctx.lineTo(4, 10); ctx.lineTo(-26, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#23304a"; ctx.font = "900 13px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Safe pen", x, y + 40);
+}
 function drawSpot(sp, now, pet) {
   const s = S(), x = (sp.x - game.cam) * s, gy = groundY() - sp.y * s;
   if (x < -90 || x > W + 90) return;
@@ -4722,6 +4805,14 @@ function drawSnack(x, y, seed, now) {
     ctx.fillStyle = "#6fbf4a"; ctx.beginPath(); ctx.ellipse(-4, 1, 11, 4.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // husk
     ctx.fillStyle = "#ffd43a"; ctx.beginPath(); ctx.ellipse(2, -1, 10, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#f0b81e"; for (let k = 0; k < 5; k++) for (const yy of [-2.5, 0.5]) { ctx.beginPath(); ctx.arc(-5 + k * 3.4, yy, 1, 0, 7); ctx.fill(); }
+  } else if (kind === "apple") {
+    ctx.fillStyle = "#e8333a"; ctx.beginPath(); ctx.arc(-3.5, 1, 7, 0, 7); ctx.arc(3.5, 1, 7, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(-4, -2, 2, 3, -0.4, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(1, -10); ctx.stroke();
+    ctx.fillStyle = "#4fb558"; ctx.strokeStyle = "#2c5a2a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(4.5, -9, 4, 2, -0.4, 0, 7); ctx.fill(); ctx.stroke();
+  } else if (kind === "peas") {
+    ctx.fillStyle = "#6fcf4a"; ctx.strokeStyle = "#2c6a2a"; ctx.beginPath(); ctx.ellipse(0, 0, 13, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#9be35a"; for (const px of [-7, -2.3, 2.3, 7]) { ctx.beginPath(); ctx.arc(px, -0.5, 2.6, 0, 7); ctx.fill(); ctx.stroke(); }
   } else if (kind === "clover") {
     ctx.strokeStyle = "#2c5a2a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, 12); ctx.stroke();
     ctx.fillStyle = "#4fbf52"; for (const a of [0, 2.1, 4.2]) { ctx.beginPath(); ctx.arc(Math.cos(a - 1.57) * 5, -2 + Math.sin(a - 1.57) * 5, 4.6, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -4812,15 +4903,49 @@ function drawBunnyBody(p, c, d) {
   ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 0.7;
   ctx.beginPath(); ctx.moveTo(19.5, -21); ctx.lineTo(27, -23 + tw); ctx.moveTo(19.5, -20.5); ctx.lineTo(27, -19 + tw); ctx.stroke();
 }
+function drawPigBody(p, c, d) {
+  // original piglet: round pink body, flat snout, floppy ears, curly tail
+  const happy = p.saved || p.carry != null, wig = Math.sin(p.ph * (happy ? 14 : 4)) * 0.3;
+  ctx.save(); ctx.translate(-14, -15); ctx.rotate(wig); ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.arc(-3, -2, 3.4, 0.3, Math.PI * 1.9); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.stroke(); ctx.restore();   // curly tail
+  ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 1.8; ctx.fillStyle = d;
+  for (const lx of [-9, -4, 5, 10]) { const k = happy ? Math.sin(p.ph * 14 + lx) * 2 : 0; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - 2.2 + k, -8, 4.6, 8, 1.5) : ctx.rect(lx - 2, -8, 4.6, 8); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, -14, 15, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (d === "#3a2a2a") { ctx.fillStyle = d; ctx.beginPath(); ctx.ellipse(-5, -17, 5, 3.5, 0.3, 0, Math.PI * 2); ctx.fill(); }   // a spotty one
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(14, -22, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = d === "#3a2a2a" ? "#f08aa2" : d;
+  ctx.beginPath(); ctx.moveTo(8, -29); ctx.lineTo(15, -33); ctx.lineTo(15, -25); ctx.closePath(); ctx.fill(); ctx.stroke();   // floppy ear
+  ctx.beginPath(); ctx.ellipse(22.5, -20.5, 3.6, 4.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // snout
+  ctx.fillStyle = "#7a3a4a"; ctx.beginPath(); ctx.arc(22, -22, 0.9, 0, 7); ctx.arc(23.6, -19.2, 0.9, 0, 7); ctx.fill();
+  ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(16, -25, 1.6, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(16.5, -25.6, 0.55, 0, 7); ctx.fill();
+}
+function drawDuckBody(p, c, d) {
+  // original duck: plump body, flat orange bill, webbed feet, tail flicked up
+  const happy = p.saved || p.carry != null, flap = Math.sin(p.ph * (happy ? 18 : 4)) * (happy ? 0.5 : 0.1), mallard = d === "#2f7a4a";
+  ctx.fillStyle = "#ff9a1e"; ctx.strokeStyle = "#a85a0a"; ctx.lineWidth = 1.2;
+  for (const lx of [-4, 4]) { const k = happy ? Math.sin(p.ph * 14 + lx) * 2 : 0; ctx.beginPath(); ctx.moveTo(lx + k - 1, -7); ctx.lineTo(lx + k + 1, -7); ctx.lineTo(lx + k + 1, -2); ctx.lineTo(lx + k + 6, 0); ctx.lineTo(lx + k - 2, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 1.8;
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-17, -20); ctx.quadraticCurveTo(-10, -18, -6, -16); ctx.lineTo(-12, -11); ctx.closePath(); ctx.fill(); ctx.stroke();   // tail
+  ctx.beginPath(); ctx.ellipse(-1, -13, 14, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(-2, -15); ctx.rotate(-0.1 - flap); ctx.fillStyle = mallard ? "#8a6a4a" : d; ctx.beginPath(); ctx.ellipse(-2, 0, 8, 4.5, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(10, -20, 4.5, 6, 0.2, 0, Math.PI * 2); ctx.fill();   // neck
+  ctx.fillStyle = mallard ? d : c; ctx.beginPath(); ctx.arc(12, -27, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (mallard) { ctx.fillStyle = "#fff"; ctx.fillRect(7, -21, 9, 1.8); }   // white neck ring
+  ctx.fillStyle = "#ffa31e"; ctx.beginPath(); ctx.moveTo(17, -28.5); ctx.quadraticCurveTo(26, -28, 26, -25); ctx.quadraticCurveTo(22, -23.5, 17, -24.5); ctx.closePath(); ctx.fill(); ctx.stroke();   // bill
+  ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(14, -29, 1.5, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(14.5, -29.5, 0.5, 0, 7); ctx.fill();
+}
 function drawPuppy(p, now) {
   const s = S() * 0.9, gx = (p.x - game.cam) * S(), gy = groundY() - p.y * S();
   if (gx < -60 || gx > W + 60) return;
-  const hop = p.saved ? Math.abs(Math.sin(p.ph * 9)) * 6 : (p.caged ? 0 : Math.abs(Math.sin(p.ph * 3)) * 4);
-  const face = p.saved ? (p.fc || 1) : (game.x > p.x ? 1 : -1);
+  const held = p.carry != null && !p.saved;
+  const hop = held ? 0 : p.saved ? Math.abs(Math.sin(p.ph * 9)) * 6 : (p.caged ? 0 : Math.abs(Math.sin(p.ph * 3)) * 4);
+  const face = p.saved || held ? (p.fc || 1) : (game.x > p.x ? 1 : -1);
   ctx.save(); ctx.translate(gx, gy - hop * s); ctx.scale(face * s, s);
   ctx.fillStyle = "rgba(35,48,74,.2)"; ctx.beginPath(); ctx.ellipse(0, hop + 2, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
   const [c, d] = p.col; ctx.strokeStyle = "#2a2630"; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (p.kind === "cat") drawKittenBody(p, c, d); else if (p.kind === "lamb") drawLambBody(p, c, d); else if (p.kind === "chick") drawChickBody(p, c, d); else if (p.kind === "bunny") drawBunnyBody(p, c, d); else {
+  if (p.kind === "cat") drawKittenBody(p, c, d); else if (p.kind === "lamb") drawLambBody(p, c, d); else if (p.kind === "chick") drawChickBody(p, c, d); else if (p.kind === "bunny") drawBunnyBody(p, c, d); else if (p.kind === "pig") drawPigBody(p, c, d); else if (p.kind === "duck") drawDuckBody(p, c, d); else {
   // tail wag
   const wag = Math.sin(p.ph * (p.saved ? 18 : 10)) * 0.6;
   ctx.save(); ctx.translate(-13, -16); ctx.rotate(-0.8 + wag); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, -6, 3, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -4845,7 +4970,7 @@ function drawPuppy(p, now) {
     for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx - 30 * cs + i * 12 * cs, gy - 52 * cs); ctx.lineTo(gx - 30 * cs + i * 12 * cs, gy); ctx.stroke(); }
     ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(gx, gy - 26 * cs, 5 * cs, 0, 7); ctx.fill();
   }
-  if (!p.saved && !p.hidden) {   // little "help!" bubble
+  if (!p.saved && !p.hidden && p.carry == null) {   // little "help!" bubble
     const b = (now / 1000 + p.bubble) % 4;
     if (b < 1.6) {
       const bx = gx + 8 * S(), by = gy - 62 * S();
@@ -7847,7 +7972,7 @@ const net = {
     return m;
   },
   worldMsg() {
-    return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, Math.max(0, PET_KINDS.indexOf(p.kind)), p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
+    return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, Math.max(0, PET_KINDS.indexOf(p.kind)), p.hidden ? 1 : 0, p.carry != null && !p.saved ? p.carry : 0]),
       r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "maze" ? "mz" : game.mode === "sky" ? "sk" : game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "maze" ? maze.netState() : game.mode === "sky" ? sky.netState() : game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
   tick(now) {
@@ -7889,7 +8014,8 @@ const net = {
         if (d.k === "cage" && p) { p.caged = false; game.cageFx(p); }
         if (d.k === "found" && p) { p.hidden = false; game.revealFx(p); }
         if (d.k === "rock") { const r = game.plats[d.i]; if (r) { r.hp = d.hp; game.rockFx(r, d.hp <= 0); r.broken = d.hp <= 0; } }
-        if (d.k === "saved" && p) { p.saved = true; game.saved++; game.savedFx(p, d.by, d.h); }
+        if (d.k === "pick" && p) { p.carry = d.by; game.pickFx(p, d.by, d.h); }
+        if (d.k === "saved" && p) { p.saved = true; p.carry = null; game.saved++; game.savedFx(p, d.by, d.h); }
         if (d.k === "win" && !game.won) game.finish();
       }
     }
@@ -7926,7 +8052,7 @@ const net = {
       const p = game.pups[i]; if (!p) return;
       const kind = PET_KINDS[a[5]] || "dog";
       if (p.kind !== kind) { p.kind = kind; p.col = PETS[kind].cols[i % PETS[kind].cols.length]; actionEl.textContent = game.label(); }
-      p.tx = a[0]; p.ty = a[1]; p.caged = !!a[2]; p.saved = !!a[3]; p.fc = a[4]; p.hidden = !!a[6]; p.gulp = !!a[7];
+      p.tx = a[0]; p.ty = a[1]; p.caged = !!a[2]; p.saved = !!a[3]; p.fc = a[4]; p.hidden = !!a[6]; p.carry = a[7] || null;
     });
     if (w.r) game.plats.filter(q => q.rock).forEach((q, i) => { q.hp = w.r[i]; q.broken = w.r[i] <= 0; });
     if (game.saved !== w.s) { game.saved = w.s; actionEl.textContent = game.label(); }
