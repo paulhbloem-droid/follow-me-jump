@@ -986,12 +986,13 @@ function setState(name, now, quiet) {
   if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); state.landed = false; }
   if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
-  if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
+  if (name === "fly") { state.lockUntil = now + 400; if (prev !== "flip") sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
   actionEl.textContent = (name === "run" && tornadoUntil > now) ? (tornadoOn(now) ? (hero === "floyd" ? "Tornado Dash!" : "TORNADO!") : FX[boostId] ? FX[boostId].label : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (DOUBLE_FLIP[hero] ? "Double " : "") + (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
   if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
+function backToFly(now) { state.flyFlip = false; pose.rot = 0; setState("fly", now); }   // flip done mid-flight: carry on flying
 function land(now) {
   setState("idle", now); state.lockUntil = now + 500; state.landAt = now;
   sfx.land(); puff(charX(), groundY(), 10);
@@ -1013,9 +1014,12 @@ function manualAct(act, powerId) {
     else { act = "fusion"; pendingPower = id; }
     if (state.name === "fusion") state.name = "idle";   // allow switching powers straight away
   }
+  // Paul (2026-12-09): a somersault while flying keeps your height; you only come down once you stop flying
+  const airFlip = !game.on && (act === "somersault" || act === "backflip") && (state.name === "fly" || (state.name === "flip" && state.flyFlip));
+  state.flyFlip = airFlip;
   if (act === "somersault" || act === "backflip") { state.dir = act === "somersault" ? 1 : -1; act = "flip"; if (state.name === "flip") state.name = "idle"; }
   clearTimeout(manualTimer);
-  if (state.name === "fly" && act !== "fly") land(now);
+  if (state.name === "fly" && act !== "fly" && !airFlip) land(now);
   state.lockUntil = 0;
   if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
   setState(act, now);
@@ -1024,7 +1028,7 @@ function manualAct(act, powerId) {
   manualTimer = setTimeout(() => {
     const t = performance.now();
     if (game.on) return;
-    if (state.name === "fly") land(t); else setState("idle", t);
+    if (state.name === "fly") land(t); else if (state.name === "flip" && state.flyFlip) backToFly(t); else setState("idle", t);
   }, len);
   if (game.on) game.afterAct(act);
 }
@@ -1152,16 +1156,17 @@ function targetPose(now, dt) {
     const B = ballPhase(now), tk = B.tuck;
     let sy = 1, sx = 1;
     if (B.takeoff >= 0) { sy = 0.8; sx = 1.15; }
-    if (B.land >= 0) { const c = B.land; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; sfx.land(); if (!game.on) puff(charX(), groundY(), 8); } }
+    if (B.land >= 0) { const c = B.land; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; if (!state.flyFlip) { sfx.land(); if (!game.on) puff(charX(), groundY(), 8); } } }
     const rot = state.dir * Math.PI * 2 * B.turns * B.spin;
     pose.rot = rot;
     let y;
-    if (st === "flip") y = (DOUBLE_FLIP[hero] ? 210 : 140) * 4 * B.a * (1 - B.a);
+    if (st === "flip" && state.flyFlip) y = 115 + (DOUBLE_FLIP[hero] ? 70 : 50) * 4 * B.a * (1 - B.a);   // flying: spin from your flying height and back to it
+    else if (st === "flip") y = (DOUBLE_FLIP[hero] ? 210 : 140) * 4 * B.a * (1 - B.a);
     else if (state.sj) { const sj = state.sj, t = Math.min(B.el, sj.air); y = Math.max(0, sj.y0 + sj.v0 * t - sj.G * t * t / 2); }
     else y = pose.y;
     Object.assign(p, { y, rot, sy: sy * (1 - tk * 0.2), sx: sx * (1 - tk * 0.14),   // squeezed small and round
       legF: 0.4 + tk * 2.15, legB: 0.3 + tk * 2.2, kneeF: 0.3 + tk * 2.75, kneeB: 0.3 + tk * 2.8, armF: 0.6 - tk * 0.9, armB: 0.4 - tk * 0.75, mouth: 2, eyes: 1 });
-    if (st === "flip" && B.u >= 1 && manualUntil < now) { pose.rot = 0; setState("idle", now); }
+    if (st === "flip" && B.u >= 1 && manualUntil < now) { if (state.flyFlip && !game.on) backToFly(now); else { pose.rot = 0; setState("idle", now); } }
     if (st === "superjump" && B.land >= 1 && manualUntil < now) { pose.rot = 0; setState(game.on ? (game.ground ? "idle" : "air") : "idle", now); }
   } else if (st === "jump") {
     const u = Math.min(1, el / 0.8);
@@ -3729,7 +3734,7 @@ function doAction(a) {
 }
 let freeFace = 1, freeJoyWas = false;
 function freePlayJoy(now) {
-  if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
+  if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; state.flyFlip = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
   freeJoyWas = true;
   const ax = Math.abs(joyL.x);
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
