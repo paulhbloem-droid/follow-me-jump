@@ -265,6 +265,8 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <div class="pick" role="group" aria-label="Choose your character">
       <button class="choice" data-hero="floyd" aria-pressed="true">Floyd<small>white ninja</small></button>
       <button class="choice" data-hero="nia" aria-pressed="false">Nia<small>black belt, water</small></button>
+      <button class="choice" data-hero="kenji" aria-pressed="false">Kenji<small>shadow ninja</small></button>
+      <button class="choice" data-hero="juniper" aria-pressed="false">Juniper<small>forest ninja</small></button>
       <button class="choice" data-hero="dino" aria-pressed="false">Red Dino<small>poison spikes</small></button>
       <button class="choice" data-hero="rover" aria-pressed="false">Rocket Rover<small>super dog</small></button>
       <button class="choice" data-hero="kit" aria-pressed="false">Kit Comet<small>star cat</small></button>
@@ -616,6 +618,10 @@ const POWERS = {
   floyd: [["ball", "Energy ball"], ["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["fusion", "Fusion"], ["tornado", "Tornado boost"]],
   nia: [["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"],
     ["whirlpool", "Whirlpool"], ["geyser", "Geyser"], ["bubbles", "Bubble trap"], ["hail", "Hailstorm"], ["surf", "Wave surf"]],
+  kenji: [["moonstar", "Moon shuriken"], ["shadowclone", "Shadow clones"], ["smokebomb", "Smoke bomb"], ["moonslash", "Crescent slash"],
+    ["shadowstep", "Shadow step"], ["eclipse", "Eclipse shield"], ["ninjasense", "Ninja sense"], ["starfall", "Starfall"]],
+  juniper: [["vinewhip", "Vine whip"], ["petalstorm", "Petal storm"], ["thornshield", "Thorn shield"], ["seedshot", "Acorn shot"],
+    ["rootquake", "Root quake"], ["bloom", "Bloom heal"], ["bamboodash", "Bamboo dash"], ["forestsense", "Forest sense"]],
   dino: [["chomp", "Chomp"], ["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"], ["firebreath", "Fire breath"], ["poison", "Poison cloud"],
     ["tailspin", "Tail spin"], ["stomp", "Stomp"], ["charge", "Dino charge"]],
   rover: [["bone", "Bone boomerang"], ["megabark", "Mega bark"], ["sniff", "Super sniff"], ["zoomies", "Zoomies"], ["dig", "Super dig"],
@@ -643,6 +649,24 @@ const FX = {
   bubbles: { label: "BUBBLE TRAP!", icon: "🫧", kind: "shot", sp: "bubble", n: 7, c: "#8fe3ff", snd: "bubble" },
   hail: { label: "HAILSTORM!", icon: "🌨️", kind: "rainfx", sp: "hail", c: "#e6f8ff", snd: "ice" },
   surf: { label: "WAVE SURF!", icon: "🏄", kind: "boost", c: "#3fb8ff", snd: "wave" },
+  // Kenji, the shadow ninja
+  moonstar: { label: "MOON SHURIKEN!", icon: "✴️", kind: "shot", sp: "shuriken", n: 5, snd: "shing" },
+  shadowclone: { label: "SHADOW CLONES!", icon: "👥", kind: "clones", c: "90,50,170", c2: "#c9a6ff", word: "POOF!", snd: "whoosh" },
+  smokebomb: { label: "SMOKE BOMB!", icon: "💨", kind: "cloud", c: "120,100,170", snd: "steam" },
+  moonslash: { label: "CRESCENT SLASH!", icon: "🌙", kind: "slash", c: "#a678ff", c2: "#ffffff", snd: "claw" },
+  shadowstep: { label: "SHADOW STEP!", icon: "🥷", kind: "boost", c: "#9a6aff", snd: "whoosh" },
+  eclipse: { label: "ECLIPSE SHIELD!", icon: "🌑", kind: "shield", c: "120,80,220", c2: "#d9c8ff", snd: "shield" },
+  ninjasense: { label: "NINJA SENSE!", icon: "👁️", kind: "seek", sp: "eye", c: "#b48cff", word: "I SENSE THEM!", snd: "scan" },
+  starfall: { label: "STARFALL!", icon: "🌠", kind: "rainfx", sp: "shuriken", c: "#d9c8ff", snd: "stars" },
+  // Juniper, the forest ninja
+  vinewhip: { label: "VINE WHIP!", icon: "🌿", kind: "vine", c: "#3f9a3a", c2: "#9be35a", snd: "vine" },
+  petalstorm: { label: "PETAL STORM!", icon: "🌸", kind: "rainfx", sp: "petal", c: "#ff9ad1", snd: "whoosh" },
+  thornshield: { label: "THORN SHIELD!", icon: "🌵", kind: "shield", sp: "leafy", c: "70,190,80", c2: "#c9f5a8", snd: "shield" },
+  seedshot: { label: "ACORN SHOT!", icon: "🌰", kind: "shot", sp: "seed", n: 6, snd: "boomerang" },
+  rootquake: { label: "ROOT QUAKE!", icon: "🌳", kind: "quake", sp: "roots", c: "#7a5230", snd: "earth" },
+  bloom: { label: "BLOOM HEAL!", icon: "🌼", kind: "heal", sp: "flower", c: "#ff8fc8", word: "BLOOM!", snd: "purr" },
+  bamboodash: { label: "BAMBOO DASH!", icon: "🎋", kind: "boost", c: "#6ad45a", snd: "whoosh" },
+  forestsense: { label: "FOREST SENSE!", icon: "🍃", kind: "seek", sp: "eye", c: "#7cff8a", word: "THE TREES KNOW!", snd: "scan" },
   // Red Dino
   firebreath: { label: "FIRE BREATH!", icon: "🔥", kind: "beam", from: "mouth", c: "#ff5a1a", c2: "#ffe75a", snd: "fire" },
   poison: { label: "POISON CLOUD!", icon: "🟢", kind: "cloud", c: "120,230,60", snd: "steam" },
@@ -722,8 +746,8 @@ const FX = {
   sandblast: { label: "SAND BLAST!", icon: "🏜️", kind: "wind", c: "#c9962a", snd: "whoosh" },
   speedstomp: { label: "SPEED STOMP!", icon: "💥", kind: "quake", c: "#b5895a", snd: "earth" }
 };
-const BOOST_OF = { nia: "surf", dino: "charge", rover: "zoomies", kit: "pounce", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
-const HERO_ORDER = ["floyd", "nia", "dino", "rover", "kit", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
+const BOOST_OF = { nia: "surf", kenji: "shadowstep", juniper: "bamboodash", dino: "charge", rover: "zoomies", kit: "pounce", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
+const HERO_ORDER = ["floyd", "nia", "kenji", "juniper", "dino", "rover", "kit", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
 let boostId = null;
 
 const ELEMENT = { fire: { c: "#ff6a1f", label: "FIRE!" }, ice: { c: "#7fd8ff", label: "ICE!" }, lightning: { c: "#ffe14d", label: "LIGHTNING!" }, earth: { c: "#5cbf4a", label: "EARTH!" } };
@@ -765,6 +789,7 @@ const ICON = { fire: "🔥", ice: "❄️", lightning: "⚡", earth: "🪨", fus
   shield: "🛡️", self: "💧", chomp: "🦷", spikes: "🗡️", roar: "📣", dance: "🕺", gold: "✨", rainbow: "🌈" };
 function sideBtn(id, icon, label) { const b = document.getElementById(id); b.innerHTML = '<span class="ic">' + icon + '</span><span class="lb">' + label + '</span>'; b.setAttribute("aria-label", label); }
 const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "SPIKE ATTACK!", btn: "Spikes" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" },
+  kenji: { name: "Kenji", power: "SHADOW POWER!", btn: "Shuriken" }, juniper: { name: "Juniper", power: "FOREST POWER!", btn: "Vines" },
   rover: { name: "Rocket Rover", power: "WOOF POWER!", btn: "Bone" }, kit: { name: "Kit Comet", power: "STAR POWER!", btn: "Claws" },
   sprocket: { name: "Sprocket", power: "ROBO POWER!", btn: "Laser" }, owlivia: { name: "Owlivia", power: "OWL POWER!", btn: "Feathers" },
   ptero: { name: "Skyla", power: "SKY POWER!", btn: "Screech" }, spino: { name: "Finn", power: "SPLASH POWER!", btn: "Water jet" },
@@ -782,7 +807,36 @@ function setHero(h) {
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 document.getElementById("heroBtn").addEventListener("click", () => { setHero(nextHero(hero)); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", ride: "Dino ride!" };
+const LABEL = { chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
+// Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
+const NINJAS = { floyd: 1, nia: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
+const FREE_G = 3400;   // free-play jump gravity (a normal jump peaks at 150)
+function superRoom() { return Math.max(150, (groundY() - 140) / S() - 90); }   // keep the spinning ball on screen, below the title
+function startSuperJump(now, y0, v0, G) {
+  // y0: height now, v0: launch speed, G: gravity (free play or game); air = time until back on the ground
+  const air = (v0 + Math.sqrt(v0 * v0 + 2 * G * Math.max(0, y0))) / G;
+  state.sj = { y0, v0, G, air };
+  if (!state.dir) state.dir = 1;
+  state.name = "_"; setState("superjump", now);
+  manualUntil = now + (air + 0.15) * 1000;
+  clearTimeout(manualTimer);
+  manualTimer = setTimeout(() => { if (!game.on && state.name === "superjump") setState("idle", performance.now()); }, (air + 0.15) * 1000);
+}
+// curl into a ball and spin: tuck is 0 (open) .. 1 (tight ball), spin is 0..1 through the turns
+// Floyd's somersaults and backflips are doubles: higher, longer, two full turns (everyone else does one)
+const DOUBLE_FLIP = { floyd: 1 };
+const flipT = () => DOUBLE_FLIP[hero] ? 1.25 : 0.95;
+function ballCurve(a) {   // a: 0..1 through the time in the air
+  const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  return { tuck: sm(a / 0.16) * sm((1 - a) / 0.16), spin: sm(a) };
+}
+function ballPhase(now) {
+  const el = (now - state.since) / 1000;
+  if (state.name === "superjump") { const air = state.sj ? state.sj.air : 1, a = Math.min(1, el / air);   // (a friend's super jump arrives without sj)
+    return Object.assign({ el, a, turns: 2, land: el >= air ? Math.min(1, (el - air) / 0.15) : -1 }, ballCurve(a)); }
+  const u = Math.min(1, el / flipT()), a = Math.max(0, Math.min(1, (u - 0.1) / 0.8));
+  return Object.assign({ el, u, a, turns: DOUBLE_FLIP[hero] ? 2 : 1, land: u >= 0.9 ? (u - 0.9) / 0.1 : -1, takeoff: u < 0.1 ? u / 0.1 : -1 }, ballCurve(a));
+}
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null, tornadoUntil = 0;
 const actionEl = document.getElementById("action");
@@ -801,13 +855,15 @@ function setState(name, now, quiet) {
     else if (ELEMENT[state.power]) sfx[state.power === "ice" ? "ice" : state.power]();
     else sfx.fusion(); }
   if (name === "chomp") { state.lockUntil = now + 550; sfx.chomp(); }
-  if (name === "flip") { state.lockUntil = now + 1050; sfx.jump(); setTimeout(() => sfx.whirl(), 150); state.landed = false; }
+  if (prev === "flip" || prev === "superjump") { const T = Math.PI * 2; pose.rot = ((pose.rot % T) + T * 1.5) % T - Math.PI; }   // done spinning: settle upright, never unwind the turns
+  if (name === "superjump") { state.lockUntil = now + 300; sfx.jump(); setTimeout(() => sfx.whirl(), 90); state.landed = false; }
+  if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); state.landed = false; }
   if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (hero === "floyd" ? "Tornado Dash!" : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
-  if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
+  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (hero === "floyd" ? "Tornado Dash!" : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (DOUBLE_FLIP[hero] ? "Double " : "") + (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
+  if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
 function land(now) {
@@ -837,7 +893,7 @@ function manualAct(act, powerId) {
   state.lockUntil = 0;
   if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
   setState(act, now);
-  const len = act === "jump" ? 800 : act === "flip" ? 1000 : act === "dance" ? 4800 : act === "roar" ? 1900 : act === "chomp" ? 600 : (act === "fusion" && state.power === "ball") ? 700 + ball.power * 250 : 2600;
+  const len = act === "jump" ? 800 : act === "flip" ? flipT() * 1000 + 50 : act === "dance" ? 4800 : act === "roar" ? 1900 : act === "chomp" ? 600 : (act === "fusion" && state.power === "ball") ? 700 + ball.power * 250 : 2600;
   manualUntil = now + len;
   manualTimer = setTimeout(() => {
     const t = performance.now();
@@ -965,18 +1021,22 @@ function targetPose(now, dt) {
       legF: s * A, legB: -s * A, kneeF: Math.max(0, -Math.cos(ph)) * (run ? 1.3 : 0.5), kneeB: Math.max(0, Math.cos(ph)) * (run ? 1.3 : 0.5),
       armF: -s * (run ? 1.2 : 0.55), armB: s * (run ? 1.2 : 0.55), mouth: run ? 1 : 0
     });
-  } else if (st === "flip") {
-    const u = Math.min(1, el / 0.95);
-    const air = u > 0.12 && u < 0.88 ? (u - 0.12) / 0.76 : (u <= 0.12 ? 0 : 1);
-    const ease = air * air * (3 - 2 * air);
+  } else if (st === "flip" || st === "superjump") {
+    // curl up tight into a ball and spin, then open out to land
+    const B = ballPhase(now), tk = B.tuck;
     let sy = 1, sx = 1;
-    if (u < 0.12) { sy = 0.8; sx = 1.15; }
-    if (u >= 0.88) { const c = (u - 0.88) / 0.12; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; sfx.land(); puff(charX(), groundY(), 8); } }
-    const tuck = Math.sin(air * Math.PI);
-    pose.rot = state.dir * Math.PI * 2 * ease;
-    Object.assign(p, { y: 140 * 4 * air * (1 - air), rot: state.dir * Math.PI * 2 * ease, sy, sx,
-      legF: 0.4 + tuck * 1.1, legB: 0.3 + tuck * 1.0, kneeF: tuck * 2.0, kneeB: tuck * 2.1, armF: 0.6 + tuck * 1.2, armB: 0.4 + tuck * 1.1, mouth: 2, eyes: 1 });
-    if (u >= 1 && manualUntil < now) { pose.rot = 0; setState("idle", now); }
+    if (B.takeoff >= 0) { sy = 0.8; sx = 1.15; }
+    if (B.land >= 0) { const c = B.land; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; sfx.land(); if (!game.on) puff(charX(), groundY(), 8); } }
+    const rot = state.dir * Math.PI * 2 * B.turns * B.spin;
+    pose.rot = rot;
+    let y;
+    if (st === "flip") y = (DOUBLE_FLIP[hero] ? 210 : 140) * 4 * B.a * (1 - B.a);
+    else if (state.sj) { const sj = state.sj, t = Math.min(B.el, sj.air); y = Math.max(0, sj.y0 + sj.v0 * t - sj.G * t * t / 2); }
+    else y = pose.y;
+    Object.assign(p, { y, rot, sy: sy * (1 - tk * 0.2), sx: sx * (1 - tk * 0.14),   // squeezed small and round
+      legF: 0.4 + tk * 2.15, legB: 0.3 + tk * 2.2, kneeF: 0.3 + tk * 2.75, kneeB: 0.3 + tk * 2.8, armF: 0.6 - tk * 0.9, armB: 0.4 - tk * 0.75, mouth: 2, eyes: 1 });
+    if (st === "flip" && B.u >= 1 && manualUntil < now) { pose.rot = 0; setState("idle", now); }
+    if (st === "superjump" && B.land >= 1 && manualUntil < now) { pose.rot = 0; setState(game.on ? (game.ground ? "idle" : "air") : "idle", now); }
   } else if (st === "jump") {
     const u = Math.min(1, el / 0.8);
     let y = 0, legs = 0, arms = 2.8, sy = 1, sx = 1;
@@ -1044,7 +1104,7 @@ function targetPose(now, dt) {
 }
 
 function lerpPose(p, dt) {
-  const k = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : 14));
+  const k = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : state.name === "flip" || state.name === "superjump" ? 26 : 14));
   for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * k;
   pose.mouth = p.mouth; pose.eyes = p.eyes;
 }
@@ -1397,7 +1457,7 @@ function niaFace() {
 // Kept on the state object so each player (yours and your friends') has its own smoothed values.
 function flexTarget(now, dino) {
   const st = state.name, el = (now - state.since) / 1000, t = time, ph = state.phase || 0;
-  const f = { tb: 0, tw: 0, hd: 0, nA: 0, eF: 0.45, eB: 0.45, kn: 0, aF: 0, aB: 0, tA: 0.1, tL: 0 };   // dino: aF/aB arm swing (+ = forward), tA tail wag size, tL tail lift   // eF/eB: elbow bend, kn: extra knee bend   // tb: bend forward at waist/hips, tw: shoulder twist, hd: head nod (+ = down), nA: dino neck swing (+ = down)
+  const f = { tb: 0, tw: 0, hd: 0, nA: 0, eF: 0.45, eB: 0.45, kn: 0, aF: 0, aB: 0, tA: 0.1, tL: 0, bc: 0 };   // dino: aF/aB arm swing (+ = forward), tA tail wag size, tL tail lift   // eF/eB: elbow bend, kn: extra knee bend   // tb: bend forward at waist/hips, tw: shoulder twist, hd: head nod (+ = down), nA: dino neck swing (+ = down)
   const glance = Math.sin(t * 0.53) * 0.6 + Math.sin(t * 1.37 + 1) * 0.4;   // slow idle look-around
   const landing = state.landAt && now - state.landAt < 260;
   if (st === "idle") {
@@ -1423,10 +1483,10 @@ function flexTarget(now, dino) {
       else { const d = (a - 0.5) * 2; f.tb = 0.14 * d; f.hd = 0.26 * d; f.nA = 0.18 * d; } }   // spotting the landing
     else { f.tb = 0.42; f.hd = 0.2; f.nA = 0.26; f.kn = 0.6; f.eF = f.eB = 0.9; }
   } else if (st === "air") { f.tb = 0.12; f.hd = 0.22; f.nA = 0.15; f.eF = f.eB = 0.5; }
-  else if (st === "flip") {
-    const u = Math.min(1, el / 0.95), air = u > 0.12 && u < 0.88 ? (u - 0.12) / 0.76 : (u <= 0.12 ? 0 : 1), tuck = Math.sin(air * Math.PI);
-    f.tb = u < 0.12 || u >= 0.88 ? 0.38 : tuck * 0.7; f.hd = tuck * 0.4; f.nA = tuck * 0.5;   // crunch into a ball, chin tucked
-    f.eF = f.eB = 0.45 + tuck * 1.2;   // hugging the knees
+  else if (st === "flip" || st === "superjump") {
+    const B = ballPhase(now), tuck = B.tuck;
+    f.tb = B.takeoff >= 0 || B.land >= 0 ? 0.38 : 0.2 + tuck * 0.35; f.hd = tuck * 1.3; f.nA = tuck * (dino ? 1.3 : 0.6); f.bc = tuck;   // crunch into a ball, chin tucked (bc: dinos curl their tails round)
+    f.eF = f.eB = 0.45 + tuck * 0.5;   // arms wrapped round the shins
   } else if (st === "slide") { f.tb = 0.3; f.hd = 0.2 + Math.sin(t * 30) * 0.02; f.nA = 0.35; f.eF = 0.2; f.eB = 0.7; }
   else if (st === "fly") { f.tb = -0.16 + Math.sin(t * 3) * 0.04; f.hd = -0.75; f.nA = -0.55; f.eF = 0.08; f.eB = 0.25; }   // superhero arch, head up to see ahead
   else if (st === "fusion") {
@@ -1447,7 +1507,7 @@ function flexTarget(now, dino) {
   if (dino) {   // the dino's long neck already reaches; keep its head movements smaller so it never points straight up or down
     if (st === "fly") { f.nA = -0.22; f.hd = -0.08; }
     else if (st === "slide") { f.nA = 0.1; f.hd = 0; }
-    f.hd *= 0.5; f.nA = Math.max(-0.4, Math.min(0.4, f.nA)) + (st === "chomp" && el < 0.22 ? 0.15 : 0);
+    f.hd *= 0.5; f.nA = Math.max(-0.4, Math.min(0.4 + f.bc * 0.9, f.nA)) + (st === "chomp" && el < 0.22 ? 0.15 : 0);   // except in a ball spin: tuck the head in
     // suppleness: the neck never quite stops, the little arms gesture, the tail wags
     const happy = Math.max(0, Math.sin(t * 0.45)) ** 4;   // now and then a happy wagging spell
     if (st === "idle") {
@@ -1459,7 +1519,7 @@ function flexTarget(now, dino) {
       f.nA += Math.cos(2 * ph + 0.8) * (run ? 0.06 : 0.07); f.hd += Math.cos(2 * ph + 1.6) * 0.05;
       f.aF = Math.sin(ph) * (run ? 0.8 : 0.5); f.aB = -Math.sin(ph) * (run ? 0.8 : 0.5); f.eF = f.eB = run ? 1.2 : 0.7;
       f.tA = run ? 0.2 : 0.16; f.tL = run ? 0.12 : 0;
-    } else if (st === "jump" || st === "air" || st === "flip") { f.aF = 0.9; f.aB = 0.7; f.eF = f.eB = 0.3; f.tA = 0.08; f.tL = st === "flip" ? -0.5 : -0.15; }
+    } else if (st === "jump" || st === "air" || st === "flip" || st === "superjump") { f.aF = 0.9; f.aB = 0.7; f.eF = f.eB = 0.3; f.tA = 0.08; f.tL = st === "flip" || st === "superjump" ? -0.5 : -0.15; }
     else if (st === "roar") { f.aF = 0.4 + Math.sin(t * 22) * 0.7; f.aB = 0.4 + Math.sin(t * 22 + 2) * 0.7; f.eF = f.eB = 0.6 + Math.sin(t * 17) * 0.4; f.tA = 0.3; f.tL = 0.3; }
     else if (st === "chomp") { f.aF = el < 0.22 ? 1.1 : 0.4; f.aB = el < 0.22 ? 0.9 : 0.3; f.tA = 0.25; }
     else if (st === "dance") { const b = Math.sin(el * Math.PI * 2 * 110 / 60); f.aF = 0.4 + b * 0.9; f.aB = 0.4 - b * 0.9; f.eF = f.eB = 0.8; f.tA = 0.35; f.tL = 0.15; }
@@ -1503,12 +1563,12 @@ function drawHero(now) {
     const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sr);
     sg.addColorStop(0, "rgba(25,30,50," + a + ")"); sg.addColorStop(0.6, "rgba(25,30,50," + a * 0.55 + ")"); sg.addColorStop(1, "rgba(25,30,50,0)");
     ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    if (isFloyd) {   // warm golden aura and drifting sparkles
-    const ay = gy - pose.y * S() - 75 * s, ar = 80 * s;
+    if (isFloyd || (X && X.aura)) {   // warm golden aura and drifting sparkles (the ninjas glow in their own colour)
+    const ay = gy - pose.y * S() - 75 * s, ar = 80 * s, AC = isFloyd ? "255,215,110" : X.aura;
     const ag = ctx.createRadialGradient(gx, ay, 0, gx, ay, ar);
-    ag.addColorStop(0, "rgba(255,215,110," + (0.22 + 0.06 * Math.sin(time * 3)) + ")"); ag.addColorStop(1, "rgba(255,215,110,0)");
+    ag.addColorStop(0, "rgba(" + AC + "," + ((isFloyd ? 0.22 : 0.16) + 0.06 * Math.sin(time * 3)) + ")"); ag.addColorStop(1, "rgba(" + AC + ",0)");
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(gx, ay, ar, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    if (Math.random() < 0.07) particles.push({ x: gx + (Math.random() - 0.5) * 90 * s, y: ay + (Math.random() - 0.5) * 120 * s, vx: (Math.random() - 0.5) * 20, vy: -30, life: 0.9, size: 2.5, kind: "star", color: Math.random() < 0.6 ? "#ffd23f" : "#ffffff" });
+    if (Math.random() < 0.07) particles.push({ x: gx + (Math.random() - 0.5) * 90 * s, y: ay + (Math.random() - 0.5) * 120 * s, vx: (Math.random() - 0.5) * 20, vy: -30, life: 0.9, size: 2.5, kind: "star", color: Math.random() < 0.6 ? (isFloyd ? "#ffd23f" : "rgb(" + AC + ")") : "#ffffff" });
     }
   } else {
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.25, 1 - lift / 200)) + ")";
@@ -1528,9 +1588,10 @@ function drawHero(now) {
   // bend at the waist and turn the head like a person: everything above the belt pivots at the waist, the head at the neck
   const F = bodyFlex(now, false), WAIST = -47, tw = F.tw * 3.5;
   const bend = a => { ctx.save(); ctx.translate(0, WAIST); ctx.rotate(a); ctx.translate(0, -WAIST); };
-  const headTurn = () => { ctx.translate(2, -100); ctx.rotate(F.hd); ctx.translate(-2, 100); };
-  const WD = breeze(time), HB = F.hb, gust = Math.sin(time * 11) * WD * 2.5;   // wind flutter and hair bounce
-  const flowH = Math.min(1.5, flow + WD * 0.35);
+  const hdIn = F.bc || 0, headTurn = () => { ctx.translate(2 + 5 * hdIn, -100 + 18 * hdIn); ctx.rotate(F.hd); ctx.translate(-2, 100); };   // in a ball spin the head ducks down into the chest
+  const snug = 1 - 0.9 * (F.bc || 0);   // in a ball spin, hair and scarves stay tucked in close
+  const WD = breeze(time) * snug, HB = F.hb * snug, gust = Math.sin(time * 11) * WD * 2.5;   // wind flutter and hair bounce
+  const flowH = Math.min(1.5, flow + WD * 0.35) * snug;
   const XO = { flow, flowH, HB, WD, gust, tw, fusing, el: elp, F };
   bend(F.tb);
 
@@ -1547,7 +1608,7 @@ function drawHero(now) {
     ctx.quadraticCurveTo(-22 - 8 * flow, -88 + w + i * 6, -6, -92 + i * 4); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
-  if (isFloyd) { backStaff(-6, -52, -40, -134); backStaff(-22, -56, 24, -140); }
+  if (isFloyd) { const k = 1 - 0.5 * (F.bc || 0); backStaff(-6, -52, -6 - 34 * k, -52 - 82 * k); backStaff(-22, -56, -22 + 46 * k, -56 - 84 * k); }   // staffs pulled in close in a ball spin
   // back limbs
   if (HF.armor) pauldron(-11 - tw, -86, true);
   hfArm(-10 - tw, -84, pose.armB, true, F.eB);
@@ -1636,7 +1697,7 @@ function drawHero(now) {
   bend(F.tb);
 
   // neck and head
-  ctx.fillStyle = HF.skinShade; ctx.fillRect(-4, -100, 9, 8);
+  if (hdIn < 0.4) { ctx.fillStyle = HF.skinShade; ctx.fillRect(-4, -100, 9, 8); }   // (no neck showing with the head ducked in)
   ctx.save(); headTurn(); ctx.translate(3, -112);
   if (X) X.head(XO); else {
   ctx.fillStyle = HF.skin; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
@@ -1741,6 +1802,11 @@ const HF_SPROCKET = { line: "#1c2a3a", gi: "#4a8ff0", giShade: "#2f64b8", skin: 
   eye: "#4af0ff", glove: "#aab7c9", boot: "#2b3a52", armor: false, trim: "#ffb02e", glow: "80,240,255", nia: false };
 const HF_OWL = { line: "#2a2030", gi: "#2e4596", giShade: "#1f2d6a", skin: "#a8774a", skinShade: "#7a522e", hair: "#8a5f38", hairShade: "#5e3d20",
   eye: "#ffb21e", glove: "#f0d58a", boot: "#1b2350", armor: false, trim: "#ffd56a", glow: "255,230,140", nia: false };
+// ---------- two more ninjas: Kenji (shadow ninja, midnight purple and silver) and Juniper (forest ninja, leaf green and gold) ----------
+const HF_KENJI = { line: "#1a1430", gi: "#4a2f8f", giShade: "#33206a", skin: "#e8b78e", skinShade: "#c98f66", hair: "#1c1a2a", hairShade: "#0e0d18",
+  eye: "#9a6aff", glove: "#1c1a2a", boot: "#1c1a2a", armor: false, trim: "#cfd6e6", glow: "180,120,255", nia: false };
+const HF_JUNIPER = { line: "#1d2a18", gi: "#3fa34d", giShade: "#2a7a37", skin: "#c98a5e", skinShade: "#a86a42", hair: "#8a3a1c", hairShade: "#5e2410",
+  eye: "#5aa83a", glove: "#5a3a22", boot: "#5a3a22", armor: false, trim: "#e7c16a", glow: "130,255,120", nia: false };
 function blinkNow() {
   const b = time > blinkAt && time < blinkAt + 0.12;
   if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
@@ -1989,7 +2055,7 @@ const HX = {
     back(o) {
       // feathered wings: folded on her back, they spread when she flies, jumps or uses a power
       const st = state.name, now = performance.now();
-      const open = st === "fly" ? 1 : (st === "jump" || st === "air" || st === "flip") ? 0.65 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > now) ? 0.9 : 0;
+      const open = st === "fly" ? 1 : (st === "jump" || st === "air" || st === "flip" || st === "superjump") ? 0.65 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > now) ? 0.9 : 0;
       const F = o.F; F.wing = (F.wing || 0) + (open - (F.wing || 0)) * 0.14;
       const spread = st === "fly" ? 1.25 : 2.15;   // flying flat out, the wings reach up; standing, they reach up and back
       F.wa = (F.wa == null ? spread : F.wa) + (spread - (F.wa == null ? spread : F.wa)) * 0.12;
@@ -2052,9 +2118,222 @@ const HX = {
       } else { ctx.beginPath(); ctx.moveTo(5.2, 2); ctx.quadraticCurveTo(7.7, 0, 10.2, 2); ctx.quadraticCurveTo(9.5, 7, 7.4, 9.5); ctx.quadraticCurveTo(5.8, 6, 5.2, 2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
       ctx.fillStyle = "rgba(255,130,150,.3)"; ctx.beginPath(); ctx.ellipse(-4, 6, 2.8, 1.8, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(19, 6, 2.4, 1.6, 0, 0, 7); ctx.fill();
     }
+  },
+  kenji: {
+    pal: HF_KENJI,
+    aura: "170,120,255",
+    back(o) {
+      // a ninja sword slung across his back (purple tassel swinging), then the long hood tails streaming out behind
+      const fl = o.flowH;
+      ctx.save(); ctx.translate(-4, -76); ctx.rotate(0.62);
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8;
+      const sg = ctx.createLinearGradient(-4, 0, 4, 0); sg.addColorStop(0, "#0e0b18"); sg.addColorStop(0.45, "#3a2c5c"); sg.addColorStop(1, "#120e20");
+      ctx.fillStyle = sg; rrect(-4, -6, 8, 58, 3.5); ctx.fill(); ctx.stroke();   // scabbard
+      ctx.fillStyle = "#cfd6e6"; for (const y of [6, 30]) { rrect(-4.8, y, 9.6, 4, 1); ctx.fill(); ctx.stroke(); }
+      const gg = ctx.createLinearGradient(-8, 0, 8, 0); gg.addColorStop(0, "#7d85a0"); gg.addColorStop(0.5, "#ffffff"); gg.addColorStop(1, "#8a91aa");
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(0, -8, 8.5, 2.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // round guard
+      ctx.fillStyle = "#1c1a2a"; rrect(-3, -27, 6, 19, 2); ctx.fill(); ctx.stroke();   // wrapped grip
+      ctx.strokeStyle = "#a678ff"; ctx.lineWidth = 1.2; for (let y = -25; y < -10; y += 4) { ctx.beginPath(); ctx.moveTo(-3, y); ctx.lineTo(3, y + 3); ctx.stroke(); }
+      ctx.fillStyle = "#cfd6e6"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, -28, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const tw = Math.sin(time * (4 + 5 * fl)) * (0.25 + 0.35 * fl) + o.HB * 0.3 + o.gust * 0.05;   // tassel
+      ctx.save(); ctx.translate(0, -30); ctx.rotate(-1.0 - fl * 0.6 + tw);
+      ctx.strokeStyle = "#a678ff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 9); ctx.stroke();
+      ctx.fillStyle = "#8a5cf0"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-2.5, 9); ctx.lineTo(2.5, 9); ctx.lineTo(4, 20); ctx.lineTo(-4, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      for (let i = 0; i < 2; i++) {   // long hood tails, like a ninja's knot
+        const w = Math.sin(time * (7 + 6 * fl) + i * 1.7) * (3 + 7 * fl) + o.gust + o.HB * (8 + i * 3);
+        const tg = ctx.createLinearGradient(-50, 0, -6, 0); tg.addColorStop(0, "#2a1a56"); tg.addColorStop(1, i ? HF.giShade : HF.gi);
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(-8, -122 + i * 4);
+        ctx.quadraticCurveTo(-28 - 10 * fl, -118 + w + i * 7, -46 - 26 * fl, -104 + w * 1.5 + i * 9 + (1 - fl) * 22);
+        ctx.lineTo(-41 - 26 * fl, -97 + w * 1.5 + i * 9 + (1 - fl) * 22);
+        ctx.quadraticCurveTo(-24 - 10 * fl, -110 + w + i * 7, -6, -115 + i * 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    },
+    chest(o) {
+      // crossed gi wrap with silver piping, the sword strap, and a glowing crescent-moon emblem
+      ctx.strokeStyle = HF.trim; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-10, -92); ctx.quadraticCurveTo(-2, -74, 8, -54); ctx.moveTo(10, -92); ctx.quadraticCurveTo(6, -80, 1, -72); ctx.stroke();
+      ctx.strokeStyle = "#16121f"; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(16, -90); ctx.lineTo(-15, -52); ctx.stroke();   // sword strap
+      ctx.strokeStyle = "#5e4a8a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(15, -91); ctx.lineTo(-16, -53); ctx.stroke();
+      ctx.fillStyle = "#cfd6e6"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2; rrect(-1.5, -74.5, 6, 6, 1.5); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(10,6,24,.35)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-12, -60); ctx.quadraticCurveTo(-4, -56, 2, -60); ctx.stroke();
+      const ex = 9 + o.tw * 0.5;
+      ctx.save(); ctx.translate(ex, -80);
+      ctx.fillStyle = "#16121f"; ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+      if (o.fusing) { ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 10; }
+      const mg = ctx.createLinearGradient(-6, -6, 6, 6); mg.addColorStop(0, "#ffffff"); mg.addColorStop(0.6, "#d9c8ff"); mg.addColorStop(1, "#8f7ad0");
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, 5.6, 0.75, Math.PI * 2 - 0.75); ctx.arc(2.8, -0.6, 4.6, Math.PI * 2 - 1.15, 1.15, true); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = "#cfd6e6"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    },
+    belt(o) {
+      suitBelt("#16121f", () => { ctx.fillStyle = "#cfd6e6"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#4a2f8f"; ctx.beginPath(); ctx.arc(-0.6, 0, 3, 0.8, Math.PI * 2 - 0.8); ctx.arc(1, -0.3, 2.4, Math.PI * 2 - 1.2, 1.2, true); ctx.closePath(); ctx.fill(); });
+      const flow = o.flow, bw = Math.sin(time * (6 + 6 * o.flowH)) * (2 + 4 * o.flowH) + o.HB * 3 + o.gust * 0.5;   // purple sash tails
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      for (const [x0, dx, L] of [[-12, 0, -26], [-7, 3, -22]]) {
+        ctx.fillStyle = dx ? HF.giShade : "#6a48c0"; ctx.beginPath(); ctx.moveTo(x0, -45);
+        ctx.quadraticCurveTo(x0 - 4 - 8 * flow, -36, x0 - 6 - 16 * flow + bw - dx, L + 4 * flow); ctx.lineTo(x0 - 1 - 16 * flow + bw - dx, L + 4 * flow); ctx.quadraticCurveTo(x0 + 1 - 6 * flow, -36, x0 + 5, -45); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    },
+    head(o) {
+      // a classic ninja hood with only the eyes showing, a silver headband plate with a crescent moon
+      const blink = blinkNow();
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.fillStyle = headGrad("#7a5cc8", HF.gi, "#24154e");
+      ctx.beginPath(); ctx.moveTo(-15, -8); ctx.quadraticCurveTo(-17, 10, -7, 17); ctx.quadraticCurveTo(4, 22, 14, 13); ctx.quadraticCurveTo(19, 2, 16, -10); ctx.quadraticCurveTo(12, -22, 0, -22); ctx.quadraticCurveTo(-13, -21, -15, -8); ctx.closePath(); ctx.fill();
+      const rim = ctx.createLinearGradient(-16, 0, 18, 0); rim.addColorStop(0, "rgba(10,6,24,.45)"); rim.addColorStop(0.3, "rgba(10,6,24,0)"); rim.addColorStop(0.85, "rgba(255,255,255,0)"); rim.addColorStop(1, "rgba(200,170,255,.35)");
+      ctx.fillStyle = rim; ctx.fill(); ctx.stroke();
+      // eye opening
+      ctx.fillStyle = HF.skin; ctx.beginPath(); ctx.moveTo(-5, -8); ctx.quadraticCurveTo(6, -10, 17.5, -7.5); ctx.quadraticCurveTo(18.5, -1, 17, 2.5); ctx.quadraticCurveTo(6, 4, -5, 2); ctx.quadraticCurveTo(-7, -3, -5, -8); ctx.closePath(); ctx.fill();
+      const sk = ctx.createLinearGradient(0, -9, 0, 3); sk.addColorStop(0, "rgba(120,60,30,.35)"); sk.addColorStop(0.4, "rgba(255,240,220,0)"); sk.addColorStop(1, "rgba(120,60,30,.25)");
+      ctx.fillStyle = sk; ctx.fill(); ctx.stroke();
+      for (const ex of [3, 12.5]) {
+        if (blink) { ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(ex - 4, -2.5); ctx.lineTo(ex + 4, -2.5); ctx.stroke(); continue; }
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(ex - 4.5, -2); ctx.quadraticCurveTo(ex, -6.5, ex + 4.5, -3.5); ctx.quadraticCurveTo(ex, 1.2, ex - 4.5, -2); ctx.fill(); ctx.stroke();
+        const ig = ctx.createRadialGradient(ex + 1.2, -3, 0.3, ex + 1, -2.4, 2.8); ig.addColorStop(0, "#e6dcff"); ig.addColorStop(1, HF.eye);
+        ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(ex + 1, -2.4, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#120a22"; ctx.beginPath(); ctx.arc(ex + 1.3, -2.4, 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + 2.2, -3.6, 0.9, 0, Math.PI * 2); ctx.fill();
+        if (o.fusing) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(180,130,255,.5)"; ctx.beginPath(); ctx.arc(ex + 1, -2.4, 4.5, 0, 7); ctx.fill(); ctx.restore(); }
+      }
+      ctx.strokeStyle = "#1c1a2a"; ctx.lineWidth = 2.4;   // sharp brows
+      ctx.beginPath(); ctx.moveTo(-3.5, -8); ctx.lineTo(5, -5.8); ctx.moveTo(9.5, -6); ctx.lineTo(17, -8.4); ctx.stroke();
+      // mask folds over the nose and mouth (it puffs out when he shouts)
+      ctx.strokeStyle = "rgba(20,10,45,.55)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(5, 5, 16, 7); ctx.moveTo(-6, 13); ctx.quadraticCurveTo(4, 11, 12, 13); ctx.stroke();
+      if (pose.mouth === 2) { ctx.fillStyle = "rgba(20,10,45,.35)"; ctx.beginPath(); ctx.ellipse(10, 9, 3.5, 2.6, 0, 0, 7); ctx.fill(); }
+      // silver headband with a moon plate
+      const hb = ctx.createLinearGradient(0, -16, 0, -9); hb.addColorStop(0, "#ffffff"); hb.addColorStop(0.5, "#cfd6e6"); hb.addColorStop(1, "#7d85a0");
+      ctx.fillStyle = hb; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-14.5, -12); ctx.quadraticCurveTo(0, -19, 17.5, -13); ctx.lineTo(17.8, -8.6); ctx.quadraticCurveTo(0, -14, -15, -7.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = hb; rrect(3, -18, 11, 8, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#4a2f8f"; ctx.beginPath(); ctx.arc(8.5, -14, 2.8, 0.8, Math.PI * 2 - 0.8); ctx.arc(9.9, -14.3, 2.3, Math.PI * 2 - 1.2, 1.2, true); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-6, -17); ctx.quadraticCurveTo(0, -20, 7, -19.5); ctx.stroke();   // hood shine
+      ctx.fillStyle = "#1c1a2a"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;   // a few black hair spikes peeking out at the brow
+      ctx.beginPath(); ctx.moveTo(-4, -8.2); ctx.lineTo(-1, -12.5); ctx.lineTo(1.5, -8.6); ctx.lineTo(4, -12.6); ctx.lineTo(6.5, -8.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  },
+  juniper: {
+    pal: HF_JUNIPER,
+    aura: "130,240,120",
+    back(o) {
+      // a bamboo bo staff across her back, then her long braid with little flowers woven in
+      ctx.save(); ctx.translate(-2, -50); ctx.rotate(0.5);
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6;
+      const bg = ctx.createLinearGradient(-4, 0, 4, 0); bg.addColorStop(0, "#6a8a2a"); bg.addColorStop(0.45, "#d9e88a"); bg.addColorStop(1, "#7a9a32");
+      ctx.fillStyle = bg; rrect(-3.8, -96, 7.6, 120, 3.5); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#4a6a1a"; ctx.lineWidth = 1.8; for (let y = -80; y < 20; y += 18) { ctx.beginPath(); ctx.moveTo(-3.8, y); ctx.quadraticCurveTo(0, y + 2, 3.8, y); ctx.stroke(); }
+      ctx.fillStyle = "#5cbf4a"; ctx.strokeStyle = "#2a6a1e"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(3.5, -62); ctx.quadraticCurveTo(14, -70, 18, -62); ctx.quadraticCurveTo(10, -58, 3.5, -62); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(2, -100); ctx.rotate(o.F.hd); ctx.translate(-2, 100);
+      juniperBraid(o.flowH, o.HB, o.WD);
+      ctx.restore();
+    },
+    chest(o) {
+      ctx.strokeStyle = HF.trim; ctx.lineWidth = 3;   // golden wrap piping
+      ctx.beginPath(); ctx.moveTo(-10, -92); ctx.quadraticCurveTo(-2, -74, 8, -54); ctx.moveTo(10, -92); ctx.quadraticCurveTo(6, -80, 1, -72); ctx.stroke();
+      ctx.strokeStyle = "rgba(220,255,180,.55)"; ctx.lineWidth = 1.4;   // vine embroidery down the side
+      ctx.beginPath(); ctx.moveTo(-15, -86); for (let y = -86; y < -50; y += 6) ctx.quadraticCurveTo(-11 + ((y / 6) % 2 ? 3 : -3), y + 3, -14, y + 6); ctx.stroke();
+      for (const y of [-80, -68, -56]) { ctx.fillStyle = "rgba(220,255,180,.7)"; ctx.beginPath(); ctx.ellipse(-10, y, 2.6, 1.3, -0.6, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(7 + o.tw * 0.5, -78); ctx.rotate(o.fusing ? Math.sin(time * 6) * 0.3 : -0.35);   // golden leaf emblem
+      if (o.fusing) { ctx.shadowColor = "#b6ff8a"; ctx.shadowBlur = 10; }
+      ctx.fillStyle = goldGrad(-8, 8); ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(-8, 0, 0, -9); ctx.quadraticCurveTo(8, 0, 0, 8); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.strokeStyle = "#7a5206"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -6); ctx.moveTo(0, 2); ctx.lineTo(-3, -1); ctx.moveTo(0, -1); ctx.lineTo(3, -4); ctx.stroke();
+      ctx.restore();
+    },
+    belt(o) {
+      suitBelt("#5a3a22", () => SPR.flower(0, 0, 0.55, 0.3, "#ff8fc8"));
+      const flow = o.flow, bw = Math.sin(time * (6 + 6 * o.flowH)) * (2 + 4 * o.flowH) + o.HB * 3 + o.gust * 0.5;   // leafy sash tail
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2; ctx.fillStyle = HF.trim;
+      ctx.beginPath(); ctx.moveTo(-11, -45); ctx.quadraticCurveTo(-14 - 8 * flow, -36, -16 - 16 * flow + bw, -24 + 4 * flow); ctx.lineTo(-11 - 16 * flow + bw, -24 + 4 * flow); ctx.quadraticCurveTo(-9 - 6 * flow, -36, -6, -45); ctx.closePath(); ctx.fill(); ctx.stroke();
+      SPR.leaf(-14 - 16 * flow + bw, -21 + 4 * flow, 0.7, 1.3 + bw * 0.05);
+    },
+    head(o) {
+      const blink = blinkNow();
+      ctx.fillStyle = headGrad("#e6ad80", HF.skin, HF.skinShade); ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, -10); ctx.quadraticCurveTo(-14, 8, -6, 14); ctx.quadraticCurveTo(4, 19, 13, 10); ctx.quadraticCurveTo(16, -2, 13, -12); ctx.quadraticCurveTo(0, -20, -13, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = HF.skinShade; ctx.beginPath(); ctx.ellipse(-11, 0, 3, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // ear
+      ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(-11, 5.5, 1.6, 0, 7); ctx.fill();   // acorn-gold earring
+      for (const ex of [0, 11]) {
+        if (blink) { ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(ex - 4.5, -1); ctx.quadraticCurveTo(ex, 1.5, ex + 4.5, -1); ctx.stroke(); continue; }
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex + 0.5, -1.6, 4.4, 5, 0, 0, Math.PI * 2); ctx.fill();
+        const ig = ctx.createRadialGradient(ex + 1.5, -1, 0.5, ex + 1.5, -1.5, 3.6); ig.addColorStop(0, "#d6ff9a"); ig.addColorStop(1, HF.eye);
+        ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(ex + 1.5, -1.4, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#14200e"; ctx.beginPath(); ctx.arc(ex + 1.7, -1.4, 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + 2.8, -3.2, 1.2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(ex + 0.4, 0.4, 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = HF.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex + 0.5, -1.6, 4.6, Math.PI * 1.08, Math.PI * 1.95); ctx.stroke();
+        ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(ex + 4.8, -4.5); ctx.lineTo(ex + 6.8, -6); ctx.moveTo(ex + 3.6, -6.2); ctx.lineTo(ex + 5, -8); ctx.stroke();
+      }
+      ctx.strokeStyle = HF.hairShade; ctx.lineWidth = 1.9;   // brows: brave and a bit cheeky
+      ctx.beginPath(); ctx.moveTo(-4, -10); ctx.quadraticCurveTo(0, -12.5, 4, -10.5); ctx.moveTo(8, -10.8); ctx.quadraticCurveTo(12, -12.6, 16, -11); ctx.stroke();
+      ctx.strokeStyle = HF.skinShade; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(7, 2); ctx.quadraticCurveTo(9, 5, 7, 6); ctx.stroke();   // nose
+      ctx.fillStyle = "rgba(110,55,25,.55)";   // freckles
+      for (const [x, y] of [[-4, 0.4], [-1.5, -0.2], [-6, 0.8], [14.5, 0.2]]) { ctx.beginPath(); ctx.arc(x, y, 0.8, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "rgba(255,110,120,.28)"; ctx.beginPath(); ctx.ellipse(-3, 7.5, 3.5, 2.2, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(14, 7.5, 3, 2, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#8a3a30"; ctx.lineWidth = 1.6; ctx.beginPath();   // grin
+      if (pose.mouth === 2 || (o.fusing && state.power === "bloom")) { ctx.fillStyle = "#7a2a2a"; ctx.moveTo(2, 9); ctx.quadraticCurveTo(6, 15, 11, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.fillRect(3.5, 9, 6, 1.6); }
+      else { ctx.moveTo(1.5, 9.5); ctx.quadraticCurveTo(6, 13, 10.5, 9); ctx.stroke(); }
+      // leaf-green ninja mask over her nose and mouth, with soft folds and a little gold leaf; it puffs out when she shouts
+      ctx.fillStyle = HF.gi; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-14, 1.5); ctx.quadraticCurveTo(2, -1.5, 17, 0.5); ctx.quadraticCurveTo(19.5, 10, 12, 17); ctx.quadraticCurveTo(0, 22, -12, 16); ctx.quadraticCurveTo(-16, 9, -14, 1.5); ctx.closePath(); ctx.fill();
+      const mg = ctx.createRadialGradient(8, 4, 1, 2, 9, 19); mg.addColorStop(0, "rgba(230,255,200,.75)"); mg.addColorStop(0.4, "rgba(230,255,200,0)"); mg.addColorStop(1, "rgba(10,40,10,.4)");
+      ctx.fillStyle = mg; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = HF.giShade; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, 7.5); ctx.quadraticCurveTo(3, 4.5, 15, 6.5); ctx.moveTo(-8, 12.5); ctx.quadraticCurveTo(3, 10.5, 12, 12.5); ctx.stroke();
+      ctx.strokeStyle = HF.trim; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-13.5, 2.2); ctx.quadraticCurveTo(2, -0.8, 16.8, 1.2); ctx.stroke();   // gold edge
+      if (pose.mouth === 2 || (o.fusing && state.power === "bloom")) { ctx.fillStyle = "rgba(10,40,10,.3)"; ctx.beginPath(); ctx.ellipse(8, 9.5, 3.5, 2.6, 0, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(-6, 10); ctx.rotate(-0.5); ctx.fillStyle = goldGrad(-4, 4); ctx.strokeStyle = HF.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(-3.5, 0, 0, -4.5); ctx.quadraticCurveTo(3.5, 0, 0, 4); ctx.fill(); ctx.stroke(); ctx.restore();
+      // auburn hair: rounded crown with a swoopy fringe
+      const sway = Math.sin(time * (5 + 6 * o.flowH)) * (1 + 2 * o.flowH) + o.HB * 3;
+      const hg = ctx.createLinearGradient(0, -24, 0, 4); hg.addColorStop(0, "#c4683a"); hg.addColorStop(0.5, HF.hair); hg.addColorStop(1, HF.hairShade);
+      ctx.fillStyle = hg; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-15, 6);
+      ctx.quadraticCurveTo(-19, -20, -1, -22); ctx.quadraticCurveTo(15, -23, 18, -8);
+      ctx.quadraticCurveTo(14, -6 + sway * 0.3, 11, -8); ctx.quadraticCurveTo(8, -5, 4, -10); ctx.quadraticCurveTo(0, -6 + sway * 0.4, -5, -11);
+      ctx.quadraticCurveTo(-8, -7, -10, -5); ctx.quadraticCurveTo(-12, 0, -12, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,200,160,.5)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -16); ctx.quadraticCurveTo(-1, -21, 8, -18); ctx.moveTo(2, -14); ctx.quadraticCurveTo(8, -17, 13, -13); ctx.stroke();
+      // leaf-green headband with a big leaf on the side
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(-14, -11); ctx.quadraticCurveTo(0, -19.5, 16.5, -12); ctx.stroke();
+      ctx.strokeStyle = HF.gi; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-8, -15.5); ctx.quadraticCurveTo(0, -19, 8, -17.5); ctx.stroke();
+      SPR.leaf(-12, -16, 1.1, -2.2 + Math.sin(time * 3) * 0.08); SPR.flower(-8, -18, 0.45, time * 0.3, "#ff8fc8");
+    }
   }
+
 };
-const DEFAULT_FX = { rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "clawstrike", galli: "rockkick" };
+function juniperBraid(flow, hb = 0, wd = 0) {
+  // Juniper's long braid from the back of her head: a chain of plaits that swings and bounces, with flowers woven in and a leaf tie
+  const rip = Math.sin(time * 9.5) * wd * 3;
+  const sw = Math.sin(time * (5 + 7 * flow)) * (4 + 6 * flow) + rip + hb * 10, sw2 = Math.sin(time * (5 + 7 * flow) - 1.2) * (5 + 8 * flow) + rip * 1.6 + hb * 18;
+  const p0 = [-10, -120], p1 = [-24 - 10 * flow, -112 + sw * 0.4], p2 = [-30 - 26 * flow, -96 + sw - flow * 12], p3 = [-32 - 36 * flow, -74 + sw2 - flow * 30];
+  const at = u => { const v = 1 - u; return [v * v * v * p0[0] + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u * u * u * p3[0], v * v * v * p0[1] + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u * u * u * p3[1]]; };
+  ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8;
+  const N = 8;
+  for (let i = N; i >= 0; i--) {
+    const u = i / N, [x, y] = at(u), [x2, y2] = at(Math.min(1, u + 0.05)), a = Math.atan2(y2 - y, x2 - x), r = 6.2 - u * 2.4;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a + (i % 2 ? 0.35 : -0.35));
+    const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, "#c4683a"); g.addColorStop(0.5, HF.hair); g.addColorStop(1, HF.hairShade);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.25, r, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,200,160,.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, -r * 0.2, r * 0.8, r * 0.45, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8;
+    ctx.restore();
+    if (i === 2 || i === 5) SPR.flower(x, y, 0.42, time * 0.4 + i, i === 2 ? "#ff8fc8" : "#ffffff");
+  }
+  const [tx, ty] = at(1), [px, py] = at(0.94), a = Math.atan2(ty - py, tx - px);
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(a);
+  ctx.fillStyle = "#5cbf4a"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4; rrect(-1, -3.5, 5, 7, 1.5); ctx.fill(); ctx.stroke();   // leaf hair tie
+  ctx.fillStyle = HF.hair; ctx.beginPath(); ctx.moveTo(4, -3.5); ctx.quadraticCurveTo(12, -5, 15, 0); ctx.quadraticCurveTo(12, 5, 4, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();   // tuft at the end
+  ctx.restore();
+  SPR.leaf(tx - 2, ty + 3, 0.6, a + 1.2);
+}
+const DEFAULT_FX = { kenji: "moonstar", juniper: "vinewhip", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "clawstrike", galli: "rockkick" };
 
 // ---------- power effects for the new powers ----------
 function fxSpark(x, y, vx, vy, life, size, kind, color) {
@@ -2100,6 +2379,27 @@ const SPR = {
   leaf(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#5cbf4a"; ctx.strokeStyle = "#2a6a1e"; ctx.lineWidth = 1.3 * s;
     ctx.beginPath(); ctx.moveTo(-10 * s, 0); ctx.quadraticCurveTo(0, -8 * s, 10 * s, 0); ctx.quadraticCurveTo(0, 8 * s, -10 * s, 0); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-10 * s, 0); ctx.lineTo(10 * s, 0); ctx.stroke(); ctx.restore(); },
+  shuriken(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r);   // Kenji's four-point moon shuriken, spinning with a violet glow
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 16 * s); g.addColorStop(0, "rgba(200,160,255,.55)"); g.addColorStop(1, "rgba(160,110,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16 * s, 0, 7); ctx.fill();
+    const mg = ctx.createLinearGradient(-10 * s, -10 * s, 10 * s, 10 * s); mg.addColorStop(0, "#ffffff"); mg.addColorStop(0.5, "#cfd6e6"); mg.addColorStop(1, "#7d85a0");
+    ctx.fillStyle = mg; ctx.strokeStyle = "#1a1430"; ctx.lineWidth = 1.4 * s; ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.lineTo(Math.cos(a) * 12 * s, Math.sin(a) * 12 * s); ctx.lineTo(Math.cos(a + 0.5) * 3.6 * s, Math.sin(a + 0.5) * 3.6 * s); ctx.quadraticCurveTo(Math.cos(a + 0.78) * 2.6 * s, Math.sin(a + 0.78) * 2.6 * s, Math.cos(a + 1.07) * 3.6 * s, Math.sin(a + 1.07) * 3.6 * s); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#4a2f8f"; ctx.beginPath(); ctx.arc(0, 0, 2.4 * s, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); },
+  petal(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(1, 0.75 + 0.25 * Math.sin(r * 3));
+    const g = ctx.createLinearGradient(-8 * s, 0, 8 * s, 0); g.addColorStop(0, "#ffd6ec"); g.addColorStop(1, "#ff7fbf");
+    ctx.fillStyle = g; ctx.strokeStyle = "#c2407e"; ctx.lineWidth = 1 * s;
+    ctx.beginPath(); ctx.moveTo(-8 * s, 0); ctx.quadraticCurveTo(-2 * s, -7 * s, 7 * s, -2 * s); ctx.lineTo(5 * s, 0); ctx.lineTo(7 * s, 2 * s); ctx.quadraticCurveTo(-2 * s, 7 * s, -8 * s, 0); ctx.fill(); ctx.stroke(); ctx.restore(); },
+  seed(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 1.5 * s;   // a shiny acorn
+    const g = ctx.createRadialGradient(-2 * s, 0, 1, 0, 3 * s, 9 * s); g.addColorStop(0, "#f2c27a"); g.addColorStop(1, "#a8642a");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 3 * s, 6.5 * s, 8 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#6a4420"; ctx.beginPath(); ctx.ellipse(0, -3 * s, 8 * s, 4.5 * s, 0, Math.PI, 0); ctx.lineTo(8 * s, -2 * s); ctx.quadraticCurveTo(0, 0, -8 * s, -2 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(1.5 * s, -11 * s); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(-2.5 * s, 3 * s, 1.5 * s, 3 * s, 0, 0, 7); ctx.fill(); ctx.restore(); },
+  flower(x, y, s, r, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = col || "#ff8fc8"; ctx.strokeStyle = "rgba(120,30,70,.6)"; ctx.lineWidth = 1 * s;
+    for (let i = 0; i < 5; i++) { ctx.rotate(Math.PI * 0.4); ctx.beginPath(); ctx.ellipse(0, -5.5 * s, 3.4 * s, 5.2 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(0, 0, 3 * s, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); },
   hail(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#f2fbff"; ctx.strokeStyle = "#7cc8ef"; ctx.lineWidth = 1.4 * s;
     ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(6 * s, -2 * s); ctx.lineTo(4 * s, 6 * s); ctx.lineTo(-4 * s, 6 * s); ctx.lineTo(-6 * s, -2 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
 };
@@ -2142,11 +2442,14 @@ const FXK = {
   shot(o, d, s, el, k) {
     const n = d.n || 5, ox = o.hx, oy = o.hy;
     for (let i = 0; i < n; i++) {
-      const t = el - 0.2 - i * (d.sp === "feather" ? 0.16 : 0.32); if (t < 0 || t > 1.7) continue;
+      const t = el - 0.2 - i * (d.sp === "feather" ? 0.16 : d.sp === "shuriken" ? 0.22 : 0.32); if (t < 0 || t > 1.7) continue;
       let x, y, r = 0;
       if (d.sp === "bone") { const u = Math.min(Math.PI, t * 2.2); x = ox + Math.sin(u) * 300 * s; y = oy - Math.sin(u) * 26 * s + i * 8 * s; r = t * 20; if (u >= Math.PI) continue; }
       else if (d.sp === "bubble") { x = ox + t * 230 * s; y = oy - t * 50 * s + Math.sin(t * 7 + i) * 10 * s - (i % 3) * 14 * s; }
       else if (d.sp === "drool") { x = ox + t * 270 * s; y = oy + (-150 * t + 300 * t * t) * s; if (y > o.base) { if (Math.random() < 0.3) { for (let q = 0; q < 2; q++) fxSpark(x, o.base, (Math.random() - 0.5) * 160, -60 - Math.random() * 80, 0.5, 3, "dust", "rgba(190,240,255,.95)"); } continue; } }
+      else if (d.sp === "shuriken") { x = ox + t * 460 * s; y = oy + ((i % 3) - 1) * 16 * s - t * 10 * s; r = t * 26; }
+      else if (d.sp === "seed") { const tt = t * 1.2; x = ox + tt * 280 * s; y = oy + (-170 * tt + 330 * tt * tt) * s; r = tt * 9;   // acorns lob and bounce
+        if (y > o.base - 8 * s) { const b = tt - 0.52; y = o.base - 8 * s - Math.max(0, Math.sin(b * 7)) * 30 * s * Math.max(0, 1 - b); } }
       else if (d.sp === "bot") { x = ox + t * 170 * s; y = o.base - 4 * s - Math.abs(Math.sin(t * 9 + i)) * 26 * s; }
       else if (d.sp === "yarn") { x = ox + t * 300 * s; y = Math.min(o.base - 11 * s, oy + t * t * 260 * s); r = t * 14;
         ctx.strokeStyle = "#ff6fae"; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + x) / 2, Math.max(oy, y) + 20 * s, x, y); ctx.stroke(); }
@@ -2162,6 +2465,12 @@ const FXK = {
     ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, R + wob), Math.max(1, R * 1.06 - wob), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(" + d.c + ",.6)"; ctx.lineWidth = 2 * s; ctx.fillStyle = "rgba(255,255,255,.55)";
     if (d.sp === "hex") { const h = 18 * s; for (let y = -6; y <= 6; y++) for (let x = -5; x <= 5; x++) { const px = cx + x * h * 1.5, py = cy + y * h * 1.73 + (x % 2 ? h * 0.86 : 0); ctx.beginPath(); for (let a = 0; a < 6; a++) ctx.lineTo(px + Math.cos(a * Math.PI / 3) * h, py + Math.sin(a * Math.PI / 3) * h); ctx.closePath(); ctx.stroke(); } }
+    else if (d.sp === "leafy") {   // a dome of leaves with thorny vines wrapping round it
+      for (let i = 0; i < 10; i++) { const a = time * 0.9 + i * 0.63, rr = R * (0.55 + (i % 3) * 0.15); SPR.leaf(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, s * 1.3, a + 1.2); }
+      ctx.strokeStyle = "#2a6a1e"; ctx.lineWidth = 3.5 * s;
+      for (let j = 0; j < 2; j++) { ctx.beginPath(); for (let u = 0; u <= 1; u += 0.04) { const a = u * Math.PI * 2 + j * 2 + time * 0.4, rr = R * (0.88 + Math.sin(u * 18) * 0.05); ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.stroke();
+        ctx.fillStyle = "#c98a3a"; for (let u = 0; u < 1; u += 0.08) { const a = u * Math.PI * 2 + j * 2 + time * 0.4, rr = R * 0.88; ctx.save(); ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-3 * s, 0); ctx.lineTo(7 * s, 0); ctx.lineTo(0, 3 * s); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+    }
     else if (d.sp === "paw") { pawPath(cx + 48 * s, cy - 8 * s, 18 * s); ctx.fill(); pawPath(cx - 40 * s, cy + 30 * s, 10 * s); ctx.fill(); pawPath(cx - 20 * s, cy - 55 * s, 9 * s); ctx.fill(); }
     else { for (let i = 0; i < 6; i++) { const a = time * 1.5 + i * 1.05; starPath(cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8, 6 * s, 2.6 * s, 5, a); ctx.fill(); }
       ctx.fillStyle = "rgba(255,250,220,.8)"; ctx.beginPath(); ctx.arc(cx + 50 * s, cy - 30 * s, 16 * s, 0.6, Math.PI * 2 - 0.6); ctx.arc(cx + 58 * s, cy - 30 * s, 13 * s, Math.PI * 2 - 0.95, 0.95, true); ctx.closePath(); ctx.fill(); }
@@ -2186,6 +2495,16 @@ const FXK = {
       ctx.fillStyle = "#c5ccd8"; ctx.strokeStyle = "#1c2a3a"; ctx.lineWidth = 2 * s;
       ctx.beginPath(); ctx.moveTo(x - 12 * s, y - 18 * s); ctx.lineTo(x + 12 * s, y - 18 * s); ctx.lineTo(x, y + 12 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "#5a6474"; for (let i = 0; i < 4; i++) { const v = ((time * 4 + i / 4) % 1); ctx.beginPath(); ctx.moveTo(x - 12 * s * (1 - v), y - 18 * s + v * 30 * s); ctx.lineTo(x + 8 * s * (1 - v), y - 12 * s + v * 30 * s); ctx.stroke(); }
+    }
+    if (d.sp === "roots") {   // big twisty roots burst up out of the ground and sprout leaves
+      for (let i = 0; i < 4; i++) {
+        const t = Math.min(1, Math.max(0, (el - 0.1 - i * 0.18) / 0.45)); if (t <= 0) continue;
+        const x = o.x + (60 + i * 62) * s, H = (60 + (i % 2) * 40) * s * t * Math.min(1, (2.5 - el) / 0.5);
+        ctx.strokeStyle = "#3a2410"; ctx.lineWidth = (14 - i * 2) * s; ctx.beginPath(); ctx.moveTo(x, base + 4 * s);
+        ctx.bezierCurveTo(x - 18 * s, base - H * 0.4, x + 22 * s, base - H * 0.7, x + Math.sin(time * 3 + i) * 6 * s, base - H); ctx.stroke();
+        ctx.strokeStyle = "#7a5230"; ctx.lineWidth = (10 - i * 2) * s; ctx.stroke();
+        if (t >= 1) SPR.leaf(x + Math.sin(time * 3 + i) * 6 * s + 8 * s, base - H - 4 * s, s * 1.2, -0.8 + Math.sin(time * 4 + i) * 0.3);
+      }
     }
     if (d.sp === "dig" && Math.random() < 0.8) fxSpark(o.x - 10 * s, base - 4 * s, -80 - Math.random() * 160, -160 - Math.random() * 160, 0.8, 5, "dust", Math.random() < 0.5 ? "#8a5a2b" : "#b5895a");   // dirt flying out behind
   },
@@ -2224,7 +2543,7 @@ const FXK = {
       const t = (el * 1.3 + i * 0.137) % 1; if (el < 0.4 && t > el * 2.5) continue;
       const x = o.x + (30 + ((i * 53) % 300)) * s + t * 40 * s, y = -20 + t * (o.base + 20);
       if (d.sp === "star") { ctx.strokeStyle = "rgba(255,230,120,.5)"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 14 * s, y - 34 * s); ctx.stroke(); }
-      SPR[d.sp](x, y, s, d.sp === "feather" || d.sp === "leaf" ? Math.sin(time * 4 + i) * 0.8 + 1.4 : time * 3 + i, d, t);
+      SPR[d.sp](x, y, s, d.sp === "feather" || d.sp === "leaf" || d.sp === "petal" ? Math.sin(time * 4 + i) * 0.8 + 1.4 : time * 3 + i, d, t);
       if (t > 0.93 && Math.random() < 0.3) fxSpark(x, o.base, (Math.random() - 0.5) * 120, -60 - Math.random() * 80, 0.5, 3, "star", d.c);
     }
   },
@@ -2235,6 +2554,12 @@ const FXK = {
       const t = (el * 0.8 + i * 0.111) % 1, x = o.x + Math.sin(i * 2.3 + t * 5) * 70 * s, y = o.y + 60 * s - t * 170 * s, r = (5 + (i % 3) * 2) * s;
       ctx.save(); ctx.globalAlpha *= 1 - t; ctx.fillStyle = i % 3 ? d.c : "#ffffff"; ctx.beginPath();
       ctx.moveTo(x, y + r); ctx.bezierCurveTo(x - r * 2, y - r * 0.4, x - r * 0.9, y - r * 1.8, x, y - r * 0.6); ctx.bezierCurveTo(x + r * 0.9, y - r * 1.8, x + r * 2, y - r * 0.4, x, y + r); ctx.fill(); ctx.restore();
+    }
+    if (d.sp === "flower") for (let i = 0; i < 7; i++) {   // flowers bloom in a ring on the ground
+      const t = Math.min(1, Math.max(0, (el - 0.15 - i * 0.12) / 0.3)); if (t <= 0) continue;
+      const x = o.x + (i - 3) * 28 * s, y = o.base - 4 * s;
+      ctx.strokeStyle = "#3f9a3a"; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.moveTo(x, o.base); ctx.lineTo(x, y - 14 * s * t); ctx.stroke();
+      SPR.flower(x, y - 14 * s * t, s * t, time * 0.5 + i, ["#ff8fc8", "#ffd23f", "#ffffff", "#c9a6ff"][i % 4]);
     }
     if (d.word) fxWord(o.x + 40 * s, o.y - 110 * s, d.word, d.c, el);
   },
@@ -2279,6 +2604,35 @@ const FXK = {
     else { ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(x, 40 * s, 22 * s, 0.6, Math.PI * 2 - 0.6); ctx.arc(x + 10 * s, 40 * s, 18 * s, Math.PI * 2 - 0.95, 0.95, true); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = "rgba(255,250,220,.6)"; ctx.beginPath(); ctx.ellipse(x, o.base + 2 * s, w * 1.6, 8 * s, 0, 0, 7); ctx.fill();
     if (Math.random() < 0.6) fxSpark(x + (Math.random() - 0.5) * w * 2, o.base - Math.random() * 200 * s, (Math.random() - 0.5) * 40, -40, 0.8, 3, "star", "#fff6c8");
+  },
+  clones(o, d, s, el, k) {   // three shadow copies of the ninja dash ahead and vanish in purple smoke
+    for (let i = 0; i < 3; i++) {
+      const t = Math.min(1, Math.max(0, (el - 0.1 - i * 0.15) / 0.7)); if (t <= 0) continue;
+      const x = o.x + (30 + i * 55 + t * 120) * s, y = o.base, a = (1 - Math.max(0, (el - 1.7) / 0.6)) * 0.75, ph = time * 14 + i * 2;
+      ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.scale(s * 0.95, s * 0.95);
+      const g = ctx.createLinearGradient(0, -150, 0, 0); g.addColorStop(0, "rgba(" + d.c + ",.95)"); g.addColorStop(1, "rgba(" + d.c + ",.35)");
+      ctx.fillStyle = g; ctx.strokeStyle = d.c2; ctx.lineWidth = 2;
+      const limb = (x0, y0, ang, L) => { ctx.lineWidth = 15; ctx.strokeStyle = "rgba(" + d.c + ",.9)"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.sin(ang) * L, y0 + Math.cos(ang) * L); ctx.stroke(); };
+      ctx.lineCap = "round"; limb(-4, -40, Math.sin(ph) * 0.9, 38); limb(4, -40, -Math.sin(ph) * 0.9, 38); limb(0, -84, -Math.sin(ph) * 1.1 + 0.3, 30); limb(4, -84, Math.sin(ph) * 1.1 + 0.3, 30);
+      ctx.beginPath(); ctx.ellipse(2, -66, 19, 30, 0.25, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(8, -106, 17, 0, 7); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = d.c2; ctx.beginPath(); ctx.moveTo(-4, -112); ctx.quadraticCurveTo(-26, -112 + Math.sin(ph) * 6, -40, -104 + Math.sin(ph) * 8); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.shadowColor = d.c2; ctx.shadowBlur = 8; ctx.fillRect(10, -112, 5, 2.5); ctx.fillRect(17, -112, 5, 2.5);
+      ctx.restore();
+      if (Math.random() < 0.25) fxSpark(x, y - Math.random() * 120 * s, -60 - Math.random() * 60, -20, 0.6, 9, "dust", "rgba(" + d.c + ",.45)");
+    }
+    if (d.word) fxWord(o.x + 170 * s, o.y - 20 * s, d.word, d.c2, el);
+  },
+  vine(o, d, s, el, k) {   // a leafy vine lashes out from her hand, curls and snaps forward, with a flower at the tip
+    const L = 300 * s * k, ox = o.hx, oy = o.hy, N = 26, pts = [];
+    const crack = Math.max(0, Math.sin(Math.min(1, el / 0.9) * Math.PI)) * 0.6;
+    for (let i = 0; i <= N; i++) { const u = i / N; pts.push([ox + L * u, oy + Math.sin(u * 9 - time * 10) * 16 * s * u - Math.sin(u * Math.PI) * 50 * s * crack + u * u * 20 * s]); }
+    for (const [w, c] of [[10, "#1f4a18"], [7, d.c], [2.5, d.c2]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w * s; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    }
+    for (let i = 3; i < N; i += 3) { const [x, y] = pts[i]; SPR.leaf(x, y + (i % 2 ? -6 : 6) * s, s * 0.9, (i % 2 ? -0.7 : 0.7) + Math.sin(time * 6 + i) * 0.2); }
+    const [tx, ty] = pts[N]; SPR.flower(tx, ty, s * 1.3, time * 3, "#ff8fc8");
+    if (k >= 1 && Math.random() < 0.4) fxSpark(tx, ty, (Math.random() - 0.5) * 160, -60 - Math.random() * 80, 0.7, 4, "star", Math.random() < 0.5 ? "#9be35a" : "#ffb3d9");
   },
   magnet(o, d, s, el, k) {
     const x = o.hx + 14 * s, y = o.hy;
@@ -2425,7 +2779,8 @@ function drawBeast(now) {
   // tail: counterbalances the body, wags, streams out when fast
   const wag = Math.sin(time * (st === "idle" ? 2.4 : 7)) * (st === "idle" ? 5 : 9) + F.hb * 4;
   pitch();
-  const t0 = [6, hipY - 4], t1 = [-14 - P.tail * 0.45, hipY + 2 + wag * 0.4 - db * 40], t2 = [-14 - P.tail, hipY - 2 + wag - fl * 6 - db * 90];
+  const bc = F.bc || 0, mixc = (a, b) => [a[0] + (b[0] - a[0]) * bc, a[1] + (b[1] - a[1]) * bc];   // bc: tail curls up over the back in a ball spin
+  const t0 = [6, hipY - 4], t1 = mixc([-14 - P.tail * 0.45, hipY + 2 + wag * 0.4 - db * 40], [-22 - P.tail * 0.2, hipY - P.tail * 0.5]), t2 = mixc([-14 - P.tail, hipY - 2 + wag - fl * 6 - db * 90], [P.bodyL * 0.3, hipY - P.bodyH - P.tail * 0.45]);
   if (P.fin) {   // paddle tail: a tall fin along the top and bottom for swimming
     ctx.fillStyle = P.accent; ctx.beginPath(); ctx.moveTo(t0[0], t0[1] - 8); ctx.quadraticCurveTo(t1[0], t1[1] - 26, t2[0], t2[1] - 4); ctx.quadraticCurveTo(t1[0], t1[1] + 24, t0[0], t0[1] + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.2; for (let i = 1; i < 6; i++) { const u = i / 6, x = t0[0] + (t2[0] - t0[0]) * u, y = t0[1] + (t2[1] - t0[1]) * u; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x - 3, y - 20 * (1 - u) - 4); ctx.moveTo(x, y + 6); ctx.lineTo(x - 3, y + 18 * (1 - u) + 4); ctx.stroke(); }
@@ -2520,7 +2875,7 @@ function drawPtero(now) {
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.2, 1 - lift / 200)) + ")";
   ctx.beginPath(); ctx.ellipse(gx, gy + 4, 40 * s * Math.max(0.4, 1 - lift / 250), 7 * s, 0, 0, Math.PI * 2); ctx.fill();
   const F = bodyFlex(now, true), blink = blinkNow();
-  const air = st === "fly" || st === "air" || st === "jump" || st === "flip";
+  const air = st === "fly" || st === "air" || st === "jump" || st === "flip" || st === "superjump";
   F.wk = (F.wk || 0) + ((st === "fly" ? 1 : air ? 0.8 : st === "fusion" ? 0.9 : st === "run" && tornadoUntil > now ? 1 : 0) - (F.wk || 0)) * 0.12;
   const k = F.wk, flap = Math.sin(time * (st === "fly" ? 9 : 12)) * (st === "fly" ? 0.55 : air ? 0.7 : 0.25) * k;
   ctx.save(); ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
@@ -2566,7 +2921,21 @@ function drawPtero(now) {
   if (st === "fly" && Math.random() < 0.3) particles.push({ x: gx - 30 * s, y: gy - pose.y * S() - 40 * s, vx: -160, vy: 10, life: 0.5, size: 2.5, kind: "star", color: "#e2b8ff" });
   if (st === "run" || st === "fly" || st === "slide") speedLines(gx - 30 * s, gy - pose.y * S());
 }
+function spinWhoosh(now) {   // swirling streaks around a hero spinning in a ball
+  if (state.name !== "flip" && state.name !== "superjump") return;
+  const B = ballPhase(now); if (B.tuck < 0.3) return;
+  const s = S() * 1.15, cx = charX(), cy = groundY() - pose.y * S() - 46 * s, r = 50 * s, a0 = pose.rot;
+  ctx.save(); ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const st = a0 + i * Math.PI * 2 / 3 - state.dir * 0.2;
+    ctx.strokeStyle = "rgba(255,255,255," + (0.55 * B.tuck) + ")"; ctx.lineWidth = (5 - i) * s;
+    ctx.beginPath(); ctx.arc(cx, cy, r - i * 6 * s, st - state.dir * 1.1, st, state.dir < 0); ctx.stroke();
+  }
+  if (state.name === "superjump" && B.a < 0.5 && Math.random() < 0.6) sparkle(cx + (Math.random() - 0.5) * 50 * s, cy + 40 * s);
+  ctx.restore();
+}
 function drawAnyHero(now) {
+  spinWhoosh(now);
   if (state.name === "run" && tornadoUntil > now && hero !== "floyd") boostTrail(now);
   if (hero === "ptero" || BEASTS[hero]) {
     fxFrom = null; (hero === "ptero" ? drawPtero : drawBeast)(now);
@@ -2949,7 +3318,7 @@ function drawDino(now) {
   F.wp = ((F.wp || 0) + wagW * Math.min(0.05, Math.max(0, time - (F.wt || time)))) % (Math.PI * 200); F.wt = time;
   const chain = [{ x: tb0[0], y: tb0[1] }], angs = [];
   for (let i = 0; i < 16; i++) {
-    const u = i / 15, a = Math.PI + 0.1 - i * 0.014 + db * 0.9 * u + F.tL * u + F.hb * 0.3 * u * u
+    const u = i / 15, a = Math.PI + 0.1 - i * 0.014 + db * 0.9 * u + F.tL * u + F.bc * 4 * u + F.hb * 0.3 * u * u
       + F.tA * (0.25 + 0.75 * u) * Math.sin(F.wp - i * 0.38);
     angs.push(a); const p = chain[i]; chain.push({ x: p.x + Math.cos(a) * 7, y: p.y + Math.sin(a) * 7 });
   }
@@ -3216,7 +3585,7 @@ function makeJoy(id) {
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
 const FLICK = { up: "jump", down: "slide", left: "backflip", right: "somersault" };
-const DEFAULT_POWER = { floyd: "ball", nia: null, dino: "chomp", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
+const DEFAULT_POWER = { floyd: "ball", nia: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 joyR.onTap = () => doAction("power");
 function doAction(a) {
@@ -3224,6 +3593,10 @@ function doAction(a) {
     if (hero === "nia") manualAct(null, NIA_FORMS[(niaForm + 1) % NIA_FORMS.length].id);
     else manualAct(null, DEFAULT_POWER[hero]);
     return;
+  }
+  if (a === "jump" && !game.on && NINJAS[hero] && state.name === "jump" && pose.y > 25) {   // ninjas: jump again in mid-air
+    const now = performance.now(), y0 = pose.y, peak = Math.min(300, superRoom());
+    state.dir = freeFace; startSuperJump(now, y0, Math.sqrt(2 * FREE_G * Math.max(40, peak - y0)), FREE_G); return;
   }
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
@@ -3234,7 +3607,7 @@ function freePlayJoy(now) {
   freeJoyWas = true;
   const ax = Math.abs(joyL.x);
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
-  if (["jump", "flip", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
+  if (["jump", "flip", "superjump", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
   clearTimeout(manualTimer); manualUntil = now + 250; state.lockUntil = 0;
   if (joyL.y < -0.6) { setState("fly", now); return; }
   if (state.name === "fly") land(now);
@@ -3379,15 +3752,23 @@ const game = {
     this.say("Yum! Snack bonus! " + this.eaten + (this.eaten === 1 ? " snack" : " snacks") + " gobbled.", 1800);
   },
   say(t, ms) { notice.textContent = t; notice.hidden = false; this.hintUntil = performance.now() + (ms || 3000); },
+  superJump(now) {   // ninjas: about double the height of a normal jump, curled in a spinning ball
+    const top = Math.min((this.jy || 0) + 2 * 520 * 520 / 2300, superRoom());
+    this.vy = Math.max(this.vy, Math.sqrt(2 * 1150 * Math.max(45, top - this.y))); this.jumps = 2; this.ground = false;
+    state.dir = this.face; startSuperJump(now, this.y, this.vy, 1150);
+  },
   canAct(a) {
     if (this.mode === "safari") { const r = saf.canAct(a, this); if (r !== undefined) return r; }
     if (a === "jump") {
       const J = mv(hero).jump || 1;
       if (this.ground) { this.vy = 520 * J; this.ground = false; this.jumps = 1; return true; }
-      if (this.jumps < (mv(hero).jumps || 2)) { this.vy = 470 * J; this.jumps++; sfx.jump(); return false; }
+      if (this.jumps < (mv(hero).jumps || 2)) {
+        if (NINJAS[hero] && !ride.on) { this.superJump(performance.now()); return false; }
+        this.vy = 470 * J; this.jumps++; sfx.jump(); return false;
+      }
       return false;
     }
-    if (a === "somersault" || a === "backflip") { if (this.ground) { this.vy = 480; this.ground = false; this.jumps = 2; } return true; }
+    if (a === "somersault" || a === "backflip") { if (this.ground) { this.vy = DOUBLE_FLIP[hero] ? 590 : 480; this.ground = false; this.jumps = 2; } return true; }
     if (a === "slide") { if (!this.ground) return false; this.vx = 420 * this.face; return true; }
     return true;
   },
@@ -3480,11 +3861,14 @@ const game = {
     if (pkm) pk.carry(this, now);
     if (this.mode === "sky") sky.carry(this, now);
     const climbing = pkm && pk.climb(this, joyL.y < -0.4, dt);
-    if (this.mode === "safari") saf.stick(this, busy);
+    if (!this.ground && joyL.y > -0.3) this.lRel = true;   // ninjas: let go and push up again in mid-air for a super jump
+    else if (this.ground) this.lRel = false;
+    if (joyL.y < -0.6 && !busy && !climbing && !this.ground && this.lRel && NINJAS[hero] && this.jumps < 2 && !ride.on && !(this.mode === "safari" && saf.K())) { this.lRel = false; this.superJump(now); }
+    else if (this.mode === "safari") saf.stick(this, busy);
     else if (joyL.y < -0.6 && !busy && !climbing) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
-      else if (pkm || this.mode === "sky") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour: you can glide, but not fly up (Skyla glides further)
-      else { const fk = mv(hero).fly || 1; this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }
+      else if (pkm || this.mode === "sky") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour and Sky course: you can glide, but not fly up (Skyla glides further)
+      else if (!(state.name === "superjump" && this.vy > 0)) { const fk = mv(hero).fly || 1; this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }   // (let a super jump rise first)
     }
     const prevY = this.y, prevX = this.x;
     if (!climbing) this.vy -= 1150 * dt;
@@ -3496,7 +3880,9 @@ const game = {
     if (this.y <= floor) {
       if (!this.ground && this.vy < -300) { sfx.land(); puff(charX(), groundY() - floor * S(), 6); }
       this.y = floor; this.vy = 0; this.ground = true; this.jumps = 0;
+      if (state.name === "superjump") { manualUntil = 0; state.lockUntil = 0; puff(charX(), groundY() - floor * S(), 8); }   // landed out of the ball
     } else this.ground = false;
+    if (this.ground) this.jy = this.y;
     ride.step(this, now, prevY);
     if (this.mode === "safari") saf.afterMove(this, dt, now, prevY);
     if (this.mode === "sky") sky.afterMove(this, dt, now);
@@ -3535,7 +3921,7 @@ const game = {
     this.cam += (Math.max(0, Math.min(this.end + 120 - viewW, this.x - viewW * 0.4)) - this.cam) * (1 - Math.exp(-dt * 6));
     worldX = this.cam * S();
     // pick the animation
-    const special = ["flip", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil;
+    const special = ["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil;
     if (!special) {
       const sp = Math.abs(this.vx);
       let want = ride.on ? "ride" : !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
@@ -3742,7 +4128,7 @@ const surv = {
     if (this.stage === 5 && st.ph === "hold") this.wind(dt, now, g);
     if (this.hasBuddy()) this.buddyStep(dt, now);
     if (net.role !== "guest" && !st.won) this.logic(dt, now);
-    const lb = this.label(); if (lb !== actionEl.textContent && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = lb;
+    const lb = this.label(); if (lb !== actionEl.textContent && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(state.name)) actionEl.textContent = lb;
     if (!g.hintUntil && !g.won) { const o = this.objective(); if (notice.textContent !== o) notice.textContent = o; notice.hidden = false; }
     if (st.won && !g.won) this.finish();
     this.applyGates();
@@ -5334,7 +5720,7 @@ const saf = {
   },
   stop() { this.an = []; this.D = []; ride.on = null; TH = null; this.ui(); },
   label() { const n = SA_ALBUM.filter(k => this.album[k]).length, K = this.K(); return "📸 " + n + "/" + SA_ALBUM.length + (K ? " · " + K.icon + " " + K.name : this.faced ? " · ⚠️ " + this.faced : ""); },
-  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
   ui() {
     const on = game.on && game.mode === "safari", rb = document.getElementById("rideBtn"), pb = document.getElementById("photoBtn");
     if (!rb) return;
@@ -6798,7 +7184,7 @@ const net = {
   setVoice(h) {
     // each hero gets their own voice: Red Dino growls, Sprocket sounds robotic, Owlivia echoes, Floyd and Nia get a little hero echo
     this.voiceHero = h;
-    h = { ptero: "owlivia", spino: "dino", raptor: "dino", galli: "kit" }[h] || h;   // the new dinos borrow a voice style
+    h = { ptero: "owlivia", spino: "dino", raptor: "dino", galli: "kit", kenji: "floyd", juniper: "nia" }[h] || h;   // the new dinos borrow a voice style
     try { this.voiceIn.disconnect(); } catch (e) {}
     const t = ac.currentTime, out = this.gate, inp = this.voiceIn;
     if (h === "dino") {
