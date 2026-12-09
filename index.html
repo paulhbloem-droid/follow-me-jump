@@ -6505,7 +6505,7 @@ const sky = {
       if (sx < -260 * s || sx > W + 260 * s) {
         // off screen: a pulsing sign at the edge shows where (and how high) it will come in
         if (d.st === "flee" || (d.vx < 0 && sx < 0) || (d.vx > 0 && sx > W)) return;
-        const ex = sx > W ? W - 74 : 30, pul = 1 + Math.sin(time * 10) * 0.08, ey = Math.max(60, Math.min(gy - 10, sy));
+        const ex = sx > W ? W - 112 : 34, pul = 1 + Math.sin(time * 10) * 0.08, ey = Math.max(60, Math.min(gy - 10, sy));
         ctx.save(); ctx.translate(ex, ey); ctx.scale(pul, pul);
         ctx.fillStyle = "#ffe08a"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.stroke();
         ctx.font = "22px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✈️", 0, 1);
