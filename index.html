@@ -2235,11 +2235,22 @@ const HX = {
       ctx.beginPath(); ctx.moveTo(-4, -10); ctx.quadraticCurveTo(0, -12.5, 4, -10.5); ctx.moveTo(8, -10.8); ctx.quadraticCurveTo(12, -12.6, 16, -11); ctx.stroke();
       ctx.strokeStyle = HF.skinShade; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(7, 2); ctx.quadraticCurveTo(9, 5, 7, 6); ctx.stroke();   // nose
       ctx.fillStyle = "rgba(110,55,25,.55)";   // freckles
-      for (const [x, y] of [[-4, 5], [-1.5, 6.5], [-5.5, 7.2], [13, 5], [15.5, 6.3]]) { ctx.beginPath(); ctx.arc(x, y, 0.8, 0, 7); ctx.fill(); }
+      for (const [x, y] of [[-4, 0.4], [-1.5, -0.2], [-6, 0.8], [14.5, 0.2]]) { ctx.beginPath(); ctx.arc(x, y, 0.8, 0, 7); ctx.fill(); }
       ctx.fillStyle = "rgba(255,110,120,.28)"; ctx.beginPath(); ctx.ellipse(-3, 7.5, 3.5, 2.2, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(14, 7.5, 3, 2, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = "#8a3a30"; ctx.lineWidth = 1.6; ctx.beginPath();   // grin
       if (pose.mouth === 2 || (o.fusing && state.power === "bloom")) { ctx.fillStyle = "#7a2a2a"; ctx.moveTo(2, 9); ctx.quadraticCurveTo(6, 15, 11, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.fillRect(3.5, 9, 6, 1.6); }
       else { ctx.moveTo(1.5, 9.5); ctx.quadraticCurveTo(6, 13, 10.5, 9); ctx.stroke(); }
+      // leaf-green ninja mask over her nose and mouth, with soft folds and a little gold leaf; it puffs out when she shouts
+      ctx.fillStyle = HF.gi; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-14, 1.5); ctx.quadraticCurveTo(2, -1.5, 17, 0.5); ctx.quadraticCurveTo(19.5, 10, 12, 17); ctx.quadraticCurveTo(0, 22, -12, 16); ctx.quadraticCurveTo(-16, 9, -14, 1.5); ctx.closePath(); ctx.fill();
+      const mg = ctx.createRadialGradient(8, 4, 1, 2, 9, 19); mg.addColorStop(0, "rgba(230,255,200,.75)"); mg.addColorStop(0.4, "rgba(230,255,200,0)"); mg.addColorStop(1, "rgba(10,40,10,.4)");
+      ctx.fillStyle = mg; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = HF.giShade; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, 7.5); ctx.quadraticCurveTo(3, 4.5, 15, 6.5); ctx.moveTo(-8, 12.5); ctx.quadraticCurveTo(3, 10.5, 12, 12.5); ctx.stroke();
+      ctx.strokeStyle = HF.trim; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-13.5, 2.2); ctx.quadraticCurveTo(2, -0.8, 16.8, 1.2); ctx.stroke();   // gold edge
+      if (pose.mouth === 2 || (o.fusing && state.power === "bloom")) { ctx.fillStyle = "rgba(10,40,10,.3)"; ctx.beginPath(); ctx.ellipse(8, 9.5, 3.5, 2.6, 0, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(-6, 10); ctx.rotate(-0.5); ctx.fillStyle = goldGrad(-4, 4); ctx.strokeStyle = HF.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(-3.5, 0, 0, -4.5); ctx.quadraticCurveTo(3.5, 0, 0, 4); ctx.fill(); ctx.stroke(); ctx.restore();
       // auburn hair: rounded crown with a swoopy fringe
       const sway = Math.sin(time * (5 + 6 * o.flowH)) * (1 + 2 * o.flowH) + o.HB * 3;
       const hg = ctx.createLinearGradient(0, -24, 0, 4); hg.addColorStop(0, "#c4683a"); hg.addColorStop(0.5, HF.hair); hg.addColorStop(1, HF.hairShade);
