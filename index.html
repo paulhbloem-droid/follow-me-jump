@@ -137,6 +137,19 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pchoice { font-size: 17px; padding: 6px 4px; }
 .pchoice[aria-pressed="true"] { background: #b8f0e6; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 .choice[aria-pressed="true"] { background: #ffe08a; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.choice.locked::after { content: "\1F512"; font-size: 13px; line-height: 1; margin-top: 2px; }
+#pinLock { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(35,48,74,.55);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
+#pinLock .card { max-width: 320px; align-items: center; text-align: center; }
+#pinLock h1 { font-size: 34px; }
+.pindots { display: flex; gap: 14px; justify-content: center; margin: 4px 0; }
+.pindots i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; }
+.pindots i.on { background: var(--sun); }
+.pindots.shake { animation: pinshake .4s; }
+@keyframes pinshake { 0%,100% { transform: none; } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.pinkeys { display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; justify-content: center; }
+.pinkeys button { height: 56px; font-size: 26px; padding: 0; }
+#pinMsg { min-height: 1.4em; font-weight: 800; }
 .joy {
   position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: 132px; height: 132px; border-radius: 50%;
   background: rgba(255, 250, 240, .28); border: 3px solid rgba(35, 48, 74, .55); touch-action: none; -webkit-user-select: none; user-select: none;
@@ -247,6 +260,20 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <p id="winText">You found every puppy and brought them home.</p>
     <button id="again">Play again</button>
     <button id="toFree" class="small">Free play</button>
+  </div>
+</div>
+
+<div id="pinLock" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div class="card">
+    <h1 id="pinTitle">Floyd is locked</h1>
+    <p id="pinMsg">Type the secret PIN to play as Floyd.</p>
+    <div class="pindots" id="pinDots" aria-live="polite"></div>
+    <div class="pinkeys" id="pinKeys">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="x" aria-label="Delete">&#9003;</button><button data-k="0">0</button><button data-k="c" aria-label="Cancel">&#10005;</button>
+    </div>
   </div>
 </div>
 
@@ -767,9 +794,42 @@ const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino
   ptero: { name: "Skyla", power: "SKY POWER!", btn: "Screech" }, spino: { name: "Finn", power: "SPLASH POWER!", btn: "Water jet" },
   raptor: { name: "Boing", power: "BOUNCE POWER!", btn: "Claws" }, galli: { name: "Dash", power: "SPEED POWER!", btn: "Rock kick" } };
 const nextHero = h => HERO_ORDER[(HERO_ORDER.indexOf(h) + 1) % HERO_ORDER.length];
+// Floyd needs a PIN. Only a salted hash of the PIN is kept here, and once it is typed right this device stays unlocked.
+const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "__PIN_HASH__";
+const pinHash = pin => { let h = 2166136261; for (const c of "fmj-floyd:" + pin) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+let floydOpen = false;
+try { floydOpen = localStorage.getItem("fmj-floyd-key") === FLOYD_PIN_HASH; } catch (e) {}
+const heroLocked = h => h === "floyd" && !floydOpen;
 let hero = "floyd";
 try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
+if (heroLocked(hero)) hero = "nia";
+const pinLock = document.getElementById("pinLock"), pinDots = document.getElementById("pinDots"), pinMsg = document.getElementById("pinMsg");
+let pinTyped = "";
+function pinDraw() { pinDots.innerHTML = Array.from({ length: FLOYD_PIN_LEN }, (_, i) => '<i class="' + (i < pinTyped.length ? "on" : "") + '"></i>').join(""); }
+function askFloydPin() { pinTyped = ""; pinMsg.textContent = "Type the secret PIN to play as Floyd."; pinDraw(); pinLock.hidden = false; }
+document.getElementById("pinKeys").addEventListener("click", e => {
+  const k = e.target.closest("button"); if (!k) return;
+  const v = k.dataset.k;
+  if (v === "c") { pinLock.hidden = true; return; }
+  if (v === "x") { pinTyped = pinTyped.slice(0, -1); pinDraw(); return; }
+  if (pinTyped.length >= FLOYD_PIN_LEN) return;
+  pinTyped += v; pinDraw();
+  if (pinTyped.length < FLOYD_PIN_LEN) return;
+  if (pinHash(pinTyped) === FLOYD_PIN_HASH) {
+    floydOpen = true;
+    try { localStorage.setItem("fmj-floyd-key", FLOYD_PIN_HASH); } catch (_) {}
+    document.querySelectorAll('.choice[data-hero="floyd"]').forEach(b => b.classList.remove("locked"));
+    pinMsg.textContent = "Unlocked!";
+    setTimeout(() => { pinLock.hidden = true; setHero("floyd"); }, 450);
+  } else {
+    pinMsg.textContent = "Oops, wrong PIN. Try again!";
+    pinDots.classList.remove("shake"); void pinDots.offsetWidth; pinDots.classList.add("shake");
+    setTimeout(() => { pinTyped = ""; pinDraw(); }, 400);
+  }
+});
+document.querySelectorAll('.choice[data-hero="floyd"]').forEach(b => b.classList.toggle("locked", !floydOpen));
 function setHero(h) {
+  if (heroLocked(h)) { askFloydPin(); return; }
   hero = h;
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
   document.getElementById("nametag").textContent = HEROES[h].name;
@@ -777,7 +837,7 @@ function setHero(h) {
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
-document.getElementById("heroBtn").addEventListener("click", () => { setHero(nextHero(hero)); initAudio(); sfx.pop(); });
+document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
 setHero(hero);
 const LABEL = { chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", ride: "Dino ride!" };
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
