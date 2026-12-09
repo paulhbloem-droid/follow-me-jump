@@ -210,6 +210,40 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 .sbtn.ready { background: #ffe08a; animation: sready 1s ease-in-out infinite; }
 @keyframes sready { 50% { transform: scale(1.1); } }
 #photoBtn { background: #d8f0ff; }
+#goSimon { font-size: 22px; padding: 10px; border-radius: 20px; background: #c9f0ff; }
+body.ss .joy, body.ss #powerBtn, body.ss #heroBtn, body.ss #camBtn, body.ss #buddyBtn, body.ss #rideBtn, body.ss #photoBtn, body.ss #mzBtn, body.ss #powers, body.ss #ballOpts { display: none !important; }
+#ss { position: fixed; inset: 0; pointer-events: none; }
+#ssCall {
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: calc(max(10px, env(safe-area-inset-right, 0px)) + 64px); top: calc(env(safe-area-inset-top, 0px) + 100px); max-width: 560px; box-sizing: border-box;
+  background: var(--card); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); padding: 10px 14px;
+  display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 800; font-size: clamp(22px, 6.6vw, 40px); line-height: 1.05; text-wrap: balance;
+}
+#ssCall b { color: var(--hero); display: block; white-space: nowrap; }
+body.ss #action { font-size: clamp(30px, 9vw, 52px); }
+body.ss.net #ssCall { top: calc(env(safe-area-inset-top, 0px) + 132px); }
+body.ss #talk { left: auto; margin-left: 0; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+#ssCall.good { background: #d8f5d0; } #ssCall.bad { background: #ffd2bf; }
+#ssCall.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+#ssIcon { font-size: 1.5em; line-height: 1; }
+#ssCamBox {
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  width: 34vw; max-width: 210px; aspect-ratio: 3 / 4; border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; background: #23304a; box-shadow: 0 4px 0 var(--ink);
+}
+#ssVid { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+#ssDots { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ssSee { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12px; font-weight: 800; color: #fff; background: rgba(35,48,74,.78); padding: 4px 6px; text-align: center; line-height: 1.2; }
+#ssSee:empty { display: none; }
+#ssPanel {
+  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  left: calc(max(12px, env(safe-area-inset-left, 0px)) + min(34vw, 210px) + 12px); display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
+}
+#ssMsg { background: #fff3c4; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; text-align: center; margin: 0; }
+#ssStart { font-size: 26px; padding: 10px; border-radius: 20px; background: var(--sun); }
+#ssTap { font-size: 24px; padding: 18px 10px; border-radius: 24px; background: #b8f0e6; }
+#ssList { background: rgba(255,250,240,.94); border: 2px solid var(--ink); border-radius: 14px; padding: 4px 10px; font-size: 14px; font-weight: 800; }
+.ssRow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.ssRow.outRow { opacity: .5; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 </style>
 
@@ -228,7 +262,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
   <div id="settings" class="panel" hidden>
     <label for="sound">Sound <input id="sound" type="checkbox" checked></label>
     <label for="sens">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
-    <label for="dbg">Show sensor numbers <input id="dbg" type="checkbox"></label>
+    <label for="sensorDbg">Show sensor numbers <input id="sensorDbg" type="checkbox"></label>
     <div id="readout" hidden></div>
   </div>
   <div id="pad" class="pad">
@@ -256,6 +290,17 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 </div>
 
 <button id="talk" hidden aria-label="Hold to talk to your friends">Hold<br>to talk</button>
+
+<div id="ss" hidden>
+  <div id="ssCall" hidden role="status" aria-live="assertive"><span id="ssIcon"></span><span id="ssText"></span></div>
+  <div id="ssCamBox" hidden><video id="ssVid" playsinline muted autoplay></video><canvas id="ssDots"></canvas><div id="ssSee"></div></div>
+  <div id="ssPanel">
+    <div id="ssList" hidden></div>
+    <p id="ssMsg" hidden></p>
+    <button id="ssStart">Start!</button>
+    <button id="ssTap" hidden>I did it!</button>
+  </div>
+</div>
 
 <div id="win" hidden>
   <div class="card">
@@ -325,6 +370,8 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <button id="goMaze">Underground Maze</button>
     <p class="fine" style="opacity:1"><b>Sky course:</b> hop from cloud to cloud up in the sky, and dodge birds, bees, airplanes and the odd bit of bird poop!</p>
     <button id="goSky">Sky course</button>
+    <p class="fine" style="opacity:1"><b>Simon Says:</b> your hero is the leader! Prop the phone up, step back, and copy the moves, but only when Simon says. The front camera checks your moves right here on the phone. No video is sent anywhere.</p>
+    <button id="goSimon">Simon Says</button>
     <button id="goParkour">Team parkour</button>
     <p class="fine" style="opacity:1"><b>Team Survivor:</b> 5 team challenges. Everyone on the team has to help. Playing alone? A computer buddy joins you.</p>
     <div class="spick" role="group" aria-label="Choose a Team Survivor stage">
@@ -356,6 +403,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="mchoice" data-mode="safari" aria-pressed="false">African Safari</button>
       <button class="mchoice" data-mode="maze" aria-pressed="false">Underground Maze</button>
       <button class="mchoice" data-mode="sky" aria-pressed="false">Sky course</button>
+      <button class="mchoice" data-mode="simon" aria-pressed="false">Simon Says</button>
     </div>
     <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
     <button id="host">Start a new game</button>
@@ -885,7 +933,7 @@ function setHero(h) {
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
+const LABEL = { simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
 const NINJAS = { floyd: 1, nia: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
 const FREE_G = 3400;   // free-play jump gravity (a normal jump peaks at 150)
@@ -1177,7 +1225,7 @@ function targetPose(now, dt) {
     // sitting astride Red Dino: legs around his sides, hands holding on, a little bounce with his steps
     const b = Math.sin(t * 9) * Math.min(1, Math.abs(speed) / 150);
     Object.assign(p, { y: 0, rot: 0.05 + b * 0.03, legF: 1.55, legB: 1.35, kneeF: 1.65, kneeB: 1.55, armF: 1.1, armB: 0.9, mouth: Math.abs(speed) > 150 ? 2 : 1, eyes: 0, sy: 1 - Math.abs(b) * 0.03 });
-  }
+  } else if (st === "simon") Object.assign(p, ssHeroPose(simon.act, el, t)[0]);   // Simon Says leader
   return p;
 }
 
@@ -1581,7 +1629,7 @@ function flexTarget(now, dino) {
     const beat = Math.sin(el * Math.PI * 2 * 110 / 60);
     if (el < 1.6) { f.nA = beat * 0.25; f.hd = beat * 0.12; f.tb = Math.sin(el * Math.PI * 2 * 1.85) * 0.06; }   // head-bang on the beat
     else if (el < 3.4) { f.nA = -0.2; } else { f.nA = 0.3; f.hd = 0.15; }
-  }
+  } else if (st === "simon") Object.assign(f, ssHeroPose(simon.act, el, t)[1]);
   if (dino) {   // the dino's long neck already reaches; keep its head movements smaller so it never points straight up or down
     if (st === "fly") { f.nA = -0.22; f.hd = -0.08; }
     else if (st === "slide") { f.nA = 0.1; f.hd = 0; }
@@ -3737,6 +3785,15 @@ const game = {
     if (this.mode !== "safari" && saf.an.length) saf.stop();
     if (this.mode !== "sky" && sky.C.length) sky.stop();
     if (this.mode !== "maze" && maze.on) maze.stop();
+    if (this.mode !== "simon" && simon.on) simon.stop();
+    if (this.mode === "simon") {
+      this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
+      if (pk.els) pk.stop();
+      TH = null; simon.start(this);
+      net.on ? sideBtn("modeBtn", "🚪", "Leave") : sideBtn("modeBtn", "🎈", "Free play");
+      actionEl.textContent = this.label();
+      return;
+    }
     if (this.mode === "maze" || this.mode === "sky") {
       this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
       if (pk.els) pk.stop();
@@ -3798,6 +3855,7 @@ const game = {
     if (this.mode === "safari") { saf.stop(); notice.hidden = true; }
     if (this.mode === "maze") { maze.stop(); notice.hidden = true; }
     if (this.mode === "sky") { sky.stop(); notice.hidden = true; }
+    if (this.mode === "simon") simon.stop();
     this.mode = "rescue"; TH = null;
     setState("idle", performance.now()); actionEl.textContent = "Ready";
   },
@@ -3806,7 +3864,7 @@ const game = {
     if (ks.length === 1) { const n = PETS[ks[0]].many; return n[0].toUpperCase() + n.slice(1); }
     return ks.some(k => PETS[k].farm) ? "Animals" : "Pets";
   },
-  label() { if (this.mode === "maze") return maze.label(); if (this.mode === "sky") return sky.label(); if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
+  label() { if (this.mode === "simon") return simon.label(); if (this.mode === "maze") return maze.label(); if (this.mode === "sky") return sky.label(); if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
   spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
   inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
   logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
@@ -3942,6 +4000,7 @@ const game = {
     return f;
   },
   step(dt, now) {
+    if (this.mode === "simon") { simon.step(dt, now, this); return; }   // the leader stands on the spot
     const busy = ["dance", "roar"].includes(state.name) && now < manualUntil;
     const ax = Math.abs(joyL.x) > 0.15 ? joyL.x : 0;
     if (ax) this.face = ax > 0 ? 1 : -1;
@@ -4068,6 +4127,7 @@ const game = {
     const s = S(), gy = groundY();
     if (this.mode === "parkour") { pk.drawBehind(now); return; }
     if (this.mode === "safari") { saf.drawBehind(now); return; }
+    if (this.mode === "simon") { simon.drawBehind(now); return; }
     if (this.mode === "maze") { maze.drawBehind(now); return; }
     if (this.mode === "sky") { sky.drawBehind(now); return; }
     if (this.mode === "survivor") surv.drawBehind(now);
@@ -4111,7 +4171,7 @@ const game = {
     this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now, dt) { if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
+  drawFront(now, dt) { if (this.mode === "simon") return; if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -7745,6 +7805,437 @@ const sky = {
     ctx.beginPath(); for (let x = -off - sp; x < W + sp; x += sp) { ctx.moveTo(x + 40 * s, gy + 4 * s); ctx.arc(x, gy + 6 * s + Math.sin(time + x) * 2 * s, 40 * s, 0, Math.PI, true); } ctx.fill();
   }
 };
+// ---------- Simon Says: the hero leads, the front camera checks the moves ----------
+// The hero on this phone calls out moves. Do them only when the call starts with "Simon says".
+// On-device pose tracking (MediaPipe Pose, loaded from a CDN) watches the player through the front camera.
+// No video ever leaves the phone: in a friends game only "got it / missed it" and the score are sent.
+const SS_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/";
+const SS_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const SS_ACTS = [
+  { id: "hands_up", say: "put your hands up high", txt: "Hands up high!", ic: "🙌", lv: 0 },
+  { id: "touch_nose", say: "touch your nose", txt: "Touch your nose!", ic: "👃", lv: 0 },
+  { id: "touch_head", say: "put your hands on your head", txt: "Hands on your head!", ic: "🙆", lv: 0 },
+  { id: "arms_out", say: "stretch your arms out like an airplane", txt: "Arms out like an airplane!", ic: "✈️", lv: 0 },
+  { id: "clap", say: "clap your hands", txt: "Clap your hands!", ic: "👏", lv: 0 },
+  { id: "jump", say: "jump", txt: "Jump!", ic: "🦘", lv: 0 },
+  { id: "wave", say: "wave hello", txt: "Wave hello!", ic: "👋", lv: 0 },
+  { id: "touch_shoulders", say: "touch your shoulders", txt: "Touch your shoulders!", ic: "🤗", lv: 1 },
+  { id: "squat", say: "squat down low like a frog", txt: "Squat down like a frog!", ic: "🐸", lv: 1 },
+  { id: "cover_eyes", say: "cover your eyes", txt: "Cover your eyes!", ic: "🙈", lv: 2 },
+  { id: "touch_ears", say: "touch your ears", txt: "Touch your ears!", ic: "👂", lv: 2 },
+  { id: "turn", say: "turn all the way around", txt: "Turn around!", ic: "🔄", lv: 2 }
+];
+const SS_ACT = Object.fromEntries(SS_ACTS.map(a => [a.id, a]));
+// each hero speaks in its own voice: [pitch, rate]
+const SS_VOICE = { floyd: [1, 1.02], nia: [1.35, 1.05], kenji: [0.85, 1], juniper: [1.25, 1.04], dino: [0.4, 0.88], rover: [1.2, 1.12], kit: [1.6, 1.08],
+  sprocket: [0.7, 0.92], owlivia: [1.15, 0.96], ptero: [1.7, 1.1], spino: [0.6, 0.92], raptor: [1.45, 1.15], galli: [1.3, 1.25] };
+const SS_HEARTS = 3;
+// the leader's poses: p = body pose (arm angles: 0 down, ~1.5 forward, ~2.9 straight up), f = flex (eF/eB elbows, tb waist bend)
+function ssHeroPose(a, el, t) {
+  const w = Math.sin(t * 12), c = Math.sin(t * 14);
+  const P = {
+    hands_up: [{ y: Math.abs(Math.sin(t * 5)) * 3, rot: -0.04, legF: 0.08, legB: -0.08, kneeF: 0, kneeB: 0, armF: 3.0, armB: 2.85, mouth: 2, eyes: 1 }, { eF: 0.05, eB: 0.1, tb: -0.1, hd: -0.3 }],
+    touch_nose: [{ y: 0, rot: 0, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 2.15, armB: 0.2, mouth: 0, eyes: 0 }, { eF: 2.35, eB: 0.3, hd: -0.1 }],
+    touch_head: [{ y: 0, rot: 0, legF: 0.08, legB: -0.08, kneeF: 0, kneeB: 0, armF: 2.75, armB: 2.6, mouth: 1, eyes: 0 }, { eF: 2.1, eB: 2.1, hd: 0.05 }],
+    arms_out: [{ y: 0, rot: 0.1 + Math.sin(t * 3) * 0.08, legF: 0.15, legB: -0.15, kneeF: 0, kneeB: 0, armF: 1.6, armB: 1.45, mouth: 2, eyes: 0 }, { eF: 0.05, eB: 0.05, tw: 0.9 * Math.sin(t * 3) }],
+    clap: [{ y: Math.max(0, c) * 3, rot: 0, legF: 0.08, legB: -0.08, kneeF: 0, kneeB: 0, armF: 1.45 + c * 0.22, armB: 1.45 - c * 0.22, mouth: 2, eyes: 1 }, { eF: 0.5, eB: 0.5, tw: 0.3 }],
+    wave: [{ y: 0, rot: -0.03, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 2.55 + w * 0.3, armB: 0.2, mouth: 2, eyes: 0 }, { eF: 0.7 + w * 0.4, eB: 0.3 }],
+    touch_shoulders: [{ y: 0, rot: 0, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 1.25, armB: 1.15, mouth: 0, eyes: 0 }, { eF: 2.6, eB: 2.6 }],
+    squat: [{ y: -18, rot: 0.08, legF: 1.35, legB: 1.15, kneeF: 2.1, kneeB: 2.2, armF: 1.5, armB: 1.35, mouth: 1, eyes: 1, sy: 0.96 }, { tb: 0.35, kn: 0.4, eF: 0.3, eB: 0.3, hd: -0.25 }],
+    cover_eyes: [{ y: 0, rot: 0.05, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 2.2, armB: 2.05, mouth: 1, eyes: 0 }, { eF: 2.45, eB: 2.45, hd: 0.15, tb: 0.1 }],
+    touch_ears: [{ y: 0, rot: 0, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 2.45, armB: 2.35, mouth: 2, eyes: 1 }, { eF: 2.3, eB: 2.3 }],
+    turn: [{ y: Math.abs(Math.sin(t * 6)) * 6, rot: 0, legF: Math.sin(t * 10) * 0.4, legB: -Math.sin(t * 10) * 0.4, kneeF: 0.3, kneeB: 0.3, armF: 0.6, armB: 0.6, mouth: 2, eyes: 0 }, { eF: 0.8, eB: 0.8 }],
+    cheer: [{ y: Math.abs(Math.sin(t * 9)) * 16, rot: 0, legF: 0.2, legB: -0.2, kneeF: 0.3, kneeB: 0.3, armF: 2.9 + w * 0.15, armB: 2.8 - w * 0.15, mouth: 2, eyes: 1 }, { eF: 0.2, eB: 0.2, hd: -0.25 }],
+    oops: [{ y: 0, rot: 0.12, legF: 0.1, legB: -0.1, kneeF: 0.1, kneeB: 0.1, armF: 2.4, armB: 0.3, mouth: 1, eyes: 1 }, { eF: 2.2, eB: 0.4, tb: 0.2, hd: 0.25 }],
+    listen: [{ y: 0, rot: 0, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 0.35, armB: -0.2, mouth: 0, eyes: 0 }, { eF: 0.5, eB: 0.4, hd: Math.sin(t * 1.3) * 0.1 }]
+  };
+  return P[a] || P.listen;
+}
+
+// pose tracking on this phone
+const ssCam = {
+  vid: null, stream: null, lm: null, loading: null, err: "", gpu: true, lastT: 0, lastVT: -1, frames: 0,
+  async start() {
+    this.vid = this.vid || document.getElementById("ssVid");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nocam");
+    this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    this.vid.srcObject = this.stream; await this.vid.play().catch(() => {});
+    await this.model();
+  },
+  async model() {
+    if (this.lm) return this.lm;
+    if (!this.loading) this.loading = (async () => {
+      const V = await import(SS_CDN + "vision_bundle.mjs");
+      const files = await V.FilesetResolver.forVisionTasks(SS_CDN + "wasm");
+      const make = delegate => V.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: SS_MODEL, delegate }, runningMode: "VIDEO", numPoses: 1,
+        minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { this.lm = await make("GPU"); } catch (e) { this.gpu = false; this.lm = await make("CPU"); }
+      return this.lm;
+    })();
+    try { return await this.loading; } catch (e) { this.loading = null; throw e; }
+  },
+  stop() {
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.stream = null; if (this.vid) this.vid.srcObject = null;
+  },
+  // run the tracker about 15 times a second; returns the 33 body points, null if nobody is in view, or undefined if there is no new picture
+  read(now) {
+    const v = this.vid;
+    if (!this.lm || !v || v.readyState < 2 || now - this.lastT < 62 || v.currentTime === this.lastVT) return undefined;
+    this.lastT = now; this.lastVT = v.currentTime;
+    try {
+      const r = this.lm.detectForVideo(v, now); this.frames++;
+      return r && r.landmarks && r.landmarks[0] ? r.landmarks[0] : null;
+    } catch (e) {
+      if (this.gpu) { this.gpu = false; const old = this.lm; this.lm = null; this.loading = null; try { old.close(); } catch (_) {} this.model().catch(() => {}); }
+      return undefined;
+    }
+  }
+};
+
+// turns body points into "is the player doing X right now"
+const ssDet = {
+  reset() { this.sw = 0; this.base = null; this.seen = 0; this.lostAt = 0; this.hold = {}; this.ev = {}; this.cl = { apart: true }; this.wv = [{ x: null, dir: 0, ext: 0, flips: [] }, { x: null, dir: 0, ext: 0, flips: [] }]; this.front = 0; this.back = 0; this.pts = null; this.room = true; },
+  feed(L, now) {
+    this.pts = L;
+    if (!L) { if (!this.lostAt) this.lostAt = now; this.seen = 0; this.hold = {}; return; }
+    const vis = i => (L[i].visibility == null ? 1 : L[i].visibility);
+    if (vis(11) < 0.45 || vis(12) < 0.45) { if (!this.lostAt) this.lostAt = now; this.seen = 0; this.hold = {}; return; }
+    this.lostAt = 0; this.seen++;
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const ls = L[11], rs = L[12], nose = L[0];
+    const swNow = d(ls, rs), facing = ls.x - rs.x;   // on the raw front camera picture, your left shoulder is on the right while you face the phone
+    if (facing > 0 && swNow > this.sw * 0.85) this.sw = this.sw ? this.sw + (swNow - this.sw) * 0.08 : swNow;   // body size, learnt while facing the phone
+    const sw = Math.max(this.sw || swNow, 0.04);
+    const my = (ls.y + rs.y) / 2;
+    if (this.base == null) this.base = my;
+    const dev = my - this.base;
+    this.base += dev * (Math.abs(dev) < 0.15 * sw ? 0.12 : 0.012);
+    this.room = nose.y > sw * 1.25;   // is there room above the head for hands up?
+    const lw = L[15], rw = L[16], li = L[19], ri = L[20], le = L[13], re = L[14];
+    const hand = h => (h ? ri : li), wrist = h => (h ? rw : lw);
+    const near = (h, p, k) => Math.min(d(wrist(h), p), d(hand(h), p)) < k * sw;
+    const eyes = { x: (L[2].x + L[5].x) / 2, y: (L[2].y + L[5].y) / 2 };
+    const face = { x: (eyes.x + nose.x) / 2, y: (eyes.y + nose.y) / 2 };
+    // which part of the face is each hand at? (the nearest of: middle of the face, left ear, right ear)
+    const spot = h => {
+      const c = [["face", face], ["ear", L[7]], ["ear", L[8]]].map(([n, p]) => [n, Math.min(d(wrist(h), p), d(hand(h), p)) / sw]).sort((x, y) => x[1] - y[1])[0];
+      return c[1] < (c[0] === "face" ? 0.48 : 0.5) ? c[0] : "";
+    };
+    const s0 = spot(0), s1 = spot(1), faceN = (s0 === "face") + (s1 === "face");
+    const hiHand = h => Math.min(wrist(h).y, hand(h).y);
+    const shoulderTouch = (h, p) => d(hand(h), p) < 0.45 * sw && hand(h).y > nose.y + 0.3 * sw && !spot(h);
+    const S = {
+      hands_up: lw.y < nose.y - 0.85 * sw && rw.y < nose.y - 0.85 * sw && le.y < nose.y + 0.05 * sw && re.y < nose.y + 0.05 * sw,
+      touch_nose: faceN === 1 && (near(0, nose, 0.42) || near(1, nose, 0.42)),
+      touch_head: [0, 1].every(h => hiHand(h) < eyes.y - 0.22 * sw && wrist(h).y > nose.y - 0.95 * sw && Math.abs(wrist(h).x - nose.x) < 0.95 * sw) && le.y > nose.y - 0.35 * sw && re.y > nose.y - 0.35 * sw,
+      arms_out: Math.abs(lw.x - rw.x) > 2.3 * sw && Math.abs(lw.y - my) < 0.75 * sw && Math.abs(rw.y - my) < 0.75 * sw,
+      touch_shoulders: (shoulderTouch(0, ls) && shoulderTouch(1, rs)) || (shoulderTouch(0, rs) && shoulderTouch(1, ls)),
+      squat: dev > 0.5 * sw,
+      cover_eyes: faceN === 2 && hiHand(0) < nose.y + 0.1 * sw && hiHand(1) < nose.y + 0.1 * sw,
+      touch_ears: s0 === "ear" && s1 === "ear"
+    };
+    for (const k in S) this.hold[k] = S[k] ? (this.hold[k] || 0) + 1 : 0;
+    // jump: shoulders pop up above where they usually are
+    if (dev < -0.26 * sw) this.ev.jump = now;
+    // clap: hands come together after being apart
+    const hd = d(li, ri);
+    if (hd < 0.42 * sw && this.cl.apart && facing > 0.6 * sw && (li.y + ri.y) / 2 > nose.y + 0.3 * sw && (li.y + ri.y) / 2 < my + 2.2 * sw) { this.cl.apart = false; this.ev.clap = now; }
+    else if (hd > 0.75 * sw) this.cl.apart = true;
+    // wave: a raised hand swings side to side
+    [lw, rw].forEach((w, i) => {
+      const s = this.wv[i], up = w.y < my - 0.1 * sw;
+      if (!up) { s.x = null; s.flips = []; return; }
+      if (s.x == null) { s.x = w.x; s.ext = w.x; s.dir = 0; return; }
+      s.x = w.x;
+      if (!s.dir) { if (Math.abs(w.x - s.ext) > 0.15 * sw) { s.dir = Math.sign(w.x - s.ext); s.ext = w.x; } }
+      else if ((w.x - s.ext) * s.dir > 0) s.ext = w.x;   // still swinging the same way
+      else if (Math.abs(w.x - s.ext) > 0.18 * sw) { s.flips.push(now); s.dir = -s.dir; s.ext = w.x; }   // swung back
+      s.flips = s.flips.filter(t => now - t < 1800);
+      if (s.flips.length >= 2) this.ev.wave = now;
+    });
+    // turn around: your back is to the phone when your shoulders swap sides
+    if (facing < -0.3 * sw) { this.back = now; }
+    if (facing > 0.5 * sw) { if (this.back && now - this.back < 4000) this.ev.turn = now; this.front = now; }
+    if (vis(0) < 0.3 && facing < 0.2 * sw) this.back = now;   // can't see your face: probably turned away
+  },
+  // is the player doing it? (static poses must be held a moment; moves count once they happen after "since")
+  did(id, since, need) {
+    if (id === "jump" || id === "clap" || id === "wave" || id === "turn") return (this.ev[id] || 0) > since;
+    return (this.hold[id] || 0) >= (need || 2);
+  }
+};
+
+const simon = {
+  on: false, ph: "setup", camOk: false, tap: false, tapAt: 0, cur: null, round: 0, hearts: SS_HEARTS, score: 0, best: 0, out: false,
+  nextAt: 0, resAt: 0, readySent: -1, pl: new Map(), lastAct: "", intro: 0, el: {}, pauseMsg: false, overShown: false,
+  $(id) { return this.el[id] || (this.el[id] = document.getElementById(id)); },
+  start(g) {
+    this.on = true; this.ph = "setup"; this.cur = null; this.round = 0; this.hearts = SS_HEARTS; this.score = 0; this.out = false; this.overShown = false;
+    this.readySent = -1; this.pl = new Map(); this.lastAct = ""; this.pauseMsg = false;
+    try { this.best = +localStorage.getItem("fmj-ss-best") || 0; } catch (e) {}
+    g.x = (W / S()) * 0.62; g.cam = 0; g.face = -1; g.y = 0; g.vx = 0; g.vy = 0; game.end = 99999;
+    if (camOn) stopCam();
+    document.body.classList.add("ss");
+    this.$("ss").hidden = false; this.$("ssCall").hidden = true; this.$("ssTap").hidden = true;
+    this.$("ssStart").hidden = net.role === "guest";
+    this.show(net.role === "guest" ? "Get ready! Your friend starts the game." : "Prop the phone up, step back so it can see you, then tap Start.");
+    setState("simon", performance.now()); this.act = "listen";
+    ssDet.reset();
+    if (!this.camOk) this.bootCam(); else this.$("ssCamBox").hidden = false;
+    this.list();
+  },
+  async bootCam() {
+    this.tap = false; this.$("ssCamBox").hidden = false; this.$("ssSee").textContent = "Starting the camera…";
+    try {
+      await ssCam.start();
+      if (!this.on) { ssCam.stop(); return; }
+      this.camOk = true; this.$("ssSee").textContent = "";
+    } catch (e) {
+      ssCam.stop();
+      if (!this.on) return;
+      this.tap = true; this.$("ssCamBox").hidden = true; this.$("ssTap").hidden = false;
+      this.show(e && e.message === "nocam" ? "This phone can't use the camera here, so tap the big button when you do a move." : "The camera couldn't start, so tap the big button when you do a move. (Check Safari is allowed to use the camera.)");
+    }
+  },
+  stop() {
+    this.on = false; this.cur = null; this.ph = "setup"; this.camOk = false;
+    ssCam.stop(); this.hush();
+    document.body.classList.remove("ss"); this.$("ss").hidden = true;
+    if (state.name === "simon") setState("idle", performance.now());
+    game.face = 1;
+  },
+  show(t) { const p = this.$("ssMsg"); p.textContent = t; p.hidden = !t; },
+  hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} },
+  speak(text) {
+    if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text), v = SS_VOICE[hero] || [1, 1];
+      u.pitch = v[0]; u.rate = v[1]; u.lang = "en-US"; u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  },
+  ready() { return this.tap || (this.camOk && ssDet.seen > 4); },
+  label() {
+    if (this.ph === "setup" || this.ph === "count") return "Simon Says";
+    return (this.out ? "Out" : "♥".repeat(Math.max(0, this.hearts))) + "  ⭐" + this.score;
+  },
+  // ---- host or solo: the leader's script ----
+  begin() {   // Start tapped
+    if (net.role === "guest") return;
+    initAudio(); sfx.pop();
+    this.round = 0; this.hearts = SS_HEARTS; this.score = 0; this.out = false; this.overShown = false;
+    this.pl.forEach(p => { p.h = SS_HEARTS; p.sc = 0; });
+    this.countdown();
+    if (net.on) net.broadcast({ t: "ssg" });
+    this.nextAt = performance.now() + 5200;
+  },
+  countdown() {
+    const now = performance.now();
+    this.ph = "count"; this.intro = now; this.cur = null; this.$("ssStart").hidden = true; this.show("");
+    this.hearts = SS_HEARTS; this.score = 0; this.out = false; this.overShown = false;
+    document.getElementById("win").hidden = true;
+    this.speak("Let's play Simon Says! Only do it when Simon says!");
+    this.callBox("🎯", "Only move when you hear <b>Simon says</b>!");
+    this.act = "cheer"; actionEl.textContent = this.label();
+  },
+  pick() {
+    const lvl = Math.floor(this.round / 4);
+    const pool = SS_ACTS.filter(a => a.lv <= lvl && a.id !== this.lastAct);
+    const a = pool[Math.floor(Math.random() * pool.length)];
+    this.lastAct = a.id;
+    const says = this.round < 2 ? 1 : Math.random() < 0.7 ? 1 : 0;   // warm up with two real ones, then about 3 in 10 are tricks
+    const w = Math.round(Math.max(2100, 4300 - lvl * 300));   // the window gets shorter as you go
+    return { i: this.round, a: a.id, s: says, w };
+  },
+  issue(now) {
+    const c = this.pick(); this.round++;
+    this.call(c, now);
+    if (net.on) net.broadcast({ t: "ssc", i: c.i, a: c.a, s: c.s, w: c.w });
+    const gap = Math.max(900, 1700 - Math.floor(c.i / 4) * 120);
+    this.nextAt = now + c.w + (net.on && this.pl.size ? 700 : 0) + gap;
+    this.hostWait = !net.on || !this.pl.size;   // alone: go on as soon as you've answered
+    this.got = new Set();
+    this.gap = gap;
+  },
+  // ---- every phone: run one call ----
+  call(c, now) {
+    const A = SS_ACT[c.a]; if (!A) return;
+    this.ph = "play"; this.round = Math.max(this.round, c.i + 1);
+    this.cur = { i: c.i, a: c.a, s: !!c.s, w: c.w, t0: now, done: false, res: null, armed: !ssDet.did(c.a, -1, 2) };
+    this.callBox(A.ic, (c.s ? "<b>Simon says:</b> " : "") + A.txt);
+    this.speak((c.s ? "Simon says, " : "") + A.say + "!");
+    // the leader does the move too, even on a trick!
+    if (c.a === "jump") { manualAct("jump"); setTimeout(() => { if (this.on && state.name === "idle") setState("simon", performance.now()); }, 850); }
+    else { if (state.name !== "simon") setState("simon", now); }
+    this.act = c.a;
+    if (c.a === "turn") { game.face = 1; setTimeout(() => { if (this.on) game.face = -1; }, 900); }
+    if (this.out) this.show("You're out, but keep playing along for fun!");
+  },
+  callBox(ic, html) {
+    const b = this.$("ssCall"); b.hidden = false;
+    this.$("ssIcon").textContent = ic; this.$("ssText").innerHTML = html;
+    b.classList.remove("trick", "good", "bad", "pop"); void b.offsetWidth; b.classList.add("pop");
+  },
+  judge(now) {
+    const c = this.cur; if (!c || c.res) return;
+    const since = c.t0 + 250;
+    if (!this.tap && !c.armed && !ssDet.did(c.a, -1, 1)) c.armed = true;   // a trick only catches you if you start the move after the call
+    const did = this.tap ? this.tapAt > since : ssDet.did(c.a, since, c.s ? 2 : 3) && (c.s || c.armed || ["jump", "clap", "wave", "turn"].includes(c.a));
+    if (did) { this.resolve(c.s, now, c.s ? "Yes! Well done!" : "Oops! Simon didn't say!"); return; }
+    if (now > c.t0 + c.w) this.resolve(!c.s, now, c.s ? "Too slow! Simon said to." : "Good! Simon didn't say!");
+  },
+  resolve(ok, now, msg) {
+    const c = this.cur; c.res = ok ? 1 : -1;
+    const b = this.$("ssCall"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add(ok ? "good" : "bad", "pop");
+    this.$("ssText").innerHTML = msg;
+    if (!this.out) {
+      if (ok) { this.score++; sfx.stars(); for (let i = 0; i < 18; i++) sparkle(charX() + (Math.random() - 0.5) * 160, groundY() - Math.random() * 220 * S()); }
+      else { this.hearts--; sfx.oof(); }
+      if (this.hearts <= 0) { this.out = true; this.hush(); this.speak(ok ? "" : "Oh no! You're out!"); }
+      else this.speak(ok ? (c.s ? ["Yes!", "Great!", "Awesome!", "Nice one!"][c.i % 4] : "Good! I didn't say Simon says!") : (c.s ? "Too slow!" : "Oops! Simon didn't say!"));
+    }
+    this.act = ok ? "cheer" : "oops"; if (state.name !== "simon") setState("simon", now);
+    actionEl.textContent = this.label(); actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
+    if (net.role === "guest") net.send({ t: "ssr", i: c.i, ok: ok ? 1 : 0, h: this.hearts, sc: this.score });
+    else if (this.got) this.got.add("me");
+    if (this.hostWait) this.nextAt = Math.min(this.nextAt, now + this.gap + 900);
+    if (!net.on && this.hearts <= 0) setTimeout(() => this.over(), 1500);
+  },
+  // ---- multiplayer bookkeeping (host) ----
+  table() {
+    const me = { id: "me", hero, h: this.hearts, sc: this.score, r: this.ready() ? 1 : 0, out: this.out };
+    const out = [me];
+    net.friends.forEach((f, id) => { const p = this.pl.get(id) || { h: SS_HEARTS, sc: 0, r: 0 }; out.push({ id, hero: f.hero, h: p.h, sc: p.sc, r: p.r }); });
+    return out;
+  },
+  netState() { return { ph: this.ph, l: this.table().map(p => [p.hero, p.h, p.sc, p.r, p.id === "me" ? "host" : p.id]) }; },
+  applyNet(k) {
+    if (!k || !Array.isArray(k.l)) return;
+    this.netL = k.l;
+    if (k.ph === "setup" && this.ph !== "setup" && this.ph !== "over") { this.ph = "setup"; this.cur = null; }
+    this.list();
+  },
+  list() {
+    const box = this.$("ssList");
+    if (!net.on) { box.hidden = true; return; }
+    const rows = net.role === "host" ? this.table().map(p => [p.hero, p.h, p.sc, p.r, p.id]) : (this.netL || []);
+    box.hidden = !rows.length;
+    box.innerHTML = rows.map(r => {
+      const me = net.role === "host" ? r[4] === "me" : r[4] === net.myId;
+      const nm = (HEROES[r[0]] ? HEROES[r[0]].name : "Hero") + (me ? " (you)" : "");
+      const st = this.ph === "setup" || this.ph === "count" ? (r[3] ? "✅ ready" : "📷 …") : (r[1] > 0 ? "♥".repeat(r[1]) : "out") + " · " + r[2];
+      return '<div class="ssRow' + (r[1] <= 0 && this.ph === "play" ? " outRow" : "") + '"><span>' + nm.replace(/[<>&]/g, "") + "</span><span>" + st + "</span></div>";
+    }).join("");
+  },
+  onData(from, d) {
+    if (d.t === "ssc" && net.role === "guest") { if (game.mode !== "simon") return; if (this.ph === "setup") this.countdown(); this.call(d, performance.now()); }
+    else if (d.t === "ssg" && net.role === "guest") { if (game.mode === "simon") this.countdown(); }
+    else if (d.t === "sso" && net.role === "guest") this.over(d);
+    else if (d.t === "ssr" && net.role === "host") { if (this.got && this.cur && +d.i === this.cur.i) this.got.add(from); const p = this.pl.get(from) || {}; p.h = Math.max(0, Math.min(SS_HEARTS, +d.h || 0)); p.sc = Math.max(0, +d.sc || 0); p.r = 1; this.pl.set(from, p); this.list(); }
+    else if (d.t === "ssy" && net.role === "host") { const p = this.pl.get(from) || { h: SS_HEARTS, sc: 0 }; p.r = d.r ? 1 : 0; this.pl.set(from, p); this.list(); }
+  },
+  checkOver() {   // host: is the game finished?
+    const t = this.table(), alive = t.filter(p => p.h > 0);
+    if (t.length > 1 ? alive.length <= 1 : alive.length === 0) {
+      const top = alive[0] || t.slice().sort((a, b) => b.sc - a.sc)[0];
+      const msg = { t: "sso", w: top.hero, wid: top.id === "me" ? "host" : top.id, l: t.map(p => [p.hero, p.sc]) };
+      net.broadcast(msg); this.over(msg); return true;
+    }
+    return false;
+  },
+  over(m) {
+    if (this.overShown) return; this.overShown = true;
+    this.ph = "over"; this.cur = null; this.$("ssCall").hidden = true;
+    if (this.score > this.best) { this.best = this.score; try { localStorage.setItem("fmj-ss-best", String(this.best)); } catch (e) {} }
+    let title, text;
+    if (m && m.l && m.l.length > 1) {
+      const meWon = net.role === "host" ? m.wid === "host" : m.wid === net.myId;
+      const wn = HEROES[m.w] ? HEROES[m.w].name : "A hero";
+      title = meWon ? "You're the champion!" : wn + " wins!";
+      text = (meWon ? "You were the last one in! " : wn + " was the last one still in. ") + "Scores: " + m.l.map(r => (HEROES[r[0]] ? HEROES[r[0]].name : "Hero") + " " + r[1]).join(", ") + ".";
+      if (meWon) { sfx.win(); for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6); }
+    } else {
+      title = this.score >= this.best && this.score > 0 ? "New best: " + this.score + "!" : "You scored " + this.score + "!";
+      text = HEROES[hero].name + " called " + this.round + " moves and you got " + this.score + " right. Best ever: " + this.best + ". Remember: only move when you hear Simon says!";
+      sfx.win();
+    }
+    this.speak(title.replace("!", "") + "!");
+    document.getElementById("winTitle").textContent = title; document.getElementById("winText").textContent = text;
+    document.getElementById("again").textContent = "Play again";
+    document.getElementById("win").hidden = false;
+    this.act = "cheer";
+  },
+  // ---- every frame ----
+  step(dt, now, g) {
+    g.x = (W / S()) * 0.62; g.cam = 0; g.y = 0; worldX += 14 * dt * S();   // clouds drift by
+    if (g.hintUntil && now > g.hintUntil && !notice.hidden) { notice.hidden = true; g.hintUntil = 0; }
+    // track the player
+    if (this.camOk) {
+      const L = ssCam.read(now);
+      if (L !== undefined) ssDet.feed(L, now);
+      this.drawDots();
+      const see = this.$("ssSee");
+      const msg = !ssCam.lm ? (ssCam.loading ? "Loading the move checker… (first time takes a moment)" : "") : ssDet.lostAt && now - ssDet.lostAt > 600 ? "I can't see you! Step into the picture." : !ssDet.room ? "Step back a bit so your hands fit." : "";
+      if (see.textContent !== msg) see.textContent = msg;
+    }
+    const r = this.ready() ? 1 : 0;
+    if (net.role === "guest" && r !== this.readySent) { this.readySent = r; net.send({ t: "ssy", r }); }
+    if (net.role === "host" && now - (this.listAt || 0) > 500) { this.listAt = now; this.list(); }
+    else if (net.role === "guest" && now - (this.listAt || 0) > 500) { this.listAt = now; this.list(); }
+    // the leader keeps doing the move while it's called
+    if (state.name === "idle" && (this.ph !== "setup" || this.act !== "listen")) setState("simon", now);
+    if (this.cur && this.cur.res && now > this.cur.t0 + this.cur.w + 900 && this.act !== "listen") this.act = "listen";
+    if (this.ph === "count" && now - this.intro > 4200 && this.act === "cheer") { this.act = "listen"; this.callBox("👀", "Get ready…"); }
+    if (this.ph === "play" && this.cur && !this.cur.res && !this.out) {
+      // playing alone and the camera lost you? wait instead of counting it wrong
+      if (!net.on && !this.tap && ssDet.lostAt && now - ssDet.lostAt > 1200) {
+        this.cur = null; this.round--; this.pauseMsg = true; this.hush();
+        this.callBox("🙈", "Where did you go? Step back in front of the phone!"); this.speak("Where did you go? Come back so I can see you!");
+        this.nextAt = Infinity; return;
+      }
+      this.judge(now);
+    }
+    if (this.pauseMsg && this.ready() && !ssDet.lostAt) { this.pauseMsg = false; this.nextAt = now + 1500; this.callBox("👍", "There you are! Here we go…"); }
+    // host with friends: once everyone still in has answered, move on
+    if (net.role === "host" && this.ph === "play" && this.cur && this.got && !this.hostWait && this.nextAt > now + this.gap + 500) {
+      const alive = this.table().filter(p => p.h > 0 && !p.out);
+      if (alive.length && alive.every(p => this.got.has(p.id))) this.nextAt = now + this.gap + 500;
+    }
+    // host and solo: next call
+    if (net.role !== "guest" && (this.ph === "count" || this.ph === "play") && now >= this.nextAt && !this.overShown) {
+      if (net.on && this.pl.size && this.checkOver()) return;
+      if (!net.on && this.hearts <= 0) return;
+      this.issue(now);
+    }
+    if (net.on && net.role === "host" && this.ph === "play" && this.out && !this.overShown && this.table().every(p => p.h <= 0)) this.checkOver();
+  },
+  drawDots() {
+    const c = this.$("ssDots"), v = ssCam.vid; if (!c || !v) return;
+    const w = c.clientWidth, h = c.clientHeight; if (!w) return;
+    if (c.width !== w * DPR) { c.width = w * DPR; c.height = h * DPR; }
+    const x = c.getContext("2d"); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, w, h);
+    const L = ssDet.pts; if (!L) return;
+    // the video is shown mirrored and cropped to fill the box (object-fit: cover)
+    const vw = v.videoWidth || 4, vh = v.videoHeight || 3, k = Math.max(w / vw, h / vh), ox = (w - vw * k) / 2, oy = (h - vh * k) / 2;
+    const P = i => [w - (ox + L[i].x * vw * k), oy + L[i].y * vh * k];
+    x.lineWidth = 3; x.lineCap = "round"; x.strokeStyle = "rgba(255,210,63,.9)";
+    [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]].forEach(([a, b]) => { const A = P(a), B = P(b); x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.stroke(); });
+    const good = this.cur && this.cur.res === 1;
+    x.fillStyle = good ? "#4cbf6b" : "#ff7a3d";
+    [0, 15, 16, 19, 20].forEach(i => { const A = P(i); x.beginPath(); x.arc(A[0], A[1], i ? 5 : 6, 0, 7); x.fill(); });
+  },
+  drawBehind(now) {
+    // a little stage for the leader
+    const s = S(), gx = charX(), gy = groundY();
+    ctx.fillStyle = "rgba(35,48,74,.18)"; ctx.beginPath(); ctx.ellipse(gx, gy + 8, 110 * s, 20 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(gx, gy + 4, 96 * s, 15 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+  },
+  drawFront(now) {}
+};
+
 const NET_PREFIX = "fmjump-pilot-";
 const POSE_KEYS = ["rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB", "armF", "armB", "mouth", "eyes"];
 const PEER_OPTS = (() => {
@@ -7798,7 +8289,7 @@ const net = {
       c.on("open", () => {});
       c.on("data", d => {
         if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
-        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostSk = !!(d.w && d.w.m === "sk"); this.hostMz = !!(d.w && d.w.m === "mz"); this.listenCalls(); this.ui(); onReady(); }
+        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostSk = !!(d.w && d.w.m === "sk"); this.hostMz = !!(d.w && d.w.m === "mz"); this.hostSs = !!(d.w && d.w.m === "ss"); this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
       c.on("close", () => { if (done && this.on) { this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
@@ -7830,7 +8321,7 @@ const net = {
     const oc = this.outCalls.get(id); if (oc) { try { oc.close(); } catch (e) {} this.outCalls.delete(id); }
     this.ui();
   },
-  resetMsg() { return game.mode === "maze" ? { t: "reset", m: "mz" } : game.mode === "sky" ? { t: "reset", m: "sk" } : game.mode === "safari" ? { t: "reset", m: "sf" } : game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
+  resetMsg() { return game.mode === "simon" ? { t: "reset", m: "ss" } : game.mode === "maze" ? { t: "reset", m: "mz" } : game.mode === "sky" ? { t: "reset", m: "sk" } : game.mode === "safari" ? { t: "reset", m: "sf" } : game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
   send(m) { if (this.conn && this.conn.open) try { this.conn.send(m); } catch (e) {} },
   broadcast(m, except) { if (this.role !== "host") return; this.conns.forEach((c, id) => { if (id !== except && c.open) try { c.send(m); } catch (e) {} }); },
   ui() {
@@ -7848,7 +8339,7 @@ const net = {
   },
   worldMsg() {
     return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, Math.max(0, PET_KINDS.indexOf(p.kind)), p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
-      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "maze" ? "mz" : game.mode === "sky" ? "sk" : game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "maze" ? maze.netState() : game.mode === "sky" ? sky.netState() : game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
+      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "simon" ? "ss" : game.mode === "maze" ? "mz" : game.mode === "sky" ? "sk" : game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "simon" ? simon.netState() : game.mode === "maze" ? maze.netState() : game.mode === "sky" ? sky.netState() : game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
   tick(now) {
     if (!game.on) return;
@@ -7873,17 +8364,18 @@ const net = {
     else if (d.t === "pow" && this.role === "host" && d.sk) game.seek(d.x);
     else if (d.t === "pow" && this.role === "host") game.blast(d.x, d.y, Math.min(3, d.d == null ? 1 : d.d), Math.min(200, d.r || 170));
     else if (d.t === "chomp" && this.role === "host") { const f = this.friends.get(from); game.chompFor({ id: from, x: d.x, y: d.y, hero: f ? f.hero : "dino" }); }
-    else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); }
+    else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); if (game.mode === "simon") simon.begin(); }
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "mz" && d.t.length === 3) maze.onData(from, d);
+    else if (typeof d.t === "string" && d.t.slice(0, 2) === "ss" && d.t.length === 3) simon.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sk" && d.t.length === 3) sky.onData(from, d);
     else if (d.t === "bye") { const f = this.friends.get(d.id); if (f) { this.friends.delete(d.id); game.say(HEROES[f.hero].name + " left the game.", 2500); this.ui(); } }
     else if (this.role === "guest") {
       if (d.t === "hi" || d.t === "world") this.gotWorld(d.w || d);
-      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "mz") game.mode = "maze"; else if (d.m === "sk") game.mode = "sky"; else if (d.m === "sf") game.mode = "safari"; else if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
+      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "ss") game.mode = "simon"; else if (d.m === "mz") game.mode = "maze"; else if (d.m === "sk") game.mode = "sky"; else if (d.m === "sf") game.mode = "safari"; else if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
       else if (d.t === "evt") {
         const p = game.pups[d.i];
         if (d.k === "cage" && p) { p.caged = false; game.cageFx(p); }
@@ -7896,6 +8388,11 @@ const net = {
   },
   gotWorld(w) {
     if (!game.on) return;
+    if (w.m === "ss" && w.k) {
+      // the host is playing Simon Says: same calls on every phone, each camera checks its own player
+      if (game.mode !== "simon") { game.mode = "simon"; document.getElementById("win").hidden = true; game.start(); }
+      simon.applyNet(w.k); return;
+    }
     if (w.m === "mz" && w.k) {
       // the host is in the maze: build the same tunnels, then follow the team's gems, gears, valves and gate
       if (game.mode !== "maze") { game.mode = "maze"; document.getElementById("win").hidden = true; game.start(); }
@@ -8105,7 +8602,7 @@ function frame(now) {
   }
   const p = targetPose(now, dt);
   lerpPose(p, dt);
-  if (game.on) pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
+  if (game.on && game.mode !== "simon") pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
   if (net.talking) pose.mouth = Math.floor(now / 130) % 3 === 0 ? 0 : 1;
   if (net.on) net.tick(now);
   ctx.clearRect(0, 0, W, H);
@@ -8114,7 +8611,7 @@ function frame(now) {
   ctx.save(); if (shake) ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
   if (camOn) drawCamGround(); else drawWorld(dt);
   if (game.on) game.drawBehind(now);
-  if (game.on && net.on) net.drawFriends(now, dt, false);
+  if (game.on && net.on && game.mode !== "simon") net.drawFriends(now, dt, false);
   const face = game.on ? game.face : freeFace;
   faceS += (face - faceS) * (1 - Math.exp(-dt * 16));   // turn around smoothly instead of snapping
   if (Math.abs(face - faceS) < 0.01) faceS = face;
@@ -8123,7 +8620,7 @@ function frame(now) {
   drawAnyHero(now);
   drawSwords(dt);
   ctx.restore();
-  if (game.on && net.on) net.drawFriends(now, dt, true);   // friends riding a Dino go on top
+  if (game.on && net.on && game.mode !== "simon") net.drawFriends(now, dt, true);   // friends riding a Dino go on top
   if (game.on && game.mode === "parkour" && pk.bot && pk.bot.riding) pk.drawBot(now);   // so does a buddy riding you
   if (net.talking) talkBubble(charX(), groundY() - pose.y * S() - tagH(hero) * S(), now, null);
   if (game.on) game.drawFront(now, dt);
@@ -8149,7 +8646,7 @@ function readout() {
 document.getElementById("setBtn").onclick = () => { settings.hidden = !settings.hidden; };
 document.getElementById("sound").onchange = e => { soundOn = e.target.checked; if (soundOn) { initAudio(); sfx.pop(); } };
 document.getElementById("sens").oninput = e => { sens = parseFloat(e.target.value); };
-document.getElementById("dbg").onchange = e => { showDbg = e.target.checked; readoutEl.hidden = !showDbg; };
+document.getElementById("sensorDbg").onchange = e => { showDbg = e.target.checked; readoutEl.hidden = !showDbg; };
 
 function checkSensor() {
   sensorChecked = true;
@@ -8187,6 +8684,7 @@ async function begin(mode, pre) {
   if (mode === "survivor") { sensorChecked = true; game.mode = "survivor"; game.start(); }
   if (mode === "safari") { sensorChecked = true; game.mode = "safari"; game.start(); }
   if (mode === "maze") { sensorChecked = true; game.mode = "maze"; game.start(); }
+  if (mode === "simon") { sensorChecked = true; game.mode = "simon"; game.start(); }
   if (mode === "sky") { sensorChecked = true; game.mode = "sky"; game.start(); }
   document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false;
   keepAwake();
@@ -8197,6 +8695,11 @@ document.getElementById("goSafari").addEventListener("click", () => begin("safar
 document.getElementById("goMaze").addEventListener("click", () => begin("maze"));
 document.getElementById("mzBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "maze") maze.use(game); });
 document.getElementById("goSky").addEventListener("click", () => begin("sky"));
+// iPhones only let a page talk after a tap, so say a silent word straight away
+function ssPrime() { try { if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
+document.getElementById("goSimon").addEventListener("click", () => { ssPrime(); begin("simon", true); });
+document.getElementById("ssStart").addEventListener("click", () => { ssPrime(); simon.begin(); });
+document.getElementById("ssTap").addEventListener("click", () => { initAudio(); sfx.pop(); simon.tapAt = performance.now(); });
 document.getElementById("rideBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "safari") saf.rideBtn(); });
 document.getElementById("photoBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "safari") saf.photo(); });
 // Team Survivor: stage picker on the start card
@@ -8217,6 +8720,7 @@ document.getElementById("again").addEventListener("click", () => {
   if (game.mode === "parkour") pk.advance();
   if (game.mode === "survivor") surv.next();
   game.start(); if (net.on) net.broadcast(net.resetMsg());
+  if (game.mode === "simon") simon.begin();
 });
 document.getElementById("toFree").addEventListener("click", () => { document.getElementById("win").hidden = true; game.stop(); });
 // lobby: start a private game, or join one with a code
@@ -8248,7 +8752,7 @@ document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(
 const lobbyStages = document.querySelector(".lobbyStages");
 function lobbyModeUi() {
   document.querySelectorAll(".mchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mode === lobbyMode)));
-  lobbyStages.hidden = lobbyMode === "rescue" || lobbyMode === "safari" || lobbyMode === "sky" || lobbyMode === "maze";
+  lobbyStages.hidden = lobbyMode === "rescue" || lobbyMode === "safari" || lobbyMode === "sky" || lobbyMode === "maze" || lobbyMode === "simon";
   if (lobbyMode === "parkour") stageButtons(lobbyStages, i => { lobbyStage = i; sfx.pop(); lobbyModeUi(); }, lobbyStage);
   if (lobbyMode === "survivor") {
     lobbyStages.textContent = "";
@@ -8260,13 +8764,13 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, sky, maze, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
 codeInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("join").click(); });
 document.getElementById("host").addEventListener("click", async () => {
-  initAudio(); sfx.pop();
+  initAudio(); sfx.pop(); ssPrime();
   const granted = await askMotion();
   document.getElementById("host").disabled = true; lobbyMsg.textContent = "Starting your game…";
   net.host(code => {
@@ -8281,17 +8785,19 @@ document.getElementById("host").addEventListener("click", async () => {
 document.getElementById("join").addEventListener("click", async () => {
   const code = codeInput.value.trim();
   if (!/^\d{5}$/.test(code)) { lobbyMsg.textContent = "Type the 5 numbers from your friend's screen."; codeInput.focus(); return; }
-  initAudio(); sfx.pop();
+  initAudio(); sfx.pop(); ssPrime();
   const granted = await askMotion();
   document.getElementById("join").disabled = true; lobbyMsg.textContent = "Joining game " + code + "…";
   net.join(code, () => {
     lobby.hidden = true; introCard.hidden = false;
-    if (net.hostMz) begin("maze", granted);
+    if (net.hostSs) begin("simon", granted);
+    else if (net.hostMz) begin("maze", granted);
     else if (net.hostSk) begin("sky", granted);
     else if (net.hostSf) begin("safari", granted);
     else if (net.hostMode) { pk.stage = net.hostMode.n; pk.nbForce = net.hostMode.nb; begin("parkour", granted); }
     else begin("rescue", granted);
     net.ui();
+    if (net.hostSs) game.say("You joined your friend's Simon Says! Prop your phone up so its camera can see you.", 4000); else
     if (net.hostMz) game.say("You joined your friend's Underground Maze! Explore the tunnels together and find the 3 golden gears.", 4000); else
     if (net.hostSk) game.say("You joined your friend's Sky course! Hop from cloud to cloud together.", 4000); else
     if (net.hostSf) game.say("You joined your friend's safari! Hop on an animal and explore together.", 4000); else
