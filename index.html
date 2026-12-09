@@ -283,7 +283,7 @@ body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
 </div>
 
-<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump or fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
+<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump or fly, pull down to crouch"><div class="knob"></div><span class="jl jl-u">Fly</span><span class="jl jl-d">Crouch</span></div>
 <div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left backflip, right somersault, tap for power">
   <div class="knob"></div>
   <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Back<br>flip</span><span class="jl jl-r">Somer<br>sault</span><span class="jl jl-c">tap: Power</span>
@@ -933,7 +933,7 @@ function setHero(h) {
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
+const LABEL = { simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", crouch: "Crouching!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
 const NINJAS = { floyd: 1, nia: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
 const FREE_G = 3400;   // free-play jump gravity (a normal jump peaks at 150)
@@ -1034,7 +1034,7 @@ const groundY = () => H * 0.7;
 const charX = () => game.on ? (game.x - game.cam) * S() : W * 0.4;
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360));
 let worldX = 0, speed = 0, time = 0;
-const SPEED = { idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
+const SPEED = { crouch: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
 
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
@@ -1120,15 +1120,20 @@ function hills(gy, par, hgt, wid, color, seed) {
 }
 
 // ---------- character ----------
-const pose = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0, legB: 0, kneeF: 0, kneeB: 0, armF: 0, armB: 0, mouth: 0, eyes: 0 };
+const pose = { y: 0, dy: 0, rot: 0, sx: 1, sy: 1, legF: 0, legB: 0, kneeF: 0, kneeB: 0, armF: 0, armB: 0, mouth: 0, eyes: 0 };
 let blinkAt = 2;
 let stepIdx = 0;
 
 function targetPose(now, dt) {
   const st = state.name, t = time, p = {};
   const el = (now - state.since) / 1000;
-  p.mouth = 0; p.eyes = 0; p.sx = 1; p.sy = 1;
-  if (st === "air") {
+  p.mouth = 0; p.eyes = 0; p.sx = 1; p.sy = 1; p.dy = 0;
+  if (st === "crouch") {
+    // knees bent right down, hips low, leaning forward; creeping along takes small shuffling steps
+    const mov = Math.min(1, Math.abs(speed) / 60), ph = (state.phase = (state.phase || 0) + dt * Math.PI * 2.2 * mov), sw = Math.sin(ph) * 0.22 * mov;
+    const D = crouchDrop(hero);
+    Object.assign(p, { y: D, dy: D, rot: 0.1, sy: 0.94, sx: 1.04, legF: 1.35 + sw, legB: 1.05 - sw, kneeF: 2.45 + sw, kneeB: 2.5 - sw, armF: 0.95 + sw, armB: 0.55 - sw, mouth: 0, eyes: 0 });
+  } else if (st === "air") {
     Object.assign(p, { y: 0, rot: 0.08, legF: 0.6, legB: -0.1, kneeF: 1.0, kneeB: 1.2, armF: 2.4, armB: 2.0, mouth: 2, eyes: 1 });
   } else if (st === "idle") {
     const b = Math.sin(t * 2.2);
@@ -1614,6 +1619,7 @@ function flexTarget(now, dino) {
     f.tb = B.takeoff >= 0 || B.land >= 0 ? 0.38 : 0.2 + tuck * 0.35; f.hd = tuck * 1.3; f.nA = tuck * (dino ? 1.3 : 0.6); f.bc = tuck;   // crunch into a ball, chin tucked (bc: dinos curl their tails round)
     f.eF = f.eB = 0.45 + tuck * 0.5;   // arms wrapped round the shins
   } else if (st === "slide") { f.tb = 0.3; f.hd = 0.2 + Math.sin(t * 30) * 0.02; f.nA = 0.35; f.eF = 0.2; f.eB = 0.7; }
+  else if (st === "crouch") { f.tb = 0.42; f.hd = -0.28; f.nA = 0.35; f.eF = f.eB = 1.0; f.kn = 0; }   // bent low, eyes still looking ahead
   else if (st === "fly") { f.tb = -0.16 + Math.sin(t * 3) * 0.04; f.hd = -0.75; f.nA = -0.55; f.eF = 0.08; f.eB = 0.25; }   // superhero arch, head up to see ahead
   else if (st === "fusion") {
     if (dino) { const k = Math.sin(el * 12) * 0.5 + 0.5; f.tb = k * 0.04; f.nA = -0.1 - k * 0.15; }   // recoil with each volley
@@ -1633,6 +1639,7 @@ function flexTarget(now, dino) {
   if (dino) {   // the dino's long neck already reaches; keep its head movements smaller so it never points straight up or down
     if (st === "fly") { f.nA = -0.22; f.hd = -0.08; }
     else if (st === "slide") { f.nA = 0.1; f.hd = 0; }
+    else if (st === "crouch") { f.nA = 0.4; f.hd = -0.4; f.tb = 0.05; }   // neck stretched out low and level, belly near the ground
     f.hd *= 0.5; f.nA = Math.max(-0.4, Math.min(0.4 + f.bc * 0.9, f.nA)) + (st === "chomp" && el < 0.22 ? 0.15 : 0);   // except in a ball spin: tuck the head in
     // suppleness: the neck never quite stops, the little arms gesture, the tail wags
     const happy = Math.max(0, Math.sin(t * 0.45)) ** 4;   // now and then a happy wagging spell
@@ -1652,6 +1659,7 @@ function flexTarget(now, dino) {
     else if (st === "fusion") { const k = Math.sin(el * 12); f.aF = 0.5 + k * 0.4; f.aB = 0.5 - k * 0.4; f.tA = 0.2; f.tL = 0.2; }
     else if (st === "fly") { f.aF = 1.2; f.aB = 1.0; f.eF = f.eB = 0.2; f.tA = 0.18; f.tL = 0.25; }
     else if (st === "slide") { f.aF = 0.6; f.aB = 0.3; f.tA = 0.06; f.tL = -0.1; }
+    else if (st === "crouch") { f.aF = 0.5; f.aB = 0.3; f.tA = 0.08; f.tL = -0.25; }
   }
   return f;
 }
@@ -3729,7 +3737,7 @@ function doAction(a) {
 }
 let freeFace = 1, freeJoyWas = false;
 function freePlayJoy(now) {
-  if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
+  if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; if (state.name === "fly") land(now); else if (["walk", "run", "crouch"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
   freeJoyWas = true;
   const ax = Math.abs(joyL.x);
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
@@ -3737,6 +3745,7 @@ function freePlayJoy(now) {
   clearTimeout(manualTimer); manualUntil = now + 250; state.lockUntil = 0;
   if (joyL.y < -0.6) { setState("fly", now); return; }
   if (state.name === "fly") land(now);
+  if (joyL.y > 0.5) { setState("crouch", now); return; }   // left stick down: crouch (tilt it sideways too to creep along)
   if (ax > 0.75) { state.stepRate = 3.4; setState("run", now); }
   else if (ax > 0.2) { state.stepRate = 1.4 + ax; setState("walk", now); }
   else setState("idle", now);
@@ -3765,13 +3774,132 @@ const PETS = {
 };
 const PET_KINDS = ["dog", "cat", "lamb", "chick", "bunny"];
 const PET_MODES = { dogs: ["dog"], cats: ["cat"], lambs: ["lamb"], chickens: ["chick"], bunnies: ["bunny"], farm: ["lamb", "chick", "bunny"], both: PET_KINDS };
+// ---------- crouch: hold the left stick down to duck low and creep along ----------
+const CROUCH_H = 54;          // how tall anyone is when crouched or sliding: everyone fits under a gap of LOW_GAP
+const LOW_GAP = 86;
+function crouchDrop(h) { return isDino(h) ? (h === "dino" ? -34 : h === "ptero" ? -30 : Math.round(BEASTS[h].hip * 0.42)) : -27; }   // how far the hips sink
+const standH = h => Math.min(150, tagH(h) * 0.78);
+const isLow = (st, now) => st.name === "crouch" || (st.name === "slide" && now < (st === state ? manualUntil : st.since + 700));
+function heroTall(h, st, now) { return isLow(st || state, now || performance.now()) ? CROUCH_H : standH(h); }
+// low things across the courses: branches, stone arches, icy overhangs, pipes (solid from gap up to top: crouch or slide under)
+// and swinging logs (swing across at head height: duck, or time a jump)
+const lows = {
+  L: [],
+  reset() { this.L = []; },
+  add(x, w, k, o) { const l = Object.assign({ x, w, k, base: 0, gap: LOW_GAP, top: LOW_GAP + 170, seed: this.L.length * 1.7 + x * 0.01 }, o || {}); this.L.push(l); return l; },
+  swing(x, o) { const A = (o && o.A) || 80; return this.add(x - A - 30, 2 * A + 60, "swing", Object.assign({ A, sp: 1.6, top: LOW_GAP + 30 }, o || {})); },
+  say(l) { return ({ branch: "A low branch! Pull the left stick down to crouch, then creep underneath.", vines: "Hanging vines! Crouch (left stick down) and creep under, or slide under with the right stick.", pipe: "Low pipes! Crouch with the left stick down and creep under them.", ice: "A low icy ledge! Crouch down with the left stick to get under it.", cave: "The tunnel gets low here! Crouch (left stick down) to creep through.", rock: "A low rock overhang! Crouch with the left stick down to squeeze under." })[l.k] || "Too low to walk under! Pull the left stick down to crouch, or swipe the right stick down to slide."; },
+  swingX(l) { return l.x + l.w / 2 + l.A * Math.sin(Date.now() / 1000 * l.sp + l.seed); },
+  // the solid low thing (not a swing) covering x, if any
+  over(x, pad) { pad = pad == null ? 16 : pad; return this.L.find(l => l.k !== "swing" && x > l.x - pad && x < l.x + l.w + pad) || null; },
+  hitsBody(l, y, H) { return y + H > l.base + l.gap && y < l.base + l.top; },
+  // stop a hero walking into a low thing while standing up; returns true if blocked
+  blocks(prevX, nx, y, H) {
+    for (const l of this.L) {
+      if (l.k === "swing" || !this.hitsBody(l, y, H)) continue;
+      const inN = nx > l.x - 16 && nx < l.x + l.w + 16, inP = prevX > l.x - 16 && prevX < l.x + l.w + 16;
+      if (inN && !inP) return l;
+    }
+    return null;
+  },
+  floor(x, prevY) { let f = -1e9; for (const l of this.L) if (l.k !== "swing" && x > l.x - 10 && x < l.x + l.w + 10 && prevY >= l.base + l.top - 6) f = Math.max(f, l.base + l.top); return f; },
+  // swinging logs: is one at body height right where you are?
+  swingHit(x, y, H) { for (const l of this.L) if (l.k === "swing" && Math.abs(this.swingX(l) - x) < 40 && this.hitsBody(l, y, H)) return l; return null; },
+  near(x, d) { return this.L.some(l => x > l.x - d && x < l.x + l.w + d); },
+  draw(now) {
+    if (!this.L.length) return;
+    const s = S(), gy = groundY();
+    for (const l of this.L) {
+      const x = (l.x - game.cam) * s, w = l.w * s;
+      if (x > W + 200 || x + w < -200) continue;
+      drawLow(l, x, w, gy - l.base * s, s, now);
+    }
+  }
+};
+function drawLow(l, x, w, gy, s, now) {
+  const yb = gy - l.gap * s, yt = gy - l.top * s, t = now / 1000, k = l.k;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (k === "swing") {
+    // a log on two ropes hanging from a sturdy beam between two posts
+    const px = x + w / 2, top = gy - (l.top + 120) * s, lx = (lows.swingX(l) - game.cam) * s, ly = gy - (l.gap + 15) * s;
+    ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 9 * s;
+    ctx.beginPath(); ctx.moveTo(x - 30 * s, gy); ctx.lineTo(x - 30 * s, top); ctx.lineTo(x + w + 30 * s, top); ctx.lineTo(x + w + 30 * s, gy); ctx.stroke();
+    ctx.strokeStyle = "#7a5230"; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(x - 30 * s, top + 4 * s); ctx.lineTo(x + w + 30 * s, top + 4 * s); ctx.stroke();
+    ctx.strokeStyle = "#c9a36a"; ctx.lineWidth = 2.5 * s;
+    for (const o of [-26, 26]) { ctx.beginPath(); ctx.moveTo(px + o * s, top); ctx.lineTo(lx + o * s, ly - 8 * s); ctx.stroke(); }
+    const lg = ctx.createLinearGradient(0, ly - 15 * s, 0, ly + 15 * s); lg.addColorStop(0, "#a8723f"); lg.addColorStop(1, "#6b4322");
+    ctx.fillStyle = lg; ctx.strokeStyle = "#3e2712"; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.roundRect(lx - 48 * s, ly - 15 * s, 96 * s, 30 * s, 14 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e0b47a"; ctx.beginPath(); ctx.ellipse(lx + 48 * s, ly, 6 * s, 14 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.ellipse(lx + 48 * s, ly, 3 * s, 7 * s, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx - 30 * s, ly - 4 * s); ctx.lineTo(lx + 20 * s, ly - 6 * s); ctx.moveTo(lx - 20 * s, ly + 6 * s); ctx.lineTo(lx + 30 * s, ly + 5 * s); ctx.stroke();
+    ctx.restore(); return;
+  }
+  const h = yb - yt;
+  if (k === "branch" || k === "vines") {
+    // a big tree: trunk at the back end, a thick branch reaching over the path with a heavy curtain of leaves above it
+    const tx = x + w - 10 * s;
+    ctx.fillStyle = "#6b4322"; ctx.strokeStyle = "#3e2712"; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(tx - 16 * s, gy); ctx.quadraticCurveTo(tx - 10 * s, gy - 120 * s, tx - 18 * s, yt - 40 * s); ctx.lineTo(tx + 26 * s, yt - 40 * s); ctx.quadraticCurveTo(tx + 20 * s, gy - 100 * s, tx + 30 * s, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7a5230"; ctx.beginPath(); ctx.moveTo(tx, yb - 22 * s); ctx.quadraticCurveTo(x + w * 0.5, yb - 6 * s, x - 6 * s, yb - 10 * s); ctx.lineTo(x - 4 * s, yb - 22 * s); ctx.quadraticCurveTo(x + w * 0.5, yb - 22 * s, tx, yb - 40 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const C = k === "vines" ? ["#2f7a3a", "#3f9a4a", "#56b85a"] : ["#2d7d3a", "#3c9b45", "#5cbf52"];
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = C[i];
+      for (let j = 0; j < 7; j++) {
+        const cx = x + (j + 0.5) / 7 * w + Math.sin(l.seed + j * 2.1 + i) * 8 * s, cy = yb - 22 * s - (i * 0.3 + 0.15 + 0.12 * Math.sin(j * 1.7 + l.seed)) * (h - 10 * s);
+        ctx.beginPath(); ctx.arc(cx, cy, (34 - i * 6) * s, 0, 7); ctx.fill();
+      }
+    }
+    // leafy fringe hanging down to the gap, swaying a little
+    ctx.fillStyle = "#3c9b45"; ctx.strokeStyle = "#2a6b30"; ctx.lineWidth = 1.2 * s;
+    for (let j = 0; j < Math.floor(w / (16 * s)); j++) {
+      const cx = x + 6 * s + j * 16 * s, sw = Math.sin(t * 1.6 + j * 0.9 + l.seed) * 2 * s, len = (8 + 7 * ((j * 7) % 3)) * s;
+      ctx.beginPath(); ctx.ellipse(cx + sw, yb - len * 0.6 - 4 * s, 5 * s, len * 0.6 + 4 * s, sw * 0.05, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    if (k === "vines") { ctx.strokeStyle = "#2a6b30"; ctx.lineWidth = 2.5 * s; for (let j = 0; j < 4; j++) { const cx = x + (j + 0.6) / 4.4 * w, sw = Math.sin(t * 1.3 + j) * 3 * s; ctx.beginPath(); ctx.moveTo(cx, yb - 24 * s); ctx.quadraticCurveTo(cx + sw, yb - 8 * s, cx + sw * 1.5, yb - 2 * s); ctx.stroke(); } }
+  } else if (k === "pipe") {
+    // big pipes bolted along the tunnel ceiling, hanging low
+    const cols = [["#8d97a3", "#5c6670"], ["#b0723c", "#7a4a22"], ["#7f8a95", "#4f5963"]];
+    ctx.fillStyle = "#3a3530"; ctx.fillRect(x - 8 * s, yt, w + 16 * s, h * 0.35);
+    for (let i = 0; i < 3; i++) {
+      const ph = (h - 8 * s) / 3, py = yb - (i + 0.5) * ph - 4 * s, c = cols[i];
+      const g = ctx.createLinearGradient(0, py - ph / 2, 0, py + ph / 2); g.addColorStop(0, c[0]); g.addColorStop(0.45, "#e7edf2"); g.addColorStop(1, c[1]);
+      ctx.fillStyle = g; ctx.strokeStyle = "#2a2a2a"; ctx.lineWidth = 2 * s;
+      ctx.beginPath(); ctx.roundRect(x - 14 * s, py - ph / 2, w + 28 * s, ph, ph / 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c[1]; for (let bx = x + 20 * s; bx < x + w; bx += 70 * s) { ctx.fillRect(bx, py - ph / 2 - 2 * s, 9 * s, ph + 4 * s); ctx.strokeRect(bx, py - ph / 2 - 2 * s, 9 * s, ph + 4 * s); }
+    }
+    if (Math.floor(t * 0.7 + l.seed) % 3 === 0) { const dx = x + w * 0.35, dy = yb + ((t * 140) % 60) * s; ctx.fillStyle = "rgba(140,190,230,.8)"; ctx.beginPath(); ctx.ellipse(dx, dy, 2.5 * s, 4 * s, 0, 0, 7); ctx.fill(); }   // drip
+  } else {
+    // stone / rock / ice / temple arch: a heavy slab resting on two pillars
+    const P = { arch: ["#d8b47a", "#b08a52", "#7d5f34"], rock: ["#6a5a55", "#4c403c", "#2c2422"], ice: ["#e8f6ff", "#b5dcf2", "#7fb6d6"], cave: ["#5a4f6a", "#433a52", "#2a2435"] }[k] || ["#9a9a9a", "#777", "#444"];
+    const pw = 22 * s;
+    ctx.fillStyle = P[1]; ctx.strokeStyle = P[2]; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.rect(x - pw * 0.4, yb, pw, gy - yb); ctx.rect(x + w - pw * 0.6, yb, pw, gy - yb); ctx.fill(); ctx.stroke();
+    const g = ctx.createLinearGradient(0, yt, 0, yb); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x - 20 * s, yb); ctx.lineTo(x - 16 * s, yt + 18 * s); ctx.quadraticCurveTo(x + w * 0.5, yt - 14 * s, x + w + 16 * s, yt + 18 * s); ctx.lineTo(x + w + 20 * s, yb); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = P[2]; ctx.lineWidth = 1.5 * s;   // blocks / cracks
+    for (let r = 1; r < 4; r++) { const ry = yb - r * h / 4; ctx.beginPath(); ctx.moveTo(x - 14 * s, ry); ctx.lineTo(x + w + 14 * s, ry); ctx.stroke();
+      for (let c = 0; c < w / (46 * s); c++) { const cx = x + (c + (r % 2) * 0.5) * 46 * s; ctx.beginPath(); ctx.moveTo(cx, ry); ctx.lineTo(cx, ry + h / 4); ctx.stroke(); } }
+    if (k === "ice") { ctx.fillStyle = "#d6f0ff"; ctx.strokeStyle = "#8cc4e0"; for (let j = 0; j < w / (18 * s); j++) { const cx = x + 4 * s + j * 18 * s, ln = (10 + ((j * 5) % 4) * 4) * s; ctx.beginPath(); ctx.moveTo(cx - 5 * s, yb); ctx.lineTo(cx, yb + ln); ctx.lineTo(cx + 5 * s, yb); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x + w / 2, yt + 6 * s, w * 0.55, 12 * s, 0, Math.PI, 0); ctx.fill(); }
+    if (k === "cave") for (let j = 0; j < 3; j++) { const cx = x + (j + 0.5) / 3 * w, cy = yb - 4 * s; ctx.fillStyle = ["#9be7ff", "#ff9bf0", "#b4ffb0"][j]; ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 2 + j); ctx.beginPath(); ctx.moveTo(cx - 6 * s, cy); ctx.lineTo(cx, cy + 16 * s); ctx.lineTo(cx + 6 * s, cy); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+    if (k === "rock") { ctx.fillStyle = "rgba(255,120,40," + (0.25 + 0.15 * Math.sin(t * 3)) + ")"; ctx.fillRect(x, yb - 6 * s, w, 4 * s); }
+  }
+  // a little "duck" sign so it's clear what to do
+  const sx = x - 34 * s, sy = gy - 40 * s;
+  ctx.fillStyle = "#6b4322"; ctx.fillRect(sx - 2 * s, sy, 4 * s, 40 * s);
+  ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2 * s;
+  ctx.beginPath(); ctx.moveTo(sx, sy - 20 * s); ctx.lineTo(sx + 16 * s, sy - 4 * s); ctx.lineTo(sx, sy + 12 * s); ctx.lineTo(sx - 16 * s, sy - 4 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#23304a"; ctx.font = "bold " + Math.round(14 * s) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⬇", sx, sy - 3 * s);
+  ctx.restore();
+}
 const petOf = p => PETS[p.kind] || PETS.dog;
 const petCry = p => sfx[petOf(p).snd]();
 const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
-    ride.reset();
+    ride.reset(); lows.reset(); this.crouch = false;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
     if (this.mode === "survivor") {
@@ -3829,6 +3957,8 @@ const game = {
       { x: 4150, w: 62, h: 66, rock: true, hp: 1 }, { x: 5250, w: 86, h: 118, rock: true, hp: 2 }
     ];
     this.mud = [{ x: 640, w: 110 }, { x: 3150, w: 130 }, { x: 4700, w: 90 }, { x: 5560, w: 130 }];
+    // low branches to crouch under, and swinging logs to duck (or jump)
+    lows.add(1210, 170, "branch"); lows.add(2215, 165, "vines"); lows.swing(3115, { A: 60, sp: 1.5, base: 95 }); lows.swing(5000, { A: 55, sp: 1.8 });
     this.logs = [{ a: 1420, b: 1700, sp: 0.9 }, { a: 2420, b: 2640, sp: 1.15 }, { a: 3480, b: 3690, sp: 1.3 }, { a: 5420, b: 5700, sp: 1.0 }];
     this.snacks = [[420, 0], [890, 0], [1560, 90], [2340, 0], [2700, 210], [3080, 95], [3610, 0], [3800, 120], [4400, 90], [5480, 100], [5900, 0]].map(([x, y]) => ({ x, y, eaten: false }));
     // hiding spots: bushes and hollow logs. Most are empty, so you have to search them all
@@ -3917,6 +4047,7 @@ const game = {
   },
   canAct(a) {
     if (this.mode === "safari") { const r = saf.canAct(a, this); if (r !== undefined) return r; }
+    if (["jump", "somersault", "backflip"].includes(a) && this.ground && lows.over(this.x, 4)) { this.say("No room to jump under here! Creep along to the end.", 1800); return false; }
     if (a === "jump") {
       const J = mv(hero).jump || 1;
       if (this.ground) { this.vy = 520 * J; this.ground = false; this.jumps = 1; return true; }
@@ -3997,6 +4128,7 @@ const game = {
   floorAt(x, prevY) {
     let f = (this.mode === "parkour" && (pk.inPit(x) || prevY < -5)) || (this.mode === "safari" && (saf.inPit(x) || prevY < -5)) || this.mode === "sky" ? -9999 : 0;   // once you drop into a gap you can't pop back out
     for (const p of this.plats) if (!p.broken && x > p.x - 10 && x < p.x + p.w + 10 && prevY >= p.h - 6) f = Math.max(f, p.h);
+    if (lows.L.length) f = Math.max(f, lows.floor(x, prevY));
     return f;
   },
   step(dt, now) {
@@ -4011,6 +4143,10 @@ const game = {
     if (this.mode === "survivor") target *= surv.slow(this);
     if (this.mode === "safari") target = saf.target(target, busy ? 0 : ax, now, this);
     if (this.ground && !tornado && this.inMud(this.x) && !(state.name === "slide" && now < manualUntil)) target *= 0.4;
+    // crouch: hold the left stick down on the ground (and stay down while something low is over your head)
+    const stuck = this.ground && lows.over(this.x, 4) && lows.hitsBody(lows.over(this.x, 4), this.y, standH(hero));
+    this.crouch = this.ground && !busy && !ride.on && !tornado && ((joyL.active && joyL.y > 0.5) || !!stuck) && !(this.mode === "safari" && saf.K());
+    if (this.crouch) target = busy ? 0 : ax * 165 * spd * (this.inMud(this.x) ? 0.6 : 1);   // creep along slowly
     const sliding = state.name === "slide" && now < manualUntil;
     const grip = this.mode === "parkour" && this.ground && pk.icy() ? 1.4 : this.mode === "safari" ? saf.grip(this) : 8;   // ice is slippery
     if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * grip));
@@ -4024,7 +4160,7 @@ const game = {
     else if (this.ground) this.lRel = false;
     if (joyL.y < -0.6 && !busy && !climbing && !this.ground && this.lRel && NINJAS[hero] && this.jumps < 2 && !ride.on && !(this.mode === "safari" && saf.K())) { this.lRel = false; this.superJump(now); }
     else if (this.mode === "safari") saf.stick(this, busy);
-    else if (joyL.y < -0.6 && !busy && !climbing) {
+    else if (joyL.y < -0.6 && !busy && !climbing && !(this.ground && lows.over(this.x, 4))) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
       else if (pkm || this.mode === "sky" || this.mode === "maze") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour and Sky course: you can glide, but not fly up (Skyla glides further)
       else if (!(state.name === "superjump" && this.vy > 0)) { const fk = mv(hero).fly || 1; this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }   // (let a super jump rise first)
@@ -4034,6 +4170,11 @@ const game = {
     this.y += this.vy * dt;
     let nx = this.x + this.vx * dt;
     if (this.blocked(prevX, nx, this.y)) { nx = prevX; this.vx = 0; }
+    const lb = lows.blocks(prevX, nx, this.y, heroTall(hero));
+    if (lb) {
+      nx = prevX; this.vx = 0;
+      if (!this.hinted.low || now - this.hinted.low > 9000) { this.hinted.low = now; sfx.oof(); this.say(lows.say(lb), 3200); }
+    }
     this.x = Math.max(20, Math.min(this.end, nx));
     const floor = this.floorAt(this.x, prevY);
     if (this.y <= floor) {
@@ -4047,6 +4188,13 @@ const game = {
     if (this.mode === "maze") maze.afterMove(this, dt, now);
     if (this.mode === "sky") sky.afterMove(this, dt, now);
     if (this.mode === "parkour") pk.afterMove(this, dt, now);
+    // swinging logs: duck under them (or jump over); standing tall, they gently push you back
+    const sw = now > this.bumpUntil && lows.swingHit(this.x, this.y, heroTall(hero));
+    if (sw) {
+      const dir = this.x < lows.swingX(sw) ? -1 : 1;
+      this.vx = dir * 340; this.vy = 260; this.ground = false; this.bumpUntil = now + 600; sfx.oof(); puff(charX(), groundY() - (this.y + 80) * S(), 6);
+      if (!this.hinted.swing || now - this.hinted.swing > 9000) { this.hinted.swing = now; this.say("Bonk! A swinging log. Pull the left stick down to duck under it, or run past while it swings away.", 3200); }
+    }
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
       const lx = this.logX(l);
@@ -4086,7 +4234,7 @@ const game = {
     const special = ["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil;
     if (!special) {
       const sp = Math.abs(this.vx);
-      let want = ride.on ? "ride" : !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
+      let want = ride.on ? "ride" : !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : this.crouch ? "crouch" : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
       state.stepRate = 1 + sp / 90;
       if (want !== state.name) { const ln = state.name; state.name = "_"; setState(want, now); if (want === "run" && ln === "run") {} }
     }
@@ -4171,7 +4319,7 @@ const game = {
     this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now, dt) { if (this.mode === "simon") return; if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
+  drawFront(now, dt) { if (this.mode === "simon") return; lows.draw(now); if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -4500,7 +4648,7 @@ const surv = {
     try {
       hero = b.hero; niaForm = b.hero === "nia" && b.st.name === "fusion" ? 0 : -1; game.x = b.x; speed = b.vx; tornadoUntil = 0; soundOn = false; manualUntil = 0;
       swapState(state, b.st); Object.assign(pose, b.pose); stepIdx = b.stepIdx || 0;
-      const p = targetPose(now, dt); lerpPose(p, dt); pose.y = b.y + (b.st.name === "fly" ? 0 : 0);
+      const p = targetPose(now, dt); lerpPose(p, dt); pose.y = b.y + (pose.dy || 0);
       b.pose = Object.assign({}, pose); b.st = Object.assign({}, state); b.stepIdx = stepIdx;
       ctx.save(); if (b.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
       drawAnyHero(now);
@@ -4938,6 +5086,7 @@ const ride = {
     if (this.on) {
       const m = this.find(this.on);
       if (!m || g.vy > 300) { this.on = null; this.offAt = now; if (m) game.say("Hopped off!", 1200); return; }
+      if (lows.over(m.x + m.face * 40, 0)) { this.on = null; this.offAt = now + 2500; g.vy = 0; game.say("Too low to ride under! You hopped off. Crouch and creep under, then hop back on.", 2600); return; }
       g.x = m.x - m.face * 6; g.y = m.y + RIDE_SEAT; g.vy = 0; g.ground = true; g.jumps = 0; g.face = m.face; g.vx = m.vx;
       return;
     }
@@ -5022,11 +5171,11 @@ const PK_THEMES = {
       if (i % 2) { ctx.fillStyle = "#f6f0ff"; ctx.fillRect(x - 14 * s, y - 70 * s, 28 * s, 62 * s); ctx.fillStyle = "#ff8fbf"; ctx.beginPath(); ctx.moveTo(x - 20 * s, y - 70 * s); ctx.lineTo(x, y - 100 * s); ctx.lineTo(x + 20 * s, y - 70 * s); ctx.fill(); } } } }
 };
 const PK_STAGES = [
-  { name: "Jungle Run", theme: "jungle", win: 1.1, segs: [["run", 320], ["pit", 130], ["run", 120], ["switch"], ["roll", 240, 0.9], ["mud", 110], ["lift"], ["run", 200]] },
-  { name: "Canyon Temple", theme: "desert", win: 1.0, segs: [["run", 280], ["mud", 140], ["roll", 260, 1.1], ["switch", true], ["pit", 170], ["push"], ["roll", 240, 1.2], ["crystal"], ["run", 200]] },
-  { name: "Frozen Peaks", theme: "snow", win: 1.0, segs: [["run", 260], ["pit", 160], ["roll", 260, 1.2], ["crystal"], ["hop", 2], ["lift"], ["switch", true], ["run", 200]] },
-  { name: "Lava Mountain", theme: "volcano", win: 0.95, segs: [["run", 240], ["geyser"], ["pit", 190], ["push"], ["geyser"], ["geyser"], ["switch", true], ["hop", 3], ["crystal"], ["pit", 200], ["lift"], ["run", 200]] },
-  { name: "Cloud Castle", theme: "sky", win: 0.9, segs: [["run", 240], ["wind", 420], ["mover", 520], ["switch", true], ["push"], ["roll", 300, 1.4], ["crystal"], ["mover", 520], ["lift"], ["wind", 320], ["hop", 3], ["run", 200]] }
+  { name: "Jungle Run", theme: "jungle", win: 1.1, segs: [["run", 320], ["pit", 130], ["run", 120], ["duck", 180, "vines"], ["switch"], ["roll", 240, 0.9], ["mud", 110], ["swing", 1.4], ["lift"], ["run", 200]] },
+  { name: "Canyon Temple", theme: "desert", win: 1.0, segs: [["run", 280], ["mud", 140], ["duck", 200, "arch"], ["roll", 260, 1.1], ["switch", true], ["pit", 170], ["push"], ["swing", 1.6], ["roll", 240, 1.2], ["crystal"], ["run", 200]] },
+  { name: "Frozen Peaks", theme: "snow", win: 1.0, segs: [["run", 260], ["pit", 160], ["roll", 260, 1.2], ["duck", 210, "ice"], ["crystal"], ["hop", 2], ["lift"], ["switch", true], ["run", 200]] },
+  { name: "Lava Mountain", theme: "volcano", win: 0.95, segs: [["run", 240], ["geyser"], ["pit", 190], ["push"], ["duck", 180, "rock"], ["geyser"], ["geyser"], ["switch", true], ["hop", 3], ["crystal"], ["pit", 200], ["lift"], ["run", 200]] },
+  { name: "Cloud Castle", theme: "sky", win: 0.9, segs: [["run", 240], ["wind", 420], ["mover", 520], ["switch", true], ["push"], ["swing", 1.9], ["roll", 300, 1.4], ["crystal"], ["duck", 200, "arch"], ["mover", 520], ["lift"], ["wind", 320], ["hop", 3], ["run", 200]] }
 ];
 const PK_HINTS = {
   switch: n => "Team switches! The gate only opens while ALL " + n + " glowing buttons are pressed at the same time. One hero on each button!",
@@ -5066,6 +5215,8 @@ const pk = {
       if (k === "run") c += a;
       else if (k === "pit") { E.pits.push({ x: c, w: a }); c += a + 120; }
       else if (k === "roll") { g.logs.push({ a: c, b: c + a, sp: b }); c += a + 120; }
+      else if (k === "duck") { lows.add(c + 60, a, b || "arch"); c += a + 200; }   // a low arch / branch / ledge: everyone crouches under
+      else if (k === "swing") { lows.swing(c + 150, { A: 70, sp: a || 1.6 }); c += 330; }
       else if (k === "mud") { g.mud.push({ x: c, w: a }); c += a + 90; }
       else if (k === "switch") {
         E.cps.push(c); const gt = gate(c + 60 + n * 170 + 40, "switch");
@@ -5296,9 +5447,10 @@ const pk = {
     if (dir) b.face = dir;
     this.carry(b, now);
     const climbing = this.climb(b, wantUp, dt);
-    const want = dir * (Math.abs(dx) > 220 ? 285 : 190);
+    b.low = b.ground && lows.near(b.x, 60);   // your buddy ducks under low things too
+    const want = dir * (b.low ? 110 : Math.abs(dx) > 220 ? 285 : 190);
     b.vx += (want - b.vx) * (1 - Math.exp(-dt * (b.ground && this.icy() ? 1.6 : 8)));
-    if (!climbing && b.ground && dir) {
+    if (!climbing && b.ground && dir && !lows.over(b.x, 30)) {
       const wall = game.blocked(b.x, b.x + dir * 26, b.y), gap = this.inPit(b.x + dir * 55) && !this.inPit(b.x);
       if (wall || gap || (ty > b.y + 30 && Math.abs(dx) < 140)) { b.vy = 520; b.ground = false; b.jumps = 1; }
     } else if (!climbing && !b.ground && b.jumps === 1 && b.vy < 60 && dir && (this.inPit(b.x + dir * 60) || game.blocked(b.x, b.x + dir * 26, b.y) || ty > b.y + 60)) { b.vy = 470; b.jumps = 2; }
@@ -5318,7 +5470,7 @@ const pk = {
       else if (now - b.progAt > 3500 && me.ground && !this.inPit(me.x)) { b.x = me.x - me.face * 50; b.y = me.y; b.vy = 0; b.vx = 0; b.bestD = 1e9; b.progAt = now; puff((b.x - game.cam) * S(), groundY() - b.y * S(), 10); sfx.pop(); }
     } else { b.bestD = 1e9; b.progAt = now; }
     const pw = now < b.powUntil;
-    const nm = pw ? (b.hero === "dino" ? "roar" : "fusion") : !b.ground ? "air" : Math.abs(b.vx) > 240 ? "run" : Math.abs(b.vx) > 25 ? "walk" : "idle";
+    const nm = pw ? (b.hero === "dino" ? "roar" : "fusion") : !b.ground ? "air" : b.low ? "crouch" : Math.abs(b.vx) > 240 ? "run" : Math.abs(b.vx) > 25 ? "walk" : "idle";
     if (b.st.name !== nm) b.st = { name: nm, since: now, lockUntil: 0, holdUntil: pw ? now + 1e6 : 0, stepRate: 1 + Math.abs(b.vx) / 90, lastFlyLoop: now, power: pw ? (b.hero === "floyd" ? "fusion" : DEFAULT_FX[b.hero] || null) : null, phase: b.st.phase, beat: -1 };
     b.st.stepRate = 1 + Math.abs(b.vx) / 90;
   },
@@ -5329,7 +5481,7 @@ const pk = {
     try {
       hero = b.hero; niaForm = b.nf; game.x = b.x; speed = b.vx; tornadoUntil = 0; soundOn = false; stepIdx = b.si; manualUntil = now + 1000;
       swapState(state, b.st); Object.assign(pose, b.pose);
-      lerpPose(targetPose(now, this.dt), this.dt); pose.y = b.y;
+      lerpPose(targetPose(now, this.dt), this.dt); pose.y = b.y + (pose.dy || 0);
       ctx.save(); if (b.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
       drawAnyHero(now);
       ctx.restore();
@@ -5840,7 +5992,7 @@ const SA_DANGER = {
   snake: { w: 2, life: 16, warn: "A snake in the grass! Jump over it, or scare it off with a power." },
   scorpion: { w: 1.5, life: 16, warn: "A scorpion! Hop over its stinger, or ride a big animal to stomp it away." },
   hyena: { w: 1.5, life: 14, warn: "Hyenas are chasing you! Run fast, ride a brave animal, or scare them off with a power." },
-  vulture: { w: 1.5, life: 13, warn: "Vultures circling! When one swoops, swipe down to duck, or use a power." },
+  vulture: { w: 1.5, life: 13, warn: "Vultures circling! When one swoops, pull the left stick down to duck, or use a power." },
   stampede: { w: 1.2, life: 11, warn: "The ground is rumbling... STAMPEDE! Jump them, climb the rocks, or ride an elephant, giraffe or Long-Neck." },
   storm: { w: 0.8, life: 20, warn: "A thunderstorm is rolling in! Rain makes the ground slippery." },
   flood: { w: 0.8, life: 9, warn: "FLASH FLOOD! Jump, climb high, or ride an elephant or Long-Neck." },
@@ -6171,7 +6323,7 @@ const saf = {
         for (let j = 0; j < 3; j++) { const hx = d.x - d.dir * j * 46; if (Math.abs(hx - g.x) < 44 && g.y < 40) { if (K && K.brave) { if (!d.braveAsked) { d.braveAsked = 1; this.scare(hx, 0, 200, "brave"); } } else this.hurt(g, hx, "The hyenas caught up and bowled you over! Ride a fast or brave animal, or scare them off.", true); break; } }
       } else if (d.k === "vulture") {
         const top = g.y + (K ? this.seat() : 0) + 70;
-        if (d.st === "swoop" && dx < 60 && Math.abs(d.y - top) < 75 && state.name !== "slide") this.hurt(g, d.x, "Flap flap! A vulture swooped and knocked you over. Swipe down to duck next time!", true);
+        if (d.st === "swoop" && dx < 60 && Math.abs(d.y - top) < 75 && !(isLow(state, now) && !K)) this.hurt(g, d.x, "Flap flap! A vulture swooped and knocked you over. Pull the left stick down to duck next time!", true);
       } else if (d.k === "stampede") {
         if (K && K.firm) { if (dx < 1300 && !d.firmSaid) { d.firmSaid = 1; game.say("The herd runs right around your " + K.name + "!", 2400); } continue; }
         for (let j = 0; j < (d.n || 8); j++) { const bx = d.x - d.dir * j * 64; if (Math.abs(bx - g.x) < 46 && g.y < 52) { this.hurt(g, bx, "Whoa! The stampede tumbled you over! Jump them, or get up on the rocks.", true); break; } }
@@ -6675,7 +6827,7 @@ const MZ_ROOMS = [
   { name: "Manhole Hall", len: 1400, map: [0, 1],
     say: "Welcome to the Underground Maze! Find the 3 golden gears ⚙️ to open the Flood Gate and climb back up to the sunshine. Stand by a tunnel or pipe and tap Go in.",
     doors: [{ x: 1290, k: "tunnel", to: [1, 0] }, { x: 760, k: "pipe", to: [2, 0] }],
-    plats: [[420, 80, 62, "crate"], [960, 170, 95, "pipe"]], mud: [[540, 120]], vents: [], streams: [], rats: [[1050, 1210, 0.7]],
+    plats: [[420, 80, 62, "crate"], [960, 170, 95, "pipe"]], mud: [[540, 120]], low: [[240, 140, "pipe"]], vents: [], streams: [], rats: [[1050, 1210, 0.7]],
     gems: [[300, 40], [1045, 190], [640, 40], [1180, 40]] },
   { name: "Muddy Tunnels", len: 1600, map: [1, 1],
     say: "Muddy Tunnels! Sticky mud slows you down. Hop along the pipes to stay clean, or slide through the mud.",
@@ -6685,7 +6837,7 @@ const MZ_ROOMS = [
   { name: "Steam Works", len: 1500, map: [0, 0],
     say: "Steam Works! The pipes puff warm steam. Wait for the hissing to stop, then run past. Or use a power on the red valve to turn the steam off!",
     doors: [{ x: 110, k: "pipe", to: [0, 1] }, { x: 1400, k: "ladder", to: [6, 0] }],
-    plats: [[520, 170, 95, "pipe"], [1100, 200, 100, "pipe"]], mud: [], vents: [[380, "steam", 0], [760, "steam", 1.5], [930, "steam", 3.0]], streams: [], rats: [],
+    plats: [[520, 170, 95, "pipe"], [1100, 200, 100, "pipe"]], mud: [], low: [[200, 140, "pipe"]], vents: [[380, "steam", 0], [760, "steam", 1.5], [930, "steam", 3.0]], streams: [], rats: [],
     gems: [[605, 190], [850, 40], [300, 40], [1020, 40]], gear: [1200, 100] },
   { name: "Rat Run", len: 1300, map: [2, 1],
     say: "Rat Run! Friendly rats scurry around down here. Jump over them!",
@@ -6700,7 +6852,7 @@ const MZ_ROOMS = [
   { name: "Crystal Cave", len: 1400, map: [2, 2],
     say: "Crystal Cave! Sparkly crystals light the way. Keep going, the Flood Gate is near!",
     doors: [{ x: 110, k: "pipe", to: [4, 1] }, { x: 1300, k: "tunnel", to: [7, 0] }],
-    plats: [[600, 150, 95, "ledge"]], mud: [[420, 130]], vents: [[880, "steam", 0.8]], streams: [], rats: [[1000, 1200, 1.0]],
+    plats: [[600, 150, 95, "ledge"]], mud: [[420, 130]], low: [[210, 170, "cave"]], vents: [[880, "steam", 0.8]], streams: [], rats: [[1000, 1200, 1.0]],
     gems: [[675, 185], [300, 40], [520, 40], [1100, 40]], crystals: 1 },
   { name: "Boiler Room", len: 1500, map: [1, 0],
     say: "Boiler Room! Lots of steam in here. Time your runs, or turn the valves off with a power.",
@@ -6768,6 +6920,7 @@ const maze = {
       g.plats.push({ x: a - 300, w: 300, h: 5000, solid: true, mzWall: 1 }, { x: a + q.len, w: 300, h: 5000, solid: true, mzWall: 1 });
       q.plats.forEach(([x, w, h, k]) => g.plats.push({ x: a + x, w, h, crate: k === "crate", mz: k }));
       q.mud.forEach(([x, w]) => g.mud.push({ x: a + x, w }));
+      (q.low || []).forEach(([x, w, k]) => lows.add(a + x, w, k || "pipe"));   // low pipes and rocky ceilings: crouch under
       q.vents.forEach(([x, k, off]) => this.V.push({ x: a + x, k, off, room: i, offUntil: 0 }));
       q.gems.forEach(([x, y]) => this.gems.push({ x: a + x, y, room: i }));
       if (q.gate) { r.gate = { x: a + q.gate, w: 60, h: 5000, solid: true, mzGate: 1 }; g.plats.push(r.gate); }
@@ -7304,10 +7457,10 @@ const maze = {
 // k: "" plain, cp flag cloud, move drifts side to side, bob floats up and down, bounce = pink trampoline,
 // blink = puffs away for a moment and comes back, castle = the finish.
 const SK_ZONES = [
-  { x: 0, name: "Breezy Start", say: "Zone 1, Breezy Start! Hop from cloud to cloud. Birds fly in front of you: jump over them, or swipe down to duck." },
+  { x: 0, name: "Breezy Start", say: "Zone 1, Breezy Start! Hop from cloud to cloud. Birds fly in front of you: jump over them, or pull the left stick down to duck." },
   { x: 1900, name: "Drifting Clouds", say: "Zone 2, Drifting Clouds! Some clouds float around and pink ones are bouncy. And look up: pigeons might drop a little surprise. Eww!" },
   { x: 3830, name: "Bug Meadow", say: "Zone 3, Bug Meadow! Bees and dragonflies buzz around up here. Dodge them, or shoo them away with a power. Some clouds puff away, so keep moving!" },
-  { x: 5950, name: "Airplane Alley", say: "Zone 4, Airplane Alley! Watch for the ✈️ sign at the side of the screen. Jump over low planes, swipe down to duck under high ones." },
+  { x: 5950, name: "Airplane Alley", say: "Zone 4, Airplane Alley! Watch for the ✈️ sign at the side of the screen. Jump over low planes, pull the left stick down to duck under high ones." },
   { x: 7950, name: "Rainbow Climb", say: "Zone 5, Rainbow Climb! Everything is up here now. The Sky Castle is at the end of the rainbow!" }
 ];
 const SK_CLOUDS = [
@@ -7320,7 +7473,7 @@ const SK_CLOUDS = [
 ];
 const SK_DK = ["bird", "geese", "pigeon", "poop", "bees", "dragonfly", "plane"];
 const SK_WARN = {
-  bird: "Birdie ahead! Jump over it, or swipe down to duck.",
+  bird: "Birdie ahead! Jump over it, or pull the left stick down to duck.",
   geese: "Honk honk! A flock of geese! Find the gap and dodge them.",
   pigeon: "A pigeon is flying overhead... watch out for falling poop! 💩",
   bees: "Bzzz! A bee swarm! Jump past them, or shoo them with a power.",
@@ -7440,7 +7593,7 @@ const sky = {
   },
   // ----- getting bumped: birds, bugs and plane wind only push you, poop only makes you go "Eww!" -----
   hits(g, now) {
-    const sl = state.name === "slide", bh = sl ? 58 : this.bodyH(hero), x0 = g.x, y0 = g.y;
+    const bh = heroTall(hero), x0 = g.x, y0 = g.y;   // crouching or sliding makes you small
     const touch = (x, y, r) => Math.abs(x - x0) < 22 + r && y + r > y0 && y - r < y0 + bh;
     for (const d of this.D) {
       if (d.st === "flee" || d.gone) continue;
@@ -7538,7 +7691,7 @@ const sky = {
   warn(d) {
     if (Math.abs(d.x - game.x) > 1700) return;
     if (d.k === "poop") { this.sfx.whistle(); return; }
-    if (!this.hinted["w" + d.k] || Math.random() < 0.35) { this.hinted["w" + d.k] = 1; game.say(d.k === "plane" ? (d.low ? "✈️ A LOW airplane is coming! Get ready to JUMP over it." : "✈️ A HIGH airplane is coming! Swipe down to DUCK under it.") : SK_WARN[d.k], 3800); }
+    if (!this.hinted["w" + d.k] || Math.random() < 0.35) { this.hinted["w" + d.k] = 1; game.say(d.k === "plane" ? (d.low ? "✈️ A LOW airplane is coming! Get ready to JUMP over it." : "✈️ A HIGH airplane is coming! Pull the left stick down to DUCK under it.") : SK_WARN[d.k], 3800); }
     const s = this.sfx; ({ bird: s.tweet, geese: s.honk, pigeon: s.coo, bees: s.buzz, dragonfly: s.zip, plane: s.engine })[d.k].call(s);
   },
   // powers shoo the birds and bugs away (they fly off happily, nobody gets hurt). Airplanes are too big.
@@ -8237,7 +8390,7 @@ const simon = {
 };
 
 const NET_PREFIX = "fmjump-pilot-";
-const POSE_KEYS = ["rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB", "armF", "armB", "mouth", "eyes"];
+const POSE_KEYS = ["rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB", "armF", "armB", "mouth", "eyes", "dy"];
 const PEER_OPTS = (() => {
   try {
     const q = new URLSearchParams(location.search), h = q.get("peerhost");
@@ -8454,14 +8607,14 @@ const net = {
       if (seat) { f.x = seat.x; f.y = seat.y; f.face = seat.face; }
       else if (Math.abs(f.tx - f.x) > 900) { f.x = f.tx; f.y = f.ty; }   // went through a maze tunnel: jump straight there
       else { f.x += (f.tx - f.x) * k; f.y += (f.ty - f.y) * k; }
-      if (f.P) POSE_KEYS.forEach((key, i) => { f.pose[key] = (key === "mouth" || key === "eyes") ? f.P[i] : f.pose[key] + (f.P[i] - f.pose[key]) * k; });
+      if (f.P) POSE_KEYS.forEach((key, i) => { const v = f.P[i] || 0; f.pose[key] = (key === "mouth" || key === "eyes") ? v : (f.pose[key] || 0) + (v - (f.pose[key] || 0)) * k; });
       const sx = (f.x - game.cam) * S();
       if (sx < -200 || sx > W + 200) return;
       // borrow the shared drawing code: swap this friend in, draw, swap back
       const keep = { hero, niaForm, tornadoUntil, boostId, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
       try {
         hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : null;
-        swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
+        swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y + (f.pose.dy || 0);
         ctx.save();
         if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
         drawAnyHero(now);
@@ -8596,13 +8749,13 @@ function frame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayJoy(now);
-    const target = ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
+    const target = state.name === "crouch" ? (Math.abs(joyL.x) > 0.2 ? 75 * freeFace : 0) : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * 3));
     worldX += speed * dt * S();
   }
   const p = targetPose(now, dt);
   lerpPose(p, dt);
-  if (game.on && game.mode !== "simon") pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
+  if (game.on && game.mode !== "simon") pose.y = game.y + pose.dy + (game.mode === "safari" ? saf.seat() : 0);
   if (net.talking) pose.mouth = Math.floor(now / 130) % 3 === 0 ? 0 : 1;
   if (net.on) net.tick(now);
   ctx.clearRect(0, 0, W, H);
@@ -8764,7 +8917,7 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state, lows, setHero, pose };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
