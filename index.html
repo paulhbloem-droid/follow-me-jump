@@ -256,7 +256,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost pets, and watch out for rolling logs, mud and boulders.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
-      <li><b>Run</b><span>quick, bigger bounces (speed powers like Floyd's Tornado or Rover's Zoomies make you dash)</span></li>
+      <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Rover's Zoomies make you dash)</span></li>
       <li><b>Jump</b><span>a fast hop upward</span></li>
       <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
       <li><b>Slide</b><span>swoop it down quickly</span></li>
@@ -614,11 +614,11 @@ function detect(now) {
 const POWERS = {
   floyd: [["ball", "Energy ball"], ["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["fusion", "Fusion"], ["tornado", "Tornado boost"]],
   nia: [["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"],
-    ["whirlpool", "Whirlpool"], ["geyser", "Geyser"], ["bubbles", "Bubble trap"], ["hail", "Hailstorm"], ["surf", "Wave surf"]],
+    ["whirlpool", "Whirlpool"], ["geyser", "Geyser"], ["bubbles", "Bubble trap"], ["hail", "Hailstorm"], ["surf", "Wave surf"], ["tornado", "Tornado"]],
   kenji: [["moonstar", "Moon shuriken"], ["shadowclone", "Shadow clones"], ["smokebomb", "Smoke bomb"], ["moonslash", "Crescent slash"],
-    ["shadowstep", "Shadow step"], ["eclipse", "Eclipse shield"], ["ninjasense", "Ninja sense"], ["starfall", "Starfall"]],
+    ["shadowstep", "Shadow step"], ["eclipse", "Eclipse shield"], ["ninjasense", "Ninja sense"], ["starfall", "Starfall"], ["tornado", "Tornado"]],
   juniper: [["vinewhip", "Vine whip"], ["petalstorm", "Petal storm"], ["thornshield", "Thorn shield"], ["seedshot", "Acorn shot"],
-    ["rootquake", "Root quake"], ["bloom", "Bloom heal"], ["bamboodash", "Bamboo dash"], ["forestsense", "Forest sense"]],
+    ["rootquake", "Root quake"], ["bloom", "Bloom heal"], ["bamboodash", "Bamboo dash"], ["forestsense", "Forest sense"], ["tornado", "Tornado"]],
   dino: [["chomp", "Chomp"], ["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"], ["firebreath", "Fire breath"], ["poison", "Poison cloud"],
     ["tailspin", "Tail spin"], ["stomp", "Stomp"], ["charge", "Dino charge"]],
   rover: [["bone", "Bone boomerang"], ["megabark", "Mega bark"], ["sniff", "Super sniff"], ["zoomies", "Zoomies"], ["dig", "Super dig"],
@@ -746,6 +746,11 @@ const FX = {
 const BOOST_OF = { nia: "surf", kenji: "shadowstep", juniper: "bamboodash", dino: "charge", rover: "zoomies", kit: "pounce", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
 const HERO_ORDER = ["floyd", "nia", "kenji", "juniper", "dino", "rover", "kit", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
 let boostId = null;
+// Every hero can turn into a Tornado (Paul, 2026-12-09). Floyd's stays white and gold; the rest spin in their own colours: [ribbon, stripe, glow rgb].
+// Ninjas can turn into a Tornado (Paul, 2026-12-09: ninjas only). Floyd's stays white and gold; the others spin in their own colours: [ribbon, stripe, glow rgb].
+const TORNADO_TINT = { floyd: ["#ffffff", "#f0be28", "255,220,120"], nia: ["#e6fbff", "#2fa8ff", "120,210,255"], kenji: ["#e4dcff", "#7a4fe0", "180,120,255"],
+  juniper: ["#eaffdf", "#3fa34d", "150,255,130"] };
+const tornadoOn = now => state.name === "run" && tornadoUntil > now && (hero === "floyd" || boostId === "tornado");
 
 const ELEMENT = { fire: { c: "#ff6a1f", label: "FIRE!" }, ice: { c: "#7fd8ff", label: "ICE!" }, lightning: { c: "#ffe14d", label: "LIGHTNING!" }, earth: { c: "#5cbf4a", label: "EARTH!" } };
 let pendingPower = null;
@@ -828,7 +833,7 @@ function setState(name, now, quiet) {
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (hero === "floyd" ? "Tornado Dash!" : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
+  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (tornadoOn(now) ? (hero === "floyd" ? "Tornado Dash!" : "TORNADO!") : FX[boostId] ? FX[boostId].label : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
   if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
@@ -980,7 +985,7 @@ function targetPose(now, dt) {
     state.phase = (state.phase || 0) + dt * Math.PI * f;
     const ph = state.phase, s = Math.sin(ph);
     const idx = Math.floor(ph / Math.PI);
-    if (idx !== stepIdx) { stepIdx = idx; run ? (hero === "floyd" && tornadoUntil > now ? (idx % 3 === 0 && sfx.whirl()) : sfx.run(idx & 1)) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
+    if (idx !== stepIdx) { stepIdx = idx; run ? (tornadoOn(now) ? (idx % 3 === 0 && sfx.whirl()) : sfx.run(idx & 1)) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
     const A = run ? 0.95 : 0.5;
     Object.assign(p, {
       y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06,
@@ -1729,27 +1734,27 @@ function drawHero(now) {
   if (state.name === "fly" || state.name === "slide") speedLines(gx, gy - pose.y * S());
 }
 function drawTornado(now) {
-  // Floyd's Tornado Dash: a spinning white-and-gold funnel
-  const s = S() * 1.15, gx = charX(), gy = groundY();
+  // Tornado: the hero becomes a spinning funnel in their own colours (Floyd's is white and gold)
+  const T = TORNADO_TINT[hero] || TORNADO_TINT.floyd, s = S() * 1.15, gx = charX(), gy = groundY();
   const grow = Math.max(0.01, Math.min(1, (now - state.since) / 250));
   ctx.fillStyle = "rgba(35,48,74,.18)"; ctx.beginPath(); ctx.ellipse(gx, gy + 4, 40 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save(); ctx.translate(gx, gy); ctx.lineCap = "round";
   const H = 150 * s * grow;
   const tg = ctx.createRadialGradient(0, -H * 0.5, 0, 0, -H * 0.5, H * 0.75);   // golden glow inside the funnel
-  tg.addColorStop(0, "rgba(255,220,120,.45)"); tg.addColorStop(1, "rgba(255,220,120,0)");
+  tg.addColorStop(0, "rgba(" + T[2] + ",.45)"); tg.addColorStop(1, "rgba(" + T[2] + ",0)");
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, -H * 0.5, H * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   for (let i = 0; i < 14; i++) {
     const u = i / 13, y = -u * H, rx = (8 + 52 * u * u + 6) * s * grow, lean = Math.sin(time * 6 + u * 3) * 10 * s * u;
     const a0 = time * 14 + i * 0.7;
-    ctx.strokeStyle = "rgba(255,200,60,.28)"; ctx.lineWidth = (8 + u * 9) * s;   // soft glow halo around each ribbon
+    ctx.strokeStyle = "rgba(" + T[2] + ",.28)"; ctx.lineWidth = (8 + u * 9) * s;   // soft glow halo around each ribbon
     ctx.beginPath(); ctx.ellipse(lean, y, rx, rx * 0.22, 0, a0, a0 + 4.2); ctx.stroke();
-    ctx.strokeStyle = i % 3 === 0 ? "rgba(240,190,40,.95)" : "rgba(255,255,255,.92)";
-    ctx.lineWidth = (3 + u * 4) * s; ctx.stroke();
+    ctx.strokeStyle = i % 3 === 0 ? T[1] : T[0]; ctx.globalAlpha = 0.93;
+    ctx.lineWidth = (3 + u * 4) * s; ctx.stroke(); ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = "rgba(255,240,190,.25)";
+  ctx.fillStyle = "rgba(" + T[2] + ",.2)";
   ctx.beginPath(); ctx.moveTo(-6 * s, 0); ctx.lineTo(-60 * s * grow, -H); ctx.lineTo(60 * s * grow, -H); ctx.lineTo(6 * s, 0); ctx.closePath(); ctx.fill();
   ctx.restore();
-  if (Math.random() < 0.6) particles.push({ x: gx + (Math.random() - 0.5) * 60 * s, y: gy - Math.random() * H, vx: -160 - Math.random() * 80, vy: -10, life: 0.7, size: 3, kind: "star", color: Math.random() < 0.5 ? "#ffd23f" : "#ffffff" });
+  if (Math.random() < 0.6) particles.push({ x: gx + (Math.random() - 0.5) * 60 * s, y: gy - Math.random() * H, vx: -160 - Math.random() * 80, vy: -10, life: 0.7, size: 3, kind: "star", color: Math.random() < 0.5 ? (hero === "floyd" ? "#ffd23f" : T[1]) : T[0] });
   if (Math.random() < 0.5) puff(gx, gy, 1);
   speedLines(gx - 30 * s, gy);
 }
@@ -2882,7 +2887,8 @@ function drawPtero(now) {
   if (st === "run" || st === "fly" || st === "slide") speedLines(gx - 30 * s, gy - pose.y * S());
 }
 function drawAnyHero(now) {
-  if (state.name === "run" && tornadoUntil > now && hero !== "floyd") boostTrail(now);
+  if (tornadoOn(now)) { drawTornado(now); return; }
+  if (state.name === "run" && tornadoUntil > now) boostTrail(now);
   if (hero === "ptero" || BEASTS[hero]) {
     fxFrom = null; (hero === "ptero" ? drawPtero : drawBeast)(now);
     if (state.name === "fusion") {
@@ -2902,7 +2908,6 @@ function drawAnyHero(now) {
   }
 }
 function drawFloyd(now) {
-  if (hero === "floyd" && state.name === "run" && tornadoUntil > now) { drawTornado(now); return; }
   if (hero === "floyd" || hero === "nia" || HX[hero]) { drawHero(now); return; }
   floyd = hero === "nia" ? (state.name === "fusion" && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && (now - state.since) > 300 ? NIA_WATER : NIA_PAL) : FLOYD_PAL;
   const isNia = hero === "nia";
@@ -6426,7 +6431,7 @@ const net = {
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? 1 : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
@@ -6532,9 +6537,9 @@ const net = {
       const sx = (f.x - game.cam) * S();
       if (sx < -200 || sx > W + 200) return;
       // borrow the shared drawing code: swap this friend in, draw, swap back
-      const keep = { hero, niaForm, tornadoUntil, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
+      const keep = { hero, niaForm, tornadoUntil, boostId, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
       try {
-        hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0;
+        hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : null;
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
         ctx.save();
         if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
@@ -6545,7 +6550,7 @@ const net = {
         nameTag(charX(), top + (f.talk ? -6 : 18) * S(), HEROES[hero].name);
         if (f.talk) talkBubble(charX(), top - 22 * S(), now, null);
       } finally {
-        hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed;
+        hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; boostId = keep.boostId; game.x = keep.gx; speed = keep.speed;
         swapState(state, keep.st); Object.assign(pose, keep.po);
       }
     });
