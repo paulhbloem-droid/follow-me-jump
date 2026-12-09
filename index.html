@@ -795,7 +795,7 @@ const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino
   raptor: { name: "Boing", power: "BOUNCE POWER!", btn: "Claws" }, galli: { name: "Dash", power: "SPEED POWER!", btn: "Rock kick" } };
 const nextHero = h => HERO_ORDER[(HERO_ORDER.indexOf(h) + 1) % HERO_ORDER.length];
 // Floyd needs a PIN. Only a salted hash of the PIN is kept here, and once it is typed right this device stays unlocked.
-const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "__PIN_HASH__";
+const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt";
 const pinHash = pin => { let h = 2166136261; for (const c of "fmj-floyd:" + pin) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 let floydOpen = false;
 try { floydOpen = localStorage.getItem("fmj-floyd-key") === FLOYD_PIN_HASH; } catch (e) {}
