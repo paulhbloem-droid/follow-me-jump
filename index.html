@@ -287,6 +287,8 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <button id="goRescue">Rescue the pets</button>
     <p class="fine" style="opacity:1"><b>African Safari:</b> hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
     <button id="goSafari">African Safari</button>
+    <p class="fine" style="opacity:1"><b>Coin Quest:</b> 5 worlds of jumping fun. Bop blocks from below, grab coins, hop down warp pipes and bounce on silly critters all the way to the goal pole.</p>
+    <button id="goCoin">Coin Quest</button>
     <button id="goParkour">Team parkour</button>
     <p class="fine" style="opacity:1"><b>Team Survivor:</b> 5 team challenges. Everyone on the team has to help. Playing alone? A computer buddy joins you.</p>
     <div class="spick" role="group" aria-label="Choose a Team Survivor stage">
@@ -307,6 +309,13 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
     <div class="pick stages" role="group" aria-label="Choose a stage"></div>
     <button id="pkBack" class="small">Back</button>
   </div>
+  <div class="card" id="cqCard" hidden>
+    <h1>Coin Quest</h1>
+    <p>Five worlds, each a little harder. Jump up and bop the lucky blocks with your head, break bricks, find the secret coin caves down the warp pipes, and jump on silly critters (spiky Prickles needs a power!). Reach the goal pole to clear the world.</p>
+    <p class="fine" style="opacity:1">With friends, everyone shares the coins, Team blocks pay out big when every hero bops them at once, and you can bounce off a friend's head for a Buddy boost. Tap Play with friends to start a game together.</p>
+    <div class="pick stages" role="group" aria-label="Choose a world"></div>
+    <button id="cqBack" class="small">Back</button>
+  </div>
   <div class="card" id="lobby" hidden>
     <h1>Play with friends</h1>
     <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your game code can get in.</p>
@@ -316,6 +325,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
       <button class="mchoice" data-mode="parkour" aria-pressed="false">Team parkour</button>
       <button class="mchoice" data-mode="survivor" aria-pressed="false">Team Survivor</button>
       <button class="mchoice" data-mode="safari" aria-pressed="false">African Safari</button>
+      <button class="mchoice" data-mode="coin" aria-pressed="false">Coin Quest</button>
     </div>
     <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
     <button id="host">Start a new game</button>
@@ -3584,6 +3594,15 @@ const game = {
     }
     surv.st = null;
     if (this.mode !== "safari" && saf.an.length) saf.stop();
+    if (this.mode === "coin") {
+      this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
+      if (pk.els) pk.stop();
+      cq.start(this);
+      net.on ? sideBtn("modeBtn", "🚪", "Leave") : sideBtn("modeBtn", "🎈", "Free play");
+      actionEl.textContent = this.label();
+      return;
+    }
+    if (cq.on) cq.stop();
     if (this.mode === "safari") {
       this.plats = []; this.mud = []; this.logs = []; this.snacks = []; this.spots = []; this.pups = []; this.eaten = 0; this.hinted = {}; this.carried = 0; this.farts = 0; this.fartAt = 0;
       if (pk.els) pk.stop();
@@ -3635,16 +3654,18 @@ const game = {
     if (this.mode === "parkour") pk.stop();
     if (this.mode === "survivor") { surv.st = null; document.body.classList.remove("surv"); notice.hidden = true; }
     if (this.mode === "safari") { saf.stop(); notice.hidden = true; }
+    if (this.mode === "coin") { cq.stop(); notice.hidden = true; }
     this.mode = "rescue"; TH = null;
     setState("idle", performance.now()); actionEl.textContent = "Ready";
   },
   noun() { const c = this.pups.filter(p => p.kind === "cat").length; return c === 0 ? "Puppies" : c === this.pups.length ? "Kittens" : "Pets"; },
-  label() { if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
+  label() { if (this.mode === "coin") return cq.label(); if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
   spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
   inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
   logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
   ballHits(b) {
     if (this.mode === "parkour") return pk.ballHits(b);
+    if (this.mode === "coin") return cq.ballHits(b);
     for (const r of this.plats) if (r.rock && !r.broken && b.x + b.r > r.x && b.x - b.r < r.x + r.w && b.y - b.r < r.h) return true;
     for (const p of this.pups) if (p.caged && !p.hidden && Math.abs(p.x - b.x) < 30 + b.r && Math.abs(p.y + 25 - b.y) < 40 + b.r) return true;
     return false;
@@ -3653,6 +3674,7 @@ const game = {
     // powers open cages and break boulders, they never hurt other players
     if (net.role === "guest") { net.send({ t: "pow", x: Math.round(x), y: Math.round(y), d: dmg, r: range }); return; }
     if (this.mode === "safari" && dmg) saf.applyScare(x, y, Math.max(range, 260), "power");
+    if (this.mode === "coin" && dmg) cq.applyPower(x, y, Math.max(range, 200));
     if (this.mode !== "survivor") this.openCages(x, y, range);
     this.plats.forEach((r, i) => {
       if (!r.rock || r.broken || !dmg) return;
@@ -3759,7 +3781,7 @@ const game = {
     return false;
   },
   floorAt(x, prevY) {
-    let f = (this.mode === "parkour" && (pk.inPit(x) || prevY < -5)) || (this.mode === "safari" && (saf.inPit(x) || prevY < -5)) ? -9999 : 0;   // once you drop into a gap you can't pop back out
+    let f = (this.mode === "parkour" && (pk.inPit(x) || prevY < -5)) || (this.mode === "safari" && (saf.inPit(x) || prevY < -5)) || (this.mode === "coin" && (cq.inPit(x) || prevY < -5)) ? -9999 : 0;   // once you drop into a gap you can't pop back out
     for (const p of this.plats) if (!p.broken && x > p.x - 10 && x < p.x + p.w + 10 && prevY >= p.h - 6) f = Math.max(f, p.h);
     return f;
   },
@@ -3781,11 +3803,12 @@ const game = {
     // left stick up: jump from the ground, fly while in the air
     const pkm = this.mode === "parkour";
     if (pkm) pk.carry(this, now);
+    if (this.mode === "coin") cq.carry(this, now);
     const climbing = pkm && pk.climb(this, joyL.y < -0.4, dt);
     if (this.mode === "safari") saf.stick(this, busy);
     else if (joyL.y < -0.6 && !busy && !climbing) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
-      else if (pkm) this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour: you can glide, but not fly up (Skyla glides further)
+      else if (pkm || this.mode === "coin") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour: you can glide, but not fly up (Skyla glides further)
       else { const fk = mv(hero).fly || 1; this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }
     }
     const prevY = this.y, prevX = this.x;
@@ -3802,6 +3825,7 @@ const game = {
     ride.step(this, now, prevY);
     if (this.mode === "safari") saf.afterMove(this, dt, now, prevY);
     if (this.mode === "parkour") pk.afterMove(this, dt, now);
+    if (this.mode === "coin") cq.afterMove(this, dt, now);
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
       const lx = this.logX(l);
@@ -3866,6 +3890,7 @@ const game = {
     if (now > this.hintUntil && !notice.hidden && this.hintUntil) { notice.hidden = true; this.hintUntil = 0; }
     if (this.mode === "survivor") surv.step(dt, now, this);
     if (this.mode === "safari") saf.step(dt, now, this);
+    if (this.mode === "coin") cq.step(dt, now, this);
   },
   finish() {
     if (this.mode === "survivor") return surv.finish();
@@ -3878,6 +3903,7 @@ const game = {
     const s = S(), gy = groundY();
     if (this.mode === "parkour") { pk.drawBehind(now); return; }
     if (this.mode === "safari") { saf.drawBehind(now); return; }
+    if (this.mode === "coin") { cq.drawBehind(now); return; }
     if (this.mode === "survivor") surv.drawBehind(now);
     // finish flag
     const fx = (this.end - this.cam) * s;
@@ -3919,7 +3945,7 @@ const game = {
     this.pups.forEach(p => { if (!p.saved && !(p.hidden && this.spotAt(p) && this.spotAt(p).kind === "log")) drawPuppy(p, now); });
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now, dt) { if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
+  drawFront(now, dt) { if (this.mode === "coin") { cq.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.saved && !(p.gulpUntil > now) && !p.gulp) drawPuppy(p, now); }); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -6329,6 +6355,714 @@ const saf = {
 // ---------- playing together: private games joined only by a code ----------
 // Peer-to-peer (WebRTC via PeerJS). One phone hosts and is in charge of the puppies;
 // friends join by typing the host's 5-digit code. Nobody else can find or join the game.
+// ---------- Coin Quest: a side-scrolling platform challenge series ----------
+// Paul (2026-12-09) asked for a classic "bump the blocks, hop the pipes" platform series. This is our own take:
+// 5 worlds, each a bit harder. Bop lucky blocks from below for coins and power-ups, break bricks, hop down
+// warp pipes into hidden coin caves, bounce on silly critters (they just poof into sparkles), and ring
+// in at the goal pole. Kid-safe: critters only bump you back, and falling in a gap floats you back to the
+// last flag in a bubble. Co-op up to 4 by game code: team coins, Team blocks that pay out big when
+// everyone bops them together, Buddy boosts (bounce off a friend's head), and the world is cleared when
+// the whole team reaches the goal pole. All art, names and level layouts here are original.
+const CQ_ROW = 200, CQ_B = 50;   // floating block rows: bottom edge height, block size
+const CQ_HINT = {
+  lucky: "Lucky block! Jump up and bop it from below with your head.",
+  brick: "Bricks crumble when you bop them from below. Some hide coins!",
+  power: "A power block! Bop it for spring shoes or a rainbow shield.",
+  team: "TEAM block! It pays out big when EVERY hero bops it at the same time.",
+  blob: "A wobbly Blobby! Jump on its head to bop it, or use your power.",
+  beetle: "A Roly-Poly bug! Jump on it to make it curl up and poof away.",
+  hopper: "Hoppy frog! Time your jump and land on top when it comes down.",
+  spiky: "Prickles the hedgehog is too spiky to jump on. Jump over, or use your power!",
+  bee: "Buzzy bee! Jump on it, or duck under it with a slide.",
+  warp: "A warp pipe with a ⬇ sign! Stand on it and swipe down to go inside.",
+  spring: "A spring pad! Land on it to bounce up high.",
+  mover: "Hop onto the moving platform and ride it across.",
+  goal: "The goal pole! Jump as high as you can onto it for bonus coins."
+};
+// Each world is a list of pieces laid out left to right. c = how far along we are.
+// g: ground run, pit: a gap, row: floating blocks (L lucky coin, P power-up, B brick, M multi-coin brick, T team block, space = none),
+// pipe: [h, "warp"|"ret"], steps: stairs up/down, ledge: [w, h, dx], mover: a gap with a moving platform, spring, en: a critter,
+// coins: a row of coins, arc: coins in an arc over a gap, cp: a checkpoint flag, goal: the goal pole and goal hut.
+const CQ_WORLDS = [
+  { name: "Sunny Hills", theme: null, pit: ["#5a3a22", "#2e1d10"], pitName: "hole", lvl: [
+    ["g", 380], ["row", "L", 120], ["coins", 3, 60, 260], ["g", 260], ["en", "blob", 60],
+    ["g", 220], ["row", "BLBLB", 0], ["g", 360], ["en", "blob", 0], ["g", 160], ["arc", 4, 0], ["pit", 120],
+    ["g", 260], ["ledge", 170, 80, 60], ["coins", 3, 130, 90], ["g", 320], ["en", "blob", 0],
+    ["g", 140], ["pipe", 60], ["g", 230], ["pipe", 85], ["g", 200], ["cp"], ["g", 140], ["row", "BPB", 40], ["en", "blob", 260], ["g", 420],
+    ["steps", 3, 1], ["steps", 3, -1], ["g", 180], ["en", "blob", 60], ["en", "blob", 180], ["g", 260], ["arc", 4, 0], ["pit", 140],
+    ["g", 200], ["row", "LML", 60], ["g", 360], ["steps", 4, 1], ["g", 60], ["goal"]
+  ] },
+  { name: "Pipe Desert", theme: "desert", lvl: [
+    ["g", 360], ["row", "LBL", 140], ["g", 320], ["en", "beetle", 40], ["g", 120], ["pipe", 70], ["g", 220], ["en", "blob", 80],
+    ["pipe", 95, "warp"], ["g", 240], ["arc", 4, 0], ["pit", 150], ["g", 240], ["en", "hopper", 60], ["g", 200],
+    ["row", "BBPBB", 0], ["g", 360], ["en", "beetle", 0], ["en", "beetle", 140], ["g", 220], ["cp"],
+    ["g", 160], ["pipe", 60], ["g", 180], ["pipe", 80, "ret"], ["g", 200], ["en", "hopper", 40], ["g", 200], ["pit", 160],
+    ["g", 200], ["ledge", 150, 90, 40], ["row", "L M", 220], ["g", 380], ["spring", 60], ["g", 160], ["en", "blob", 0],
+    ["g", 140], ["steps", 4, 1], ["pit", 130], ["steps", 4, -1], ["g", 260], ["en", "beetle", 0], ["g", 160], ["goal"]
+  ] },
+  { name: "Frosty Peaks", theme: "snow", lvl: [
+    ["g", 360], ["row", "LTL", 120], ["g", 330], ["en", "spiky", 40], ["g", 220], ["spring", 20], ["coins", 3, 260, 0],
+    ["g", 200], ["mover", 330, 0], ["g", 240], ["en", "hopper", 40], ["en", "blob", 160], ["g", 260], ["row", "BPBMB", 0],
+    ["g", 360], ["pipe", 95, "warp"], ["g", 220], ["cp"], ["g", 120], ["en", "spiky", 80], ["g", 260], ["arc", 4, 0], ["pit", 160],
+    ["g", 220], ["ledge", 140, 70, 20], ["ledge", 140, 95, 200], ["coins", 3, 160, 230], ["g", 400], ["en", "beetle", 0],
+    ["g", 160], ["pipe", 70, "ret"], ["g", 200], ["mover", 380, 40], ["g", 220], ["en", "spiky", 0], ["en", "hopper", 160], ["g", 280],
+    ["row", "LLL", 40], ["g", 260], ["steps", 4, 1], ["g", 50], ["goal"]
+  ] },
+  { name: "Jungle Canopy", theme: "jungle", lvl: [
+    ["g", 340], ["row", "LML", 100], ["g", 300], ["en", "bee", 60], ["g", 180], ["arc", 4, 0], ["pit", 150], ["g", 200],
+    ["en", "hopper", 40], ["g", 160], ["spring", 20], ["coins", 4, 280, -20], ["g", 160], ["pit", 120], ["g", 200], ["row", "T", 60],
+    ["en", "bee", 160], ["g", 300], ["pipe", 90, "warp"], ["g", 200], ["cp"], ["g", 140], ["mover", 360, 30],
+    ["g", 200], ["en", "spiky", 40], ["en", "blob", 170], ["g", 280], ["row", "BPBLB", 0], ["en", "bee", 120], ["g", 360],
+    ["pit", 150], ["g", 160], ["pipe", 70, "ret"], ["g", 180], ["en", "beetle", 40], ["en", "hopper", 150], ["g", 260],
+    ["arc", 4, 0], ["pit", 160], ["g", 140], ["en", "bee", 0], ["g", 160], ["steps", 4, 1], ["pit", 120], ["steps", 4, -1], ["g", 140], ["goal"]
+  ] },
+  { name: "Volcano Keep", theme: "volcano", pitName: "lava", lvl: [
+    ["g", 340], ["row", "LPL", 100], ["g", 300], ["en", "spiky", 40], ["en", "blob", 150], ["g", 240], ["mover", 340, 0],
+    ["g", 200], ["en", "bee", 60], ["g", 120], ["arc", 4, 0], ["pit", 150], ["g", 200], ["row", "BTB", 20], ["en", "hopper", 220],
+    ["g", 300], ["pipe", 90, "warp"], ["g", 200], ["cp"], ["g", 120], ["en", "beetle", 40], ["en", "beetle", 150], ["g", 240],
+    ["mover", 400, 30], ["g", 180], ["spring", 20], ["coins", 3, 270, -10], ["g", 160], ["pit", 140], ["g", 200],
+    ["en", "spiky", 0], ["en", "hopper", 140], ["g", 260], ["row", "BMBLB", 0], ["en", "bee", 80], ["g", 300], ["cp"],
+    ["pipe", 70, "ret"], ["g", 160], ["arc", 4, 0], ["pit", 160], ["g", 160], ["en", "blob", 0], ["en", "spiky", 120],
+    ["g", 240], ["mover", 380, 50], ["g", 160], ["steps", 4, 1], ["g", 70], ["goal"]
+  ] }
+];
+const CQ_EN = { blob: { w: 46, h: 38, sp: 42 }, beetle: { w: 48, h: 34, sp: 62 }, hopper: { w: 42, h: 38, sp: 0 }, spiky: { w: 52, h: 40, sp: 38 }, bee: { w: 38, h: 32, sp: 55 } };
+const CQ_ENK = ["blob", "beetle", "hopper", "spiky", "bee"];
+const cq = {
+  world: 0, on: false, B: [], coins: [], E: [], pits: [], solids: [], movers: [], springs: [], cps: [80], pipes: [], room: null,
+  got: {}, tc: 0, bops: 0, done: new Set(), cleared: false, hinted: {}, myCp: 80, py: 0, pvy: 0, wasGround: true, pole: null,
+  springUntil: 0, shieldUntil: 0, hurtUntil: 0, slide: null, warping: null, teamHits: {}, pops: [], lastBoost: 0, levelEnd: 0, mine: 0,
+  best() { try { return +localStorage.getItem("fmj-cq-best") || 0; } catch (e) { return 0; } },
+  me() { return net.myId || "me"; },
+  def() { return CQ_WORLDS[this.world]; },
+  headH(h) { return Math.min(178, tagH(h) * 0.92); },
+  bodies() {
+    const l = [{ id: this.me(), x: game.x, y: game.y }];
+    if (net.on) net.friends.forEach(f => { if (f.tx != null) l.push({ id: f.id, x: f.tx, y: f.ty, hero: f.hero }); });
+    return l;
+  },
+  // ----- building a world -----
+  start(g) {
+    this.world = Math.max(0, Math.min(CQ_WORLDS.length - 1, this.world | 0));
+    const D = this.def();
+    TH = D.theme ? Object.assign({}, THEME0, PK_THEMES[D.theme]) : Object.assign({}, THEME0);
+    this.B = []; this.coins = []; this.E = []; this.pits = []; this.solids = []; this.movers = []; this.springs = []; this.cps = [80]; this.pipes = [];
+    this.got = {}; this.tc = 0; this.bops = 0; this.done = new Set(); this.cleared = false; this.hinted = {}; this.myCp = 80; this.mine = 0;
+    this.springUntil = 0; this.shieldUntil = 0; this.hurtUntil = 0; this.slide = null; this.warping = null; this.teamHits = {}; this.pops = [];
+    this.on = true; this.startAt = performance.now(); this.atGoalSaid = 0;
+    const plat = o => { g.plats.push(o); return o; };
+    const block = (x, kind, bottom) => {
+      const b = { i: this.B.length, k: kind, x, w: CQ_B, bot: bottom, n: kind === "M" ? 6 : kind === "T" ? 1 : 1, used: false, gone: false, hitAt: -1e9 };
+      b.plat = plat({ x, w: CQ_B, h: bottom + CQ_B, cq: 1, nodraw: true });
+      this.B.push(b); return b;
+    };
+    const coin = (x, y) => this.coins.push({ x, y, i: this.coins.length });
+    const solid = (x, w, h, o) => { const p = plat(Object.assign({ x, w, h, solid: true, nodraw: true }, o || {})); this.solids.push(p); return p; };
+    let c = 0;
+    for (const [k, a, b, d] of D.lvl) {
+      if (k === "g") c += a;
+      else if (k === "pit") { this.pits.push({ x: c, w: a }); c += a; }
+      else if (k === "row") { [...a].forEach((ch, i) => { if (ch !== " ") block(c + (b || 0) + i * CQ_B, ch, d || CQ_ROW); }); }
+      else if (k === "pipe") { const p = solid(c, 84, a, { pipe: b || "plain" }); this.pipes.push(p); c += 84; }
+      else if (k === "steps") { for (let i = 1; i <= a; i++) solid(c + (i - 1) * CQ_B, CQ_B, (b > 0 ? i : a + 1 - i) * 42, { step: true }); c += a * CQ_B; }
+      else if (k === "ledge") plat({ x: c + (d || 0), w: a, h: b, ledge: true, nodraw: true });
+      else if (k === "mover") {
+        this.pits.push({ x: c, w: a });
+        const h = b || 0, p = plat({ x: c + 10, w: 120, h: h + 30, mover: true, nodraw: true });
+        this.movers.push({ plat: p, a: c + 10, b: c + a - 130, sp: 0.5 + this.world * 0.04, dx: 0 }); c += a;
+      }
+      else if (k === "spring") { const p = plat({ x: c + (a || 0), w: 56, h: 26, spring: true, nodraw: true }); this.springs.push({ plat: p, sq: -1e9 }); }
+      else if (k === "en") this.E.push(this.makeEn(a, c + (b || 0)));
+      else if (k === "coins") { for (let i = 0; i < a; i++) coin(c + (d || 0) + i * 42, b); }
+      else if (k === "cp") this.cps.push(c + 40);
+      else if (k === "goal") {
+        this.pole = { x: c + 150, top: 300 };
+        this.hut = { x: c + 300 };
+        c += 520;
+        this.levelEnd = c; solid(c, 60, 2000, { wall: true });
+      }
+    }
+    // coin arcs go over the next gap: put them in now that the gaps are known
+    let cc = 0;
+    D.lvl.forEach(([k, a, b, d], idx) => {
+      if (k === "arc") {
+        const pit = this.pits.find(p => p.x >= cc - 1);
+        if (pit) for (let i = 0; i < a; i++) { const u = (i + 0.5) / a; coin(pit.x + pit.w * u, 70 + 130 * Math.sin(Math.PI * u)); }
+      }
+      if (k === "g" || k === "pit") cc += a;
+      else if (k === "pipe") cc += 84;
+      else if (k === "steps") cc += a * CQ_B;
+      else if (k === "mover") cc += a;
+      else if (k === "goal") cc += 520;
+    });
+    // the hidden coin cave behind the warp pipe
+    const warp = this.pipes.find(p => p.pipe === "warp"), ret = this.pipes.find(p => p.pipe === "ret");
+    this.room = null;
+    if (warp && ret) {
+      const rx = this.levelEnd + 2600, rw = 1000;
+      this.room = { x: rx, w: rw, from: warp, to: ret };
+      solid(rx - 60, 60, 2000, { wall: true });
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) coin(rx + 170 + i * 70, 40 + r * 55);
+      block(rx + 260, "L", CQ_ROW + 10); block(rx + 310, "M", CQ_ROW + 10); block(rx + 360, "L", CQ_ROW + 10);
+      this.room.exit = solid(rx + rw - 170, 84, 80, { pipe: "exit" }); this.pipes.push(this.room.exit);
+      solid(rx + rw, 60, 2000, { wall: true });
+      g.end = rx + rw;
+    } else g.end = this.levelEnd;
+    this.mainEnd = this.levelEnd + 60;
+    g.end = this.mainEnd;
+    // critters patrol between gaps, pipes and stairs
+    this.E.forEach(e => this.patrol(e));
+    g.x = 100; g.y = 0; g.ground = true;
+    g.say(net.on && net.role === "guest" ? "Coin Quest, World " + (this.world + 1) + ": " + D.name + "! Bop blocks, grab coins and meet your team at the goal pole."
+      : "Coin Quest, World " + (this.world + 1) + " of " + CQ_WORLDS.length + ": " + D.name + "! Jump up to bop blocks from below, grab coins, and reach the goal pole" + (net.on ? " together." : "."), 6500);
+    this.relabel();
+  },
+  T() { const D = this.def(), t = D.theme ? PK_THEMES[D.theme] : null; return { pit: D.pit || (t ? t.pit : ["#5a3a22", "#2e1d10"]), pitName: D.pitName || (t ? t.pitName : "hole") }; },
+  makeEn(k, x) {
+    const s = CQ_EN[k];
+    return { i: this.E.length, k, x, x0: x, y: k === "bee" ? 95 : 0, y0: k === "bee" ? 95 : 0, w: s.w, h: s.h, dir: -1, vy: 0, alive: true, t: Math.random() * 3, bopAt: 0, awake: false };
+  },
+  patrol(e) {
+    let a = e.x - 360, b = e.x + 360;
+    const edges = [];
+    for (const p of this.pits) edges.push([p.x, p.x + p.w]);
+    if (e.k !== "bee") for (const s of this.solids) edges.push([s.x - e.w / 2, s.x + s.w + e.w / 2]);
+    for (const [l, r] of edges) { if (r <= e.x) a = Math.max(a, r + (e.k === "bee" ? 0 : e.w / 2)); if (l >= e.x) b = Math.min(b, l - (e.k === "bee" ? 0 : e.w / 2)); }
+    if (e.k === "bee") { a = e.x - 220; b = e.x + 220; }
+    e.a = a; e.b = Math.max(a + 10, b);
+  },
+  stop() { this.on = false; this.B = []; this.coins = []; this.E = []; this.pits = []; this.solids = []; this.movers = []; this.springs = []; this.pipes = []; this.room = null; this.pole = null; TH = null; },
+  label() { return "Coins " + this.tc + " · W" + (this.world + 1); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  inPit(x) { return this.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8); },
+  inRoom(x) { return !!this.room && x > this.room.x - 80; },
+  advance() { if (this.cleared) this.world = (this.world + 1) % CQ_WORLDS.length; },
+  // ----- before the physics step: moving platforms carry you, and remember where you were -----
+  carry(g, now) {
+    const t = Date.now() / 1000;
+    for (const m of this.movers) {
+      const nx = m.a + (m.b - m.a) * (0.5 - 0.5 * Math.cos(t * m.sp)); m.dx = nx - m.plat.x; m.plat.x = nx;
+      if (g.ground && Math.abs(g.y - m.plat.h) < 3 && g.x > m.plat.x - m.dx - 10 && g.x < m.plat.x - m.dx + m.plat.w + 10) g.x += m.dx;
+    }
+    this.py = g.y; this.pvy = g.vy; this.wasGround = g.ground;
+    g.end = this.inRoom(g.x) ? this.room.x + this.room.w : this.mainEnd;
+  },
+  standing(g) { if (!g.ground) return null; return g.plats.find(p => !p.broken && Math.abs(g.y - p.h) < 3 && g.x > p.x - 10 && g.x < p.x + p.w + 10) || null; },
+  afterMove(g, dt, now) {
+    if (this.slide) return this.poleSlide(g, dt, now);
+    if (this.warping) return this.warpStep(g, dt, now);
+    // spring shoes: every jump goes higher
+    if (now < this.springUntil && this.wasGround && !g.ground && g.vy > 300 && this.pvy <= 0) g.vy *= 1.3;
+    // bop blocks from below with your head
+    const HH = this.headH(hero);
+    if (g.vy > 0 || this.pvy > 0) {
+      const h0 = this.py + HH, h1 = g.y + HH;
+      let best = null;
+      for (const b of this.B) if (!b.gone && h0 <= b.bot + 4 && h1 > b.bot && Math.abs(g.x - (b.x + CQ_B / 2)) < CQ_B / 2 + 12) { if (!best || Math.abs(g.x - b.x - 25) < Math.abs(g.x - best.x - 25)) best = b; }
+      if (best) { g.y = best.bot - HH - 1; g.vy = -40; this.bump(best, this.me(), true); }
+    }
+    const st = this.standing(g);
+    if (st) {
+      const sp = this.springs.find(s => s.plat === st);
+      if (sp && g.vy <= 0) { g.vy = now < this.springUntil ? 1050 : 900; g.ground = false; g.jumps = 1; sp.sq = now; this.sfx.spring(); this.hint("spring"); }
+      if (st.mover) this.hint("mover");
+      if (st.pipe === "warp") this.hint("warp");
+      if ((st.pipe === "warp" || st.pipe === "exit") && (joyL.y > 0.6 || (state.name === "slide" && now - state.since < 300))) this.startWarp(g, st, now);
+    }
+    // checkpoints
+    if (g.ground && !this.inRoom(g.x)) for (const x of this.cps) if (g.x > x && x > this.myCp) { this.myCp = x; if (x > 80) { this.sfx.flag(); game.say("Checkpoint flag! If you fall, you'll float back here.", 2200); } }
+    // fell in a gap: a bubble floats you back to the last flag (no harm done)
+    if (g.y < -170) {
+      const sx = (g.x - game.cam) * S(), T = this.T();
+      if (sx > -50 && sx < W + 50) puff(sx, groundY(), 10, T.pit[0]);
+      g.x = this.myCp + 30; g.y = 0; g.vx = 0; g.vy = 0; g.ground = true; g.jumps = 0;
+      sfx.whirl(); for (let k = 0; k < 10; k++) sparkle((g.x - game.cam) * S(), groundY() - 60 * S());
+      game.say((T.pitName === "lava" ? "Hot hot hot! " : ["Whoops! ", "Oh no! ", "Wheee! "][Math.floor(Math.random() * 3)]) + "A bubble floated you back to the last flag.", 2600);
+    }
+    // coins
+    for (const cn of this.coins) if (!this.got[cn.i] && Math.abs(cn.x - g.x) < 30 && cn.y > g.y - 10 && cn.y < g.y + HH + 10) this.takeCoin(cn.i, true);
+    // critters: jump on their heads, they bump you back if you walk into them
+    this.critters(g, now, HH);
+    // Buddy boost: land on a friend's head to bounce up high
+    if (net.on && g.vy < -60 && now - this.lastBoost > 500) net.friends.forEach(f => {
+      if (f.tx == null) return; const fh = this.headH(f.hero || "floyd");
+      if (Math.abs(g.x - f.tx) < 30 && g.y <= f.ty + fh + 14 && this.py >= f.ty + fh - 6) {
+        this.lastBoost = now; g.vy = 760; g.ground = false; g.jumps = 1; this.sfx.boost();
+        this.pop(f.tx, f.ty + fh + 30, "BUDDY BOOST!");
+        if (!this.hinted.boost) { this.hinted.boost = 1; game.say("Buddy boost! Bounce off a friend's head to reach high places.", 2600); }
+      }
+    });
+    // the goal pole
+    const P = this.pole;
+    if (P && !this.done.has(this.me()) && g.x > P.x - 18 && g.x < P.x + 40 && !this.inRoom(g.x)) this.grabPole(g, now);
+    if (P && !this.hinted.goal && Math.abs(g.x - P.x) < 520 && !this.inRoom(g.x)) this.hint("goal");
+    for (const b of this.B) if (!b.used && !b.gone && Math.abs(b.x - g.x) < 260) { const k = b.k === "L" ? "lucky" : b.k === "P" ? "power" : b.k === "T" ? "team" : "brick"; if (!this.hinted[k]) { this.hint(k); break; } }
+  },
+  hint(k) { if (this.hinted[k]) return; this.hinted[k] = 1; game.say(CQ_HINT[k], 3400); },
+  critters(g, now, HH) {
+    for (const e of this.E) {
+      if (!e.alive) continue;
+      if (Math.abs(e.x - g.x) < 420 && !this.hinted[e.k]) this.hint(e.k);
+      const within = Math.abs(g.x - e.x) < e.w / 2 + 16;
+      if (!within) continue;
+      const top = e.y + e.h;
+      if (g.vy < -40 && this.py >= top - 6 && g.y <= top + 14) {
+        if (e.k === "spiky") { g.vy = 520; g.ground = false; this.bumpMe(g, e.x, "Ouch, prickly! Prickles is too spiky to jump on. Use your power!", true); continue; }
+        g.y = top; g.vy = 560; g.ground = false; g.jumps = 1;
+        this.bopLocal(e, true);
+        continue;
+      }
+      if (g.y < top - 6 && g.y + HH > e.y + 4) {
+        if (now < this.shieldUntil) { this.bopLocal(e, true); continue; }
+        if (now > this.hurtUntil) this.bumpMe(g, e.x, ["Oof! " + this.enName(e.k) + " bumped you back.", "Boing! Jump on it next time!", "Whoa! Watch out for " + this.enName(e.k) + "!"][Math.floor(Math.random() * 3)]);
+      }
+    }
+  },
+  enName(k) { return { blob: "Blobby", beetle: "the Roly-Poly", hopper: "Hoppy", spiky: "Prickles", bee: "the bee" }[k]; },
+  bumpMe(g, fromX, msg, up) {
+    const now = performance.now(); if (now < this.hurtUntil) return;
+    this.hurtUntil = now + 1200; const dir = g.x < fromX ? -1 : 1;
+    g.vx = dir * 320; if (!up) g.vy = Math.max(g.vy, 300); g.ground = false; g.bumpUntil = now + 500;
+    sfx.oof(); puff((g.x - game.cam) * S(), groundY() - (g.y + 40) * S(), 6);
+    game.say(msg, 2200);
+  },
+  bopLocal(e, mine) {
+    if (!e.alive) return;
+    e.alive = false; e.bopAt = performance.now(); this.sfx.stomp();
+    for (let k = 0; k < 10; k++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S());
+    if (mine) {
+      if (net.role === "guest") { net.send({ t: "cqe", i: e.i }); this.tc++; this.relabel(); }
+      else this.bopHost(e.i);
+      if (!this.hinted.bopped) { this.hinted.bopped = 1; game.say("BOP! " + this.enName(e.k).replace(/^the /, "The ") + " poofed into sparkles. +1 coin!", 2200); }
+      this.pop(e.x, e.y + 60, "+1");
+    }
+  },
+  bopHost(i) {
+    const e = this.E[i]; if (!e) return;
+    if (e.alive) { e.alive = false; e.bopAt = performance.now(); this.sfx.stomp(); for (let k = 0; k < 8; k++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S()); }
+    if (!e.paid) { e.paid = 1; this.tc++; this.bops++; this.relabel(); }
+  },
+  // ----- blocks -----
+  bump(b, who, mine) {
+    const now = performance.now();
+    if (now - b.hitAt < 220) return;
+    b.hitAt = now;
+    if (mine && b.k === "P" && !b.used) this.givePower();
+    if (net.role === "guest" && mine) {
+      // show it right away, the host keeps the score
+      this.bumpFx(b, true);
+      net.send({ t: "cqb", i: b.i });
+      return;
+    }
+    this.bumpHost(b, who);
+  },
+  bumpHost(b, who) {
+    const now = performance.now();
+    b.hitAt = now;
+    if (b.gone) return;
+    let coins = 0;
+    if (b.k === "B") { if (!b.used && b.i % 3 === 1) { coins = 1; b.used = true; } else { b.gone = true; b.plat.broken = true; } }
+    else if (b.k === "M") { if (!b.used) { coins = 1; if (--b.n <= 0) b.used = true; } }
+    else if (b.k === "L") { if (!b.used) { coins = 1; b.used = true; } }
+    else if (b.k === "P") { b.used = true; }
+    else if (b.k === "T" && !b.used) {
+      // every hero on the team has to bop it within a second and a half
+      this.teamHits[who] = now;
+      const team = this.bodies().map(q => q.id), hit = team.filter(id => now - (this.teamHits[id] || -1e9) < 1500);
+      if (hit.length >= team.length) { coins = team.length > 1 ? 12 : 6; b.used = true; }
+      else if (team.length > 1) { this.fx("team", b.i, hit.length + "/" + team.length); if (net.role === "host") net.broadcast({ t: "cqx", k: "team", i: b.i, m: hit.length + "/" + team.length }); }
+    }
+    this.tc += coins; this.relabel();
+    this.bumpFx(b, false, coins);
+    if (net.role === "host") net.broadcast({ t: "cqx", k: "b", i: b.i, c: coins, g: b.gone ? 1 : 0 });
+  },
+  bumpFx(b, guess, coins) {
+    const s = S(), sx = (b.x + CQ_B / 2 - game.cam) * s, sy = groundY() - (b.bot + CQ_B) * s;
+    b.hitAt = performance.now();
+    if (guess) coins = (b.k === "L" && !b.used) || (b.k === "M" && !b.used) ? 1 : 0;
+    if (b.gone || (guess && b.k === "B" && !(b.i % 3 === 1 && !b.used))) {
+      this.sfx.brick();
+      for (let k = 0; k < 10; k++) particles.push({ x: sx + (Math.random() - 0.5) * 40, y: sy + 20 * s, vx: (Math.random() - 0.5) * 300, vy: -150 - Math.random() * 200, life: 0.9, size: 5 + Math.random() * 5, kind: "dust", color: Math.random() < 0.5 ? "#c8643a" : "#8a3f22" });
+      if (guess) { b.gone = true; b.plat.broken = true; }
+      return;
+    }
+    if (b.k === "T" && coins) { this.sfx.team(); for (let k = 0; k < 24; k++) sparkle(sx + (Math.random() - 0.5) * 120, sy - Math.random() * 80); this.pop(b.x + 25, b.bot + 110, "TEAM BONUS +" + coins + "!"); game.say("TEAM BONUS! Everyone bopped it together: +" + coins + " coins!", 2800); }
+    else if (coins) { this.sfx.coin(); this.pop(b.x + 25, b.bot + 90, "+1"); }
+    else this.sfx.bump();
+    if (guess && b.k === "L") b.used = true;
+    if (guess && b.k === "M" && --b.n <= 0) b.used = true;
+    if (guess && b.k === "P") b.used = true;
+  },
+  givePower() {
+    const now = performance.now(), shoes = Math.random() < 0.5;
+    if (shoes) { this.springUntil = now + 15000; this.pop(game.x, game.y + 230, "👟 SPRING SHOES!"); game.say("Spring shoes! You jump extra high for a while.", 2600); }
+    else { this.shieldUntil = now + 10000; this.pop(game.x, game.y + 230, "🌈 RAINBOW SHIELD!"); game.say("Rainbow shield! Critters poof when they touch you.", 2600); }
+    this.sfx.power();
+  },
+  takeCoin(i, mine) {
+    if (this.got[i]) return;
+    this.got[i] = 1; this.tc++;
+    const cn = this.coins[i];
+    if (mine) { this.sfx.coin(); sparkle((cn.x - game.cam) * S(), groundY() - cn.y * S()); if (net.role === "guest") net.send({ t: "cqc", i }); }
+    this.relabel();
+  },
+  pop(x, y, txt) { this.pops.push({ x, y, txt, t: performance.now() }); },
+  // ----- warp pipes -----
+  startWarp(g, pipe, now) {
+    if (!this.room) return;
+    const toRoom = pipe.pipe === "warp";
+    this.warping = { t0: now, from: pipe, toRoom, x: pipe.x + 42 };
+    this.sfx.warp();
+  },
+  warpStep(g, dt, now) {
+    const w = this.warping, u = (now - w.t0) / 650;
+    g.vx = 0; g.vy = 0; g.x = w.x;
+    if (u < 1) { g.y = w.from.h - u * 120; g.ground = true; return; }
+    // pop out at the other end
+    const dest = w.toRoom ? { x: this.room.x + 90, h: 0 } : { x: this.room.to.x + 42, h: this.room.to.h };
+    this.warping = null;
+    g.x = dest.x; g.y = dest.h; g.ground = true; g.jumps = 0;
+    g.end = this.inRoom(g.x) ? this.room.x + this.room.w : this.mainEnd;
+    g.cam = Math.max(0, Math.min(g.end + 120 - W / S(), g.x - (W / S()) * 0.4)); worldX = g.cam * S();
+    if (!w.toRoom) g.vy = 420;
+    sfx.pop();
+    game.say(w.toRoom ? "A secret coin cave! Grab the coins, then take the pipe on the right back out." : "Back outside, further along the course!", 3000);
+  },
+  // ----- the goal pole -----
+  grabPole(g, now) {
+    const P = this.pole, h = Math.max(0, Math.min(P.top, g.y));
+    const bonus = h > 230 ? 5 : h > 160 ? 3 : h > 80 ? 2 : 1;
+    this.slide = { y: Math.max(g.y, 20), bonus, t0: now };
+    this.done.add(this.me()); this.sfx.pole();
+    this.pop(P.x, h + 90, "+" + bonus);
+    if (net.role === "guest") { net.send({ t: "cqg", b: bonus }); this.tc += bonus; }
+    else this.tc += bonus;
+    this.relabel();
+  },
+  poleSlide(g, dt, now) {
+    const sl = this.slide;
+    sl.y = Math.max(0, sl.y - 300 * dt);
+    g.x = this.pole.x - 16; g.y = sl.y; g.vx = 0; g.vy = 0; g.ground = sl.y <= 0;
+    if (sl.y <= 0) {
+      this.slide = null; g.x = this.pole.x + 30;
+      game.say(sl.bonus >= 5 ? "WOW, right at the top! +5 coins. " : "You reached the goal pole! +" + sl.bonus + (sl.bonus === 1 ? " coin. " : " coins. ") + (net.on ? "Wait at the goal hut for the whole team." : ""), 3500);
+    }
+  },
+  // ----- the host (or your own phone) runs the critters and the team rules -----
+  step(dt, now, g) {
+    const host = net.role !== "guest", bodies = this.bodies(), k8 = 1 - Math.exp(-dt * 10);
+    for (const e of this.E) {
+      e.t += dt;
+      if (!host) { if (e.nx != null) { e.x += (e.nx - e.x) * k8; e.y += (e.ny - e.y) * k8; } continue; }
+      if (!e.alive) continue;
+      if (!e.awake) { if (bodies.some(b => Math.abs(b.x - e.x) < 700)) e.awake = true; else continue; }
+      if (e.k === "hopper") {
+        if (e.y <= 0 && e.vy <= 0) { e.y = 0; e.vy = 0; if (e.t > 1.4) { e.t = 0; e.vy = 430; const tg = bodies.reduce((a, b) => Math.abs(b.x - e.x) < Math.abs(a.x - e.x) ? b : a); e.dir = tg.x < e.x ? -1 : 1; } }
+        else { e.vy -= 1150 * dt; e.y = Math.max(0, e.y + e.vy * dt); e.x += e.dir * 90 * dt; }
+        if (e.x < e.a) { e.x = e.a; e.dir = 1; } if (e.x > e.b) { e.x = e.b; e.dir = -1; }
+      } else {
+        e.x += e.dir * CQ_EN[e.k].sp * (1 + this.world * 0.08) * dt;
+        if (e.x < e.a) { e.x = e.a; e.dir = 1; } if (e.x > e.b) { e.x = e.b; e.dir = -1; }
+        if (e.k === "bee") e.y = e.y0 + Math.sin(e.t * 2.2) * 45;
+      }
+    }
+    if (host && !this.cleared && !game.won) {
+      const ids = bodies.map(b => b.id);
+      if (ids.every(id => this.done.has(id))) this.clear();
+      else if (this.done.has(this.me()) && now > this.atGoalSaid) { this.atGoalSaid = now + 8000; game.say("Waiting at the goal for the rest of the team… " + ids.filter(id => this.done.has(id)).length + " of " + ids.length + " there.", 3500); }
+    }
+    for (let i = this.pops.length - 1; i >= 0; i--) if (now - this.pops[i].t > 1300) this.pops.splice(i, 1);
+  },
+  // powers bop critters (the spiky ones too). They poof into sparkles, nobody gets hurt.
+  ballHits(b) { return this.E.some(e => e.alive && Math.abs(e.x - b.x) < e.w / 2 + b.r && b.y > e.y - b.r && b.y < e.y + e.h + b.r); },
+  applyPower(x, y, r) {
+    let n = 0;
+    for (const e of this.E) if (e.alive && Math.abs(e.x - x) < r && Math.abs(e.y - y) < r) { this.bopHost(e.i); n++; }
+    if (n && net.role === "host") net.broadcast(net.worldMsg());
+    if (n) game.say(n > 1 ? "POW! " + n + " critters poofed into sparkles!" : "POW! Poof! +1 coin.", 1800);
+  },
+  fx(k, i, m) {
+    const b = this.B[i]; if (!b) return;
+    if (k === "team") { this.sfx.bump(); this.pop(b.x + 25, b.bot + 90, m + " bopped!"); game.say("Team block: " + m + " heroes bopped it. Everyone has to bop it at the SAME time!", 2600); }
+  },
+  clear() {
+    this.cleared = true; game.won = true; sfx.win();
+    const best = this.best(); if (this.world + 1 > best) try { localStorage.setItem("fmj-cq-best", String(this.world + 1)); } catch (e) {}
+    if (net.role === "host") net.broadcast(net.worldMsg());
+    for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
+    const last = this.world === CQ_WORLDS.length - 1, total = this.coins.length;
+    setTimeout(() => {
+      document.getElementById("winTitle").textContent = last ? "Coin Quest complete!" : "World " + (this.world + 1) + " cleared!";
+      document.getElementById("winText").textContent = (net.on ? "Your team" : HEROES[hero].name) + " finished " + this.def().name + " with " + this.tc + " coins" + (this.bops ? " and bopped " + this.bops + (this.bops === 1 ? " critter" : " critters") : "") + "!" +
+        (last ? " You beat all " + CQ_WORLDS.length + " worlds. Amazing!" : " Next up: World " + (this.world + 2) + ", " + CQ_WORLDS[this.world + 1].name + ".");
+      document.getElementById("again").textContent = last ? "Play again from World 1" : "Next world";
+      document.getElementById("win").hidden = false;
+    }, 900);
+  },
+  // ----- sharing with friends' phones -----
+  netState() {
+    return { w: this.world, tc: this.tc, bo: this.bops, e: this.E.map(e => [Math.round(e.x), Math.round(e.y), e.alive ? 1 : 0, e.dir]),
+      b: this.B.map(b => b.gone ? "x" : b.used ? "u" : b.k === "M" ? String(b.n) : "."), c: Object.keys(this.got).map(Number), d: [...this.done], clr: this.cleared ? 1 : 0 };
+  },
+  applyNet(k) {
+    if (k.tc !== this.tc) { this.tc = k.tc; this.relabel(); }
+    this.bops = k.bo || 0;
+    (k.e || []).forEach((v, i) => { const e = this.E[i]; if (!e) return; e.nx = v[0]; e.ny = v[1]; e.dir = v[3]; if (!v[2] && e.alive) { e.alive = false; e.bopAt = performance.now(); this.sfx.stomp(); for (let q = 0; q < 8; q++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S()); } });
+    (k.b || []).forEach((v, i) => { const b = this.B[i]; if (!b) return; b.gone = v === "x"; b.plat.broken = b.gone; b.used = v === "u"; if (b.k === "M" && v !== "u" && v !== "x") b.n = +v; });
+    (k.c || []).forEach(i => { this.got[i] = 1; });
+    (k.d || []).forEach(id => this.done.add(id));
+    if (k.clr && !this.cleared) this.clear();
+  },
+  onData(from, d) {
+    if (game.mode !== "coin" || !game.on) return;
+    if (net.role === "host") {
+      if (d.t === "cqb" && this.B[d.i]) this.bumpHost(this.B[d.i], from);
+      else if (d.t === "cqc" && this.coins[d.i]) this.takeCoin(+d.i, false);
+      else if (d.t === "cqe" && this.E[d.i]) this.bopHost(+d.i);
+      else if (d.t === "cqg" && !this.done.has(from)) { this.done.add(from); this.tc += Math.max(1, Math.min(5, d.b | 0)); this.relabel(); }
+    } else if (d.t === "cqx") {
+      const b = this.B[d.i]; if (!b) return;
+      if (d.k === "b" && performance.now() - b.hitAt > 300) { if (d.g) { b.gone = true; b.plat.broken = true; } this.bumpFx(b, false, d.c); }
+      else if (d.k === "team") this.fx("team", d.i, d.m);
+    }
+  },
+  // ----- sounds -----
+  sfx: {
+    coin() { tone("square", 990, 990, 0.07, 0.05); tone("square", 1320, 1320, 0.2, 0.05, { at: 0.07 }); },
+    bump() { tone("square", 160, 110, 0.09, 0.09); },
+    brick() { tone("square", 140, 70, 0.12, 0.08); hiss(0.25, 0.25, "lowpass", 1600, 300, 1); },
+    stomp() { tone("sine", 320, 700, 0.12, 0.12); tone("triangle", 700, 260, 0.12, 0.06, { at: 0.08 }); },
+    spring() { tone("sine", 180, 900, 0.32, 0.12, { vib: 30, vibF: 14 }); },
+    boost() { tone("sine", 260, 1000, 0.25, 0.12); tone("triangle", 520, 1400, 0.2, 0.05, { at: 0.05 }); },
+    power() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone("triangle", f, f, 0.1, 0.07, { at: i * 0.07 })); },
+    warp() { [660, 520, 400, 300, 220].forEach((f, i) => tone("square", f, f * 0.95, 0.09, 0.05, { at: i * 0.1 })); },
+    pole() { tone("triangle", 1500, 300, 0.9, 0.07); },
+    flag() { tone("triangle", 660, 990, 0.12, 0.07); tone("triangle", 990, 1320, 0.15, 0.06, { at: 0.1 }); },
+    team() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone("square", f, f, 0.09, 0.05, { at: i * 0.08 })); }
+  },
+  // ----- drawing -----
+  sx(x) { return (x - game.cam) * S(); },
+  drawPits() {
+    const s = S(), gy = groundY(), T = this.T();
+    for (const p of this.pits) {
+      const x = this.sx(p.x), w = p.w * s; if (x > W + 20 || x + w < -20) continue;
+      const gr = ctx.createLinearGradient(0, gy, 0, H); gr.addColorStop(0, T.pit[0]); gr.addColorStop(1, T.pit[1]);
+      ctx.fillStyle = gr; ctx.fillRect(x, gy - 1, w, H - gy + 2);
+      if (T.pitName === "lava" || /water/.test(T.pitName)) {
+        ctx.fillStyle = T.pitName === "lava" ? "rgba(255,200,80,.75)" : "rgba(255,255,255,.5)";
+        for (let k = 0; k < w; k += 18 * s) { const yy = gy + 26 * s + Math.sin(time * 3 + k * 0.05) * 4 * s; ctx.beginPath(); ctx.arc(x + k + 9 * s, yy, 6 * s, Math.PI, 0); ctx.fill(); }
+      }
+      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x, gy - 1, 8 * s, H - gy); ctx.fillRect(x + w - 8 * s, gy - 1, 8 * s, H - gy);
+    }
+  },
+  drawBlock(b, now) {
+    const s = S(), gy = groundY(), x = this.sx(b.x), w = CQ_B * s;
+    if (b.gone || x > W + 10 || x + w < -10) return;
+    const bounce = Math.max(0, 1 - (now - b.hitAt) / 180), y = gy - (b.bot + CQ_B) * s - Math.sin(bounce * Math.PI) * 12 * s;
+    ctx.save(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#3a2410";
+    if (b.used) { ctx.fillStyle = "#a47a52"; rrect(x, y, w, w, 6 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#7d5634"; for (const [px, py] of [[8, 8], [42, 8], [8, 42], [42, 42]]) { ctx.beginPath(); ctx.arc(x + px * s, y + py * s, 2.6 * s, 0, 7); ctx.fill(); } ctx.restore(); return; }
+    if (b.k === "B" || b.k === "M") {
+      ctx.fillStyle = "#c8643a"; ctx.fillRect(x, y, w, w); ctx.strokeRect(x, y, w, w);
+      ctx.strokeStyle = "#7a3218"; ctx.lineWidth = 2;
+      for (let r = 1; r < 4; r++) { ctx.beginPath(); ctx.moveTo(x, y + r * w / 4); ctx.lineTo(x + w, y + r * w / 4); ctx.stroke(); }
+      for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) { const xx = x + ((q + (r % 2) * 0.5) * w / 2); if (xx > x + 2 && xx < x + w - 2) { ctx.beginPath(); ctx.moveTo(xx, y + r * w / 4); ctx.lineTo(xx, y + (r + 1) * w / 4); ctx.stroke(); } }
+      ctx.fillStyle = "rgba(255,210,170,.35)"; ctx.fillRect(x + 2, y + 2, w - 4, 4 * s);
+      ctx.restore(); return;
+    }
+    if (b.k === "T") {
+      const gr = ctx.createLinearGradient(x, y, x + w, y + w);
+      ["#ff6b6b", "#ffb04a", "#ffe45a", "#6fdc7a", "#5ab8ff", "#9a7bff"].forEach((c, i) => gr.addColorStop(i / 5, c));
+      ctx.fillStyle = gr; rrect(x, y, w, w, 8 * s); ctx.fill(); ctx.stroke();
+      ctx.font = Math.round(26 * s) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👥", x + w / 2, y + w / 2 + 1);
+      ctx.restore(); return;
+    }
+    // lucky block (L) and power block (P): golden with a star, shimmering
+    const gr = ctx.createLinearGradient(x, y, x, y + w); gr.addColorStop(0, b.k === "P" ? "#7fe0ff" : "#ffe27a"); gr.addColorStop(1, b.k === "P" ? "#2f8fd6" : "#e89a1c");
+    ctx.fillStyle = gr; rrect(x, y, w, w, 7 * s); ctx.fill(); ctx.stroke();
+    const sh = (time * 0.8 + b.i * 0.37) % 2; if (sh < 1) { ctx.save(); ctx.beginPath(); rrect(x, y, w, w, 7 * s); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.moveTo(x + (sh * 1.6 - 0.3) * w, y); ctx.lineTo(x + (sh * 1.6 - 0.1) * w, y); ctx.lineTo(x + (sh * 1.6 - 0.4) * w, y + w); ctx.lineTo(x + (sh * 1.6 - 0.6) * w, y + w); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = b.k === "P" ? "#ffffff" : "#fff6c8"; ctx.strokeStyle = b.k === "P" ? "#1d5a8a" : "#b46a10"; ctx.lineWidth = 2; ctx.beginPath();
+    const cx = x + w / 2, cy = y + w / 2 + Math.sin(time * 4 + b.i) * 1.5 * s;
+    for (let i = 0; i < 10; i++) { const r = (i % 2 ? 6 : 15) * s, an = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = b.k === "P" ? "#1d5a8a" : "#b46a10"; for (const [px, py] of [[6, 6], [44, 6], [6, 44], [44, 44]]) { ctx.beginPath(); ctx.arc(x + px * s, y + py * s, 2.2 * s, 0, 7); ctx.fill(); }
+    ctx.restore();
+  },
+  drawCoin(x, y, s, ph) {
+    const sq = Math.abs(Math.cos(time * 3 + ph));
+    ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.15, sq), 1);
+    ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#b47a10"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 11 * s, 14 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#e8a51c"; ctx.beginPath(); ctx.ellipse(0, 0, 7 * s, 10 * s, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.ellipse(-3 * s, -5 * s, 2.2 * s, 3.5 * s, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  },
+  drawPipe(p) {
+    const s = S(), gy = groundY(), x = this.sx(p.x), w = p.w * s, top = gy - p.h * s;
+    if (x > W + 20 || x + w < -20) return;
+    // teal pipes with bronze bands (and a glowing arrow on the warp ones)
+    const gr = ctx.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, "#1f6f7a"); gr.addColorStop(0.35, "#5fd0d6"); gr.addColorStop(1, "#155560");
+    ctx.fillStyle = gr; ctx.strokeStyle = "#0d3036"; ctx.lineWidth = 2.5;
+    ctx.fillRect(x + 6 * s, top + 22 * s, w - 12 * s, p.h * s - 22 * s + 2); ctx.strokeRect(x + 6 * s, top + 22 * s, w - 12 * s, p.h * s - 22 * s + 2);
+    rrect(x - 2 * s, top, w + 4 * s, 24 * s, 5 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c98a3a"; ctx.fillRect(x + 6 * s, top + 34 * s, w - 12 * s, 6 * s);
+    ctx.fillStyle = "#0d3036"; ctx.beginPath(); ctx.ellipse(x + w / 2, top + 4 * s, w / 2 - 6 * s, 4 * s, 0, 0, 7); ctx.fill();
+    if (p.pipe === "warp" || p.pipe === "exit") {
+      const bob = Math.sin(time * 4) * 4 * s;
+      ctx.fillStyle = "#ffe14d"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2; ctx.beginPath();
+      const ax = x + w / 2, ay = top - 40 * s + bob;
+      ctx.moveTo(ax - 9 * s, ay - 14 * s); ctx.lineTo(ax + 9 * s, ay - 14 * s); ctx.lineTo(ax + 9 * s, ay); ctx.lineTo(ax + 17 * s, ay); ctx.lineTo(ax, ay + 16 * s); ctx.lineTo(ax - 17 * s, ay); ctx.lineTo(ax - 9 * s, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  },
+  drawSolid(p) {
+    const s = S(), gy = groundY(), x = this.sx(p.x), w = p.w * s, top = gy - p.h * s;
+    if (x > W + 20 || x + w < -20) return;
+    if (p.pipe) return this.drawPipe(p);
+    if (p.wall) { ctx.fillStyle = "#6b5a4a"; ctx.fillRect(x, 0, w, gy + 2); ctx.fillStyle = "#57483a"; for (let y = 0; y < gy; y += 30 * s) ctx.fillRect(x, y, w, 3 * s); return; }
+    // stair blocks: chunky stone
+    ctx.fillStyle = "#b9a58a"; ctx.strokeStyle = "#5e4b36"; ctx.lineWidth = 2.5;
+    for (let y = 0; y < p.h; y += 42) { const yy = gy - (y + 42) * s; ctx.fillRect(x, yy, w, 42 * s); ctx.strokeRect(x, yy, w, 42 * s); ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(x + 3, yy + 3, w - 6, 5 * s); ctx.fillStyle = "#b9a58a"; }
+  },
+  drawPlat(p) {
+    const s = S(), gy = groundY(), x = this.sx(p.x), w = p.w * s, top = gy - p.h * s;
+    if (x > W + 20 || x + w < -20) return;
+    if (p.mover) {
+      ctx.fillStyle = "#ffcf3a"; ctx.strokeStyle = "#7a5206"; ctx.lineWidth = 2.5; rrect(x, top, w, 18 * s, 6 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#7a5206"; for (let k = 12; k < p.w; k += 24) { ctx.beginPath(); ctx.arc(x + k * s, top + 9 * s, 3 * s, 0, 7); ctx.fill(); }
+      return;
+    }
+    if (p.spring) {
+      const sp = this.springs.find(q => q.plat === p), sq = sp ? Math.max(0, 1 - (performance.now() - sp.sq) / 300) : 0, hh = (26 - 12 * Math.sin(sq * Math.PI)) * s;
+      ctx.strokeStyle = "#5a6a80"; ctx.lineWidth = 3; ctx.beginPath(); for (let k = 0; k <= 6; k++) ctx.lineTo(x + w / 2 + (k % 2 ? 14 : -14) * s, gy - k * hh / 6); ctx.stroke();
+      ctx.fillStyle = "#ff5a7a"; ctx.strokeStyle = "#7a1f33"; rrect(x, gy - hh - 8 * s, w, 10 * s, 4 * s); ctx.fill(); ctx.stroke();
+      return;
+    }
+    if (p.ledge) {
+      ctx.fillStyle = "#9b6a3f"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 2.5;
+      rrect(x, top, w, 20 * s, 6 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (TH && TH.grass) || "#58b85f"; rrect(x - 3, top - 5 * s, w + 6, 10 * s, 5 * s); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3; for (const fx of [0.2, 0.8]) { ctx.beginPath(); ctx.moveTo(x + w * fx, top + 20 * s); ctx.lineTo(x + w * fx, gy); ctx.stroke(); }
+    }
+  },
+  drawEn(e, now) {
+    const s = S(), gy = groundY(), x = this.sx(e.x); if (x < -80 || x > W + 80) return;
+    let a = 1, sqz = 1;
+    if (!e.alive) { const u = (now - e.bopAt) / 450; if (u > 1) return; a = 1 - u; sqz = 1 - u * 0.75; }
+    const y = gy - e.y * s, wob = Math.sin(time * 8 + e.i) * 0.06, dir = e.dir || -1;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(dir * s, s * sqz); ctx.lineJoin = "round";
+    ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.2;
+    const eyes = (ex, ey, r, look) => { for (const k of [-1, 1]) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex + k * r * 1.1, ey, r, r * 1.2, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#23304a"; ctx.beginPath(); ctx.arc(ex + k * r * 1.1 + (look || 2), ey + 1, r * 0.5, 0, 7); ctx.fill(); } };
+    if (e.k === "blob") {
+      ctx.scale(1 + wob, 1 - wob);
+      const gr = ctx.createLinearGradient(0, -40, 0, 0); gr.addColorStop(0, "#d58bff"); gr.addColorStop(1, "#8a3fd6");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-24, 0); ctx.quadraticCurveTo(-26, -40, 0, -40); ctx.quadraticCurveTo(26, -40, 24, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(-9, -30, 5, 3, -0.5, 0, 7); ctx.fill();
+      eyes(5, -22, 5); ctx.beginPath(); ctx.arc(7, -11, 5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    } else if (e.k === "beetle") {
+      const st = Math.sin(time * 14 + e.i);
+      ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.5; for (const lx of [-14, 0, 14]) { ctx.beginPath(); ctx.moveTo(lx, -6); ctx.lineTo(lx + st * 4 * (lx ? 1 : -1), 0); ctx.stroke(); }
+      ctx.fillStyle = "#7d8fb8"; ctx.beginPath(); ctx.ellipse(0, -16, 26, 18, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#4f5f85"; ctx.lineWidth = 2; for (const k of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(k, -33); ctx.quadraticCurveTo(k + 3, -22, k, -8); ctx.stroke(); }
+      ctx.fillStyle = "#c9d3ea"; ctx.strokeStyle = "#23304a"; ctx.beginPath(); ctx.arc(24, -12, 9, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(26, -20); ctx.quadraticCurveTo(30, -30, 36, -30); ctx.stroke();
+      ctx.fillStyle = "#23304a"; ctx.beginPath(); ctx.arc(27, -13, 2.4, 0, 7); ctx.fill();
+    } else if (e.k === "hopper") {
+      const air = e.y > 2;
+      ctx.fillStyle = "#5ccf5a"; ctx.beginPath(); ctx.ellipse(0, -18, 22, air ? 20 : 17, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#c9f5a8"; ctx.beginPath(); ctx.ellipse(4, -12, 12, 9, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#3fa33d"; ctx.beginPath(); ctx.ellipse(-14, air ? -4 : -3, 10, air ? 10 : 5, 0.3, 0, 7); ctx.fill(); ctx.stroke();
+      eyes(6, -36, 6, 1); ctx.beginPath(); ctx.arc(10, -20, 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.fillStyle = "rgba(255,120,150,.5)"; ctx.beginPath(); ctx.arc(18, -18, 3.5, 0, 7); ctx.fill();
+    } else if (e.k === "spiky") {
+      ctx.fillStyle = "#6b4a2b"; ctx.beginPath();
+      for (let k = 0; k <= 8; k++) { const an = Math.PI + k * Math.PI / 8, r = k % 2 ? 26 : 38; ctx.lineTo(-4 + Math.cos(an) * r, -12 + Math.sin(an) * r * 0.85); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e8c69a"; ctx.beginPath(); ctx.ellipse(12, -14, 16, 13, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#23304a"; ctx.beginPath(); ctx.arc(28, -14, 3.2, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(14, -20, 2.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,120,150,.5)"; ctx.beginPath(); ctx.arc(18, -10, 3.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#23304a"; for (const fx of [-10, 8]) { ctx.beginPath(); ctx.moveTo(fx, -4); ctx.lineTo(fx + Math.sin(time * 10 + fx) * 3, 0); ctx.stroke(); }
+    } else if (e.k === "bee") {
+      const wv = Math.sin(time * 60) * 0.5 + 0.5;
+      ctx.fillStyle = "rgba(230,245,255,.85)"; ctx.strokeStyle = "rgba(90,120,160,.9)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(-3, -30, 7, 12 * (0.5 + wv * 0.5), -0.4, 0, 7); ctx.ellipse(6, -30, 6, 10 * (0.5 + wv * 0.5), 0.3, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffcf2a"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -16, 18, 13, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#23304a"; ctx.fillRect(-8, -28, 5, 24); ctx.fillRect(2, -28, 5, 24);
+      ctx.beginPath(); ctx.arc(16, -17, 7, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(18, -19, 2.4, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  },
+  drawPole(now) {
+    const P = this.pole; if (!P) return;
+    const s = S(), gy = groundY(), x = this.sx(P.x); if (x < -200 || x > W + 400) return;
+    // goal pole: a striped pole, a gold ball on top, and a star flag that slides down when you grab it
+    ctx.fillStyle = "#b9a58a"; ctx.strokeStyle = "#5e4b36"; ctx.lineWidth = 2.5; ctx.fillRect(x - 22 * s, gy - 30 * s, 44 * s, 30 * s); ctx.strokeRect(x - 22 * s, gy - 30 * s, 44 * s, 30 * s);
+    const pg = ctx.createLinearGradient(x - 5 * s, 0, x + 5 * s, 0); pg.addColorStop(0, "#e8ecf4"); pg.addColorStop(0.5, "#ffffff"); pg.addColorStop(1, "#9aa3b5");
+    ctx.fillStyle = pg; ctx.fillRect(x - 4 * s, gy - P.top * s, 8 * s, (P.top - 30) * s);
+    ctx.fillStyle = "#ff5a7a"; for (let y = 60; y < P.top; y += 60) ctx.fillRect(x - 4 * s, gy - y * s, 8 * s, 10 * s);
+    ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#b47a10"; ctx.beginPath(); ctx.arc(x, gy - P.top * s - 8 * s, 10 * s, 0, 7); ctx.fill(); ctx.stroke();
+    const down = this.done.size ? 1 : 0, fy = gy - (down ? 70 : P.top - 30) * s, wv = Math.sin(time * 5) * 4 * s;
+    ctx.fillStyle = "#ffe14d"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 4 * s, fy - 22 * s); ctx.quadraticCurveTo(x + 30 * s, fy - 16 * s + wv, x + 58 * s, fy - 10 * s); ctx.quadraticCurveTo(x + 30 * s, fy - 2 * s - wv, x + 4 * s, fy + 4 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.font = Math.round(16 * s) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⭐", x + 24 * s, fy - 8 * s);
+    // the goal hut: a striped circus-style tent with a GOAL banner
+    const hx = this.sx(this.hut.x), hw = 150 * s, base = gy;
+    ctx.fillStyle = "#fff6e8"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(hx - hw / 2, base); ctx.lineTo(hx - hw / 2, base - 80 * s); ctx.lineTo(hx + hw / 2, base - 80 * s); ctx.lineTo(hx + hw / 2, base); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (let k = 0; k < 5; k++) { if (k % 2) continue; ctx.fillStyle = "#5ab8ff"; ctx.fillRect(hx - hw / 2 + k * hw / 5, base - 80 * s, hw / 5, 80 * s); }
+    ctx.strokeRect(hx - hw / 2, base - 80 * s, hw, 80 * s);
+    ctx.fillStyle = "#ff5a7a"; ctx.beginPath(); ctx.moveTo(hx - hw / 2 - 14 * s, base - 78 * s); ctx.lineTo(hx, base - 150 * s); ctx.lineTo(hx + hw / 2 + 14 * s, base - 78 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#23304a"; ctx.beginPath(); ctx.moveTo(hx, base - 150 * s); ctx.lineTo(hx, base - 180 * s); ctx.stroke();
+    ctx.fillStyle = "#ffe14d"; ctx.beginPath(); ctx.moveTo(hx, base - 180 * s); ctx.lineTo(hx + 26 * s + wv, base - 172 * s); ctx.lineTo(hx, base - 164 * s); ctx.fill();
+    ctx.fillStyle = "#3a2410"; ctx.beginPath(); ctx.arc(hx, base - 30 * s, 24 * s, Math.PI, 0); ctx.lineTo(hx + 24 * s, base); ctx.lineTo(hx - 24 * s, base); ctx.fill();
+    pkSign(hx, base - 104 * s, "GOAL!", false);
+  },
+  drawRoom() {
+    const R = this.room; if (!R) return;
+    const s = S(), gy = groundY(), x0 = this.sx(R.x - 60), x1 = this.sx(R.x + R.w + 60);
+    if (x1 < 0 || x0 > W) return;
+    // a hidden coin cave: dark rock with glowing crystals
+    const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1c1830"); gr.addColorStop(1, "#2e2547");
+    ctx.fillStyle = gr; ctx.fillRect(Math.max(0, x0), 0, Math.min(W, x1) - Math.max(0, x0), H);
+    ctx.fillStyle = "#3d3358"; for (let k = R.x; k < R.x + R.w; k += 90) { const xx = this.sx(k); ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx + 45 * s, 40 * s + ((k / 90) % 3) * 18 * s); ctx.lineTo(xx + 90 * s, 0); ctx.fill(); }
+    for (let k = R.x + 60; k < R.x + R.w; k += 220) { const xx = this.sx(k), yy = gy - (260 + (k % 3) * 30) * s; ctx.fillStyle = "rgba(140,220,255," + (0.5 + 0.3 * Math.sin(time * 2 + k)) + ")"; ctx.beginPath(); ctx.moveTo(xx, yy - 18 * s); ctx.lineTo(xx + 8 * s, yy); ctx.lineTo(xx, yy + 18 * s); ctx.lineTo(xx - 8 * s, yy); ctx.fill(); }
+    ctx.fillStyle = "#5a4a3a"; ctx.fillRect(Math.max(0, x0), gy, Math.min(W, x1) - Math.max(0, x0), H - gy);
+    ctx.fillStyle = "#7a6650"; ctx.fillRect(Math.max(0, x0), gy, Math.min(W, x1) - Math.max(0, x0), 8 * s);
+    pkSign(this.sx(R.x + 110), gy - 230 * s, "SECRET COIN CAVE", false);
+  },
+  drawBehind(now) {
+    const s = S(), gy = groundY();
+    this.drawPits();
+    this.drawRoom();
+    for (const x of this.cps) if (x > 80) {
+      const fx = this.sx(x); if (fx < -40 || fx > W + 40) continue; const got = this.myCp >= x;
+      ctx.strokeStyle = "#5b6b8c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx, gy); ctx.lineTo(fx, gy - 90 * s); ctx.stroke();
+      ctx.fillStyle = got ? "#ffcf3a" : "#cfd6e6"; ctx.beginPath(); ctx.moveTo(fx, gy - 90 * s); ctx.quadraticCurveTo(fx + 20 * s, gy - 84 * s + Math.sin(time * 5) * 3 * s, fx + 38 * s, gy - 78 * s); ctx.lineTo(fx, gy - 66 * s); ctx.fill();
+    }
+    if ((60 - game.cam) * s < W) pkSign(this.sx(250), gy - 150 * s, "WORLD " + (this.world + 1) + " ➜", true);
+    this.drawPole(now);
+    for (const p of game.plats) if (p.ledge || p.mover || p.spring) this.drawPlat(p);
+    for (const p of this.solids) this.drawSolid(p);
+    for (const cn of this.coins) { if (this.got[cn.i]) continue; const x = this.sx(cn.x); if (x < -30 || x > W + 30) continue; this.drawCoin(x, gy - cn.y * s, s, cn.i * 0.7); }
+    for (const b of this.B) this.drawBlock(b, now);
+    for (const e of this.E) this.drawEn(e, now);
+  },
+  drawFront(now) {
+    const s = S(), gy = groundY();
+    // rainbow shield bubble and spring shoe sparkles on your own hero
+    if (now < this.shieldUntil) {
+      const left = (this.shieldUntil - now) / 1000, a = left < 2 ? (Math.floor(now / 120) % 2 ? 0.25 : 0.6) : 0.55, cx = charX(), cy = gy - (game.y + this.headH(hero) / 2) * s;
+      ctx.save(); ctx.globalAlpha = a; ctx.lineWidth = 4 * s;
+      ["#ff6b6b", "#ffb04a", "#ffe45a", "#6fdc7a", "#5ab8ff", "#9a7bff"].forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(cx, cy, (this.headH(hero) * 0.7 - i * 4) * s, time * 2 + i, time * 2 + i + Math.PI * 1.6); ctx.stroke(); });
+      ctx.restore();
+    }
+    if (now < this.springUntil && Math.random() < 0.3) particles.push({ x: charX() + (Math.random() - 0.5) * 30, y: gy - game.y * s, vx: (Math.random() - 0.5) * 40, vy: 30, life: 0.5, size: 3, kind: "star", color: "#7fe0ff" });
+    for (const p of this.pops) {
+      const u = (now - p.t) / 1300, x = this.sx(p.x), y = gy - (p.y + u * 60) * s;
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - u * u); ctx.font = "800 " + Math.round((p.txt.length > 3 ? 18 : 24) * s) + "px 'Baloo 2', Nunito, system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.lineWidth = 4; ctx.strokeStyle = "#23304a"; ctx.strokeText(p.txt, x, y); ctx.fillStyle = "#ffe14d"; ctx.fillText(p.txt, x, y); ctx.restore();
+    }
+    // the warp pipe front covers you as you sink in
+    if (this.warping) this.drawPipe(this.warping.from);
+  }
+};
 const NET_PREFIX = "fmjump-pilot-";
 const POSE_KEYS = ["rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB", "armF", "armB", "mouth", "eyes"];
 const PEER_OPTS = (() => {
@@ -6382,7 +7116,7 @@ const net = {
       c.on("open", () => {});
       c.on("data", d => {
         if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
-        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.listenCalls(); this.ui(); onReady(); }
+        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostCq = d.w && d.w.m === "cq" && d.w.k ? d.w.k.w : null; this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
       c.on("close", () => { if (done && this.on) { this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
@@ -6414,7 +7148,7 @@ const net = {
     const oc = this.outCalls.get(id); if (oc) { try { oc.close(); } catch (e) {} this.outCalls.delete(id); }
     this.ui();
   },
-  resetMsg() { return game.mode === "safari" ? { t: "reset", m: "sf" } : game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
+  resetMsg() { return game.mode === "coin" ? { t: "reset", m: "cq", n: cq.world } : game.mode === "safari" ? { t: "reset", m: "sf" } : game.mode === "parkour" ? { t: "reset", m: "pk", n: pk.stage, nb: pk.nb } : game.mode === "survivor" ? { t: "reset", m: "sv", n: surv.stage } : { t: "reset" }; },
   send(m) { if (this.conn && this.conn.open) try { this.conn.send(m); } catch (e) {} },
   broadcast(m, except) { if (this.role !== "host") return; this.conns.forEach((c, id) => { if (id !== except && c.open) try { c.send(m); } catch (e) {} }); },
   ui() {
@@ -6432,7 +7166,7 @@ const net = {
   },
   worldMsg() {
     return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, p.kind === "cat" ? 1 : 0, p.hidden ? 1 : 0, p.gulpUntil > performance.now() ? 1 : 0]),
-      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
+      r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "coin" ? "cq" : game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "coin" ? cq.netState() : game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
   tick(now) {
     if (!game.on) return;
@@ -6457,15 +7191,16 @@ const net = {
     else if (d.t === "pow" && this.role === "host" && d.sk) game.seek(d.x);
     else if (d.t === "pow" && this.role === "host") game.blast(d.x, d.y, Math.min(3, d.d == null ? 1 : d.d), Math.min(200, d.r || 170));
     else if (d.t === "chomp" && this.role === "host") { const f = this.friends.get(from); game.chompFor({ id: from, x: d.x, y: d.y, hero: f ? f.hero : "dino" }); }
-    else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); }
+    else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); if (game.mode === "coin") cq.advance(); game.start(); this.broadcast(this.resetMsg()); }
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
+    else if (typeof d.t === "string" && d.t.slice(0, 2) === "cq" && d.t.length === 3) cq.onData(from, d);
     else if (d.t === "bye") { const f = this.friends.get(d.id); if (f) { this.friends.delete(d.id); game.say(HEROES[f.hero].name + " left the game.", 2500); this.ui(); } }
     else if (this.role === "guest") {
       if (d.t === "hi" || d.t === "world") this.gotWorld(d.w || d);
-      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "sf") game.mode = "safari"; else if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
+      else if (d.t === "reset") { document.getElementById("win").hidden = true; if (d.m === "cq") { game.mode = "coin"; cq.world = d.n | 0; } else if (d.m === "sf") game.mode = "safari"; else if (d.m === "pk") { game.mode = "parkour"; pk.stage = d.n; pk.nbForce = d.nb; } else if (d.m === "sv") { game.mode = "survivor"; surv.stage = d.n; } else game.mode = "rescue"; game.start(); }
       else if (d.t === "evt") {
         const p = game.pups[d.i];
         if (d.k === "cage" && p) { p.caged = false; game.cageFx(p); }
@@ -6478,6 +7213,11 @@ const net = {
   },
   gotWorld(w) {
     if (!game.on) return;
+    if (w.m === "cq" && w.k) {
+      // the host is on Coin Quest: build the same world, then follow the critters, blocks, coins and team score
+      if (game.mode !== "coin" || cq.world !== w.k.w) { game.mode = "coin"; cq.world = w.k.w; document.getElementById("win").hidden = true; game.start(); }
+      cq.applyNet(w.k); return;
+    }
     if (w.m === "sf" && w.k) {
       // the host is on safari: build the same savanna, then follow the animals, dangers and team album
       if (game.mode !== "safari") { game.mode = "safari"; document.getElementById("win").hidden = true; game.start(); }
@@ -6757,6 +7497,7 @@ async function begin(mode, pre) {
   if (mode === "parkour") { sensorChecked = true; game.mode = "parkour"; game.start(); }
   if (mode === "survivor") { sensorChecked = true; game.mode = "survivor"; game.start(); }
   if (mode === "safari") { sensorChecked = true; game.mode = "safari"; game.start(); }
+  if (mode === "coin") { sensorChecked = true; game.mode = "coin"; game.start(); }
   document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false;
   keepAwake();
 }
@@ -6782,6 +7523,7 @@ document.getElementById("again").addEventListener("click", () => {
   if (net.role === "guest") { net.send({ t: "again" }); return; }
   if (game.mode === "parkour") pk.advance();
   if (game.mode === "survivor") surv.next();
+  if (game.mode === "coin") cq.advance();
   game.start(); if (net.on) net.broadcast(net.resetMsg());
 });
 document.getElementById("toFree").addEventListener("click", () => { document.getElementById("win").hidden = true; game.stop(); });
@@ -6810,11 +7552,30 @@ document.getElementById("goParkour").addEventListener("click", () => {
   stageButtons(pkCard.querySelector(".stages"), i => { pk.stage = i; pkCard.hidden = true; introCard.hidden = false; begin("parkour"); });
 });
 document.getElementById("pkBack").addEventListener("click", () => { pkCard.hidden = true; introCard.hidden = false; });
+// Coin Quest: world picker on its own card and in the lobby
+const cqCard = document.getElementById("cqCard");
+let lobbyCq = 0;
+function worldButtons(box, onPick, pickedIdx) {
+  box.textContent = "";
+  const best = cq.best();
+  CQ_WORLDS.forEach((st, i) => {
+    const b = document.createElement("button"); b.className = "stage" + (i < best ? " done" : "");
+    b.innerHTML = (i < best ? "✓ " : "") + (i + 1) + "<small>" + st.name + "</small>";
+    if (pickedIdx != null) b.setAttribute("aria-pressed", String(i === pickedIdx));
+    b.addEventListener("click", () => onPick(i)); box.appendChild(b);
+  });
+}
+document.getElementById("goCoin").addEventListener("click", () => {
+  initAudio(); sfx.pop(); introCard.hidden = true; cqCard.hidden = false;
+  worldButtons(cqCard.querySelector(".stages"), i => { cq.world = i; cqCard.hidden = true; introCard.hidden = false; begin("coin"); });
+});
+document.getElementById("cqBack").addEventListener("click", () => { cqCard.hidden = true; introCard.hidden = false; });
 document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(); pk.toggleBot(); });
 const lobbyStages = document.querySelector(".lobbyStages");
 function lobbyModeUi() {
   document.querySelectorAll(".mchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mode === lobbyMode)));
   lobbyStages.hidden = lobbyMode === "rescue" || lobbyMode === "safari";
+  if (lobbyMode === "coin") worldButtons(lobbyStages, i => { lobbyCq = i; sfx.pop(); lobbyModeUi(); }, lobbyCq);
   if (lobbyMode === "parkour") stageButtons(lobbyStages, i => { lobbyStage = i; sfx.pop(); lobbyModeUi(); }, lobbyStage);
   if (lobbyMode === "survivor") {
     lobbyStages.textContent = "";
@@ -6826,7 +7587,7 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, cq, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
@@ -6839,6 +7600,7 @@ document.getElementById("host").addEventListener("click", async () => {
     lobby.hidden = true; introCard.hidden = false;
     if (lobbyMode === "parkour") pk.stage = lobbyStage;
     if (lobbyMode === "survivor") surv.stage = pickedStage;
+    if (lobbyMode === "coin") cq.world = lobbyCq;
     begin(lobbyMode, granted);
     net.ui();
     game.say("Your game code is " + code + ". Tell your friends so they can join!", 9000);
@@ -6852,10 +7614,12 @@ document.getElementById("join").addEventListener("click", async () => {
   document.getElementById("join").disabled = true; lobbyMsg.textContent = "Joining game " + code + "…";
   net.join(code, () => {
     lobby.hidden = true; introCard.hidden = false;
-    if (net.hostSf) begin("safari", granted);
+    if (net.hostCq != null) { cq.world = net.hostCq; begin("coin", granted); }
+    else if (net.hostSf) begin("safari", granted);
     else if (net.hostMode) { pk.stage = net.hostMode.n; pk.nbForce = net.hostMode.nb; begin("parkour", granted); }
     else begin("rescue", granted);
     net.ui();
+    if (net.hostCq != null) game.say("You joined your friend's Coin Quest! Bop blocks and grab coins together.", 4000); else
     if (net.hostSf) game.say("You joined your friend's safari! Hop on an animal and explore together.", 4000); else
     if (net.hostSv) game.say("You joined your friend's Team Survivor game! Everyone has to help.", 4000); else
     game.say(game.mode === "parkour" ? "You joined your friend's Team parkour game! Work together to get through." : "You joined your friend's game! Rescue the " + game.noun().toLowerCase() + " together.", 4000);
