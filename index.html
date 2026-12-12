@@ -10268,8 +10268,9 @@ const fladder = {
 const iceGround = {
   p: null,
   u() { return game.on ? game.x : (worldX + W * 0.4) / S(); },
-  make(now) { this.p = { c: this.u(), t0: now, until: now + 10000 }; },
-  span(now) { const p = this.p; if (!p || now > p.until) return null; const r = 280 * Math.min(1, (now - p.t0) / 700); return [p.c - r, p.c + r]; },
+  make(now) { this.p = { c: this.u(), t0: now, until: now + 15000 }; },
+  // Paul: more iced area, about two screens each way
+  span(now) { const p = this.p; if (!p || now > p.until) return null; const r = 950 * Math.min(1, (now - p.t0) / 1200); return [p.c - r, p.c + r]; },
   at(u) { const sp = this.span(performance.now()); return !!sp && u > sp[0] && u < sp[1]; },
   draw(now) {
     const sp = this.span(now); if (!sp) { this.p = null; return; }
