@@ -17,7 +17,9 @@
 /* Layout: one full-screen play canvas, a pop-up action label on top, a small control tray at the bottom. Single bright storybook look on purpose. */
 :root {
   --sky: #7cc7ff;
-  --foot: calc(env(safe-area-inset-bottom, 0px) + 66px);   /* the button bar along the bottom */
+  --foot: calc(env(safe-area-inset-bottom, 0px) * 0.6 + 58px);   /* the button bar along the bottom */
+  --gap: 0px;   /* iPhone home-screen app: how far the real screen bottom is below the layout bottom (set in fitScreen) */
+  --base: calc(var(--foot) - var(--gap));   /* where things that sit on top of the bar start */
   --ink: #23304a;
   --sun: #ffd23f;
   --hero: #ff7a3d;
@@ -29,12 +31,13 @@
 }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+html { background: #5b4636; }   /* any sliver below the page matches the bottom bar */
 body {
   margin: 0; background: var(--sky); color: var(--ink); font-family: var(--body);
   overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-#stage { position: fixed; left: 0; right: 0; top: 0; bottom: var(--foot); width: 100%; height: calc(100% - var(--foot)); display: block; }
+#stage { position: fixed; left: 0; right: 0; top: 0; width: 100%; height: calc(100% + var(--gap) - var(--foot)); display: block; }
 #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 
 .hud {
@@ -82,12 +85,13 @@ body.net #nametag { display: none; }   /* friends game: the score chips already 
   display: flex; flex-direction: column; gap: 10px; align-items: stretch;
 }
 .side {   /* the icon buttons sit in a bar along the bottom of the screen */
-  position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot); box-sizing: border-box;
-  padding: 6px max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
+  position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--gap)); height: var(--foot); box-sizing: border-box;
+  padding: 5px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
   display: flex; flex-direction: row; justify-content: center; align-items: flex-start; gap: 6px;
   background: #5b4636; border-top: 3px solid var(--ink);
 }
-.side .sbtn { flex: 0 1 54px; min-width: 0; }
+.side .sbtn { flex: 0 1 54px; min-width: 0; height: 48px; border-radius: 15px; }
+.side .sbtn .ic { font-size: 21px; }
 .sbtn {
   width: 54px; height: 54px; padding: 0; border-radius: 18px; border-width: 2.5px; box-shadow: 0 3px 0 var(--ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; background: rgba(255,250,240,.92);
@@ -174,7 +178,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pinkeys button { height: 56px; font-size: 26px; padding: 0; }
 #pinMsg { min-height: 1.4em; font-weight: 800; }
 .joy {
-  position: fixed; bottom: calc(var(--foot) + 12px); width: 132px; height: 132px; border-radius: 50%;
+  position: fixed; bottom: calc(var(--base) + 12px); width: 132px; height: 132px; border-radius: 50%;
   background: rgba(255, 250, 240, .28); border: 3px solid rgba(35, 48, 74, .55); touch-action: none; -webkit-user-select: none; user-select: none;
 }
 #joyL { left: max(18px, env(safe-area-inset-left, 0px)); }
@@ -219,7 +223,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 100px); }
 #talk {
-  position: fixed; left: 50%; bottom: calc(var(--foot) + 26px); width: 66px; height: 66px; margin-left: -33px;
+  position: fixed; left: 50%; bottom: calc(var(--base) + 16px); width: 60px; height: 60px; margin-left: -30px;
   border-radius: 50%; padding: 0; font-size: 13px; line-height: 1.05; background: #ffe08a; touch-action: none;
 }
 body.surv #action { font-size: clamp(30px, 9vw, 52px); }
@@ -234,6 +238,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 @keyframes sready { 50% { transform: scale(1.1); } }
 #photoBtn { background: #d8f0ff; }
 #goSimon { font-size: 22px; padding: 10px; border-radius: 20px; background: #c9f0ff; }
+body.menu .joy, body.menu .parc, body.menu #side, body.menu #talk { display: none !important; }   /* back on the start screen */
 body.ss .joy, body.ss #powerBtn, body.ss #heroBtn, body.ss #camBtn, body.ss #buddyBtn, body.ss #rideBtn, body.ss #photoBtn, body.ss #mzBtn, body.ss #powers, body.ss #ballOpts { display: none !important; }
 #ss { position: fixed; inset: 0; pointer-events: none; }
 #ssCall {
@@ -244,13 +249,13 @@ body.ss .joy, body.ss #powerBtn, body.ss #heroBtn, body.ss #camBtn, body.ss #bud
 #ssCall b { color: var(--hero); display: block; white-space: nowrap; }
 body.ss #action { font-size: clamp(30px, 9vw, 52px); }
 body.ss.net #ssCall { top: calc(env(safe-area-inset-top, 0px) + 100px); }
-body.ss #talk { left: auto; margin-left: 0; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--foot) + 10px); }
-body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
+body.ss #talk { left: auto; margin-left: 0; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--base) + 10px); }
+body.ss.net #ssPanel { bottom: calc(var(--base) + 84px); }
 #ssCall.good { background: #d8f5d0; } #ssCall.bad { background: #ffd2bf; }
 #ssCall.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
 #ssIcon { font-size: 1.5em; line-height: 1; }
 #ssCamBox {
-  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(var(--foot) + 10px);
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(var(--base) + 10px);
   width: 34vw; max-width: 210px; aspect-ratio: 3 / 4; border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; background: #23304a; box-shadow: 0 4px 0 var(--ink);
 }
 #ssVid { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
@@ -258,7 +263,7 @@ body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
 #ssSee { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12px; font-weight: 800; color: #fff; background: rgba(35,48,74,.78); padding: 4px 6px; text-align: center; line-height: 1.2; }
 #ssSee:empty { display: none; }
 #ssPanel {
-  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--foot) + 10px);
+  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--base) + 10px);
   left: calc(max(12px, env(safe-area-inset-left, 0px)) + min(34vw, 210px) + 12px); display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
 }
 #ssMsg { background: #fff3c4; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; text-align: center; margin: 0; }
@@ -267,42 +272,20 @@ body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
 #ssList { background: rgba(255,250,240,.94); border: 2px solid var(--ink); border-radius: 14px; padding: 4px 10px; font-size: 14px; font-weight: 800; }
 .ssRow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .ssRow.outRow { opacity: .5; }
-/* favourite buttons: 2 big buttons above each joystick (beside it when the phone is sideways) */
-.favs { position: fixed; bottom: calc(var(--foot) + 138px); width: 132px; display: flex; justify-content: space-between; touch-action: none; }
-#favL { left: max(18px, env(safe-area-inset-left, 0px)); }
-#favR { right: max(18px, env(safe-area-inset-right, 0px)); }
-.fav {
-  width: 60px; height: 60px; padding: 0; border-radius: 50%; border-width: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  background: #ffe08a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+/* power buttons: 3 big buttons curling over each joystick (the hero's first 6 powers) */
+.parc { position: fixed; bottom: calc(var(--base) + 12px); width: 132px; height: 132px; pointer-events: none; z-index: 5; }
+#parcL { left: max(18px, env(safe-area-inset-left, 0px)); }
+#parcR { right: max(18px, env(safe-area-inset-right, 0px)); }
+.pb {
+  position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0; border-radius: 50%; border-width: 3px; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #ffe08a;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-#favR .fav { background: #e3d4ff; }
-.fav .ic { font-size: 27px; line-height: 1; pointer-events: none; }
-.fav .lb { font-size: 9px; line-height: 1; font-weight: 800; max-width: 54px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
-.fav.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
-@media (orientation: landscape) and (max-height: 520px) {
-  .favs { bottom: calc(var(--foot) + 12px); width: auto; height: 132px; flex-direction: column; }
-  #favL { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 142px); }
-  #favR { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 142px); }
-}
-body.ss .favs { display: none !important; }
-#favPick { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(35,48,74,.5);
-  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 14px; }
-#favPick .card { max-width: 420px; max-height: 100%; overflow-y: auto; gap: 10px; }
-#favPick h1 { font-size: 30px; }
-#favSlots { display: grid; grid-template-columns: 1fr 1fr 14px 1fr 1fr; gap: 6px; align-items: end; }
-#favSlots .side-lb { grid-column: span 2; font-weight: 800; font-size: 13px; text-align: center; }
-#favSlots .gap { grid-row: span 2; }
-.fslot { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 12px; line-height: 1.1; background: #ffe08a; border-radius: 18px; }
-.fslot.r { background: #e3d4ff; }
-.fslot .ic { font-size: 26px; line-height: 1.1; }
-.fslot[aria-pressed="true"] { outline: 4px solid var(--hero); outline-offset: 2px; }
-#favList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-#favList button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 13px; line-height: 1.1; background: #fff; }
-#favList button .ic { font-size: 24px; line-height: 1.15; }
-#favList button[aria-pressed="true"] { background: #b8f0e6; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
-#favList .mv { background: #fff3c4; }
-#favDone { font-size: 22px; padding: 8px; border-radius: 18px; background: var(--sun); }
-.powers .favset { background: #ffe08a; }
+#parcR .pb { background: #e3d4ff; }
+.pb .ic { font-size: 25px; line-height: 1; pointer-events: none; }
+.pb .lb { font-size: 8.5px; line-height: 1; font-weight: 800; max-width: 52px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.pb.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
+body.ss .parc { display: none !important; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 /* start screen: swipe rows (hero, game, options), one Play button, how-to text behind (i) */
 #introCard, #intro .sub { max-width: 440px; gap: 8px; padding: 14px 0 18px; }
@@ -392,7 +375,7 @@ body.ss .favs { display: none !important; }
     <label for="sens">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
     <label for="sensorDbg">Show sensor numbers <input id="sensorDbg" type="checkbox"></label>
     <div id="readout" hidden></div>
-    <button id="favEdit" class="small" type="button">⭐ Change favourite buttons</button>
+    <button id="ballEdit" class="small" type="button" hidden>🔮 Floyd's energy ball</button>
   </div>
   <div id="pad" class="pad">
     <div id="powers" class="row powers" hidden></div>
@@ -401,34 +384,28 @@ body.ss .favs { display: none !important; }
 </div>
 
 <div id="side" class="side">
-  <button id="powerBtn" class="sbtn powersToggle" aria-expanded="false" aria-label="Powers"><span class="ic">⚡</span><span class="lb">Powers</span></button>
+  <button id="powerBtn" class="sbtn powersToggle" aria-expanded="false" aria-label="Powers" hidden><span class="ic">⚡</span><span class="lb">Powers</span></button>
   <button id="heroBtn" class="sbtn" aria-label="Switch hero"><span class="ic">🔄</span><span class="lb">Switch</span></button>
   <button id="camBtn" class="sbtn" aria-label="Camera"><span class="ic">📷</span><span class="lb">Camera</span></button>
   <button id="setBtn" class="sbtn" aria-label="Settings"><span class="ic">⚙️</span><span class="lb">Settings</span></button>
   <button id="modeBtn" class="sbtn" aria-label="Rescue"><span class="ic">🐾</span><span class="lb">Rescue</span></button>
+  <button id="gamesBtn" class="sbtn" aria-label="Pick a different game"><span class="ic">🎮</span><span class="lb">Games</span></button>
   <button id="buddyBtn" class="sbtn" aria-label="Wait" hidden><span class="ic">✋</span><span class="lb">Wait</span></button>
   <button id="rideBtn" class="sbtn" aria-label="Ride" hidden><span class="ic">🐾</span><span class="lb">Ride</span></button>
   <button id="photoBtn" class="sbtn" aria-label="Photo" hidden><span class="ic">📸</span><span class="lb">Photo</span></button>
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
 </div>
 
-<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump, keep holding up to fly"><div class="knob"></div><span class="jl jl-u">Jump</span></div>
-<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left run faster, right somersault, tap for power">
+<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
+<div id="joyR" class="joy" hidden aria-label="Actions: up jump (hold to fly), down slide, left somersault, right run faster">
   <div class="knob"></div>
-  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Run<br>faster</span><span class="jl jl-r">Somer<br>sault</span><span class="jl jl-c">tap: Power</span>
+  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
 </div>
 
-<div id="favL" class="favs" hidden><button class="fav" data-slot="0"></button><button class="fav" data-slot="1"></button></div>
-<div id="favR" class="favs" hidden><button class="fav" data-slot="2"></button><button class="fav" data-slot="3"></button></div>
-<div id="favPick" hidden role="dialog" aria-modal="true" aria-labelledby="favTitle">
-  <div class="card">
-    <h1 id="favTitle">Favourite buttons</h1>
-    <p>Tap a button, then pick what it does. Each hero remembers their own.</p>
-    <div id="favSlots"></div>
-    <div id="favList"></div>
-    <button id="favDone">Done</button>
-  </div>
 </div>
+
+<div id="parcL" class="parc" hidden></div>
+<div id="parcR" class="parc" hidden></div>
 
 <button id="talk" hidden aria-label="Hold to talk to your friends">Hold<br>to talk</button>
 
@@ -656,13 +633,32 @@ const look = {
 // ---------- canvas ----------
 const cv = document.getElementById("stage"), ctx = cv.getContext("2d");
 let W = 0, H = 0, DPR = 1;
+// iPhone home-screen apps can leave the bottom of the screen outside the page; measure it so the bar reaches the real bottom
+function fitScreen() {
+  let gap = 0;
+  const solo = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  if (solo && screen.width && screen.height) {
+    const tall = window.innerHeight >= window.innerWidth;
+    const sh = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    gap = Math.round(sh - window.innerHeight);
+    if (gap < 0 || gap > 140) gap = 0;
+  }
+  document.documentElement.style.setProperty("--gap", gap + "px");
+}
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 3);
+  fitScreen();
   W = cv.clientWidth || window.innerWidth; H = cv.clientHeight || window.innerHeight;   // the canvas stops above the button bar
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 window.addEventListener("resize", resize); resize();
+// keep the drawing 1:1 with the screen: if the canvas box changes size without a resize event (iPhone bars, rotating,
+// the bottom bar settling), redraw at the new size so heroes never get stretched thin or squashed
+window.addEventListener("orientationchange", () => setTimeout(resize, 250));
+if (window.visualViewport) visualViewport.addEventListener("resize", resize);
+if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(cv.clientWidth - W) > 0.5 || Math.abs(cv.clientHeight - H) > 0.5) resize(); }).observe(cv);
+setInterval(() => { if (Math.abs(cv.clientWidth - W) > 0.5 || Math.abs(cv.clientHeight - H) > 0.5) resize(); }, 500);
 
 // ---------- audio (synthesized cartoon sounds) ----------
 let ac = null, master = null, noiseBuf = null, soundOn = true;
@@ -1097,7 +1093,6 @@ try { const b = JSON.parse(localStorage.getItem("fmj-ball") || "null"); if (b &&
 const ballOpts = document.getElementById("ballOpts");
 function buildPowers() {
   powersEl.textContent = "";
-  const fb = document.createElement("button"); fb.className = "favset"; fb.dataset.favs = "1"; fb.innerHTML = '<span class="ic">⭐</span>Favourites'; powersEl.appendChild(fb);
   POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.innerHTML = '<span class="ic">' + ((FX[id] && FX[id].icon) || ICON[id] || "✨") + '</span>' + label; powersEl.appendChild(b); });
   buildBallOpts();
 }
@@ -1105,7 +1100,7 @@ function buildBallOpts() {
   ballOpts.textContent = "";
   if (hero !== "floyd") { ballOpts.hidden = true; return; }
   const mk = (label, attrs, pressed, cls, icon) => { const b = document.createElement("button"); b.innerHTML = (icon ? '<span class="ic">' + icon + '</span>' : "") + label; Object.assign(b.dataset, attrs); if (pressed != null) b.setAttribute("aria-pressed", String(pressed)); if (cls) b.className = cls; ballOpts.appendChild(b); };
-  mk("‹ Powers", { back: 1 }, null, "back");
+  mk("✓ Done", { back: 1 }, null, "back");
   const h = document.createElement("span"); h.className = "optlabel"; h.textContent = "Ball:"; ballOpts.appendChild(h);
   BALL_STYLES.forEach(([id, l]) => mk(l, { ballStyle: id }, ball.style === id, null, ICON[id]));
   const h2 = document.createElement("span"); h2.className = "optlabel"; h2.textContent = "Strength:"; ballOpts.appendChild(h2);
@@ -1114,7 +1109,7 @@ function buildBallOpts() {
 }
 ballOpts.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.back) { ballOpts.hidden = true; powersEl.hidden = false; return; }
+  if (b.dataset.back) { ballOpts.hidden = true; return; }
   if (b.dataset.ballStyle) ball.style = b.dataset.ballStyle;
   else if (b.dataset.ballPower) ball.power = +b.dataset.ballPower;
   else return;
@@ -1173,7 +1168,8 @@ function setHero(h) {
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
   document.getElementById("nametag").textContent = HEROES[h].name;
   buildPowers();
-  if (window.favsReady) renderFavs();
+  if (window.arcsReady) drawArcs();
+  const be = document.getElementById("ballEdit"); if (be) be.hidden = h !== "floyd";
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
@@ -4043,7 +4039,7 @@ function drawDino(now) {
   if (Math.random() < (glow ? 0.5 : 0.03)) particles.push({ x: gx - (10 + Math.random() * 70) * s, y: gy - pose.y * S() - (75 + Math.random() * 20) * s, vx: -20, vy: 30, life: 1, size: 3, kind: "dust", color: "#9cff3a" });
   if (roaring) {
     for (let i = 0; i < 5; i++) {
-      const r = ((el * 320 + i * 70) % 340) * s;
+      const r = (((el * 320 + i * 70) % 340 + 340) % 340) * s;   // never negative (a friend's roar can start a moment 'early')
       ctx.globalAlpha = Math.max(0, 1 - r / (340 * s));
       ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.9)" : "rgba(156,255,58,.85)"; ctx.lineWidth = (8 - i) * s;
       ctx.beginPath(); ctx.arc(gx + 100 * s, gy - pose.y * S() - 100 * s, r, -1.1, 1.1); ctx.stroke();
@@ -4206,10 +4202,9 @@ function makeJoy(id) {
   return j;
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
-const FLICK = { up: "jump", down: "slide", left: "sprint", right: "somersault" };
+const FLICK = { up: "jump", down: "slide", left: "somersault", right: "sprint" };
 const DEFAULT_POWER = { floyd: "ball", nia: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
-joyR.onTap = () => doAction("power");
 function doAction(a) {
   if (a === "power") {
     if (hero === "nia") manualAct(null, NIA_FORMS[(niaForm + 1) % NIA_FORMS.length].id);
@@ -4223,16 +4218,12 @@ function doAction(a) {
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
 }
-// ---------- favourite buttons: 2 big buttons by each joystick, each set to any move or power, remembered per hero ----------
-const FAV_MOVES = [["jump", "Jump", "⬆️"], ["sprint", "Run faster", "🏃"], ["somersault", "Somersault", "🤸"], ["slide", "Slide", "🛝"]];
-const favEls = [...document.querySelectorAll(".fav")];
-let favJumpPid = null;
-// Jump turns into Fly when you keep holding it: left stick up, right stick flicked up, or a Jump favourite button
-const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6) || favJumpPid != null;
+// left stick up = fly; right stick up = jump, and keep holding it up to fly
+const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6);
 let upAt = 0, upWas = false;
 function freePlayUp(now) {
   const up = upHeld(), lUp = joyL.active && joyL.y < -0.6;
-  if (lUp && !freeLUp) doAction("jump");   // left stick pushed up = jump
+  if (lUp && !freeLUp && state.name !== "fly") { clearTimeout(manualTimer); setState("fly", now); }   // left stick up = fly
   freeLUp = lUp;
   if (up && !upWas) upAt = now;
   if (up && now - upAt > 420 && state.name !== "fly" && !NO_FLY[hero] && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) { clearTimeout(manualTimer); setState("fly", now); }
@@ -4240,83 +4231,29 @@ function freePlayUp(now) {
   upWas = up;
 }
 let freeLUp = false;
-let favStore = {};
-try { favStore = JSON.parse(localStorage.getItem("fmj-favs") || "{}") || {}; } catch (e) {}
-const favChoices = h => FAV_MOVES.map(m => "m:" + m[0]).concat(POWERS[h].map(p => "p:" + p[0]));
-function favDefaults(h) {
-  const p1 = DEFAULT_POWER[h] || POWERS[h][0][0], p2 = (POWERS[h].find(p => p[0] !== p1) || POWERS[h][0])[0];
-  return ["m:jump", "m:sprint", "p:" + p1, "p:" + p2];
-}
-function favsOf(h) {
-  const ok = favChoices(h), d = favDefaults(h), s = favStore[h];
-  return d.map((k, i) => s && ok.includes(s[i]) ? s[i] : k);
-}
-function favInfo(k) {
-  const id = k.slice(2);
-  if (k[0] === "m") { const m = FAV_MOVES.find(x => x[0] === id); return { label: m[1], icon: m[2] }; }
-  const p = (POWERS[hero].find(x => x[0] === id) || [id, id]);
-  return { label: p[1], icon: (FX[id] && FX[id].icon) || ICON[id] || "✨" };
-}
-function renderFavs() {
-  const f = favsOf(hero);
-  favEls.forEach((b, i) => { const n = favInfo(f[i]); b.innerHTML = '<span class="ic">' + n.icon + '</span><span class="lb">' + n.label + '</span>'; b.setAttribute("aria-label", n.label); });
-  if (!favPick.hidden) drawFavPick();
-}
-function useFav(k) {
-  const id = k.slice(2);
-  if (k[0] === "m") doAction(id); else manualAct(null, id);
-}
-favEls.forEach(b => {
-  b.addEventListener("pointerdown", e => {
-    e.preventDefault(); initAudio();
-    b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140);
-    const k = favsOf(hero)[+b.dataset.slot];
-    if (k === "m:jump") { favJumpPid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (_) {} }
-    useFav(k);
-  });
-  const up = e => { if (e.pointerId === favJumpPid) favJumpPid = null; };
-  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
-  b.addEventListener("click", e => e.preventDefault());
-  b.addEventListener("contextmenu", e => e.preventDefault());
-});
-// the picker: tap one of the 4 buttons, then tap what it should do
-const favPick = document.getElementById("favPick"), favSlotsEl = document.getElementById("favSlots"), favListEl = document.getElementById("favList");
-let favSel = 0;
-function drawFavPick() {
-  const f = favsOf(hero);
-  favSlotsEl.innerHTML = '<span class="side-lb">Left side</span><span class="gap"></span><span class="side-lb">Right side</span>';
-  f.forEach((k, i) => {
-    const n = favInfo(k), b = document.createElement("button");
-    b.className = "fslot" + (i > 1 ? " r" : ""); b.dataset.slot = i; b.setAttribute("aria-pressed", String(i === favSel));
-    b.innerHTML = '<span class="ic">' + n.icon + '</span>' + n.label;
-    favSlotsEl.appendChild(b);
-  });
-  favListEl.textContent = "";
-  favChoices(hero).forEach(k => {
-    const n = favInfo(k), b = document.createElement("button");
-    b.dataset.fav = k; b.className = k[0] === "m" ? "mv" : ""; b.setAttribute("aria-pressed", String(f[favSel] === k));
-    b.innerHTML = '<span class="ic">' + n.icon + '</span>' + n.label;
-    favListEl.appendChild(b);
+// ---------- power buttons: 3 big buttons curling over each joystick, the hero's first 6 powers (main power first) ----------
+const ARC_L = [-118, -77, -36], ARC_R = [-62, -103, -144];   // degrees round each stick, starting from the outside edge
+const arcPowers = () => [...new Set([DEFAULT_POWER[hero], ...POWERS[hero].map(p => p[0])].filter(id => id && POWERS[hero].some(p => p[0] === id)))].slice(0, 6);
+const pwIcon = id => (FX[id] && FX[id].icon) || ICON[id] || "✨";
+const pwName = id => (POWERS[hero].find(p => p[0] === id) || [id, id])[1];
+function drawArcs() {
+  const ids = arcPowers();
+  [["parcL", ARC_L, 0], ["parcR", ARC_R, 3]].forEach(([el, angs, o]) => {
+    const box = document.getElementById(el); box.textContent = "";
+    angs.forEach((a, k) => {
+      const id = ids[o + k]; if (!id) return;
+      const t = a * Math.PI / 180, b = document.createElement("button");
+      b.className = "pb"; b.dataset.power = id; b.setAttribute("aria-label", pwName(id));
+      b.innerHTML = '<span class="ic">' + pwIcon(id) + '</span><span class="lb">' + pwName(id) + '</span>';
+      b.style.left = (66 + Math.cos(t) * 98) + "px"; b.style.top = (66 + Math.sin(t) * 98) + "px";
+      b.addEventListener("pointerdown", e => { e.preventDefault(); initAudio(); b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); manualAct(null, id); });
+      b.addEventListener("contextmenu", e => e.preventDefault());
+      box.appendChild(b);
+    });
   });
 }
-function openFavPick(slot) {
-  favSel = slot || 0; favPick.hidden = false; drawFavPick();
-  powersEl.hidden = true; ballOpts.hidden = true; powerBtn.setAttribute("aria-expanded", "false");
-}
-favSlotsEl.addEventListener("click", e => { const b = e.target.closest("button[data-slot]"); if (!b) return; favSel = +b.dataset.slot; initAudio(); sfx.pop(); drawFavPick(); });
-favListEl.addEventListener("click", e => {
-  const b = e.target.closest("button[data-fav]"); if (!b) return;
-  const f = favsOf(hero); f[favSel] = b.dataset.fav; favStore[hero] = f;
-  try { localStorage.setItem("fmj-favs", JSON.stringify(favStore)); } catch (_) {}
-  initAudio(); sfx.pop();
-  if (favSel < 3) favSel++;   // hop to the next button so setting all four is quick
-  renderFavs(); drawFavPick();
-});
-document.getElementById("favDone").addEventListener("click", () => { favPick.hidden = true; });
-favPick.addEventListener("click", e => { if (e.target === favPick) favPick.hidden = true; });
-powersEl.addEventListener("click", e => { if (e.target.closest("button[data-favs]")) openFavPick(0); });
-document.getElementById("favEdit").addEventListener("click", () => { document.getElementById("settings").hidden = true; openFavPick(0); });
-window.favsReady = true; renderFavs();
+document.getElementById("ballEdit").addEventListener("click", () => { document.getElementById("settings").hidden = true; buildBallOpts(); ballOpts.hidden = false; powersEl.hidden = true; });
+window.arcsReady = true; drawArcs();
 
 let freeFace = 1, freeJoyWas = false;
 // Paul (2026-12-12): keep holding the right stick left or right to tumble on and on, one flip straight into the next
@@ -8395,8 +8332,15 @@ const maze = {
   },
   drawMap(now) {
     // a little map in the corner: tunnels you've explored, where the gears are, and where your friends are
-    // landscape: top-left corner; portrait: on the floor at the bottom left, above the joystick
-    const port = W < H, cw = port ? 22 : 26, ch2 = port ? 13 : 15, gx = port ? 30 : 36, gy2 = port ? 18 : 22, ox = port ? 16 : 52, oy = port ? groundY() + 22 : 12;
+    // landscape: top-left corner; portrait: at the top left, just under the score banner (Paul: keep it clear of the sticks)
+    // portrait: a small map beside the hero's name (Paul)
+    const port = W < H, cw = port ? 16 : 26, ch2 = port ? 10 : 15, gx = port ? 22 : 36, gy2 = port ? 13 : 22;
+    let ox = 52, oy = 12;
+    if (port) {
+      const row = document.querySelector(".hudrow"), r = row ? row.getBoundingClientRect() : null;
+      const first = row && [...row.children].find(c => c.offsetWidth); const fl = first ? first.getBoundingClientRect().left : W / 2 - 60;
+      ox = Math.max(12, fl - 10 - (gx * 4 + 6) + 8); oy = r ? r.top + r.height / 2 - (gy2 * 3 + 22) / 2 + 6 : 40;
+    }
     ctx.save();
     ctx.fillStyle = "rgba(20,14,10,.72)"; ctx.strokeStyle = "rgba(255,240,200,.6)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ox - 8, oy - 6, gx * 4 + 6, gy2 * 3 + 22, 10) : ctx.rect(ox - 8, oy - 6, gx * 4 + 6, gy2 * 3 + 22); ctx.fill(); ctx.stroke();
@@ -10551,7 +10495,7 @@ async function askMotion() {
 async function begin(mode, pre) {
   initAudio(); sfx.pop();
   const granted = pre !== undefined ? pre : await askMotion();
-  document.getElementById("intro").hidden = true;
+  document.getElementById("intro").hidden = true; document.body.classList.remove("menu");
   M.started = true; M.startedAt = performance.now();
   if (granted && window.DeviceMotionEvent) window.addEventListener("devicemotion", onMotion);
   else if (mode === "free") { sensorChecked = true; notice.textContent = "Motion access is off, so use the joysticks. Reload and tap Allow to move the phone instead."; notice.hidden = false; setTimeout(() => { notice.hidden = true; }, 6000); }
@@ -10562,7 +10506,7 @@ async function begin(mode, pre) {
   if (mode === "maze") { sensorChecked = true; game.mode = "maze"; game.start(); }
   if (mode === "simon") { sensorChecked = true; game.mode = "simon"; game.start(); }
   if (mode === "sky") { sensorChecked = true; game.mode = "sky"; game.start(); }
-  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("favL").hidden = false; document.getElementById("favR").hidden = false;
+  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("parcL").hidden = false; document.getElementById("parcR").hidden = false;
   keepAwake();
   bell.open();
 }
@@ -10591,6 +10535,15 @@ document.querySelectorAll(".schoice").forEach(b => b.addEventListener("click", (
 pickStage(pickedStage);
 document.getElementById("goSurv").addEventListener("click", () => { surv.stage = pickedStage; begin("survivor"); });
 document.getElementById("modeBtn").addEventListener("click", () => { initAudio(); game.on ? game.stop() : game.start(); });
+// Games: stop this game and go back to the start screen to pick another one (and a hero)
+document.getElementById("gamesBtn").addEventListener("click", () => {
+  initAudio(); sfx.pop();
+  document.getElementById("win").hidden = true;
+  if (game.on) game.stop();
+  powersEl.hidden = true; ballOpts.hidden = true; document.getElementById("settings").hidden = true;
+  document.getElementById("intro").hidden = false; introCard.hidden = false; lobby.hidden = true; document.getElementById("intro").scrollTop = 0;
+  document.body.classList.add("menu");
+});
 document.getElementById("again").addEventListener("click", () => {
   document.getElementById("win").hidden = true;
   if (net.role === "guest") { net.send({ t: "again" }); return; }
