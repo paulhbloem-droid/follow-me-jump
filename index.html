@@ -1023,7 +1023,7 @@ function manualAct(act, powerId) {
     if (state.name === "fusion") state.name = "idle";   // allow switching powers straight away
   }
   // Paul (2026-12-09): a somersault while flying keeps your height; you only come down once you stop flying
-  const airFlip = !game.on && (act === "somersault" || act === "backflip") && (state.name === "fly" || (state.name === "flip" && state.flyFlip));
+  const airFlip = (act === "somersault" || act === "backflip") && (state.name === "fly" || (state.name === "flip" && state.flyFlip));
   state.flyFlip = airFlip;
   if (act === "somersault" || act === "backflip") { state.dir = act === "somersault" ? 1 : -1; act = "flip"; if (state.name === "flip") state.name = "idle"; }
   clearTimeout(manualTimer);
@@ -1174,7 +1174,7 @@ function targetPose(now, dt) {
     else y = pose.y;
     Object.assign(p, { y, rot, sy: sy * (1 - tk * 0.2), sx: sx * (1 - tk * 0.14),   // squeezed small and round
       legF: 0.4 + tk * 2.15, legB: 0.3 + tk * 2.2, kneeF: 0.3 + tk * 2.75, kneeB: 0.3 + tk * 2.8, armF: 0.6 - tk * 0.9, armB: 0.4 - tk * 0.75, mouth: 2, eyes: 1 });
-    if (st === "flip" && B.u >= 1 && manualUntil < now) { if (state.flyFlip && !game.on) backToFly(now); else { pose.rot = 0; setState("idle", now); } }
+    if (st === "flip" && B.u >= 1 && manualUntil < now) { if (state.flyFlip && !game.on) backToFly(now); else { state.flyFlip = false; pose.rot = 0; setState("idle", now); } }
     if (st === "superjump" && B.land >= 1 && manualUntil < now) { pose.rot = 0; setState(game.on ? (game.ground ? "idle" : "air") : "idle", now); }
   } else if (st === "jump") {
     const u = Math.min(1, el / 0.8);
