@@ -331,7 +331,7 @@ body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
     <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost animals and carry them one at a time to a safe pen, and watch out for rolling logs, mud and boulders.</p>
     <ul class="moves">
       <li><b>Walk</b><span>small, slow bounces</span></li>
-      <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Rover's Zoomies make you dash)</span></li>
+      <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Pete's Zoomies make you dash)</span></li>
       <li><b>Jump</b><span>a fast hop upward</span></li>
       <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
       <li><b>Slide</b><span>swoop it down quickly</span></li>
@@ -343,8 +343,9 @@ body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
       <button class="choice" data-hero="kenji" aria-pressed="false">Kenji<small>shadow ninja</small></button>
       <button class="choice" data-hero="juniper" aria-pressed="false">Juniper<small>forest ninja</small></button>
       <button class="choice" data-hero="dino" aria-pressed="false">Red Dino<small>poison spikes</small></button>
-      <button class="choice" data-hero="rover" aria-pressed="false">Rocket Rover<small>super dog</small></button>
-      <button class="choice" data-hero="kit" aria-pressed="false">Kit Comet<small>star cat</small></button>
+      <button class="choice" data-hero="rover" aria-pressed="false">Pete<small>super dog</small></button>
+      <button class="choice" data-hero="kit" aria-pressed="false">Kit Comet<small>star cat girl</small></button>
+      <button class="choice" data-hero="fireman" aria-pressed="false">Fireman Fitz<small>firefighter</small></button>
       <button class="choice" data-hero="sprocket" aria-pressed="false">Sprocket<small>robot</small></button>
       <button class="choice" data-hero="owlivia" aria-pressed="false">Owlivia<small>night owl</small></button>
       <button class="choice" data-hero="ptero" aria-pressed="false">Skyla<small>flying dino</small></button>
@@ -594,6 +595,13 @@ const sfx = {
   },
   blast() { tone("sawtooth", 160, 40, 0.5, 0.12); hiss(0.6, 0.3, "lowpass", 3000, 200, 0.8); tone("sine", 600, 1800, 0.25, 0.12); },
   sniff() { for (let i = 0; i < 5; i++) hiss(0.08, 0.16, "bandpass", 1600, 2600, 4, i * 0.15); tone("sine", 900, 1300, 0.15, 0.05, { at: 0.8 }); },
+  jet() { hiss(1.6, 0.26, "bandpass", 1800, 1200, 0.9); hiss(1.5, 0.12, "highpass", 5000, 3500, 1, 0.1); tone("sine", 160, 120, 1.2, 0.05, { vib: 8, vibF: 18 }); },
+  ladder() { for (let i = 0; i < 6; i++) tone("square", 520 + i * 90, 600 + i * 90, 0.05, 0.05, { at: i * 0.1 }); tone("triangle", 880, 1320, 0.25, 0.08, { at: 0.65 }); },
+  siren() { [0, 0.45, 0.9].forEach(at => { tone("sawtooth", 700, 1100, 0.22, 0.045, { at }); tone("sawtooth", 1100, 700, 0.22, 0.045, { at: at + 0.22 }); }); },
+  growl() { tone("sawtooth", 78, 70, 1.1, 0.12, { vib: 9, vibF: 21 }); hiss(1.1, 0.07, "lowpass", 380, 260, 2); tone("square", 110, 96, 1.0, 0.025, { vib: 14, vibF: 17 }); },
+  yip() { tone("square", 1100, 700, 0.07, 0.07); tone("triangle", 1500, 900, 0.06, 0.05, { at: 0.02 }); },
+  lick() { [0, 0.16, 0.32].forEach(at => { hiss(0.07, 0.12, "bandpass", 2600, 1500, 3, at); tone("sine", 900, 1400, 0.05, 0.03, { at }); }); },
+  happyBarks() { [0, 0.18, 0.42, 0.6].forEach((at, i) => { tone("square", 860 + i * 30, 470, 0.07, 0.08, { at }); hiss(0.06, 0.12, "bandpass", 1500, 900, 2, at); }); },
   megaBark() { [0, 0.24, 0.48].forEach(at => { tone("square", 560, 260, 0.13, 0.12, { at }); tone("sawtooth", 280, 130, 0.15, 0.08, { at }); hiss(0.1, 0.2, "bandpass", 1300, 700, 2, at); }); },
   boomerang() { for (let i = 0; i < 7; i++) hiss(0.12, 0.12, "bandpass", 500 + (i % 3) * 400, 1500, 3, i * 0.14); },
   slime() { [0, 0.18, 0.36].forEach(at => { tone("sine", 320, 90, 0.16, 0.18, { at }); hiss(0.1, 0.1, "lowpass", 900, 300, 2, at); }); },
@@ -712,7 +720,7 @@ function detect(now) {
 // ---------- state machine ----------
 const POWERS = {
   floyd: [["ball", "Energy ball"], ["fire", "Fire"], ["ice", "Ice"], ["lightning", "Lightning"], ["earth", "Earth"], ["fusion", "Fusion"], ["tornado", "Tornado boost"]],
-  nia: [["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"],
+  nia: [["waterblast", "Water blast"], ["wave", "Wave"], ["ice", "Ice"], ["snow", "Snow"], ["rain", "Rain"], ["steam", "Steam"], ["shield", "Shield"], ["self", "Turn to water"],
     ["whirlpool", "Whirlpool"], ["geyser", "Geyser"], ["bubbles", "Bubble trap"], ["hail", "Hailstorm"], ["surf", "Wave surf"], ["tornado", "Tornado"]],
   kenji: [["moonstar", "Moon shuriken"], ["shadowclone", "Shadow clones"], ["smokebomb", "Smoke bomb"], ["moonslash", "Crescent slash"],
     ["shadowstep", "Shadow step"], ["eclipse", "Eclipse shield"], ["ninjasense", "Ninja sense"], ["starfall", "Starfall"], ["tornado", "Tornado"]],
@@ -724,6 +732,8 @@ const POWERS = {
     ["pawshield", "Paw shield"], ["slobber", "Slobber splash"], ["copter", "Tail copter"]],
   kit: [["claws", "Star claws"], ["pounce", "Comet pounce"], ["moonshield", "Moon shield"], ["nightvision", "Night vision"], ["stardust", "Stardust storm"],
     ["hiss", "Hiss blast"], ["yarn", "Yarn lasso"], ["purr", "Purr power"]],
+  fireman: [["hose", "Hose blast"], ["ladder", "Ladder up"], ["axe", "Axe chop"], ["siren", "Siren dash"], ["foam", "Foam shield"],
+    ["waterbomb", "Water bombs"], ["heatvision", "Heat vision"], ["sprinkler", "Sprinkler rain"]],
   sprocket: [["laser", "Laser eyes"], ["rocketfist", "Rocket fist"], ["magnet", "Mega magnet"], ["forcefield", "Force field"], ["jet", "Jet boost"],
     ["drill", "Drill down"], ["scan", "Scanner"], ["minibots", "Mini bots"]],
   owlivia: [["feathers", "Feather darts"], ["gust", "Wing gust"], ["hypno", "Hypno eyes"], ["owlsight", "Owl sight"], ["swoop", "Silent swoop"],
@@ -745,6 +755,7 @@ const FX = {
   bubbles: { label: "BUBBLE TRAP!", icon: "🫧", kind: "shot", sp: "bubble", n: 7, c: "#8fe3ff", snd: "bubble" },
   hail: { label: "HAILSTORM!", icon: "🌨️", kind: "rainfx", sp: "hail", c: "#e6f8ff", snd: "ice" },
   surf: { label: "WAVE SURF!", icon: "🏄", kind: "boost", c: "#3fb8ff", snd: "wave" },
+  waterblast: { label: "WATER BLAST!", icon: "💦", kind: "jet", arms: 2, c: "#2fa8ff", c2: "#e6fbff", snd: "jet" },   // straight out of both outstretched arms (Paul, 2026-12-12)
   // Kenji, the shadow ninja
   moonstar: { label: "MOON SHURIKEN!", icon: "✴️", kind: "shot", sp: "shuriken", n: 5, snd: "shing" },
   shadowclone: { label: "SHADOW CLONES!", icon: "👥", kind: "clones", c: "90,50,170", c2: "#c9a6ff", word: "POOF!", snd: "whoosh" },
@@ -769,7 +780,7 @@ const FX = {
   tailspin: { label: "TAIL SPIN!", icon: "💫", kind: "swirl", c: "#ff3a3a", c2: "#9cff3a", snd: "whirl" },
   stomp: { label: "EARTHQUAKE STOMP!", icon: "🦶", kind: "quake", c: "#8a6a4a", snd: "earth" },
   charge: { label: "DINO CHARGE!", icon: "🐾", kind: "boost", c: "#ff3a3a", snd: "tornado" },
-  // Rocket Rover, the super dog
+  // Pete, the super dog
   sniff: { label: "SUPER SNIFF!", icon: "👃", kind: "seek", sp: "nose", c: "#ffd23f", word: "SNIFF SNIFF!", snd: "sniff" },
   megabark: { label: "MEGA BARK!", icon: "📢", kind: "rings", c: "#ffd23f", c2: "#ffffff", word: "WOOF!", snd: "megaBark" },
   bone: { label: "BONE BOOMERANG!", icon: "🦴", kind: "shot", sp: "bone", n: 3, snd: "boomerang" },
@@ -787,6 +798,15 @@ const FX = {
   hiss: { label: "HISS BLAST!", icon: "😾", kind: "rings", c: "#b98cff", c2: "#ffffff", word: "HISSS!", snd: "catHiss" },
   yarn: { label: "YARN LASSO!", icon: "🧶", kind: "shot", sp: "yarn", n: 2, snd: "boing" },
   purr: { label: "PURR POWER!", icon: "💜", kind: "heal", c: "#ff7ad9", word: "purrrr", snd: "purr" },
+  // Fireman Fitz, the firefighter
+  hose: { label: "HOSE BLAST!", icon: "🚒", kind: "jet", arms: 2, nozzle: 1, c: "#3aa8ff", c2: "#ffffff", snd: "jet" },
+  ladder: { label: "LADDER UP!", icon: "🪜", kind: "ladder", c: "#e0302a", c2: "#dfe4ec", snd: "ladder" },
+  axe: { label: "AXE CHOP!", icon: "🪓", kind: "slash", c: "#ffcf3a", c2: "#ffffff", snd: "claw" },
+  siren: { label: "SIREN DASH!", icon: "🚨", kind: "boost", c: "#ff3a3a", snd: "siren" },
+  foam: { label: "FOAM SHIELD!", icon: "🫧", kind: "shield", sp: "hex", c: "235,245,255", c2: "#ffffff", snd: "shield" },
+  waterbomb: { label: "WATER BOMBS!", icon: "💧", kind: "shot", sp: "bubble", n: 5, c: "#5ac8ff", snd: "bubble" },
+  heatvision: { label: "HEAT VISION!", icon: "🌡️", kind: "seek", sp: "eye", c: "#ff7a3a", word: "I SEE THEM!", snd: "scan" },
+  sprinkler: { label: "SPRINKLER RAIN!", icon: "🌧️", kind: "rainfx", sp: "drop", c: "#8fd8ff", snd: "rain" },
   // Sprocket, the robot
   laser: { label: "LASER EYES!", icon: "🔴", kind: "beam", from: "eyes", thin: 1, c: "#ff2d3d", c2: "#ffffff", snd: "laser" },
   rocketfist: { label: "ROCKET FIST!", icon: "👊", kind: "shot", sp: "fist", n: 2, snd: "rocket" },
@@ -842,8 +862,8 @@ const FX = {
   sandblast: { label: "SAND BLAST!", icon: "🏜️", kind: "wind", c: "#c9962a", snd: "whoosh" },
   speedstomp: { label: "SPEED STOMP!", icon: "💥", kind: "quake", c: "#b5895a", snd: "earth" }
 };
-const BOOST_OF = { nia: "surf", kenji: "shadowstep", juniper: "bamboodash", dino: "charge", rover: "zoomies", kit: "pounce", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
-const HERO_ORDER = ["floyd", "nia", "kenji", "juniper", "dino", "rover", "kit", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
+const BOOST_OF = { nia: "surf", kenji: "shadowstep", juniper: "bamboodash", dino: "charge", rover: "zoomies", kit: "pounce", fireman: "siren", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
+const HERO_ORDER = ["floyd", "nia", "kenji", "juniper", "dino", "rover", "kit", "fireman", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
 let boostId = null;
 // Every hero can turn into a Tornado (Paul, 2026-12-09). Floyd's stays white and gold; the rest spin in their own colours: [ribbon, stripe, glow rgb].
 // Ninjas can turn into a Tornado (Paul, 2026-12-09: ninjas only). Floyd's stays white and gold; the others spin in their own colours: [ribbon, stripe, glow rgb].
@@ -891,7 +911,8 @@ const ICON = { fire: "🔥", ice: "❄️", lightning: "⚡", earth: "🪨", fus
 function sideBtn(id, icon, label) { const b = document.getElementById(id); b.innerHTML = '<span class="ic">' + icon + '</span><span class="lb">' + label + '</span>'; b.setAttribute("aria-label", label); }
 const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino: { name: "Red Dino", power: "SPIKE ATTACK!", btn: "Spikes" }, nia: { name: "Nia", power: "WATER POWER!", btn: "Water" },
   kenji: { name: "Kenji", power: "SHADOW POWER!", btn: "Shuriken" }, juniper: { name: "Juniper", power: "FOREST POWER!", btn: "Vines" },
-  rover: { name: "Rocket Rover", power: "WOOF POWER!", btn: "Bone" }, kit: { name: "Kit Comet", power: "STAR POWER!", btn: "Claws" },
+  rover: { name: "Pete", power: "WOOF POWER!", btn: "Bone" }, kit: { name: "Kit Comet", power: "STAR POWER!", btn: "Claws" },
+  fireman: { name: "Fireman Fitz", power: "FIRE RESCUE!", btn: "Hose" },
   sprocket: { name: "Sprocket", power: "ROBO POWER!", btn: "Laser" }, owlivia: { name: "Owlivia", power: "OWL POWER!", btn: "Feathers" },
   ptero: { name: "Skyla", power: "SKY POWER!", btn: "Screech" }, spino: { name: "Finn", power: "SPLASH POWER!", btn: "Water jet" },
   raptor: { name: "Boing", power: "BOUNCE POWER!", btn: "Claws" }, galli: { name: "Dash", power: "SPEED POWER!", btn: "Rock kick" } };
@@ -941,7 +962,7 @@ function setHero(h) {
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
+const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
 const NINJAS = { floyd: 1, nia: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
 const FREE_G = 3400;   // free-play jump gravity (a normal jump peaks at 150)
@@ -1042,7 +1063,7 @@ const groundY = () => H * 0.7;
 const charX = () => game.on ? (game.x - game.cam) * S() : W * 0.4;
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360));
 let worldX = 0, speed = 0, time = 0;
-const SPEED = { idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
+const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
 
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
@@ -1217,7 +1238,8 @@ function targetPose(now, dt) {
       Object.assign(p, { y: 0, rot: thrown ? 0.15 : -0.05, legF: 0.5, legB: -0.45, kneeF: 0.3, kneeB: 0.4, armF: thrown ? 1.75 : 1.45, armB: thrown ? 1.5 : 1.25, mouth: 2, eyes: 1 });
     } else if (FX[state.power] && hero !== "dino") {   // new powers: aim forward, crouch to hit the ground, or float with arms spread
       const kd = FX[state.power].kind, low = kd === "quake", fwd = ["beam", "shot", "rings", "slash", "magnet", "seek", "wind"].includes(kd);
-      if (fwd || low) Object.assign(p, { y: 0, rot: low ? 0.05 : 0.08, legF: 0.5, legB: -0.45, kneeF: low ? 0.7 : 0.3, kneeB: low ? 0.8 : 0.4, armF: low ? 0.6 : 1.65, armB: low ? 0.9 : 0.5 + Math.sin(t * 4) * 0.1, mouth: 2, eyes: 1 });
+      if (FX[state.power].arms) Object.assign(p, { y: 0, rot: 0.02, legF: 0.55, legB: -0.5, kneeF: 0.25, kneeB: 0.35, armF: 1.57, armB: 1.5 + Math.sin(t * 30) * 0.02, mouth: 2, eyes: 1 });   // both arms stretched straight out
+      else if (fwd || low) Object.assign(p, { y: 0, rot: low ? 0.05 : 0.08, legF: 0.5, legB: -0.45, kneeF: low ? 0.7 : 0.3, kneeB: low ? 0.8 : 0.4, armF: low ? 0.6 : 1.65, armB: low ? 0.9 : 0.5 + Math.sin(t * 4) * 0.1, mouth: 2, eyes: 1 });
       else Object.assign(p, { y: 30 * rise * (1 - fall) + Math.sin(t * 5) * 4, rot: 0, legF: 0.25, legB: -0.25, kneeF: 0.3, kneeB: 0.3, armF: 1.9, armB: 2.4, mouth: 2, eyes: 1 });
     } else
     Object.assign(p, { y: 45 * rise * (1 - fall) + Math.sin(t * 5) * 4, rot: 0, legF: 0.25, legB: -0.25, kneeF: 0.3, kneeB: 0.3, armF: el > 1.8 ? 1.6 : 2.9, armB: el > 1.8 ? -0.6 : 2.7, mouth: 2, eyes: 1 });
@@ -1234,6 +1256,8 @@ function targetPose(now, dt) {
     const b = Math.sin(t * 9) * Math.min(1, Math.abs(speed) / 150);
     Object.assign(p, { y: 0, rot: 0.05 + b * 0.03, legF: 1.55, legB: 1.35, kneeF: 1.65, kneeB: 1.55, armF: 1.1, armB: 0.9, mouth: Math.abs(speed) > 150 ? 2 : 1, eyes: 0, sy: 1 - Math.abs(b) * 0.03 });
   } else if (st === "simon") Object.assign(p, ssHeroPose(simon.act, el, t)[0]);   // Simon Says leader
+  if (st === "dog") peteDogPose(p, now, dt, el);
+  if (kitYoyo()) { const Y = yoyoPhase(); p.armF = Y.trick === 3 ? 1.3 : Y.trick === 2 ? 0.55 + (Y.u > 0.78 ? 0.3 : 0) : 0.62 + 0.28 * Math.max(0, Math.sin((Y.u - 0.25) * Math.PI * 2)); }
   return p;
 }
 
@@ -1590,7 +1614,7 @@ function niaFace() {
 // ---------- body flex: bend at the waist, shoulder twist, head and neck movement ----------
 // Kept on the state object so each player (yours and your friends') has its own smoothed values.
 function flexTarget(now, dino) {
-  const st = state.name, el = (now - state.since) / 1000, t = time, ph = state.phase || 0;
+  const st = state.name === "dog" && /^p_(walk|run|creep)$/.test(state.power) ? (state.power === "p_run" ? "run" : "walk") : state.name, el = (now - state.since) / 1000, t = time, ph = state.phase || 0;
   const f = { tb: 0, tw: 0, hd: 0, nA: 0, eF: 0.45, eB: 0.45, kn: 0, aF: 0, aB: 0, tA: 0.1, tL: 0, bc: 0 };   // dino: aF/aB arm swing (+ = forward), tA tail wag size, tL tail lift   // eF/eB: elbow bend, kn: extra knee bend   // tb: bend forward at waist/hips, tw: shoulder twist, hd: head nod (+ = down), nA: dino neck swing (+ = down)
   const glance = Math.sin(t * 0.53) * 0.6 + Math.sin(t * 1.37 + 1) * 0.4;   // slow idle look-around
   const landing = state.landAt && now - state.landAt < 260;
@@ -1625,6 +1649,7 @@ function flexTarget(now, dino) {
   else if (st === "fly") { f.tb = -0.16 + Math.sin(t * 3) * 0.04; f.hd = -0.75; f.nA = -0.55; f.eF = 0.08; f.eB = 0.25; }   // superhero arch, head up to see ahead
   else if (st === "fusion") {
     if (dino) { const k = Math.sin(el * 12) * 0.5 + 0.5; f.tb = k * 0.04; f.nA = -0.1 - k * 0.15; }   // recoil with each volley
+    else if (FX[state.power] && FX[state.power].arms) { f.tb = 0.04; f.hd = -0.04; f.tw = 0; f.eF = 0.02; f.eB = 0.04; }   // arms locked straight, braced against the push
     else if (FX[state.power] && ["beam", "shot", "rings", "slash", "magnet", "seek"].includes(FX[state.power].kind)) { f.tb = 0.16; f.hd = -0.05; f.tw = 0.7; f.eF = 0.15; f.eB = 0.9; }   // aim it forward
     else if (state.power === "ball") { f.tb = state.thrown ? 0.32 : 0.16; f.hd = -0.08; f.tw = state.thrown ? 0.9 : -0.4; f.eF = f.eB = state.thrown ? 0.1 : 1.0; }
     else if (el > 1.8) { f.tb = 0.22; f.hd = 0; f.tw = 0.6; f.eF = 0.1; f.eB = 0.9; }   // throwing the power forward
@@ -1661,6 +1686,7 @@ function flexTarget(now, dino) {
     else if (st === "fly") { f.aF = 1.2; f.aB = 1.0; f.eF = f.eB = 0.2; f.tA = 0.18; f.tL = 0.25; }
     else if (st === "slide") { f.aF = 0.6; f.aB = 0.3; f.tA = 0.06; f.tL = -0.1; }
   }
+  if (state.name === "dog") peteFlex(f, el, t);
   return f;
 }
 function breeze(t) {   // a gentle, gusty breeze (0..1) that keeps hair and cloth moving even when standing still
@@ -1891,6 +1917,10 @@ function drawHero(now) {
 
   // front arm and armour
   hfArm(12 + tw, -84, pose.armF, false, F.eF);
+  if (X && X.hand) {   // something held in the front hand (Kit's yarn yo-yo, Fitz's hose nozzle)
+    const ex = 12 + tw + Math.sin(pose.armF) * 16, ey = -84 + Math.cos(pose.armF) * 16, a2 = pose.armF + (F.eF == null ? 0.45 : F.eF);
+    X.hand(XO, ex + Math.sin(a2) * 18, ey + Math.cos(a2) * 18, a2);
+  }
   if (HF.armor) pauldron(13 + tw, -88, false);
   if (balling && !state.thrown && state.ball) {   // energy ball growing between his hands
     const B = state.ball, grow = Math.min(1, elp / ballCharge(B.power));
@@ -1926,12 +1956,14 @@ function drawTornado(now) {
   if (Math.random() < 0.5) puff(gx, gy, 1);
   speedLines(gx - 30 * s, gy);
 }
-// ---------- more heroes: Rocket Rover (super dog), Kit Comet (star cat), Sprocket (robot), Owlivia (night owl) ----------
+// ---------- more heroes: Pete (super dog, was Rocket Rover; id stays "rover"), Kit Comet (star cat), Sprocket (robot), Owlivia (night owl) ----------
 // They share drawHero's bendy body (waist, elbows, knees, head turn, breeze); each brings its own head, back piece, chest emblem and belt.
 const HF_ROVER = { line: "#3a2a1e", gi: "#e0373f", giShade: "#a82430", skin: "#d9a066", skinShade: "#b07a44", hair: "#8a5228", hairShade: "#5e3418",
   eye: "#6a4420", glove: "#f6f2e8", boot: "#1f4fae", armor: false, trim: "#ffd23f", glow: "255,205,90", nia: false };
 const HF_KIT = { line: "#2a1b3a", gi: "#7b4fd6", giShade: "#56329f", skin: "#f2a24e", skinShade: "#c9772a", hair: "#b4601d", hairShade: "#8a4512",
-  eye: "#5fd84a", glove: "#eeeaf8", boot: "#eeeaf8", armor: false, trim: "#d6dcff", glow: "205,160,255", nia: false };
+  eye: "#5fd84a", glove: "#eeeaf8", boot: "#eeeaf8", armor: false, trim: "#ffc4ec", glow: "205,160,255", nia: false };
+const HF_FIRE = { line: "#2a1a12", gi: "#c99c40", giShade: "#9a742a", skin: "#e8b48c", skinShade: "#c48a62", hair: "#5a3418", hairShade: "#3a200c",
+  eye: "#3f78c9", glove: "#3a2a1e", boot: "#1d1d22", armor: false, trim: "#e8ff5a", glow: "255,170,80", nia: false };
 const HF_SPROCKET = { line: "#1c2a3a", gi: "#4a8ff0", giShade: "#2f64b8", skin: "#d8e0ea", skinShade: "#98a6b9", hair: "#ffb02e", hairShade: "#c47a10",
   eye: "#4af0ff", glove: "#aab7c9", boot: "#2b3a52", armor: false, trim: "#ffb02e", glow: "80,240,255", nia: false };
 const HF_OWL = { line: "#2a2030", gi: "#2e4596", giShade: "#1f2d6a", skin: "#a8774a", skinShade: "#7a522e", hair: "#8a5f38", hairShade: "#5e3d20",
@@ -1941,6 +1973,8 @@ const HF_KENJI = { line: "#1a1430", gi: "#4a2f8f", giShade: "#33206a", skin: "#e
   eye: "#9a6aff", glove: "#1c1a2a", boot: "#1c1a2a", armor: false, trim: "#cfd6e6", glow: "180,120,255", nia: false };
 const HF_JUNIPER = { line: "#1d2a18", gi: "#3fa34d", giShade: "#2a7a37", skin: "#c98a5e", skinShade: "#a86a42", hair: "#8a3a1c", hairShade: "#5e2410",
   eye: "#5aa83a", glove: "#5a3a22", boot: "#5a3a22", armor: false, trim: "#e7c16a", glow: "130,255,120", nia: false };
+const kitYoyo = () => hero === "kit" && (state.name === "idle" || state.name === "walk");
+function yoyoPhase() { const P = 1.4, c = Math.floor(time / P); return { u: (time % P) / P, trick: c % 4 === 3 ? 3 : c % 5 === 2 ? 2 : 0 }; }
 function blinkNow() {
   const b = time > blinkAt && time < blinkAt + 0.12;
   if (time > blinkAt + 0.12) blinkAt = time + 2 + Math.random() * 3;
@@ -1989,7 +2023,8 @@ const HX = {
     pal: HF_ROVER,
     back(o) {
       // a wagging tail, then a big blue cape that streams out behind
-      const wag = Math.sin(time * (state.name === "idle" ? 10 : 15)) * 0.45;
+      const dA = state.name === "dog" ? state.power : "", stiff = dA === "p_growl" || dA === "p_creep", wild = /^p_(bark|beg|lick|bow|proud|run|pick|startle)$/.test(dA);
+      const wag = stiff ? Math.sin(time * 40) * 0.03 - 0.5 : Math.sin(time * (wild ? 26 : state.name === "idle" ? 10 : 15)) * (wild ? 0.6 : 0.45);   // wags like mad when happy, goes stiff and up when unsure
       ctx.save(); ctx.translate(-12, -50); ctx.rotate(-0.7 + wag);
       ctx.fillStyle = HF.skin; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(1, -3); ctx.quadraticCurveTo(-12, -8, -17, -24); ctx.quadraticCurveTo(-14, -27, -11, -23); ctx.quadraticCurveTo(-8, -10, 2, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -2024,7 +2059,9 @@ const HX = {
     belt() { suitBelt(goldGrad(-51, -42), () => { ctx.fillStyle = "#e0373f"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; pawPath(0, 0.3, 3.6); ctx.fill(); }); },
     head(o) {
       const blink = blinkNow(), fl = o.flowH;
-      const earSw = Math.sin(time * (5 + 6 * fl)) * (0.08 + 0.14 * fl) + o.HB * 0.3 + Math.sin(time * 11) * o.WD * 0.06 + fl * 0.35;
+      const dA = state.name === "dog" ? state.power : "";
+      const earSw = dA === "p_growl" || dA === "p_creep" ? 0.6 + Math.sin(time * 40) * 0.03   // ears pinned back when he's unsure
+        : Math.sin(time * (5 + 6 * fl)) * (0.08 + 0.14 * fl) + o.HB * 0.3 + Math.sin(time * 11) * o.WD * 0.06 + fl * 0.35 + (/^p_(bark|beg|lick)$/.test(dA) ? Math.sin(time * 18) * 0.25 : 0);
       ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
       ctx.save(); ctx.translate(8, -15); ctx.rotate(0.2 + earSw * 0.7);   // far ear peeks over the top
       ctx.fillStyle = HF.hairShade; ctx.beginPath(); ctx.ellipse(3, -1, 4.5, 8, 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -2041,6 +2078,18 @@ const HX = {
       } else {
         ctx.beginPath(); ctx.moveTo(27, 4.5); ctx.lineTo(26, 7.5); ctx.quadraticCurveTo(21, 11, 15, 8.5); ctx.stroke();
         if (Math.sin(time * 0.8) > 0.2 && state.name !== "fly") { ctx.fillStyle = "#ff7a92"; ctx.beginPath(); ctx.ellipse(21, 11, 2.6, 3.4, 0.3, 0, Math.PI); ctx.fill(); ctx.stroke(); }   // happy tongue
+      }
+      if (dA === "p_lick" || dA === "p_beg" || dA === "p_bow") {   // big slobbery tongue: flicking up to lick a face, or hanging out while he begs
+        const ang = dA === "p_lick" ? -0.55 + Math.sin(time * 14) * 0.25 : dA === "p_bow" ? 0.25 + Math.sin(time * 12) * 0.2 : 1.25, L = dA === "p_beg" ? 9 : 8 + Math.abs(Math.sin(time * 14)) * 9;
+        ctx.save(); ctx.translate(21, 9); ctx.rotate(ang); ctx.fillStyle = "#ff7a92"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(L / 2, 0, L / 2 + 2.5, 3.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#d94a68"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(L * 0.8, 0); ctx.stroke(); ctx.restore();
+      }
+      if (dA === "p_growl" || dA === "p_creep") {   // snarl: teeth showing and a wrinkled snout
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1;
+        ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = 13 + i * 3; ctx.moveTo(x, 6.5); ctx.lineTo(x + 1.5, 9.4); ctx.lineTo(x + 3, 6.6); } ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(90,50,20,.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(16, -4); ctx.quadraticCurveTo(18, -5.5, 20, -4); ctx.moveTo(18, -1.8); ctx.quadraticCurveTo(20, -3.2, 22, -1.8); ctx.stroke();
+        ctx.strokeStyle = HF.hairShade; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-1, -10); ctx.lineTo(6, -8.5); ctx.moveTo(9, -8.5); ctx.lineTo(16, -10.5); ctx.stroke();   // cross brows
       }
       const ng = ctx.createRadialGradient(26, -0.8, 0.3, 27, 0.3, 5); ng.addColorStop(0, "#6b5a55"); ng.addColorStop(0.35, "#1d1412"); ng.addColorStop(1, "#000");
       ctx.fillStyle = ng; ctx.beginPath(); ctx.ellipse(27.4, 0.4, 4.6, 3.5, -0.15, 0, Math.PI * 2); ctx.fill();
@@ -2064,6 +2113,7 @@ const HX = {
       ctx.beginPath(); ctx.moveTo(1, -1); ctx.quadraticCurveTo(-13, 0, -12, 18); ctx.quadraticCurveTo(-10, 27, -3, 24); ctx.quadraticCurveTo(4, 13, 4, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-1, 2); ctx.quadraticCurveTo(-6, 10, -6, 20); ctx.stroke();
       ctx.restore();
+      const held = pete.heldNow(performance.now()); if (held) pete.drawHeld(held);   // ball, stick or bone in his mouth
     }
   },
   kit: {
@@ -2095,7 +2145,38 @@ const HX = {
       ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(0, -4, 1.6, 0, 7); ctx.fill();
       ctx.restore();
     },
-    belt() { suitBelt("#d6dcff", () => { ctx.fillStyle = "#ffe066"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3; starPath(0, 0, 5.5, 2.5, 5, 0); ctx.fill(); ctx.stroke(); }); },
+    belt(o) {
+      // a twirly star skirt that flares and swishes as she moves
+      const fl = Math.min(1.2, o.flowH), sw = Math.sin(time * (4 + 5 * fl)) * (1 + 2 * fl) + o.HB * 2 + o.gust * 0.4;
+      const sg = ctx.createLinearGradient(0, -46, 0, -26); sg.addColorStop(0, "#9a63ee"); sg.addColorStop(1, "#6a3cc8");
+      ctx.fillStyle = sg; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-15, -46); ctx.lineTo(16, -46);
+      ctx.quadraticCurveTo(21 + 2 * fl, -38, 23 + 3 * fl - sw * 0.3, -28 + fl);
+      for (let i = 1; i <= 5; i++) { const x = 23 + 3 * fl - sw * 0.3 - i * (47 + 10 * fl) / 5; ctx.quadraticCurveTo(x + (47 + 10 * fl) / 10, -24 + fl + (i % 2) * 1.5, x, -28 + fl - sw * 0.15 * (i / 5)); }
+      ctx.quadraticCurveTo(-20 - 3 * fl, -38, -15, -46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#ffc4ec"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-22 - 7 * fl + sw * 0.3, -30 + fl); ctx.quadraticCurveTo(0, -25 + fl, 22 + 3 * fl - sw * 0.3, -30 + fl); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(4, -44); ctx.quadraticCurveTo(10, -36, 12, -29); ctx.moveTo(-6, -44); ctx.quadraticCurveTo(-9, -36, -11, -29); ctx.stroke();
+      ctx.fillStyle = "#ffe066"; ctx.strokeStyle = HF.line; ctx.lineWidth = 0.8;
+      for (const [x, y, r] of [[-8, -35, 2.6], [5, -33, 2.2], [15, -37, 1.8]]) { starPath(x, y, r, r * 0.45, 5, time * 0.5 + x); ctx.fill(); ctx.stroke(); }
+      suitBelt("#ffc4ec", () => { ctx.fillStyle = "#ffe066"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3; starPath(0, 0, 5.5, 2.5, 5, 0); ctx.fill(); ctx.stroke(); });
+    },
+    hand(o, hx, hy) {
+      // she can't stop playing with her ball of yarn like a yo-yo: up and down, "walk the dog" and "around the world"
+      if (!kitYoyo()) return;
+      const Y = yoyoPhase(), u = Y.u, gyy = -6;
+      let bx, by, slack = 0;
+      if (Y.trick === 3) { const a = u * Math.PI * 2, R = 34; bx = hx + Math.sin(a) * R; by = hy + Math.cos(a) * R; }
+      else if (Y.trick === 2) {
+        const drop = Math.min(1, u * 5), back = u > 0.78 ? (u - 0.78) / 0.22 : 0;
+        bx = hx + Math.sin(Math.min(1, u * 1.35) * Math.PI) * 30 * (1 - back) + (drop >= 1 && back === 0 ? 8 : 0);
+        by = back > 0 ? gyy + (hy - gyy) * back : hy + (gyy - hy) * drop; slack = drop >= 1 && back < 0.5 ? 1 : 0;
+      } else { bx = hx + 1; by = hy + Math.sin(u * Math.PI) * (gyy - hy); }
+      ctx.strokeStyle = "#ff6fae"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(hx, hy);
+      if (slack) ctx.quadraticCurveTo((hx + bx) / 2, Math.max(hy, by) + 6, bx, by); else ctx.lineTo(bx, by);
+      ctx.stroke();
+      SPR.yarn(bx, by, 0.62, time * (Y.trick === 2 ? 9 : 16));
+      ctx.strokeStyle = "#ff6fae"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx - 3, hy + 6, hx - 1 + Math.sin(time * 3) * 2, hy + 10); ctx.stroke();   // a loose loop round her paw
+    },
     head(o) {
       const blink = blinkNow(), twitch = Math.sin(time * 0.7) > 0.88 ? Math.sin(time * 40) * 0.18 : 0, hb = o.HB * 0.1;
       ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
@@ -2111,11 +2192,20 @@ const HX = {
       ctx.beginPath(); ctx.moveTo(-14, -5); ctx.quadraticCurveTo(-13, -18, 2, -18.5); ctx.quadraticCurveTo(17, -18.5, 18, -5);
       ctx.lineTo(22, 1); ctx.lineTo(17.5, 3.5); ctx.lineTo(20, 8.5); ctx.lineTo(13, 10); ctx.quadraticCurveTo(6, 16, -2, 14); ctx.lineTo(-9, 15.5); ctx.lineTo(-9, 10.5); ctx.lineTo(-16, 9); ctx.lineTo(-13, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
       ear(10, -14, 0.22 + twitch + hb, 1, true);
+      ctx.save(); ctx.translate(4, -17.5); ctx.rotate(-0.25 + twitch * 0.5);   // a big pink bow by her ear
+      ctx.fillStyle = "#ff5fa8"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(k * 6, -6.5, k * 9, -2.5); ctx.quadraticCurveTo(k * 9.5, 3, k * 7, 4.5); ctx.quadraticCurveTo(k * 3, 2.5, 0, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(-5.5, -2.5, 2, 1, -0.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(5, -2.6, 1.8, 0.9, 0.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#e0368a"; ctx.beginPath(); ctx.arc(0, 0.5, 2.3, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle = HF.hair; ctx.lineWidth = 2.4;   // tabby stripes
       ctx.beginPath(); ctx.moveTo(1, -18); ctx.lineTo(2, -12.5); ctx.moveTo(6, -18.5); ctx.lineTo(6.4, -13); ctx.moveTo(11, -17.5); ctx.lineTo(10.4, -12.5);
       ctx.moveTo(-13.5, -3); ctx.lineTo(-8, -2); ctx.moveTo(-13.5, 2); ctx.lineTo(-8.5, 2.5); ctx.stroke();
       ctx.fillStyle = "#fff4e4"; ctx.beginPath(); ctx.ellipse(11.5, 6, 8, 5.2, 0, 0, Math.PI * 2); ctx.fill();   // muzzle
       for (const ex of [2, 13.5]) toonEye(ex, -4, 4.2, 4.6, HF.eye, 3.4, true, blink, HF.line);
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.3;   // long eyelashes
+      for (const ex of [2, 13.5]) for (const a of [-1.15, -0.7, -0.25]) { const x0 = ex + Math.cos(a) * 4.2, y0 = (blink ? -4 : -4 + Math.sin(a) * 4.6);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + Math.cos(a) * 2.2, y0 + Math.sin(a) * 2.2 - 0.6, x0 + Math.cos(a) * 3.4 + 0.8, y0 + Math.sin(a) * 3 - 0.4); ctx.stroke(); }
       ctx.fillStyle = "#ff8fb0"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(10, 2.3); ctx.lineTo(15, 2.3); ctx.lineTo(12.5, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.lineWidth = 1.5; ctx.beginPath();
@@ -2129,6 +2219,91 @@ const HX = {
       ctx.strokeStyle = "rgba(60,30,20,.5)"; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(-5, 4); ctx.moveTo(6, 8); ctx.lineTo(-4, 9); ctx.stroke();
       ctx.fillStyle = "rgba(255,120,150,.35)"; ctx.beginPath(); ctx.ellipse(-3, 6, 3, 2, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "#d6dcff"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1; starPath(-9, 13, 2.6, 1.1, 4, time); ctx.fill(); ctx.stroke();   // little star earring
+    }
+  },
+  fireman: {
+    pal: HF_FIRE,
+    back(o) {
+      // air tank on his back, held on with a strap
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      const tg = ctx.createLinearGradient(-30, 0, -10, 0); tg.addColorStop(0, "#8a94a6"); tg.addColorStop(0.45, "#f2f5fa"); tg.addColorStop(1, "#9aa4b5");
+      ctx.fillStyle = tg; rrect(-31, -98, 19, 46, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffcf3a"; ctx.fillRect(-30.5, -86, 18, 5); ctx.strokeRect(-30.5, -86, 18, 5);
+      ctx.fillStyle = "#5a606c"; rrect(-25, -104, 7, 7, 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-24, -92); ctx.lineTo(-24, -58); ctx.stroke();
+    },
+    chest(o) {
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(3, -94); ctx.lineTo(3, -47); ctx.stroke();   // coat closure with black clasps
+      ctx.fillStyle = "#1d1d22"; for (const y of [-86, -74, -56]) { rrect(0, y - 2, 7, 4, 1.5); ctx.fill(); }
+      for (const y of [-66, -90]) {   // glowing reflective stripes
+        ctx.fillStyle = HF.trim; ctx.fillRect(-14, y - 3, 29, 6.5); ctx.strokeRect(-14, y - 3, 29, 6.5);
+        ctx.fillStyle = "#e6ecf2"; ctx.fillRect(-14, y - 0.6, 29, 2);
+      }
+      ctx.save(); ctx.translate(-6 + o.tw * 0.5, -79); ctx.rotate(o.fusing ? Math.sin(time * 10) * 0.12 : 0);   // gold shield badge with a flame
+      if (o.fusing) { ctx.shadowColor = "#ffb03a"; ctx.shadowBlur = 10; }
+      ctx.fillStyle = goldGrad(-6, 6); ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(5, -5); ctx.lineTo(5, 1); ctx.quadraticCurveTo(4, 5, 0, 6.5); ctx.quadraticCurveTo(-4, 5, -5, 1); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.fillStyle = "#e0302a"; ctx.beginPath(); ctx.moveTo(0, 4.2); ctx.quadraticCurveTo(-3.2, 1.5, -1, -3.4); ctx.quadraticCurveTo(-0.2, -1, 0.8, -1.4); ctx.quadraticCurveTo(3.4, 1.8, 0, 4.2); ctx.fill();
+      ctx.restore();
+    },
+    belt(o) {
+      suitBelt("#1d1d22", () => { ctx.fillStyle = "#cfd6e2"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2; rrect(-4.5, -3.5, 9, 7, 1.5); ctx.fill(); ctx.stroke(); });
+      ctx.save(); ctx.translate(-13, -45); ctx.rotate(0.2 + Math.sin(time * 7) * 0.04 * o.flow);   // little axe on his hip
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4; ctx.fillStyle = "#c98a4a"; rrect(-1.6, 0, 3.2, 19, 1.4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e0302a"; ctx.beginPath(); ctx.moveTo(1.5, 13); ctx.lineTo(8, 11); ctx.quadraticCurveTo(10, 15.5, 8, 20); ctx.lineTo(1.5, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#dfe4ec"; ctx.beginPath(); ctx.moveTo(7.6, 11.2); ctx.quadraticCurveTo(10, 15.5, 7.8, 19.8); ctx.lineTo(9.6, 19.4); ctx.quadraticCurveTo(11.6, 15.5, 9.4, 11.6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    },
+    hand(o, hx, hy) {
+      // during Hose blast he holds a brass nozzle, with the hose curving back down past his belt
+      if (!(o.fusing && state.power === "hose")) return;
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.moveTo(hx - 2, hy + 1); ctx.bezierCurveTo(hx - 16, hy + 26, -26, -40, -40, -6); ctx.stroke();
+      ctx.strokeStyle = "#b8322a"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 1.2; ctx.stroke();
+      const ng = ctx.createLinearGradient(0, hy - 4, 0, hy + 4); ng.addColorStop(0, "#fff0b0"); ng.addColorStop(0.5, "#d9a92a"); ng.addColorStop(1, "#8a6410");
+      ctx.fillStyle = ng; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(hx - 4, hy - 4.5); ctx.lineTo(hx + 12, hy - 2.5); ctx.lineTo(hx + 15, hy - 2.8); ctx.lineTo(hx + 15, hy + 2.8); ctx.lineTo(hx + 12, hy + 2.5); ctx.lineTo(hx - 4, hy + 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d1d22"; rrect(hx + 1, hy - 8, 4, 5, 1); ctx.fill();
+    },
+    head(o) {
+      const blink = blinkNow(), shout = pose.mouth === 2;
+      ctx.fillStyle = headGrad("#f4caa4", HF.skin, HF.skinShade); ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, -8); ctx.quadraticCurveTo(-14, 9, -5, 14.5); ctx.quadraticCurveTo(5, 19, 14, 10); ctx.quadraticCurveTo(17, -2, 14, -11); ctx.quadraticCurveTo(0, -18, -13, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = HF.hair; ctx.beginPath(); ctx.moveTo(-12, -6); ctx.lineTo(-7, -7); ctx.lineTo(-7.5, 3); ctx.lineTo(-11.5, 2); ctx.closePath(); ctx.fill();   // sideburn
+      ctx.fillStyle = HF.skinShade; ctx.beginPath(); ctx.ellipse(-10.5, 0.5, 3, 4.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // ear
+      for (const ex of [1, 11.5]) {
+        if (blink) { ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(ex - 3.8, -2); ctx.quadraticCurveTo(ex, 0.5, ex + 3.8, -2); ctx.stroke(); continue; }
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex + 0.5, -2.2, 3.8, 4.3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = HF.eye; ctx.beginPath(); ctx.arc(ex + 1.4, -2, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#101820"; ctx.beginPath(); ctx.arc(ex + 1.6, -2, 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + 2.5, -3.5, 1, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(ex + 0.5, -2.2, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      }
+      ctx.strokeStyle = HF.hairShade; ctx.lineWidth = 2.2;   // friendly brows
+      ctx.beginPath(); ctx.moveTo(-3, -9.2); ctx.quadraticCurveTo(1, -11.2, 5, -9.6); ctx.moveTo(8, -9.8); ctx.quadraticCurveTo(12, -11.4, 15.5, -9.6); ctx.stroke();
+      ctx.fillStyle = HF.skinShade; ctx.beginPath(); ctx.moveTo(7, 0); ctx.quadraticCurveTo(11, 4.5, 8, 6.2); ctx.quadraticCurveTo(6, 6, 6.4, 4.5); ctx.closePath(); ctx.fill();   // nose
+      ctx.fillStyle = "rgba(255,110,110,.25)"; ctx.beginPath(); ctx.ellipse(-3, 6.5, 3.2, 2.1, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(14, 6, 2.5, 1.8, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#7a2a24"; ctx.lineWidth = 1.6; ctx.beginPath();
+      if (shout) { ctx.fillStyle = "#6a1e1e"; ctx.moveTo(2, 10); ctx.quadraticCurveTo(7, 16.5, 12, 9.6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.fillRect(3.5, 10, 7, 1.6); }
+      else { ctx.moveTo(2.5, 10.5); ctx.quadraticCurveTo(7, 14, 11.5, 10); ctx.stroke(); }
+      ctx.fillStyle = HF.hair; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2;   // bushy moustache
+      ctx.beginPath(); ctx.moveTo(7.5, 6.5); ctx.quadraticCurveTo(3, 5.5, 0.5, 9.5); ctx.quadraticCurveTo(4, 8.5, 7.5, 8.6); ctx.quadraticCurveTo(11, 8.4, 14.5, 9.2); ctx.quadraticCurveTo(12, 5.6, 7.5, 6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#2a1a12"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-9, -6); ctx.quadraticCurveTo(-8, 8, 2, 15); ctx.stroke();   // chin strap
+      // classic fire helmet: long back brim, red dome with a ridge, and a gold front shield
+      const hg = ctx.createLinearGradient(0, -30, 0, -6); hg.addColorStop(0, "#ff6a5a"); hg.addColorStop(0.5, "#e0302a"); hg.addColorStop(1, "#9a1812");
+      ctx.fillStyle = "#b8221c"; ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-14, -9); ctx.quadraticCurveTo(-24, -6, -27, 4 + o.HB * 2); ctx.quadraticCurveTo(-20, 2, -12, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14, -10); ctx.quadraticCurveTo(21, -9.5, 24, -6.5); ctx.quadraticCurveTo(19, -6, 13, -7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.moveTo(-16, -8); ctx.quadraticCurveTo(-16, -27, 0, -28.5); ctx.quadraticCurveTo(16, -28, 17, -9); ctx.quadraticCurveTo(0, -12.5, -16, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#8a1410"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-13, -19); ctx.quadraticCurveTo(-2, -30, 13, -21); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-9, -21); ctx.quadraticCurveTo(-3, -26, 4, -26.4); ctx.stroke();
+      ctx.save(); ctx.translate(11.5, -17.5); ctx.rotate(0.28);
+      ctx.fillStyle = goldGrad(-7, 7); ctx.strokeStyle = HF.line; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-5.5, -7); ctx.quadraticCurveTo(0, -9, 5.5, -7); ctx.lineTo(5, 3); ctx.quadraticCurveTo(0, 7.5, -5, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d1d22"; ctx.beginPath(); ctx.ellipse(0, -1, 3.2, 3.8, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffcf3a"; ctx.beginPath(); ctx.moveTo(0, 2); ctx.quadraticCurveTo(-2.4, 0, -0.6, -3.6); ctx.quadraticCurveTo(0, -1.6, 0.8, -2); ctx.quadraticCurveTo(2.4, 0.4, 0, 2); ctx.fill();
+      ctx.restore();
     }
   },
   sprocket: {
@@ -2467,7 +2642,7 @@ function juniperBraid(flow, hb = 0, wd = 0) {
   ctx.restore();
   SPR.leaf(tx - 2, ty + 3, 0.6, a + 1.2);
 }
-const DEFAULT_FX = { kenji: "moonstar", juniper: "vinewhip", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "clawstrike", galli: "rockkick" };
+const DEFAULT_FX = { kenji: "moonstar", juniper: "vinewhip", rover: "bone", kit: "claws", fireman: "hose", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "clawstrike", galli: "rockkick" };
 
 // ---------- power effects for the new powers ----------
 function fxSpark(x, y, vx, vy, life, size, kind, color) {
@@ -2534,6 +2709,9 @@ const SPR = {
   flower(x, y, s, r, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = col || "#ff8fc8"; ctx.strokeStyle = "rgba(120,30,70,.6)"; ctx.lineWidth = 1 * s;
     for (let i = 0; i < 5; i++) { ctx.rotate(Math.PI * 0.4); ctx.beginPath(); ctx.ellipse(0, -5.5 * s, 3.4 * s, 5.2 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); }
     ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(0, 0, 3 * s, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); },
+  drop(x, y, s) { ctx.fillStyle = "rgba(120,200,255,.9)"; ctx.strokeStyle = "#2a78c8"; ctx.lineWidth = 1.2 * s;
+    ctx.beginPath(); ctx.moveTo(x, y - 9 * s); ctx.quadraticCurveTo(x + 6 * s, y, x, y + 4 * s); ctx.quadraticCurveTo(x - 6 * s, y, x, y - 9 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x - 1.5 * s, y - 1 * s, 1.2 * s, 0, 7); ctx.fill(); },
   hail(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#f2fbff"; ctx.strokeStyle = "#7cc8ef"; ctx.lineWidth = 1.4 * s;
     ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(6 * s, -2 * s); ctx.lineTo(4 * s, 6 * s); ctx.lineTo(-4 * s, 6 * s); ctx.lineTo(-6 * s, -2 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
 };
@@ -2558,6 +2736,39 @@ const FXK = {
     top.forEach(([x, y], i) => { const b = bot[i], m = (y + b[1]) / 2; i ? ctx.lineTo(x, m - (m - y) * 0.4) : ctx.moveTo(x, m); });
     for (let i = bot.length - 1; i >= 0; i--) { const m = (top[i][1] + bot[i][1]) / 2; ctx.lineTo(bot[i][0], m + (bot[i][1] - m) * 0.4); } ctx.fill();
     if (Math.random() < 0.7) fxSpark(ox + L * (0.4 + Math.random() * 0.6), oy + (Math.random() - 0.5) * 30 * s, 120 + Math.random() * 120, -60 - Math.random() * 60, 0.7, 3 + Math.random() * 3, "star", Math.random() < 0.5 ? d.c : d.c2);
+  },
+  jet(o, d, s, el, k) {   // a gushing stream of water straight out of the hands (Nia's water blast, Fitz's hose)
+    const ox = o.hx, oy = o.hy, L = Math.min(W * 0.8, 420 * s) * k, n = 24, pts = [];
+    for (let i = 0; i <= n; i++) { const u = i / n; pts.push([ox + L * u, oy + u * u * L * 0.14 + Math.sin(time * 19 - u * 10) * 3.5 * s * u, (d.nozzle ? 3 : 5) * s + 11 * s * u]); }
+    const strip = (wk, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y, w], i) => i ? ctx.lineTo(x, y - w * wk) : ctx.moveTo(x, y - w * wk));
+      for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + pts[i][2] * wk); ctx.closePath(); ctx.fill(); };
+    strip(1.35, "rgba(170,228,255,.3)");
+    const g = ctx.createLinearGradient(ox, 0, ox + L, 0); g.addColorStop(0, "rgba(90,195,255,.95)"); g.addColorStop(0.7, d.c); g.addColorStop(1, "rgba(40,150,255,.55)");
+    strip(1, g); strip(0.36, "rgba(255,255,255,.8)");
+    ctx.fillStyle = "rgba(255,255,255,.9)";   // ripples racing along the stream
+    for (let j = 0; j < 7; j++) { const u = (el * 2.4 + j / 7) % 1, P = pts[Math.round(u * n)]; if (!P) continue; ctx.beginPath(); ctx.ellipse(P[0], P[1] - P[2] * 0.45, 7 * s, 1.6 * s, 0, 0, 7); ctx.fill(); }
+    const mg = ctx.createRadialGradient(ox, oy, 0, ox, oy, 22 * s); mg.addColorStop(0, "rgba(255,255,255,.9)"); mg.addColorStop(1, "rgba(150,220,255,0)");
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(ox, oy, 22 * s, 0, 7); ctx.fill();
+    if (k >= 0.95) {   // a big splash where it lands
+      const [ex, ey] = pts[n];
+      for (let i = 0; i < 9; i++) { const u = (el * 2.6 + i / 9) % 1, a = -Math.PI * 0.5 + (i / 8 - 0.5) * 2.4, r = (8 + 46 * u) * s;
+        ctx.fillStyle = "rgba(220,245,255," + (1 - u) + ")"; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * r, ey + Math.sin(a) * r + u * u * 30 * s, (4 - 2.5 * u) * s, 0, 7); ctx.fill(); }
+      const sg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 30 * s); sg.addColorStop(0, "rgba(255,255,255,.85)"); sg.addColorStop(1, "rgba(120,200,255,0)");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ex, ey, 30 * s, 0, 7); ctx.fill();
+      if (Math.random() < 0.6) fxSpark(ex, ey, (Math.random() - 0.3) * 260, -120 - Math.random() * 200, 0.7, 2.5 + Math.random() * 2.5, "drop", Math.random() < 0.5 ? "#bfe9ff" : "#ffffff");
+    }
+    if (Math.random() < 0.5) fxSpark(ox + L * Math.random(), oy + (Math.random() - 0.5) * 16 * s, 60 + Math.random() * 120, -40 - Math.random() * 90, 0.6, 2 + Math.random() * 2, "drop", "#d6f3ff");
+  },
+  ladder(o, d, s, el, k) {   // Fitz's red fire ladder swings up from the ground in front of him
+    const bx = o.x + 30 * s, by = o.base, ang = -0.06 - 0.98 * Math.min(1, el / 0.6), Lr = 250 * s * Math.min(1, 0.35 + el / 0.5);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
+    ctx.strokeStyle = "#2a1a12"; ctx.lineWidth = 2 * s;
+    ctx.fillStyle = d.c2; for (let x = 16 * s; x < Lr - 6 * s; x += 22 * s) { ctx.fillRect(x - 2.5 * s, -10 * s, 5 * s, 20 * s); ctx.strokeRect(x - 2.5 * s, -10 * s, 5 * s, 20 * s); }
+    for (const y of [-11, 11]) { const rg = ctx.createLinearGradient(0, (y - 3) * s, 0, (y + 3) * s); rg.addColorStop(0, "#ff7a6a"); rg.addColorStop(0.5, d.c); rg.addColorStop(1, "#8a1410");
+      ctx.fillStyle = rg; rrect(0, (y - 3.5) * s, Lr, 7 * s, 3 * s); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = Math.sin(time * 14) > 0 ? "#ff3a3a" : "#3a8aff"; ctx.beginPath(); ctx.arc(Lr, 0, 6 * s, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (Math.random() < 0.3) fxSpark(bx + Math.cos(ang) * Lr, by + Math.sin(ang) * Lr, (Math.random() - 0.5) * 80, -60, 0.6, 3, "star", Math.random() < 0.5 ? "#ffcf3a" : "#ffffff");
   },
   rings(o, d, s, el, k) {
     const ox = d.spiral ? o.ex : o.mx, oy = d.spiral ? o.ey : o.my;
@@ -2789,7 +3000,8 @@ function powerFx(o) {
   ctx.restore();
 }
 function heroFxPts(id, gx, gyl, s, el) {   // where powers come from on a two-legged hero (gyl: the ground line, lifted by jumps)
-  return { id, el, s, x: gx, y: gyl - 70 * s, mx: gx + (hero === "rover" ? 32 : 22) * s, my: gyl - 106 * s, ex: gx + 12 * s, ey: gyl - 116 * s, hx: gx + 44 * s, hy: gyl - 82 * s, base: groundY() };
+  return { id, el, s, x: gx, y: gyl - 70 * s, mx: gx + (hero === "rover" ? 32 : 22) * s, my: gyl - 106 * s, ex: gx + 12 * s, ey: gyl - 116 * s,
+    hx: gx + (FX[id] && FX[id].arms ? (FX[id].nozzle ? 62 : 50) : 44) * s, hy: gyl - (FX[id] && FX[id].arms ? 84 : 82) * s, base: groundY() };
 }
 function boostTrail(now) {
   // speed boosts leave a glowing trail in the hero's colour (Floyd has his tornado instead)
@@ -3642,7 +3854,7 @@ function drawParticles(dt) {
     const p = particles[i];
     p.life -= dt * (p.kind === "star" ? 1.2 : 1.8);
     if (p.life <= 0) { particles.splice(i, 1); continue; }
-    p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === "dust") p.vy += 30 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === "dust") p.vy += 30 * dt; else if (p.kind === "dirt" || p.kind === "drop") p.vy += 700 * dt;
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.color;
     if (p.kind === "star") {
@@ -3719,7 +3931,7 @@ function makeJoy(id) {
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
 const FLICK = { up: "jump", down: "slide", left: "backflip", right: "somersault" };
-const DEFAULT_POWER = { floyd: "ball", nia: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
+const DEFAULT_POWER = { floyd: "ball", nia: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 joyR.onTap = () => doAction("power");
 function doAction(a) {
@@ -3737,11 +3949,13 @@ function doAction(a) {
 }
 let freeFace = 1, freeJoyWas = false;
 function freePlayJoy(now) {
+  if (state.name === "dog" && pete.locked()) return;   // Pete is busy (burying a bone, fetching...): buttons still work
   if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
   freeJoyWas = true;
   const ax = Math.abs(joyL.x);
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
   if (["jump", "flip", "superjump", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
+  if (state.name === "dog" && ax < 0.3 && joyL.y > -0.6) return;   // Pete begging: a little wobble of the stick doesn't stop him
   clearTimeout(manualTimer); manualUntil = now + 250; state.lockUntil = 0;
   if (joyL.y < -0.6) { setState("fly", now); return; }
   if (state.name === "fly") land(now);
@@ -4161,7 +4375,7 @@ const game = {
     this.cam += (camT - this.cam) * (1 - Math.exp(-dt * 6));
     worldX = this.cam * S();
     // pick the animation
-    const special = ["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil;
+    const special = (["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil) || (state.name === "dog" && Math.abs(this.vx) < 25 && this.ground && !ride.on);
     if (!special) {
       const sp = Math.abs(this.vx);
       let want = ride.on ? "ride" : !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
@@ -4595,7 +4809,7 @@ const surv = {
     const b = this.buddy; if (!b || !this.hasBuddy()) return;
     const sx = (b.x - game.cam) * S(); if (sx < -200 || sx > W + 200) return;
     const keep = { hero, niaForm, tornadoUntil, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose), stepIdx, soundOn, manualUntil };
-    try {
+    try { netDrawing = true;
       hero = b.hero; niaForm = b.hero === "nia" && b.st.name === "fusion" ? 0 : -1; game.x = b.x; speed = b.vx; tornadoUntil = 0; soundOn = false; manualUntil = 0;
       swapState(state, b.st); Object.assign(pose, b.pose); stepIdx = b.stepIdx || 0;
       const p = targetPose(now, dt); lerpPose(p, dt); pose.y = b.y + (b.st.name === "fly" ? 0 : 0);
@@ -4605,7 +4819,7 @@ const surv = {
       ctx.restore();
       nameTag(charX(), groundY() - b.y * S() - 172 * S(), "Buddy " + HEROES[hero].name);
     } finally {
-      hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed; soundOn = keep.soundOn; manualUntil = keep.manualUntil;
+      netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed; soundOn = keep.soundOn; manualUntil = keep.manualUntil;
       swapState(state, keep.st); Object.assign(pose, keep.po); stepIdx = keep.stepIdx;
     }
   },
@@ -5692,7 +5906,7 @@ const pk = {
     const b = this.bot; if (!b) return;
     const sx = (b.x - game.cam) * S(); if (sx < -220 || sx > W + 220) return;
     const keep = { hero, niaForm, tornadoUntil, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose), snd: soundOn, si: stepIdx, mu: manualUntil };
-    try {
+    try { netDrawing = true;
       hero = b.hero; niaForm = b.nf; game.x = b.x; speed = b.vx; tornadoUntil = 0; soundOn = false; stepIdx = b.si; manualUntil = now + 1000;
       swapState(state, b.st); Object.assign(pose, b.pose);
       lerpPose(targetPose(now, this.dt), this.dt); pose.y = b.y;
@@ -5702,7 +5916,7 @@ const pk = {
       b.st = Object.assign({}, state); b.pose = Object.assign({}, pose); b.si = stepIdx;
       nameTag(charX(), groundY() - b.y * S() - tagH(hero) * S() + 18 * S(), "Buddy " + HEROES[hero].name + (b.mode === "wait" ? " · waiting" : ""));
     } finally {
-      hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed; soundOn = keep.snd; stepIdx = keep.si; manualUntil = keep.mu;
+      netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed; soundOn = keep.snd; stepIdx = keep.si; manualUntil = keep.mu;
       swapState(state, keep.st); Object.assign(pose, keep.po);
     }
   },
@@ -8210,7 +8424,7 @@ const SS_ACTS = [
 ];
 const SS_ACT = Object.fromEntries(SS_ACTS.map(a => [a.id, a]));
 // each hero speaks in its own voice: [pitch, rate]
-const SS_VOICE = { floyd: [1, 1.02], nia: [1.35, 1.05], kenji: [0.85, 1], juniper: [1.25, 1.04], dino: [0.4, 0.88], rover: [1.2, 1.12], kit: [1.6, 1.08],
+const SS_VOICE = { floyd: [1, 1.02], nia: [1.35, 1.05], kenji: [0.85, 1], juniper: [1.25, 1.04], dino: [0.4, 0.88], rover: [1.2, 1.12], kit: [1.6, 1.08], fireman: [0.9, 1],
   sprocket: [0.7, 0.92], owlivia: [1.15, 0.96], ptero: [1.7, 1.1], spino: [0.6, 0.92], raptor: [1.45, 1.15], galli: [1.3, 1.25] };
 const SS_HEARTS = 3;
 // the leader's poses: p = body pose (arm angles: 0 down, ~1.5 forward, ~2.9 straight up), f = flex (eF/eB elbows, tb waist bend)
@@ -8826,7 +9040,7 @@ const net = {
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
     f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; mvfx.fromPacket(f, m.tr, now);
-    if (f.st.name !== m.s) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 };
+    if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 };
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
   drawFriends(now, dt, riders) {
@@ -8844,7 +9058,7 @@ const net = {
       if (sx < -200 || sx > W + 200) return;
       // borrow the shared drawing code: swap this friend in, draw, swap back
       const keep = { hero, niaForm, tornadoUntil, boostId, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
-      try {
+      try { netDrawing = true;
         hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : null;
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
         const fm = f.mv ? mvfx.look(f.mv, now, f.hero) : null; mvfx.bend(fm);   // climbing in or on, like on their phone
@@ -8859,7 +9073,7 @@ const net = {
         nameTag(charX(), top + (f.talk ? -6 : 18) * S(), HEROES[hero].name);
         if (f.talk) talkBubble(charX(), top - 22 * S(), now, null);
       } finally {
-        hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; boostId = keep.boostId; game.x = keep.gx; speed = keep.speed;
+        netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; boostId = keep.boostId; game.x = keep.gx; speed = keep.speed;
         swapState(state, keep.st); Object.assign(pose, keep.po);
       }
     });
@@ -8896,7 +9110,7 @@ const net = {
   setVoice(h) {
     // each hero gets their own voice: Red Dino growls, Sprocket sounds robotic, Owlivia echoes, Floyd and Nia get a little hero echo
     this.voiceHero = h;
-    h = { ptero: "owlivia", spino: "dino", raptor: "dino", galli: "kit", kenji: "floyd", juniper: "nia" }[h] || h;   // the new dinos borrow a voice style
+    h = { ptero: "owlivia", spino: "dino", raptor: "dino", galli: "kit", kenji: "floyd", juniper: "nia", fireman: "floyd" }[h] || h;   // the new dinos borrow a voice style
     try { this.voiceIn.disconnect(); } catch (e) {}
     const t = ac.currentTime, out = this.gate, inp = this.voiceIn;
     if (h === "dino") {
@@ -8977,6 +9191,438 @@ document.addEventListener("pointerdown", () => { net.audios.forEach(a => { if (a
   talk.addEventListener("contextmenu", e => e.preventDefault());
 })();
 
+// ---------- Pete's doggy habits (Paul, 2026-12-12) ----------
+// Pete (the super dog, id "rover") acts like a real dog when nobody is steering him: he sniffs butts, goes wild for anyone new
+// (barks, jumps up and licks their face), growls at things he isn't sure about, and finds balls, sticks and bones lying about.
+// A ball: he begs for someone to throw it (tap the Throw button). A bone: he buries it behind a bush, dirt flying up behind him.
+// In free play the things he finds are spawned along the path; in team games he greets each new friend and sniffs teammates.
+let netDrawing = false;   // true while someone else (a friend or a visitor) is being drawn with the shared hero code
+const PETE_ACT = {   // labels on the action banner
+  p_bark: "WOOF WOOF!", p_beg: "Throw it! Throw it!", p_sniff: "Sniff sniff...", p_dig: "Dig dig dig!", p_bury: "Burying his bone", p_growl: "Grrrr...",
+  p_lick: "Lick lick lick!", p_proud: "Good boy!", p_startle: "Yip!", p_bow: "Hello, new friend!", p_pick: "Ooh!", p_run: "Zoom!", p_walk: "Trot trot", p_creep: "Sneaking up..."
+};
+const PETE_VISITORS = ["nia", "kenji", "juniper", "kit", "fireman", "sprocket", "owlivia"];
+const PETE_FIRST = ["npc", "ball", "bone", "rustle", "stick", "pup", "gnome", "box"];
+function peteWalkPose(p, now, dt, run) {
+  const f = run ? 3.3 : 1.8;
+  state.phase = (state.phase || 0) + dt * Math.PI * f;
+  const ph = state.phase, s = Math.sin(ph), idx = Math.floor(ph / Math.PI);
+  if (idx !== stepIdx) { stepIdx = idx; run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
+  const A = run ? 0.95 : 0.5;
+  Object.assign(p, { y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06, legF: s * A, legB: -s * A,
+    kneeF: Math.max(0, -Math.cos(ph)) * (run ? 1.3 : 0.5), kneeB: Math.max(0, Math.cos(ph)) * (run ? 1.3 : 0.5), armF: -s * (run ? 1.2 : 0.55), armB: s * (run ? 1.2 : 0.55), mouth: run ? 1 : 0 });
+}
+function peteDogPose(p, now, dt, el) {
+  const a = state.power, t = time;
+  if (a === "p_walk" || a === "p_run" || a === "p_creep") {
+    peteWalkPose(p, now, dt, a === "p_run");
+    if (a === "p_creep") { p.y = Math.max(0, p.y - 4); p.kneeF += 0.6; p.kneeB += 0.6; p.rot = 0.12; p.mouth = 1; }
+    return;
+  }
+  const P = {
+    p_pick: () => ({ y: 0, rot: 0.05, legF: 0.35, legB: -0.3, kneeF: 0.7, kneeB: 0.8, armF: 0.5, armB: 0.3, mouth: el < 0.3 ? 2 : 0 }),
+    p_sniff: () => ({ y: -8, rot: 0.04, legF: 0.45, legB: -0.4, kneeF: 0.75, kneeB: 0.85, armF: 0.25, armB: -0.2, mouth: 0 }),
+    p_beg: () => { const h = Math.abs(Math.sin(el * 7.5)); return { y: h * 14, rot: -0.06, legF: 0.15, legB: -0.1, kneeF: 0.3 + h * 0.4, kneeB: 0.35 + h * 0.4, armF: 2.0, armB: 1.85, mouth: el % 1.1 < 0.25 ? 2 : 1 }; },
+    p_bark: () => { const h = Math.abs(Math.sin(el * 10)); return { y: h * 18, rot: -0.04, legF: 0.2, legB: -0.15, kneeF: 0.3 + h * 0.5, kneeB: 0.3 + h * 0.5, armF: 1.5 + Math.sin(el * 20) * 0.3, armB: 1.2, mouth: el % 0.38 < 0.17 ? 2 : 1, eyes: 1 }; },
+    p_lick: () => ({ y: 24, rot: -0.32, legF: 0.35, legB: 0.15, kneeF: 0.7, kneeB: 0.6, armF: 2.5, armB: 2.3, mouth: 2 }),
+    p_dig: () => { const d = Math.sin(el * 24); return { y: -2, rot: 0.1, legF: 0.6, legB: -0.6, kneeF: 1.2, kneeB: 1.3, armF: 0.55 + d * 0.55, armB: 0.55 - d * 0.55, mouth: 0 }; },
+    p_bury: () => ({ y: -2, rot: 0.12 + Math.sin(el * 6) * 0.04, legF: 0.5, legB: -0.6, kneeF: 1.0, kneeB: 1.1, armF: 0.4, armB: 0.3, mouth: 0 }),
+    p_growl: () => ({ y: -7, rot: -0.06 + Math.sin(el * 40) * 0.015, legF: 0.3, legB: -0.25, kneeF: 0.8, kneeB: 0.75, armF: 0.55, armB: 0.3, mouth: 1, eyes: 1 }),
+    p_proud: () => ({ y: 0, rot: -0.08, legF: 0.12, legB: -0.12, kneeF: 0, kneeB: 0, armF: -0.25, armB: 0.25, mouth: 0, sy: 1.03 }),
+    p_startle: () => { const u = Math.min(1, el / 0.5); return { y: 160 * u * (1 - u), rot: -0.25, legF: 0.6, legB: -0.4, kneeF: 0.8, kneeB: 0.9, armF: 2.6, armB: 2.4, mouth: 2, eyes: 1 }; },
+    p_bow: () => ({ y: -6, rot: 0.32, legF: 0.9, legB: -0.3, kneeF: 1.3, kneeB: 0.5, armF: 0.9, armB: 0.7, mouth: el % 0.5 < 0.25 ? 2 : 1 })
+  }[a];
+  if (P) Object.assign(p, { sx: 1, sy: 1, eyes: 0 }, P());
+}
+function peteFlex(f, el, t) {   // called from flexTarget for the "dog" state
+  const a = state.power, set = o => Object.assign(f, o);
+  if (a === "p_sniff") set({ tb: 1.0, hd: 0.4 + Math.sin(t * 16) * 0.06, eF: 0.6, eB: 0.6 });
+  else if (a === "p_pick") set({ tb: 0.85 * Math.min(1, el / 0.2), hd: 0.3, eF: 0.2, eB: 0.5 });
+  else if (a === "p_dig") set({ tb: 0.95, hd: 0.5, eF: 0.5 + Math.sin(el * 24) * 0.4, eB: 0.5 - Math.sin(el * 24) * 0.4, kn: 0.2 });
+  else if (a === "p_bury") set({ tb: 0.9, hd: 0.55 + Math.sin(el * 6) * 0.1, eF: 0.4, eB: 0.4 });
+  else if (a === "p_growl") set({ tb: 0.2, hd: 0.4, eF: 1.0, eB: 1.0, kn: 0.1 });
+  else if (a === "p_beg") set({ tb: -0.05, hd: -0.25, eF: 1.4, eB: 1.4 });
+  else if (a === "p_bark") set({ tb: 0.05, hd: -0.2 + Math.sin(el * 20) * 0.05, eF: 0.8, eB: 0.8 });
+  else if (a === "p_lick") set({ tb: -0.1, hd: -0.35 + Math.sin(el * 14) * 0.12, eF: 0.5, eB: 0.5 });
+  else if (a === "p_proud") set({ tb: -0.12, hd: -0.25, eF: 1.6, eB: 1.6 });
+  else if (a === "p_bow") set({ tb: 0.8, hd: -0.3, eF: 0.2, eB: 0.3 });
+  else if (a === "p_startle") set({ tb: -0.2, hd: -0.3, eF: 0.3, eB: 0.3 });
+  else if (a === "p_creep") set({ tb: 0.38, hd: 0.2, eF: 0.9, eB: 0.9 });
+}
+const pete = {
+  items: [], script: null, step0: null, held: null, carry: null, carryUntil: 0, met: {}, words: [], vel: 0, lastU: null, nextGap: 300, order: 0,
+  idleSince: 0, sniffCool: 0, throws: 0, btn: null,
+  heroU() { return game.on ? game.x : (worldX + W * 0.4) / S(); },
+  camU() { return game.on ? game.cam : worldX / S(); },
+  sx(u) { return (u - this.camU()) * S(); },
+  free() { return !this.script && ["idle", "walk", "run"].includes(state.name) && pose.y < 6 && !(tornadoUntil > performance.now()); },
+  heldNow(now) { if (netDrawing || hero !== "rover") return null; if (this.held) return this.held; return this.carry && now < this.carryUntil && state.name !== "fusion" ? this.carry : null; },
+  reset() { this.items = []; this.script = null; this.held = null; this.carry = null; this.words = []; this.vel = 0; this.lastU = null; if (this.btn) this.btn.hidden = true; if (state.name === "dog") setState("idle", performance.now()); },
+  say(text, who, dur) { this.words = this.words.filter(w => w.who !== who); this.words.push({ text, who, until: performance.now() + (dur || 1600) }); },
+  act(a, now) { state.name = "dog"; state.since = now; state.power = a; state.lockUntil = 0; state.holdUntil = 0; actionEl.textContent = PETE_ACT[a] || "Pete"; },
+  run(steps, now) { if (this.pre) { steps.unshift(this.pre); this.pre = null; } this.script = steps; this.si = -1; this.step0 = null; this.next(now); },
+  next(now) {
+    const st = this.step0; if (st && st.end) st.end(now);
+    this.si++;
+    if (!this.script || this.si >= this.script.length) { this.script = null; this.step0 = null; this.vel = 0; if (state.name === "dog") setState("idle", now); return; }
+    const s = this.step0 = this.script[this.si]; s.t0 = now;
+    this.act(s.a, now);
+    if (s.face && !game.on) freeFace = s.face();
+    if (s.on) s.on(now);
+  },
+  abort(now) {
+    if (this.step0 && this.step0.cancel) this.step0.cancel(now);
+    this.script = null; this.step0 = null; this.vel = 0;
+    if (this.held) { if (!game.on) this.items.push({ k: this.held, u: this.heroU() + freeFace * 18, cool: now + 6000 }); this.held = null; }
+    if (this.btn) this.btn.hidden = true;
+    this.items.forEach(n => { if (n.busy) { n.busy = false; n.leave = true; n.mode = "walk"; } });
+  },
+  locked() { return this.script && this.step0 && this.step0.lock !== false; },
+  // ---- free play: things to find along the way ----
+  spawn(kind, u, now) {
+    const viewW = W / S(), dir = Math.sign(u - this.heroU()) || 1;
+    const it = { k: kind, u, born: now, ph: Math.random() * 6 };
+    if (kind === "npc") { it.h = PETE_VISITORS[Math.floor(Math.random() * PETE_VISITORS.length)]; it.dir = -dir; it.face = -dir; it.mode = "walk"; it.st = { name: "walk", since: now, phase: 0, lockUntil: 0, holdUntil: 0, power: null }; it.pose = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0, legB: 0, kneeF: 0, kneeB: 0, armF: 0, armB: 0, mouth: 0, eyes: 0 }; }
+    if (kind === "pup") { const kinds = ["dog", "cat", "bunny", "lamb", "chick"], pk = kinds[Math.floor(Math.random() * kinds.length)], cols = PETS[pk].cols;
+      Object.assign(it, { kind: pk, col: cols[Math.floor(Math.random() * cols.length)], dir: -dir, fc: -dir, mode: "walk", saved: true, y: 0 }); it.h = "pup:" + pk; }
+    if (kind === "ball" && Math.abs(u - this.heroU()) < viewW * 0.55) { it.roll = this.heroU() + dir * 85; }   // rolls in from the side
+    this.items.push(it);
+    return it;
+  },
+  pickKind() { if (this.order < PETE_FIRST.length) return PETE_FIRST[this.order++]; const r = Math.random(), T = [["ball", 0.2], ["bone", 0.17], ["stick", 0.13], ["npc", 0.2], ["pup", 0.1], ["rustle", 0.08], ["gnome", 0.06], ["box", 0.06]];
+    let a = 0; for (const [k, w] of T) { a += w; if (r < a) return k; } return "ball"; },
+  step(dt, now) {
+    if (hero !== "rover" || this.wasGame !== game.on) { this.wasGame = game.on; if (this.items.length || this.script || this.held || this.carry || state.name === "dog") this.reset(); if (hero !== "rover") return; }
+    if (this.script) {
+      if (state.name !== "dog") this.abort(now);
+      else { const s = this.step0, el = (now - s.t0) / 1000; this.vel = s.v || 0;
+        if (s.to) {   // walk or run to a spot, easing in so he stops right there
+          const d = s.to() - this.heroU(); if (!game.on && Math.abs(d) > 2) freeFace = Math.sign(d);
+          this.vel = Math.min(s.v, Math.abs(d) * 6 + 10); if (Math.abs(d) < 4 && (!s.until || s.until(now, el))) { this.vel = 0; speed = 0; this.next(now); return; }
+        }
+        if (s.tick) s.tick(dt, now, el); if ((s.dur != null && el >= s.dur) || (!s.to && s.until && s.until(now, el))) this.next(now); }
+    }
+    if (!this.script) this.vel = 0;
+    if (state.name === "dog" && !game.on && !(this.step0 && this.step0.to)) speed *= Math.exp(-dt * 10);   // stand still while busy
+    this.words = this.words.filter(w => w.until > now);
+    if (game.on) { this.team(now); return; }
+    const hu = this.heroU(), viewW = W / S();
+    // spawn new things ahead while he travels, or close by when he stands about
+    if (this.lastU == null) { this.lastU = hu; this.idleSince = now - 2500; }
+    if (state.name === "idle" && !this.script) { if (!this.idleSince) this.idleSince = now; } else this.idleSince = 0;
+    const near = this.items.some(n => Math.abs(n.u - hu) < viewW * 0.65 && !n.done && n.k !== "bush");
+    if (Math.abs(hu - this.lastU) > this.nextGap && this.items.length < 7) { this.lastU = hu; this.nextGap = 380 + Math.random() * 300; this.spawn(this.pickKind(), hu + freeFace * (viewW * 0.62 + 40), now); }
+    else if (this.idleSince && now - this.idleSince > 3500 && !near) { this.idleSince = now; const k = this.pickKind(), walker = k === "npc" || k === "pup";
+      this.spawn(k, hu + freeFace * (walker ? viewW * 0.62 + 30 : viewW * 0.42), now); this.lastU = hu; }
+    this.items = this.items.filter(n => Math.abs(n.u - hu) < 1600 && !n.gone);
+    for (const n of this.items) this.stepItem(n, dt, now, hu, viewW);
+    if (this.btn && !this.btn.hidden) { const b = this.items.find(n => n.k === "ball" && n.begging); if (b) { this.btn.style.left = this.sx(b.u) + "px"; this.btn.style.top = (groundY() + 62 * S()) + "px"; } }
+  },
+  stepItem(n, dt, now, hu, viewW) {
+    n.ph += dt; const d = n.u - hu, ad = Math.abs(d), onScreen = Math.abs(this.sx(n.u) - W / 2) < W / 2 + 10;
+    if (n.roll != null) { const r = n.roll - n.u; n.u += Math.sign(r) * Math.min(Math.abs(r), 160 * dt); if (Math.abs(r) < 1) n.roll = null; }
+    if (n.fly) { const u = Math.min(1, (now - n.fly.t0) / 900); n.u = n.fly.u0 + (n.fly.u1 - n.fly.u0) * u; n.y = 120 * 4 * u * (1 - u); if (u >= 1) { n.fly = null; n.y = 0; sfx.pop(); } }
+    if (n.k === "npc" || n.k === "pup") {
+      const sp = n.k === "pup" ? 45 : 55;
+      if (n.mode === "walk") { n.u += n.dir * sp * dt; n.face = n.fc = n.dir; if (!n.leave && !n.busy && ad < 110 && Math.sign(d) === -n.dir) n.mode = "wait"; }
+      if (n.mode === "go" && n.goU != null) { const r = n.goU - n.u; n.face = n.fc = Math.sign(r) || n.face; n.u += Math.sign(r) * Math.min(Math.abs(r), sp * dt); if (Math.abs(r) < 1) { n.mode = "wait"; n.goU = null; } }
+      if (n.mode === "wait" && !n.busy) { n.face = n.fc = Math.sign(hu - n.u) || 1; n.waited = (n.waited || 0) + dt; if (n.waited > 9) { n.leave = true; n.mode = "walk"; n.dir = n.face = -(Math.sign(hu - n.u) || 1); } }
+      if (n.leave && ad > viewW) n.gone = true;
+      if (!n.busy && !n.leave && onScreen && ad < 240 && this.free()) this.meet(n, now);
+      if (n.k === "npc") this.npcPose(n, dt, now);
+      return;
+    }
+    if (n.done || n.k === "bush" || (n.cool && now < n.cool) || n.fly || n.held) return;
+    if (["rustle", "gnome", "box"].includes(n.k)) { if (onScreen && ad < 210 && this.free()) this.unsure(n, now); return; }
+    // he finds it by running over it, or spots it while standing about and trots over
+    if (this.free() && (ad < 28 || (ad < 230 && onScreen && state.name === "idle" && !joyL.active && n.roll == null))) {
+      const sd = Math.sign(d) || 1; this.pre = ad > 30 ? { a: "p_run", v: 170, to: () => n.u - sd * 22 } : null;
+      if (n.k === "ball") this.findBall(n, now); else if (n.k === "bone") this.findBone(n, now); else if (n.k === "stick") this.findStick(n, now);
+    }
+  },
+  toward(u) { return () => Math.sign(u() - this.heroU()) || freeFace; },
+  findBall(b, now) {
+    const me = this; this.throws = 0; b.startU = this.heroU(); b.face = Math.sign(b.u - this.heroU()) || freeFace;
+    const beg = () => ({ a: "p_beg", lock: false, on() { b.begging = true; me.showBtn(); me.say("Throw it! Throw it!", "pete", 1500); },
+      tick(dt, t, el) { if (Math.floor(el / 1.1) !== Math.floor((el - dt) / 1.1)) { sfx.bark(); me.say(["Throw it! Throw it!", "Throw the ball!", "Again! Again!", "Pleeease?"][Math.floor(el / 1.1) % 4], "pete", 1000); } },
+      until: () => b.fly != null, end() { b.begging = false; me.btn.hidden = true; }, cancel() { b.begging = false; b.cool = performance.now() + 6000; } });
+    this.run([
+      { a: "p_bark", dur: 0.7, on() { sfx.happyBarks(); me.say("A BALL!!", "pete", 1200); } },
+      { a: "p_pick", dur: 0.45, end() { b.held = true; me.held = "ball"; } },
+      { a: "p_proud", dur: 0.5, end() { b.held = false; me.held = null; b.u = me.heroU() + freeFace * 26; } },
+      beg()
+    ], now);
+    this.begStep = beg;
+  },
+  showBtn() {
+    if (!this.btn) {
+      const b = this.btn = document.createElement("button");
+      b.textContent = "🎾 Throw!"; b.setAttribute("aria-label", "Throw the ball for Pete");
+      b.style.cssText = "position:fixed;z-index:40;transform:translate(-50%,-100%);padding:10px 16px;border-radius:18px;border:3px solid #23304a;background:#ffd23f;color:#23304a;font:900 18px Nunito,system-ui,sans-serif;box-shadow:0 4px 0 #23304a;touch-action:manipulation";
+      ["pointerdown", "touchstart"].forEach(e => b.addEventListener(e, ev => ev.stopPropagation(), { passive: true }));
+      b.addEventListener("click", ev => { ev.stopPropagation(); initAudio(); this.throwBall(performance.now()); });
+      document.body.appendChild(b);
+    }
+    this.btn.hidden = false;
+  },
+  throwBall(now) {
+    const b = this.items.find(n => n.k === "ball" && n.begging); if (!b || !this.script) return;
+    this.btn.hidden = true; this.throws++;
+    const dir = b.face || 1, u1 = this.heroU() + dir * (230 + Math.random() * 90), back = this.heroU(), me = this;
+    b.fly = { t0: now, u0: b.u, u1 }; sfx.boomerang();
+    const rest = [
+      { a: "p_bark", dur: 0.35, on() { sfx.happyBarks(); me.say("WHEEE!", "pete", 900); } },
+      { a: "p_run", v: 300, to: () => b.u - dir * 22, until: () => !b.fly },
+      { a: "p_pick", dur: 0.35, end() { b.held = true; me.held = "ball"; } },
+      { a: "p_run", v: 300, to: () => back },
+      { a: "p_proud", dur: 0.45, face: () => dir, end() { b.held = false; me.held = null; b.u = me.heroU() + dir * 26; } }
+    ];
+    if (this.throws >= 3) rest.push({ a: "p_proud", dur: 1.4, on() { me.say("Best game EVER! I'm keeping it!", "pete", 1800); sfx.happyBarks(); b.held = true; me.held = "ball"; },
+      end() { b.gone = true; me.held = null; me.carry = "ball"; me.carryUntil = performance.now() + 12000; } });
+    else rest.push(this.begStep());
+    this.script.splice(this.si + 1, this.script.length, ...rest);
+  },
+  findStick(k, now) {
+    const me = this;
+    this.run([
+      { a: "p_sniff", dur: 0.8, on() { sfx.sniff(); me.say("Ooh, a stick!", "pete", 1100); } },
+      { a: "p_pick", dur: 0.45, end() { k.gone = true; me.held = "stick"; } },
+      { a: "p_proud", dur: 1.5, on() { sfx.happyBarks(); me.say("Best stick EVER!", "pete", 1500); }, end() { me.held = null; me.carry = "stick"; me.carryUntil = performance.now() + 15000; } }
+    ], now);
+  },
+  findBone(bn, now) {
+    const me = this, dir = Math.sign(bn.u - this.heroU()) || freeFace;
+    let bush = this.items.find(n => n.k === "bush" && !n.mound && (n.u - this.heroU()) * dir > 60 && Math.abs(n.u - this.heroU()) < 260);
+    if (!bush) bush = this.spawn("bush", bn.u + dir * 130, now);
+    bush.dir = dir;
+    const spot = () => bush.u - dir * 24;
+    this.run([
+      { a: "p_sniff", dur: 0.7, on() { sfx.sniff(); me.say("A BONE!", "pete", 1000); } },
+      { a: "p_pick", dur: 0.45, end() { bn.gone = true; me.held = "bone"; } },
+      { a: "p_bark", dur: 0.5, on() { me.say("I'll save it for later...", "pete", 1600); } },
+      { a: "p_walk", v: 85, to: spot },
+      { a: "p_dig", dur: 2.6, face: () => dir, on() { sfx.dig(); bush.hole = 0; },
+        tick(dt, t, el) { bush.hole = Math.min(1, el / 2.2); if (Math.floor(el / 0.9) !== Math.floor((el - dt) / 0.9)) sfx.dig();
+          const s = S() * 1.15, x = charX() + dir * 40 * s, y = groundY() - 4 * s;   // dirt flicks up and out behind him
+          for (let i = 0; i < 3; i++) particles.push({ x: x + (Math.random() - 0.5) * 10 * s, y, vx: -dir * (160 + Math.random() * 220), vy: -(260 + Math.random() * 260), life: 0.9, size: 2.5 + Math.random() * 3, kind: "dirt", color: Math.random() < 0.5 ? "#c9a26a" : "#a07444" }); } },
+      { a: "p_bury", dur: 1.4, on() { me.held = null; bush.bone = 1; sfx.dig(); },
+        tick(dt, t, el) { bush.hole = Math.max(0, 1 - el / 1.2); if (Math.random() < 0.4) particles.push({ x: charX() + dir * 40 * S(), y: groundY() - 3 * S(), vx: dir * (40 + Math.random() * 60), vy: -60 - Math.random() * 60, life: 0.5, size: 2.5, kind: "dirt", color: "#b88a56" }); },
+        end() { bush.mound = 1; bush.hole = 0; } },
+      { a: "p_proud", dur: 1.3, on() { sfx.happyBarks(); me.say("Saved for later! 🦴", "pete", 1600); } }
+    ], now);
+  },
+  meet(n, now) {
+    // someone new: bark, rush over, jump up and lick their face. Already friends: go round the back for a good sniff.
+    const me = this, isNew = !this.met[n.h], small = n.k === "pup";
+    n.busy = true; n.mode = "wait"; n.face = n.fc = Math.sign(this.heroU() - n.u) || 1;
+    const side = () => Math.sign(n.u - me.heroU()) || 1, side0 = side();   // side0: which side the friend was on when Pete spotted them
+    const steps = [];
+    if (isNew) steps.push(
+      { a: "p_bark", dur: 1.0, face: () => side0, on() { sfx.happyBarks(); me.say("WOOF WOOF! Someone NEW!", "pete", 1300); } },
+      { a: "p_run", v: 230, to: () => n.u - side0 * (small ? 40 : 52) },
+      small ? { a: "p_bow", dur: 1.8, on() { sfx.lick(); me.say("Lick lick lick!", "pete", 1500); n.react = now; },
+                tick(dt, t, el) { if (Math.random() < 0.08) me.heart(n); if (Math.floor(el / 0.6) !== Math.floor((el - dt) / 0.6)) sfx.lick(); if (el > 0.6 && el - dt <= 0.6) { (sfx[PETS[n.kind].snd] || sfx.bark)(); me.say(PETS[n.kind].says + " Hee hee!", n, 1200); } } }
+            : { a: "p_lick", dur: 2.2, on() { sfx.lick(); n.mode = "laugh"; me.say("Lick lick lick!", "pete", 1400); },
+                tick(dt, t, el) { if (Math.random() < 0.1) me.heart(n); if (Math.floor(el / 0.55) !== Math.floor((el - dt) / 0.55)) sfx.lick(); if (el > 0.7 && el - dt <= 0.7) me.say(["Hee hee! Hi Pete!", "Ha ha, Pete! That tickles!", "Eww, doggy kisses!"][Math.floor(Math.random() * 3)], n, 1500); },
+                end() { n.mode = "wait"; } }
+    );
+    else steps.push({ a: "p_bark", dur: 0.5, face: () => side0, on() { sfx.bark(); me.say("Oh hi again!", "pete", 900); } });
+    // the friend turns to go, and Pete sniffs their butt
+    steps.push(
+      { a: "p_walk", v: 70, on() { n.goU = n.u + side0 * 40; n.mode = "go"; }, to: () => (n.goU != null ? n.goU : n.u) - side0 * (small ? 66 : 90), until: () => n.mode === "wait" },
+      { a: "p_sniff", dur: 2.0, face: () => side0, on() { n.face = n.fc = side0; sfx.sniff(); me.say("Sniff sniff sniff...", "pete", 1500); },
+        tick(dt, t, el) { if (el > 1.0 && el - dt <= 1.0) { n.face = n.fc = -side0; n.mode = small ? "wait" : "huh"; (small ? (sfx[PETS[n.kind].snd] || sfx.bark) : sfx.oof)();
+          me.say(small ? PETS[n.kind].says + "?!" : ["PETE! Manners!", "Hey! Stop sniffing my butt!", "Pete! Not again!"][Math.floor(Math.random() * 3)], n, 1500); } } },
+      { a: "p_proud", dur: 0.8, on() { me.say("What? I'm a dog!", "pete", 1100); }, end() { me.met[n.h] = 1; n.busy = false; n.leave = true; n.mode = "walk"; n.dir = side0; } }
+    );
+    this.run(steps, now);
+  },
+  heart(n) { const x = this.sx(n.u), y = groundY() - (n.k === "pup" ? 50 : 150) * S(); particles.push({ x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 30, vy: -70, life: 1, size: 5, kind: "star", color: Math.random() < 0.6 ? "#ff5fa8" : "#ffffff" }); },
+  unsure(m, now) {
+    // something strange: he growls, creeps up, sniffs... and it turns out fine
+    const me = this; m.done = true;
+    const side = () => Math.sign(m.u - me.heroU()) || 1, side0 = side();
+    const steps = [
+      { a: "p_growl", dur: 1.8, face: side, on() { sfx.growl(); me.say("Grrrrr...", "pete", 1600); m.shake = 1; } },
+      { a: "p_creep", v: 60, to: () => m.u - side0 * 62 },
+      { a: "p_growl", dur: 0.9, face: side, on() { sfx.growl(); me.say("Grrr... who's there?", "pete", 1000); } },
+      { a: "p_sniff", dur: 1.0, face: side, on() { sfx.sniff(); } }
+    ];
+    if (m.k === "rustle") steps.push(
+      { a: "p_startle", dur: 0.6, on() { m.shake = 0; m.bird = performance.now(); sfx.yip(); me.say("YIP!", "pete", 700); } },
+      { a: "p_proud", dur: 1.2, on() { me.say("Oh! Just a little birdie.", "pete", 1300); } });
+    else if (m.k === "gnome") steps.push(
+      { a: "p_growl", dur: 0.7, on() { sfx.growl(); } },
+      { a: "p_proud", dur: 1.3, on() { me.say("Hmph. Just a garden gnome.", "pete", 1400); } });
+    else steps.push(
+      { a: "p_startle", dur: 0.6, on() { m.shake = 0; m.open = performance.now(); sfx.meow(); me.say("YIP!", "pete", 700); } },
+      { a: "p_bark", dur: 0.4, on() { const k = me.spawn("pup", m.u, performance.now()); Object.assign(k, { kind: "cat", col: CAT_COLORS[Math.floor(Math.random() * CAT_COLORS.length)], mode: "wait", dir: 1, h: "pup:boxcat" + performance.now(), y: 0 }); m.gone = true; } });
+    this.run(steps, now);
+  },
+  team(now) {
+    // team games: greet each friend the first time, and sniff any teammate he ends up standing right behind
+    if (!net.on || !this.free() || state.name === "walk" || state.name === "run" || !game.ground) return;
+    const me = this;
+    for (const [id, f] of net.friends) {
+      if (f.tx == null) continue;
+      const d = f.x - game.x;
+      if (!this.met[id] && Math.abs(d) < 170) {
+        this.met[id] = 1;
+        this.run([{ a: "p_bark", dur: 0.9, on() { sfx.happyBarks(); me.say("WOOF! Someone new!", "pete", 1200); } },
+          { a: "p_lick", dur: 1.8, on() { sfx.lick(); me.say("Lick lick lick!", "pete", 1300); me.say("Ha ha, Pete!", { f }, 1500); } }], now);
+        return;
+      }
+      if (now > this.sniffCool && d * game.face > 8 && d * game.face < 60 && Math.abs(f.y - game.y) < 20 && (f.face || 1) === game.face) {
+        this.sniffCool = now + 9000;
+        this.run([{ a: "p_sniff", dur: 1.8, on() { sfx.sniff(); me.say("Sniff sniff...", "pete", 1300); }, end() { me.say("Hey! Pete!", { f }, 1300); } }], now);
+        return;
+      }
+    }
+  },
+  npcPose(n, dt, now) {
+    const t = time, tg = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 0.15 + Math.sin(t * 2.2) * 0.05, armB: -0.15, mouth: 0, eyes: 0 };
+    const walking = n.mode === "walk" || n.mode === "go", talk = this.words.some(w => w.who === n);
+    if (walking) { n.st.phase = (n.st.phase || 0) + dt * Math.PI * 1.8; const ph = n.st.phase, s = Math.sin(ph);
+      Object.assign(tg, { y: Math.abs(Math.cos(ph)) * 5, rot: 0.06, legF: s * 0.5, legB: -s * 0.5, kneeF: Math.max(0, -Math.cos(ph)) * 0.5, kneeB: Math.max(0, Math.cos(ph)) * 0.5, armF: -s * 0.55, armB: s * 0.55 }); }
+    else if (n.mode === "laugh") Object.assign(tg, { rot: -0.22, legF: 0.3, legB: -0.4, kneeF: 0.2, kneeB: 0.3, armF: 2.3 + Math.sin(t * 10) * 0.2, armB: 2.0, mouth: 2, eyes: 1 });
+    else if (n.mode === "huh") Object.assign(tg, { rot: -0.05, armF: 1.2, armB: 0.9, mouth: talk ? 2 : 0 });
+    if (talk && Math.floor(now / 130) % 3) tg.mouth = 2;
+    const want = walking ? "walk" : "idle"; if (n.st.name !== want) { n.st.name = want; n.st.since = now; }
+    const k = Math.min(1, dt * 12); for (const key in tg) n.pose[key] = key === "mouth" || key === "eyes" ? tg[key] : n.pose[key] + (tg[key] - n.pose[key]) * k;
+  },
+  // ---- drawing ----
+  drawBehind(now) {
+    if (hero !== "rover" || game.on) return;
+    const gy = groundY(), s = S();
+    for (const n of this.items) {
+      const x = this.sx(n.u); if (x < -120 || x > W + 120) continue;
+      if (n.k === "bush") this.drawBush(x, gy, s, 0, n, true);
+      else if (n.k === "rustle") this.drawBush(x, gy, s, n.shake ? Math.sin(time * 30) * 3 : Math.sin(time * 18) * 1.5 * (Math.sin(time * 0.9) > 0.3 ? 1 : 0), n);
+      else if (n.k === "gnome") this.drawGnome(x, gy, s);
+      else if (n.k === "box") this.drawBox(x, gy, s, n);
+      else if (n.k === "pup") { const keep = game.cam; game.cam = this.camU(); n.x = n.u; n.ph = n.ph || 0; drawPuppy(n, now); game.cam = keep; }
+      else if (n.k === "npc") this.drawNpc(n, now, x);
+      else if (!n.held) this.drawThing(n.k, x, gy - (n.y || 0) * s, s, (n.u * 0.12) % 6.28);
+      if (n.bird) { const u = (now - n.bird) / 1000; if (u < 3) this.drawBird(x + u * 140 * s, gy - 30 * s - u * 120 * s, s, u); }
+    }
+  },
+  drawFront(now) {
+    if (hero !== "rover") return;
+    const s = S(), gy = groundY();
+    if (!game.on) for (const n of this.items) { if (n.k === "bush") { const x = this.sx(n.u); if (x > -120 && x < W + 120) this.drawBush(x, gy, s, 0, n, false); } }
+    for (const w of this.words) {
+      let x, y;
+      // bubbles sit beside the head (not above it) so they stay clear of the big action banner
+      const side = (who, x0) => x0 < charX() ? -1 : 1;
+      if (w.who === "pete") { const fr = this.items.find(n => n.busy); const d = fr ? -Math.sign(this.sx(fr.u) - charX()) || -1 : 1; x = charX() + d * 85 * s; y = gy - (pose.y + 108) * s; }
+      else if (w.who && w.who.f) { const fx = (w.who.f.x - game.cam) * s; x = fx + side(0, fx) * 100 * s; y = gy - (w.who.f.y + 150) * s; }
+      else if (w.who && w.who.u != null) { const fx = this.sx(w.who.u); x = fx + side(0, fx) * (w.who.k === "pup" ? 40 : 100) * s; y = gy - (w.who.k === "pup" ? 60 : 150) * s; }
+      else continue;
+      this.bubble(x, y, w.text, w.who === "pete");
+    }
+  },
+  bubble(x, y, txt, pete) {
+    ctx.save(); ctx.font = "800 " + Math.round(13 * Math.min(1.25, S())) + "px Nunito, system-ui, sans-serif";
+    const bw = ctx.measureText(txt).width + 18, bh = 24 * Math.min(1.25, S()); x = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, x));
+    ctx.fillStyle = pete ? "#fff6d6" : "#ffffff"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2;
+    ctx.beginPath(); rrect(x - bw / 2, y - bh, bw, bh, 11); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 1); ctx.lineTo(x, y + 8); ctx.lineTo(x + 6, y - 1); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#23304a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y - bh / 2 + 1);
+    ctx.restore();
+  },
+  drawNpc(n, now, sx) {
+    const keep = { hero, niaForm, tornadoUntil, boostId, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
+    try {
+      netDrawing = true; hero = n.h; niaForm = -1; tornadoUntil = 0; boostId = null; speed = n.mode === "walk" || n.mode === "go" ? 55 : 0;
+      swapState(state, n.st); Object.assign(pose, n.pose);
+      ctx.save(); ctx.translate(sx - charX(), 0); if (n.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
+      drawAnyHero(now); ctx.restore();
+      n.st = Object.assign({}, state);
+      nameTag(sx, groundY() - (tagH(hero) - 18) * S(), HEROES[hero].name);
+    } finally {
+      netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; boostId = keep.boostId; speed = keep.speed;
+      swapState(state, keep.st); Object.assign(pose, keep.po);
+    }
+  },
+  drawThing(k, x, gy, s, r) {
+    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.fillStyle = "rgba(35,48,74,.18)"; ctx.beginPath(); ctx.ellipse(x, gy + 2 * s, 12 * s, 3 * s, 0, 0, 7); ctx.fill();
+    if (k === "ball") { this.ball(x, gy - 7 * s, 7 * s, r); }
+    else if (k === "stick") this.stick(x, gy - 4 * s, s, -0.08);
+    else if (k === "bone") SPR.bone(x, gy - 5 * s, s * 0.8, 0.15);
+    ctx.restore();
+  },
+  ball(x, y, R, r) {
+    const g = ctx.createRadialGradient(x - R * 0.35, y - R * 0.35, 0.5, x, y, R); g.addColorStop(0, "#f4ff9a"); g.addColorStop(0.6, "#d4ec3a"); g.addColorStop(1, "#9ab21a");
+    ctx.fillStyle = g; ctx.strokeStyle = "#4a5a10"; ctx.lineWidth = Math.max(1, R * 0.18); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, R * 0.2);
+    ctx.beginPath(); ctx.arc(-R * 1.1, 0, R * 0.85, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(R * 1.1, 0, R * 0.85, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); ctx.restore();
+  },
+  stick(x, y, s, r) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+    ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 6 * s; ctx.beginPath(); ctx.moveTo(-22 * s, 0); ctx.lineTo(22 * s, 0); ctx.moveTo(6 * s, 0); ctx.lineTo(13 * s, -8 * s); ctx.stroke();
+    ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 3.6 * s; ctx.stroke();
+    ctx.strokeStyle = "#b07a40"; ctx.lineWidth = 1.2 * s; ctx.beginPath(); ctx.moveTo(-18 * s, -1 * s); ctx.lineTo(16 * s, -1 * s); ctx.stroke();
+    SPR.leaf(14 * s, -9 * s, 0.5 * s, -0.6);
+    ctx.restore();
+  },
+  drawBush(x, gy, s, shake, n, back) {
+    // drawn in two passes: the back half behind Pete, the front half over his legs (so he digs "behind" it)
+    ctx.save(); ctx.translate(x + (shake || 0) * s, gy);
+    if (back) {
+      const hd = -(n && n.dir || 1) * 8 * s;   // the digging spot is at the near edge of the bush
+      if (n && n.mound) { ctx.fillStyle = "#a87a48"; ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(hd, 0, 16 * s, 6 * s, 0, Math.PI, 0); ctx.fill(); ctx.stroke(); }
+      if (n && n.hole) { ctx.fillStyle = "#4a2e14"; ctx.beginPath(); ctx.ellipse(hd, 1 * s, 13 * s * n.hole, 4 * s * n.hole, 0, 0, 7); ctx.fill(); }
+      for (const [dx, dy, r, c] of [[-16, -22, 18, "#3f9a4a"], [16, -24, 19, "#3f9a4a"], [0, -34, 20, "#4aab52"]]) { ctx.fillStyle = c; ctx.strokeStyle = "#1f5a28"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(dx * s, dy * s, r * s, 0, 7); ctx.fill(); ctx.stroke(); }
+    } else {
+      for (const [dx, dy, r, c] of [[-22, -12, 15, "#58bd5c"], [20, -12, 15, "#58bd5c"], [0, -16, 17, "#62c866"]]) { ctx.fillStyle = c; ctx.strokeStyle = "#1f5a28"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(dx * s, dy * s, r * s, Math.PI * 0.95, Math.PI * 2.05); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = "#58bd5c"; ctx.fillRect(-36 * s, -12 * s, 72 * s, 12 * s);
+      ctx.fillStyle = "rgba(255,255,255,.25)"; for (const [dx, dy] of [[-24, -20], [14, -22], [0, -26]]) { ctx.beginPath(); ctx.ellipse(dx * s, dy * s, 5 * s, 2.5 * s, -0.4, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#ff6fa8"; for (const [dx, dy] of [[-18, -8], [10, -6], [24, -14]]) { ctx.beginPath(); ctx.arc(dx * s, dy * s, 2.5 * s, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  },
+  drawGnome(x, gy, s) {
+    ctx.save(); ctx.translate(x, gy); ctx.scale(s, s); ctx.strokeStyle = "#2a2030"; ctx.lineWidth = 1.8; ctx.lineJoin = "round";
+    ctx.fillStyle = "rgba(35,48,74,.2)"; ctx.beginPath(); ctx.ellipse(0, 1, 14, 3.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#5a3a22"; rrect(-9, -6, 7, 6, 2); ctx.fill(); ctx.stroke(); rrect(2, -6, 7, 6, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#3a6ad1"; ctx.beginPath(); ctx.moveTo(-11, -5); ctx.quadraticCurveTo(-12, -26, 0, -27); ctx.quadraticCurveTo(12, -26, 11, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f2c49a"; ctx.beginPath(); ctx.arc(0, -31, 7, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(-7, -31); ctx.quadraticCurveTo(-8, -16, 0, -13); ctx.quadraticCurveTo(8, -16, 7, -31); ctx.quadraticCurveTo(0, -27, -7, -31); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ff9a8a"; ctx.beginPath(); ctx.arc(0, -30, 2.6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1a1a22"; ctx.beginPath(); ctx.arc(-3, -33, 1, 0, 7); ctx.arc(3, -33, 1, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e0302a"; ctx.beginPath(); ctx.moveTo(-8, -35); ctx.quadraticCurveTo(-2, -58, 6, -60); ctx.quadraticCurveTo(4, -48, 8.5, -35); ctx.quadraticCurveTo(0, -38, -8, -35); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  },
+  drawBox(x, gy, s, n) {
+    const wob = n.shake ? Math.sin(time * 24) * 0.06 : Math.sin(time * 9) * 0.03 * (Math.sin(time * 1.3) > 0.5 ? 1 : 0);
+    ctx.save(); ctx.translate(x, gy); ctx.rotate(wob); ctx.scale(s, s); ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 2; ctx.lineJoin = "round";
+    ctx.fillStyle = "rgba(35,48,74,.2)"; ctx.beginPath(); ctx.ellipse(0, 1, 26, 4, 0, 0, 7); ctx.fill();
+    const g = ctx.createLinearGradient(0, -36, 0, 0); g.addColorStop(0, "#e2b878"); g.addColorStop(1, "#b8884a");
+    ctx.fillStyle = g; ctx.fillRect(-24, -34, 48, 34); ctx.strokeRect(-24, -34, 48, 34);
+    const fl = 0.3 + Math.abs(wob) * 4;
+    ctx.fillStyle = "#d9aa66"; ctx.beginPath(); ctx.moveTo(-24, -34); ctx.lineTo(-30, -34 - 12 * fl); ctx.lineTo(-6, -36 - 10 * fl); ctx.lineTo(0, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(24, -34); ctx.lineTo(30, -34 - 12 * fl); ctx.lineTo(6, -36 - 10 * fl); ctx.lineTo(0, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(90,58,26,.5)"; ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(10, -20); ctx.moveTo(-6, -15); ctx.lineTo(6, -15); ctx.stroke();
+    ctx.fillStyle = "rgba(20,10,0,.75)"; ctx.font = "900 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("?", 0, -6);
+    ctx.restore();
+  },
+  drawBird(x, y, s, u) {
+    const f = Math.sin(time * 30) * 8;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = "#2a2030"; ctx.lineWidth = 1.5;
+    ctx.fillStyle = "#4a8ff0"; ctx.beginPath(); ctx.ellipse(0, 0, 8, 5.5, -0.3, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7ab6ff"; ctx.beginPath(); ctx.moveTo(-2, -2); ctx.quadraticCurveTo(-6, -10 - f, 4, -6 - f * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffb02e"; ctx.beginPath(); ctx.moveTo(7, -2); ctx.lineTo(12, -1); ctx.lineTo(7, 1); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(4.5, -2.5, 1, 0, 7); ctx.fill();
+    ctx.restore();
+  },
+  drawHeld(item) {   // drawn in Pete's head space: something carried in his mouth
+    if (item === "ball") this.ball(22, 10, 5.5, time * 2);
+    else if (item === "stick") this.stick(20, 9, 0.8, -0.12);
+    else if (item === "bone") SPR.bone(21, 9, 0.62, -0.1);
+  }
+};
+
 // ---------- loop ----------
 let lastT = performance.now();
 function frame(now) {
@@ -8984,10 +9630,11 @@ function frame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayJoy(now);
-    const target = ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
+    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * 3));
     worldX += speed * dt * S();
   }
+  pete.step(dt, now);
   const p = targetPose(now, dt);
   lerpPose(p, dt);
   if (game.on && game.mode !== "simon") pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
@@ -9002,6 +9649,7 @@ function frame(now) {
   ctx.save(); if (shake) ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
   if (camOn) drawCamGround(); else drawWorld(dt);
   if (game.on) game.drawBehind(now);
+  pete.drawBehind(now);
   if (game.on && net.on && game.mode !== "simon") net.drawFriends(now, dt, false);
   const face = game.on ? game.face : freeFace;
   faceS += (face - faceS) * (1 - Math.exp(-dt * 16));   // turn around smoothly instead of snapping
@@ -9012,6 +9660,7 @@ function frame(now) {
   ctx.restore();
   if (game.on && net.on && game.mode !== "simon") net.drawFriends(now, dt, true);   // friends riding a Dino go on top
   if (game.on && game.mode === "parkour" && pk.bot && pk.bot.riding) pk.drawBot(now);   // so does a buddy riding you
+  pete.drawFront(now);
   if (net.talking) talkBubble(charX(), groundY() - pose.y * S() - tagH(hero) * S(), now, null);
   if (game.on) game.drawFront(now, dt);
   stepBalls(dt, now);
