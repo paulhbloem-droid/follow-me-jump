@@ -60,6 +60,18 @@ body {
 .sc { font-family: var(--display); font-weight: 800; font-size: 14px; background: #fff3c4; border: 2px solid var(--ink); border-radius: 999px; padding: 0 9px; box-shadow: 0 2px 0 var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sc.me { background: #ffe08a; }
 .sc.pop { animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+/* live voice chat: tap to join, tap again to mute, ✕ to leave (top right, friends games only) */
+#voiceBox { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 6; }
+#voiceBox[hidden], #hang[hidden] { display: none; }
+body.menu #voiceBox { display: none !important; }
+#voice { width: 58px; height: 58px; border-radius: 50%; padding: 0; background: #ffe08a; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; touch-action: manipulation; position: relative; }
+#voice .vi { font-size: 22px; }
+#voice .vl { font-size: 10px; font-weight: 800; margin-top: 1px; }
+#voice.live { background: #7ee08a; }
+#voice.muted { background: #ffb3a8; }
+#voice.speak::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 4px solid #7ee08a; animation: vring .5s ease-out infinite; }
+@keyframes vring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.18); opacity: 0; } }
+#hang { width: 34px; height: 34px; border-radius: 50%; padding: 0; font-size: 16px; background: #ff7a6b; color: #fff; }
 body.ss #scores { display: none; }
 body.net #nametag { display: none; }   /* friends game: the score chips already name each hero */
 
@@ -348,6 +360,10 @@ body.ss .favs { display: none !important; }
   <div id="action">Ready</div>
   <div class="hudrow"><div id="nametag">Floyd</div><div id="scores" aria-live="polite"></div></div>
   <div id="room" hidden></div>
+</div>
+<div id="voiceBox" hidden>
+  <button id="voice" aria-label="Voice chat: talk to your friends live" aria-pressed="false"><span class="vi">📞</span><span class="vl">Voice<br>chat</span></button>
+  <button id="hang" hidden aria-label="Leave voice chat">✕</button>
 </div>
 
 <div class="tray">
@@ -9535,7 +9551,7 @@ const net = {
         });
         f.st = Object.assign({}, state);
         const top = groundY() - f.y * S() - tagH(hero) * S();
-        nameTag(charX(), top + (f.talk ? -6 : 18) * S(), HEROES[hero].name);
+        nameTag(charX(), top + (f.talk ? -6 : 18) * S(), HEROES[hero].name + (f.vc === 1 ? " 🎙️" : f.vc === 2 ? " 🔇" : ""));
         if (f.talk) talkBubble(charX(), top - 22 * S(), now, null);
       } finally {
         netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; boostId = keep.boostId; game.x = keep.gx; speed = keep.speed;
@@ -9565,7 +9581,7 @@ const net = {
         if (ac && ac.createMediaStreamDestination) {
           const dest = ac.createMediaStreamDestination();
           this.voiceIn = ac.createMediaStreamSource(this.raw);
-          this.gate = ac.createGain(); this.gate.gain.value = 0; this.gate.connect(dest);
+          this.gate = ac.createGain(); this.gate.gain.value = 0; this.gate.connect(dest); this.dest = dest;
           this.mic = dest.stream;
         }
       } catch (e) { this.mic = this.raw; this.voiceIn = null; }
@@ -9654,6 +9670,102 @@ document.addEventListener("pointerdown", () => { net.audios.forEach(a => { if (a
   const up = () => net.talkUp();
   talk.addEventListener("pointerup", up); talk.addEventListener("pointercancel", up); talk.addEventListener("lostpointercapture", up);
   talk.addEventListener("contextmenu", e => e.preventDefault());
+})();
+
+// ---------- Live voice chat (Paul, 2026-12-12) ----------
+// Tap 📞 Voice chat to open a live call with everyone in the game: your microphone stays on, in your own voice,
+// over the same private phone-to-phone link Hold to talk uses. Tap again to mute or unmute, ✕ to leave.
+// Holding Talk while in voice chat still switches you to your hero's voice. Friends see 🎙️ or 🔇 by your name,
+// and the speech bubble pops up whenever you are actually speaking.
+const voice = {
+  state: 0,   // 0 off, 1 live, 2 muted
+  path: null, meter: null, buf: null, src: null, level: 0, timer: 0, heard: new Set(), speakUntil: 0,
+  async join() {
+    if (!net.on) return;
+    this.setBtn("…");
+    try { await net.ensureMic(); }
+    catch (e) { this.state = 0; this.setBtn(); game.say("Voice chat needs the microphone. Allow it in Safari, then tap Voice chat again.", 4500); return; }
+    if (!net.on) { this.state = 0; this.setBtn(); return; }
+    if (net.voiceIn && this.src !== net.voiceIn) {   // a clean copy of your voice, next to the hero-voice path that Hold to talk uses
+      this.src = net.voiceIn;
+      this.path = ac.createGain(); this.path.gain.value = 0; this.path.connect(net.dest);
+      this.meter = ac.createAnalyser(); this.meter.fftSize = 512; this.buf = new Float32Array(this.meter.fftSize);
+      this.plug();
+    }
+    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+    this.state = 1; this.apply(); this.callAll();
+    clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 400);
+    game.say("Voice chat is on. Everyone in the game can hear you.", 2800);
+  },
+  plug() { if (this.src && this.src === net.voiceIn) { this.src.connect(this.path); this.src.connect(this.meter); } },   // setVoice unplugs the mic, so plug back in
+  leave(quiet) {
+    if (!this.state) return;
+    this.state = 0; this.apply(); clearInterval(this.timer); this.timer = 0;
+    if (!quiet) game.say("You left voice chat.", 2000);
+  },
+  toggle() {
+    if (!this.state) { this.join(); return; }
+    this.state = this.state === 1 ? 2 : 1; this.apply();
+    game.say(this.state === 2 ? "Muted. Tap again to talk." : "Unmuted. Friends can hear you.", 1800);
+  },
+  apply() {
+    const open = this.state === 1 && !net.talking;   // holding Talk swaps your own voice for your hero's voice
+    if (this.path) this.path.gain.setTargetAtTime(open ? 1 : 0, ac.currentTime, 0.03);
+    else if (net.raw && !net.gate) net.raw.getAudioTracks().forEach(t => { t.enabled = open || net.talking; });   // no Web Audio: send the raw mic
+    this.setBtn();
+  },
+  callAll() {   // ring every friend who isn't hearing us yet (late joiners too)
+    if (!net.peer || !net.mic) return;
+    net.friends.forEach((f, id) => {
+      if (!net.outCalls.has(id)) { const c = net.peer.call(id, net.mic); if (c) { net.outCalls.set(id, c); c.on("close", () => net.outCalls.delete(id)); } }
+    });
+  },
+  tick() { if (!net.on) { this.leave(true); return; } if (this.state === 1) this.callAll(); },
+  speaking(now) {
+    if (this.state !== 1 || !this.meter) return false;
+    this.meter.getFloatTimeDomainData(this.buf);
+    let sum = 0; for (let i = 0; i < this.buf.length; i++) sum += this.buf[i] * this.buf[i];
+    this.level = Math.sqrt(sum / this.buf.length);
+    if (this.level > 0.025) this.speakUntil = now + 350;
+    return now < this.speakUntil;
+  },
+  setBtn(busy) {
+    const b = document.getElementById("voice"); if (!b) return;
+    const st = this.state;
+    b.classList.toggle("live", st === 1); b.classList.toggle("muted", st === 2);
+    if (st !== 1) b.classList.remove("speak");
+    b.querySelector(".vi").textContent = busy ? "⏳" : st === 1 ? "🎙️" : st === 2 ? "🔇" : "📞";
+    b.querySelector(".vl").innerHTML = busy ? "Wait" : st === 1 ? "Live" : st === 2 ? "Muted" : "Voice<br>chat";
+    b.setAttribute("aria-pressed", st ? "true" : "false");
+    b.setAttribute("aria-label", st === 1 ? "Voice chat is live. Tap to mute" : st === 2 ? "Voice chat is muted. Tap to unmute" : "Voice chat: talk to your friends live");
+    document.getElementById("hang").hidden = !st;
+  }
+};
+(() => {
+  // hook voice chat into the friends game without changing how it connects
+  net.voice = voice;
+  const ui = net.ui, reset = net.reset, myPacket = net.myPacket, gotPlayer = net.gotPlayer, talkUp = net.talkUp, talkDown = net.talkDown, setVoice = net.setVoice;
+  net.ui = function () { ui.apply(this, arguments); const box = document.getElementById("voiceBox"); if (box) box.hidden = !this.on; if (!this.on) voice.leave(true); };
+  net.reset = function () { voice.leave(true); voice.heard.clear(); return reset.apply(this, arguments); };
+  net.myPacket = function (now) {
+    const m = myPacket.call(this, now);
+    m.vc = voice.state;
+    const sp = voice.speaking(now);
+    if (sp) m.k = 1;
+    const b = document.getElementById("voice"); if (b) b.classList.toggle("speak", sp);
+    return m;
+  };
+  net.gotPlayer = function (m) {
+    gotPlayer.apply(this, arguments);
+    const f = this.friends.get(m.id); if (!f) return;
+    f.vc = m.vc || 0;
+    if (f.vc && !voice.state && !voice.heard.has(m.id) && HEROES[f.hero]) { voice.heard.add(m.id); game.say(HEROES[f.hero].name + " started voice chat. Tap 📞 to talk back!", 3500); }
+  };
+  net.talkUp = function () { talkUp.apply(this, arguments); if (voice.state) voice.apply(); };
+  net.talkDown = function () { const r = talkDown.apply(this, arguments); if (voice.state) voice.apply(); return r; };
+  net.setVoice = function () { setVoice.apply(this, arguments); voice.plug(); };
+  document.getElementById("voice").addEventListener("click", () => voice.toggle());
+  document.getElementById("hang").addEventListener("click", () => voice.leave());
 })();
 
 // ---------- Pete's doggy habits (Paul, 2026-12-12) ----------
