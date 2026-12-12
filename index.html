@@ -244,6 +244,42 @@ body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
 #ssList { background: rgba(255,250,240,.94); border: 2px solid var(--ink); border-radius: 14px; padding: 4px 10px; font-size: 14px; font-weight: 800; }
 .ssRow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .ssRow.outRow { opacity: .5; }
+/* favourite buttons: 2 big buttons above each joystick (beside it when the phone is sideways) */
+.favs { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 158px); width: 132px; display: flex; justify-content: space-between; touch-action: none; }
+#favL { left: max(18px, env(safe-area-inset-left, 0px)); }
+#favR { right: max(18px, env(safe-area-inset-right, 0px)); }
+.fav {
+  width: 60px; height: 60px; padding: 0; border-radius: 50%; border-width: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: #ffe08a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#favR .fav { background: #e3d4ff; }
+.fav .ic { font-size: 27px; line-height: 1; pointer-events: none; }
+.fav .lb { font-size: 9px; line-height: 1; font-weight: 800; max-width: 54px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.fav.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .favs { bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: auto; height: 132px; flex-direction: column; }
+  #favL { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 142px); }
+  #favR { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 142px); }
+}
+body.ss .favs { display: none !important; }
+#favPick { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(35,48,74,.5);
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 14px; }
+#favPick .card { max-width: 420px; max-height: 100%; overflow-y: auto; gap: 10px; }
+#favPick h1 { font-size: 30px; }
+#favSlots { display: grid; grid-template-columns: 1fr 1fr 14px 1fr 1fr; gap: 6px; align-items: end; }
+#favSlots .side-lb { grid-column: span 2; font-weight: 800; font-size: 13px; text-align: center; }
+#favSlots .gap { grid-row: span 2; }
+.fslot { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 12px; line-height: 1.1; background: #ffe08a; border-radius: 18px; }
+.fslot.r { background: #e3d4ff; }
+.fslot .ic { font-size: 26px; line-height: 1.1; }
+.fslot[aria-pressed="true"] { outline: 4px solid var(--hero); outline-offset: 2px; }
+#favList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#favList button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 13px; line-height: 1.1; background: #fff; }
+#favList button .ic { font-size: 24px; line-height: 1.15; }
+#favList button[aria-pressed="true"] { background: #b8f0e6; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+#favList .mv { background: #fff3c4; }
+#favDone { font-size: 22px; padding: 8px; border-radius: 18px; background: var(--sun); }
+.powers .favset { background: #ffe08a; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 </style>
 
@@ -264,6 +300,7 @@ body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
     <label for="sens">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
     <label for="sensorDbg">Show sensor numbers <input id="sensorDbg" type="checkbox"></label>
     <div id="readout" hidden></div>
+    <button id="favEdit" class="small" type="button">⭐ Change favourite buttons</button>
   </div>
   <div id="pad" class="pad">
     <div id="powers" class="row powers" hidden></div>
@@ -283,10 +320,22 @@ body.ss.net #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
 </div>
 
-<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump or fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
-<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left backflip, right somersault, tap for power">
+<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump, keep holding up to fly"><div class="knob"></div><span class="jl jl-u">Jump</span></div>
+<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left run faster, right somersault, tap for power">
   <div class="knob"></div>
-  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Back<br>flip</span><span class="jl jl-r">Somer<br>sault</span><span class="jl jl-c">tap: Power</span>
+  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Run<br>faster</span><span class="jl jl-r">Somer<br>sault</span><span class="jl jl-c">tap: Power</span>
+</div>
+
+<div id="favL" class="favs" hidden><button class="fav" data-slot="0"></button><button class="fav" data-slot="1"></button></div>
+<div id="favR" class="favs" hidden><button class="fav" data-slot="2"></button><button class="fav" data-slot="3"></button></div>
+<div id="favPick" hidden role="dialog" aria-modal="true" aria-labelledby="favTitle">
+  <div class="card">
+    <h1 id="favTitle">Favourite buttons</h1>
+    <p>Tap a button, then pick what it does. Each hero remembers their own.</p>
+    <div id="favSlots"></div>
+    <div id="favList"></div>
+    <button id="favDone">Done</button>
+  </div>
 </div>
 
 <button id="talk" hidden aria-label="Hold to talk to your friends">Hold<br>to talk</button>
@@ -849,7 +898,7 @@ let boostId = null;
 // Ninjas can turn into a Tornado (Paul, 2026-12-09: ninjas only). Floyd's stays white and gold; the others spin in their own colours: [ribbon, stripe, glow rgb].
 const TORNADO_TINT = { floyd: ["#ffffff", "#f0be28", "255,220,120"], nia: ["#e6fbff", "#2fa8ff", "120,210,255"], kenji: ["#e4dcff", "#7a4fe0", "180,120,255"],
   juniper: ["#eaffdf", "#3fa34d", "150,255,130"] };
-const tornadoOn = now => state.name === "run" && tornadoUntil > now && (hero === "floyd" || boostId === "tornado");
+const tornadoOn = now => state.name === "run" && tornadoUntil > now && ((hero === "floyd" && boostId !== "sprint") || boostId === "tornado");
 
 const ELEMENT = { fire: { c: "#ff6a1f", label: "FIRE!" }, ice: { c: "#7fd8ff", label: "ICE!" }, lightning: { c: "#ffe14d", label: "LIGHTNING!" }, earth: { c: "#5cbf4a", label: "EARTH!" } };
 let pendingPower = null;
@@ -862,6 +911,7 @@ try { const b = JSON.parse(localStorage.getItem("fmj-ball") || "null"); if (b &&
 const ballOpts = document.getElementById("ballOpts");
 function buildPowers() {
   powersEl.textContent = "";
+  const fb = document.createElement("button"); fb.className = "favset"; fb.dataset.favs = "1"; fb.innerHTML = '<span class="ic">⭐</span>Favourites'; powersEl.appendChild(fb);
   POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.innerHTML = '<span class="ic">' + ((FX[id] && FX[id].icon) || ICON[id] || "✨") + '</span>' + label; powersEl.appendChild(b); });
   buildBallOpts();
 }
@@ -936,6 +986,7 @@ function setHero(h) {
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
   document.getElementById("nametag").textContent = HEROES[h].name;
   buildPowers();
+  if (window.favsReady) renderFavs();
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
@@ -996,7 +1047,7 @@ function setState(name, now, quiet) {
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   if (name === "fly") { state.lockUntil = now + 400; sfx.flyStart(); state.lastFlyLoop = now; }
   if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
-  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (tornadoOn(now) ? (hero === "floyd" ? "Tornado Dash!" : "TORNADO!") : FX[boostId] ? FX[boostId].label : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (DOUBLE_FLIP[hero] ? "Double " : "") + (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
+  actionEl.textContent = (name === "run" && tornadoUntil > now) ? (tornadoOn(now) ? (hero === "floyd" ? "Tornado Dash!" : "TORNADO!") : boostId === "sprint" ? "Run faster!" : FX[boostId] ? FX[boostId].label : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (DOUBLE_FLIP[hero] ? "Double " : "") + (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
   if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
@@ -1021,6 +1072,7 @@ function manualAct(act, powerId) {
     else { act = "fusion"; pendingPower = id; }
     if (state.name === "fusion") state.name = "idle";   // allow switching powers straight away
   }
+  if (act === "sprint") { act = "run"; tornadoUntil = now + 2600; boostId = "sprint"; sfx.whoosh(); }   // run faster: a speed burst the way you face
   if (act === "somersault" || act === "backflip") { state.dir = act === "somersault" ? 1 : -1; act = "flip"; if (state.name === "flip") state.name = "idle"; }
   clearTimeout(manualTimer);
   if (state.name === "fly" && act !== "fly") land(now);
@@ -3718,7 +3770,7 @@ function makeJoy(id) {
   return j;
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
-const FLICK = { up: "jump", down: "slide", left: "backflip", right: "somersault" };
+const FLICK = { up: "jump", down: "slide", left: "sprint", right: "somersault" };
 const DEFAULT_POWER = { floyd: "ball", nia: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 joyR.onTap = () => doAction("power");
@@ -3735,6 +3787,101 @@ function doAction(a) {
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
 }
+// ---------- favourite buttons: 2 big buttons by each joystick, each set to any move or power, remembered per hero ----------
+const FAV_MOVES = [["jump", "Jump", "⬆️"], ["sprint", "Run faster", "🏃"], ["somersault", "Somersault", "🤸"], ["slide", "Slide", "🛝"]];
+const favEls = [...document.querySelectorAll(".fav")];
+let favJumpPid = null;
+// Jump turns into Fly when you keep holding it: left stick up, right stick flicked up, or a Jump favourite button
+const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6) || favJumpPid != null;
+let upAt = 0, upWas = false;
+function freePlayUp(now) {
+  const up = upHeld(), lUp = joyL.active && joyL.y < -0.6;
+  if (lUp && !freeLUp) doAction("jump");   // left stick pushed up = jump
+  freeLUp = lUp;
+  if (up && !upWas) upAt = now;
+  if (up && now - upAt > 420 && state.name !== "fly" && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) { clearTimeout(manualTimer); setState("fly", now); }
+  if (!up && upWas && state.name === "fly") land(now);
+  upWas = up;
+}
+let freeLUp = false;
+let favStore = {};
+try { favStore = JSON.parse(localStorage.getItem("fmj-favs") || "{}") || {}; } catch (e) {}
+const favChoices = h => FAV_MOVES.map(m => "m:" + m[0]).concat(POWERS[h].map(p => "p:" + p[0]));
+function favDefaults(h) {
+  const p1 = DEFAULT_POWER[h] || POWERS[h][0][0], p2 = (POWERS[h].find(p => p[0] !== p1) || POWERS[h][0])[0];
+  return ["m:jump", "m:sprint", "p:" + p1, "p:" + p2];
+}
+function favsOf(h) {
+  const ok = favChoices(h), d = favDefaults(h), s = favStore[h];
+  return d.map((k, i) => s && ok.includes(s[i]) ? s[i] : k);
+}
+function favInfo(k) {
+  const id = k.slice(2);
+  if (k[0] === "m") { const m = FAV_MOVES.find(x => x[0] === id); return { label: m[1], icon: m[2] }; }
+  const p = (POWERS[hero].find(x => x[0] === id) || [id, id]);
+  return { label: p[1], icon: (FX[id] && FX[id].icon) || ICON[id] || "✨" };
+}
+function renderFavs() {
+  const f = favsOf(hero);
+  favEls.forEach((b, i) => { const n = favInfo(f[i]); b.innerHTML = '<span class="ic">' + n.icon + '</span><span class="lb">' + n.label + '</span>'; b.setAttribute("aria-label", n.label); });
+  if (!favPick.hidden) drawFavPick();
+}
+function useFav(k) {
+  const id = k.slice(2);
+  if (k[0] === "m") doAction(id); else manualAct(null, id);
+}
+favEls.forEach(b => {
+  b.addEventListener("pointerdown", e => {
+    e.preventDefault(); initAudio();
+    b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140);
+    const k = favsOf(hero)[+b.dataset.slot];
+    if (k === "m:jump") { favJumpPid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (_) {} }
+    useFav(k);
+  });
+  const up = e => { if (e.pointerId === favJumpPid) favJumpPid = null; };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  b.addEventListener("click", e => e.preventDefault());
+  b.addEventListener("contextmenu", e => e.preventDefault());
+});
+// the picker: tap one of the 4 buttons, then tap what it should do
+const favPick = document.getElementById("favPick"), favSlotsEl = document.getElementById("favSlots"), favListEl = document.getElementById("favList");
+let favSel = 0;
+function drawFavPick() {
+  const f = favsOf(hero);
+  favSlotsEl.innerHTML = '<span class="side-lb">Left side</span><span class="gap"></span><span class="side-lb">Right side</span>';
+  f.forEach((k, i) => {
+    const n = favInfo(k), b = document.createElement("button");
+    b.className = "fslot" + (i > 1 ? " r" : ""); b.dataset.slot = i; b.setAttribute("aria-pressed", String(i === favSel));
+    b.innerHTML = '<span class="ic">' + n.icon + '</span>' + n.label;
+    favSlotsEl.appendChild(b);
+  });
+  favListEl.textContent = "";
+  favChoices(hero).forEach(k => {
+    const n = favInfo(k), b = document.createElement("button");
+    b.dataset.fav = k; b.className = k[0] === "m" ? "mv" : ""; b.setAttribute("aria-pressed", String(f[favSel] === k));
+    b.innerHTML = '<span class="ic">' + n.icon + '</span>' + n.label;
+    favListEl.appendChild(b);
+  });
+}
+function openFavPick(slot) {
+  favSel = slot || 0; favPick.hidden = false; drawFavPick();
+  powersEl.hidden = true; ballOpts.hidden = true; powerBtn.setAttribute("aria-expanded", "false");
+}
+favSlotsEl.addEventListener("click", e => { const b = e.target.closest("button[data-slot]"); if (!b) return; favSel = +b.dataset.slot; initAudio(); sfx.pop(); drawFavPick(); });
+favListEl.addEventListener("click", e => {
+  const b = e.target.closest("button[data-fav]"); if (!b) return;
+  const f = favsOf(hero); f[favSel] = b.dataset.fav; favStore[hero] = f;
+  try { localStorage.setItem("fmj-favs", JSON.stringify(favStore)); } catch (_) {}
+  initAudio(); sfx.pop();
+  if (favSel < 3) favSel++;   // hop to the next button so setting all four is quick
+  renderFavs(); drawFavPick();
+});
+document.getElementById("favDone").addEventListener("click", () => { favPick.hidden = true; });
+favPick.addEventListener("click", e => { if (e.target === favPick) favPick.hidden = true; });
+powersEl.addEventListener("click", e => { if (e.target.closest("button[data-favs]")) openFavPick(0); });
+document.getElementById("favEdit").addEventListener("click", () => { document.getElementById("settings").hidden = true; openFavPick(0); });
+window.favsReady = true; renderFavs();
+
 let freeFace = 1, freeJoyWas = false;
 function freePlayJoy(now) {
   if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
@@ -3743,7 +3890,7 @@ function freePlayJoy(now) {
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
   if (["jump", "flip", "superjump", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
   clearTimeout(manualTimer); manualUntil = now + 250; state.lockUntil = 0;
-  if (joyL.y < -0.6) { setState("fly", now); return; }
+  if (upHeld()) return;   // jumping, or holding up to fly
   if (state.name === "fly") land(now);
   if (ax > 0.75) { state.stepRate = 3.4; setState("run", now); }
   else if (ax > 0.2) { state.stepRate = 1.4 + ax; setState("walk", now); }
@@ -4095,10 +4242,10 @@ const game = {
     else if (this.ground) this.lRel = false;
     if (joyL.y < -0.6 && !busy && !climbing && !this.ground && this.lRel && NINJAS[hero] && this.jumps < 2 && !ride.on && !(this.mode === "safari" && saf.K())) { this.lRel = false; this.superJump(now); }
     else if (this.mode === "safari") saf.stick(this, busy);
-    else if (joyL.y < -0.6 && !busy && !climbing) {
+    else if (upHeld() && !busy && !climbing) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
       else if (pkm || this.mode === "sky" || this.mode === "maze") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour and Sky course: you can glide, but not fly up (Skyla glides further)
-      else if (!(state.name === "superjump" && this.vy > 0)) { const fk = mv(hero).fly || 1; this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }   // (let a super jump rise first)
+      else if (!(state.name === "superjump" && this.vy > 0)) { const fk = mv(hero).fly || 1; if (this.vy < 200 * fk) this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }   // keep the full jump, then fly   // (let a super jump rise first)
     }
     const prevY = this.y, prevX = this.x;
     if (!climbing) this.vy -= 1150 * dt;
@@ -4157,7 +4304,7 @@ const game = {
     const special = ["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil;
     if (!special) {
       const sp = Math.abs(this.vx);
-      let want = ride.on ? "ride" : !this.ground ? (joyL.y < -0.6 ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
+      let want = ride.on ? "ride" : !this.ground ? (upHeld() ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
       state.stepRate = 1 + sp / 90;
       if (want !== state.name) { const ln = state.name; state.name = "_"; setState(want, now); if (want === "run" && ln === "run") {} }
     }
@@ -6267,7 +6414,7 @@ const saf = {
   grip(g) { const K = this.K(); let k = K ? K.acc : 8; if (performance.now() < this.stormUntil) k = Math.max(1.2, k * 0.45); return k; },
   stick(g, busy) {
     // left stick up: jump with your animal's own jump; in the air you can only glide (no flying on safari)
-    if (joyL.y >= -0.6 || busy) return;
+    if (!upHeld() || busy) return;
     const K = this.K();
     if (g.ground) { g.vy = K ? K.jump : 520; g.ground = false; g.jumps = 1; K ? this.sfx.hoof(this.mount().kind, 1) : sfx.jump(); if (K) sfx.jump(); }
     else g.vy = Math.max(g.vy, -230);
@@ -8561,7 +8708,7 @@ const net = {
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
@@ -8690,7 +8837,7 @@ const net = {
       // borrow the shared drawing code: swap this friend in, draw, swap back
       const keep = { hero, niaForm, tornadoUntil, boostId, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
       try {
-        hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : null;
+        hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : f.tb === 3 ? "sprint" : null;
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
         ctx.save();
         if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
@@ -8825,7 +8972,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; time += dt;
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
-    freePlayJoy(now);
+    freePlayUp(now); freePlayJoy(now);
     const target = ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * 3));
     worldX += speed * dt * S();
@@ -8916,7 +9063,7 @@ async function begin(mode, pre) {
   if (mode === "maze") { sensorChecked = true; game.mode = "maze"; game.start(); }
   if (mode === "simon") { sensorChecked = true; game.mode = "simon"; game.start(); }
   if (mode === "sky") { sensorChecked = true; game.mode = "sky"; game.start(); }
-  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false;
+  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("favL").hidden = false; document.getElementById("favR").hidden = false;
   keepAwake();
 }
 document.getElementById("go").addEventListener("click", () => begin("free"));
