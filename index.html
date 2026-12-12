@@ -4245,11 +4245,11 @@ const game = {
   },
   pickFx(p, by, h) {
     const mine = by === (net.myId || "me"), hh = h || (mine || !net.on ? hero : (net.friends.get(by) || {}).hero);
-    if (hh === "dino") { sfx.chomp(); setTimeout(() => petCry(p), 300); } else petCry(p);
+    if (hh === "dino") { sfx.chomp(); setTimeout(() => { sfx.boing ? sfx.boing() : 0; petCry(p); }, 250); } else petCry(p);
     for (let i = 0; i < 8; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S());
     if (!mine) return;
     const pn = this.nearestPen(this.x), way = pn ? (Math.abs(pn.x - this.x) < 90 ? "right here" : pn.x < this.x ? "back that way" : "ahead") : "";
-    this.say((hh === "dino" ? "CHOMP! Gently does it. " : "") + "You picked up a " + petOf(p).one + "! Carry it to the safe pen" + (way ? " (" + way + ")" : "") + ".", 2800);
+    this.say((hh === "dino" ? "CHOMP! Up onto Dino's back. " : "") + "You picked up a " + petOf(p).one + "! Carry it to the safe pen" + (way ? " (" + way + ")" : "") + ".", 2800);
   },
   deliver(p, pn) {
     const k = this.pens.indexOf(pn), inPen = this.pups.filter(q => q.saved && q.pen === k).length;
@@ -4270,9 +4270,9 @@ const game = {
     this.say("Safe in the pen! " + (who === "You" ? "Now go back for the next one. " : who + " saved a " + petOf(p).one + ". ") + left + " to go.", 2400);
   },
   holdPos(o) {
-    // where a carried animal sits: in a hero's arms, or dangling from Red Dino's jaws
+    // where a carried animal sits: in a hero's arms, or riding on Red Dino's back
     const h = o.hero, big = h === "dino" || h === "spino" || h === "galli" || h === "raptor";
-    return { x: o.x + o.face * (h === "dino" ? 66 : big ? 36 : 16), y: o.y + (h === "dino" ? 50 : big ? 52 : h === "rover" || h === "kit" ? 26 : 44) };
+    return { x: o.x + o.face * (h === "dino" ? -4 : big ? 36 : 16), y: o.y + (h === "dino" ? 74 : big ? 52 : h === "rover" || h === "kit" ? 26 : 44) };
   },
   blocked(prevX, nx, y) {
     // crates, boulders and (in Team parkour) cliffs, gates and push blocks stop you from walking through
