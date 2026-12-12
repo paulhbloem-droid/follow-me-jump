@@ -211,7 +211,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 100px); }
 #talk {
-  position: fixed; left: 50%; bottom: calc(var(--base) + 26px); width: 66px; height: 66px; margin-left: -33px;
+  position: fixed; left: 50%; bottom: calc(var(--base) + 104px); width: 60px; height: 60px; margin-left: -30px;
   border-radius: 50%; padding: 0; font-size: 13px; line-height: 1.05; background: #ffe08a; touch-action: none;
 }
 body.surv #action { font-size: clamp(30px, 9vw, 52px); }
@@ -226,6 +226,7 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 @keyframes sready { 50% { transform: scale(1.1); } }
 #photoBtn { background: #d8f0ff; }
 #goSimon { font-size: 22px; padding: 10px; border-radius: 20px; background: #c9f0ff; }
+body.menu .joy, body.menu #pwheel, body.menu #side, body.menu #talk { display: none !important; }   /* back on the start screen */
 body.ss .joy, body.ss #powerBtn, body.ss #heroBtn, body.ss #camBtn, body.ss #buddyBtn, body.ss #rideBtn, body.ss #photoBtn, body.ss #mzBtn, body.ss #powers, body.ss #ballOpts { display: none !important; }
 #ss { position: fixed; inset: 0; pointer-events: none; }
 #ssCall {
@@ -259,42 +260,24 @@ body.ss.net #ssPanel { bottom: calc(var(--base) + 84px); }
 #ssList { background: rgba(255,250,240,.94); border: 2px solid var(--ink); border-radius: 14px; padding: 4px 10px; font-size: 14px; font-weight: 800; }
 .ssRow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .ssRow.outRow { opacity: .5; }
-/* favourite buttons: 2 big buttons above each joystick (beside it when the phone is sideways) */
-.favs { position: fixed; bottom: calc(var(--base) + 138px); width: 132px; display: flex; justify-content: space-between; touch-action: none; }
-#favL { left: max(18px, env(safe-area-inset-left, 0px)); }
-#favR { right: max(18px, env(safe-area-inset-right, 0px)); }
-.fav {
-  width: 60px; height: 60px; padding: 0; border-radius: 50%; border-width: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  background: #ffe08a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+/* power wheel between the joysticks: tap = use your power, hold and slide = pick another power from the circle */
+#pwheel { position: fixed; left: 50%; bottom: calc(var(--base) + 50px); width: 0; height: 0; z-index: 5; }
+#pwBtn {
+  position: absolute; left: -39px; top: -39px; width: 78px; height: 78px; padding: 0; border-radius: 50%; border-width: 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #e3d4ff;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-#favR .fav { background: #e3d4ff; }
-.fav .ic { font-size: 27px; line-height: 1; pointer-events: none; }
-.fav .lb { font-size: 9px; line-height: 1; font-weight: 800; max-width: 54px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
-.fav.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
-@media (orientation: landscape) and (max-height: 520px) {
-  .favs { bottom: calc(var(--base) + 12px); width: auto; height: 132px; flex-direction: column; }
-  #favL { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 142px); }
-  #favR { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 142px); }
-}
-body.ss .favs { display: none !important; }
-#favPick { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(35,48,74,.5);
-  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 14px; }
-#favPick .card { max-width: 420px; max-height: 100%; overflow-y: auto; gap: 10px; }
-#favPick h1 { font-size: 30px; }
-#favSlots { display: grid; grid-template-columns: 1fr 1fr 14px 1fr 1fr; gap: 6px; align-items: end; }
-#favSlots .side-lb { grid-column: span 2; font-weight: 800; font-size: 13px; text-align: center; }
-#favSlots .gap { grid-row: span 2; }
-.fslot { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 12px; line-height: 1.1; background: #ffe08a; border-radius: 18px; }
-.fslot.r { background: #e3d4ff; }
-.fslot .ic { font-size: 26px; line-height: 1.1; }
-.fslot[aria-pressed="true"] { outline: 4px solid var(--hero); outline-offset: 2px; }
-#favList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-#favList button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 13px; line-height: 1.1; background: #fff; }
-#favList button .ic { font-size: 24px; line-height: 1.15; }
-#favList button[aria-pressed="true"] { background: #b8f0e6; transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
-#favList .mv { background: #fff3c4; }
-#favDone { font-size: 22px; padding: 8px; border-radius: 18px; background: var(--sun); }
-.powers .favset { background: #ffe08a; }
+#pwBtn .ic { font-size: 30px; line-height: 1; pointer-events: none; }
+#pwBtn .lb { font-size: 9px; line-height: 1; font-weight: 800; max-width: 70px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+#pwBtn.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
+#pwBtn::after { content: "⟳"; position: absolute; right: -4px; top: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); font-size: 13px; line-height: 19px; text-align: center; }
+#pwRing { position: absolute; border-radius: 50%; background: rgba(35,48,74,.45); border: 3px solid rgba(255,255,255,.7); pointer-events: none; }
+.pwi { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
+  display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; transition: transform .08s; }
+.pwi.cur { background: #e3d4ff; }
+.pwi.on { background: #ffe08a; transform: scale(1.25); }
+#pwName { position: absolute; width: 180px; text-align: center; font-family: var(--display); font-weight: 800; font-size: 18px; color: #fff; -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; pointer-events: none; }
+body.ss #pwheel { display: none !important; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 /* start screen: swipe rows (hero, game, options), one Play button, how-to text behind (i) */
 #introCard, #intro .sub { max-width: 440px; gap: 8px; padding: 14px 0 18px; }
@@ -361,7 +344,7 @@ body.ss .favs { display: none !important; }
     <label for="sens">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
     <label for="sensorDbg">Show sensor numbers <input id="sensorDbg" type="checkbox"></label>
     <div id="readout" hidden></div>
-    <button id="favEdit" class="small" type="button">⭐ Change favourite buttons</button>
+    <button id="ballEdit" class="small" type="button" hidden>🔮 Floyd's energy ball</button>
   </div>
   <div id="pad" class="pad">
     <div id="powers" class="row powers" hidden></div>
@@ -370,11 +353,12 @@ body.ss .favs { display: none !important; }
 </div>
 
 <div id="side" class="side">
-  <button id="powerBtn" class="sbtn powersToggle" aria-expanded="false" aria-label="Powers"><span class="ic">⚡</span><span class="lb">Powers</span></button>
+  <button id="powerBtn" class="sbtn powersToggle" aria-expanded="false" aria-label="Powers" hidden><span class="ic">⚡</span><span class="lb">Powers</span></button>
   <button id="heroBtn" class="sbtn" aria-label="Switch hero"><span class="ic">🔄</span><span class="lb">Switch</span></button>
   <button id="camBtn" class="sbtn" aria-label="Camera"><span class="ic">📷</span><span class="lb">Camera</span></button>
   <button id="setBtn" class="sbtn" aria-label="Settings"><span class="ic">⚙️</span><span class="lb">Settings</span></button>
   <button id="modeBtn" class="sbtn" aria-label="Rescue"><span class="ic">🐾</span><span class="lb">Rescue</span></button>
+  <button id="gamesBtn" class="sbtn" aria-label="Pick a different game"><span class="ic">🎮</span><span class="lb">Games</span></button>
   <button id="buddyBtn" class="sbtn" aria-label="Wait" hidden><span class="ic">✋</span><span class="lb">Wait</span></button>
   <button id="rideBtn" class="sbtn" aria-label="Ride" hidden><span class="ic">🐾</span><span class="lb">Ride</span></button>
   <button id="photoBtn" class="sbtn" aria-label="Photo" hidden><span class="ic">📸</span><span class="lb">Photo</span></button>
@@ -387,17 +371,9 @@ body.ss .favs { display: none !important; }
   <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
 </div>
 
-<div id="favL" class="favs" hidden><button class="fav" data-slot="0"></button><button class="fav" data-slot="1"></button></div>
-<div id="favR" class="favs" hidden><button class="fav" data-slot="2"></button><button class="fav" data-slot="3"></button></div>
-<div id="favPick" hidden role="dialog" aria-modal="true" aria-labelledby="favTitle">
-  <div class="card">
-    <h1 id="favTitle">Favourite buttons</h1>
-    <p>Tap a button, then pick what it does. Each hero remembers their own.</p>
-    <div id="favSlots"></div>
-    <div id="favList"></div>
-    <button id="favDone">Done</button>
-  </div>
 </div>
+
+<div id="pwheel" hidden><div id="pwRing" hidden></div><button id="pwBtn" aria-label="Use power. Hold and slide to pick another power"></button></div>
 
 <button id="talk" hidden aria-label="Hold to talk to your friends">Hold<br>to talk</button>
 
@@ -634,6 +610,12 @@ function resize() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 window.addEventListener("resize", resize); resize();
+// keep the drawing 1:1 with the screen: if the canvas box changes size without a resize event (iPhone bars, rotating,
+// the bottom bar settling), redraw at the new size so heroes never get stretched thin or squashed
+window.addEventListener("orientationchange", () => setTimeout(resize, 250));
+if (window.visualViewport) visualViewport.addEventListener("resize", resize);
+if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(cv.clientWidth - W) > 0.5 || Math.abs(cv.clientHeight - H) > 0.5) resize(); }).observe(cv);
+setInterval(() => { if (Math.abs(cv.clientWidth - W) > 0.5 || Math.abs(cv.clientHeight - H) > 0.5) resize(); }, 500);
 
 // ---------- audio (synthesized cartoon sounds) ----------
 let ac = null, master = null, noiseBuf = null, soundOn = true;
@@ -1064,7 +1046,6 @@ try { const b = JSON.parse(localStorage.getItem("fmj-ball") || "null"); if (b &&
 const ballOpts = document.getElementById("ballOpts");
 function buildPowers() {
   powersEl.textContent = "";
-  const fb = document.createElement("button"); fb.className = "favset"; fb.dataset.favs = "1"; fb.innerHTML = '<span class="ic">⭐</span>Favourites'; powersEl.appendChild(fb);
   POWERS[hero].forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.power = id; b.innerHTML = '<span class="ic">' + ((FX[id] && FX[id].icon) || ICON[id] || "✨") + '</span>' + label; powersEl.appendChild(b); });
   buildBallOpts();
 }
@@ -1072,7 +1053,7 @@ function buildBallOpts() {
   ballOpts.textContent = "";
   if (hero !== "floyd") { ballOpts.hidden = true; return; }
   const mk = (label, attrs, pressed, cls, icon) => { const b = document.createElement("button"); b.innerHTML = (icon ? '<span class="ic">' + icon + '</span>' : "") + label; Object.assign(b.dataset, attrs); if (pressed != null) b.setAttribute("aria-pressed", String(pressed)); if (cls) b.className = cls; ballOpts.appendChild(b); };
-  mk("‹ Powers", { back: 1 }, null, "back");
+  mk("✓ Done", { back: 1 }, null, "back");
   const h = document.createElement("span"); h.className = "optlabel"; h.textContent = "Ball:"; ballOpts.appendChild(h);
   BALL_STYLES.forEach(([id, l]) => mk(l, { ballStyle: id }, ball.style === id, null, ICON[id]));
   const h2 = document.createElement("span"); h2.className = "optlabel"; h2.textContent = "Strength:"; ballOpts.appendChild(h2);
@@ -1081,7 +1062,7 @@ function buildBallOpts() {
 }
 ballOpts.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.back) { ballOpts.hidden = true; powersEl.hidden = false; return; }
+  if (b.dataset.back) { ballOpts.hidden = true; return; }
   if (b.dataset.ballStyle) ball.style = b.dataset.ballStyle;
   else if (b.dataset.ballPower) ball.power = +b.dataset.ballPower;
   else return;
@@ -1140,7 +1121,8 @@ function setHero(h) {
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
   document.getElementById("nametag").textContent = HEROES[h].name;
   buildPowers();
-  if (window.favsReady) renderFavs();
+  if (window.wheelReady) drawWheelBtn();
+  const be = document.getElementById("ballEdit"); if (be) be.hidden = h !== "floyd";
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
@@ -3975,7 +3957,7 @@ function drawDino(now) {
   if (Math.random() < (glow ? 0.5 : 0.03)) particles.push({ x: gx - (10 + Math.random() * 70) * s, y: gy - pose.y * S() - (75 + Math.random() * 20) * s, vx: -20, vy: 30, life: 1, size: 3, kind: "dust", color: "#9cff3a" });
   if (roaring) {
     for (let i = 0; i < 5; i++) {
-      const r = ((el * 320 + i * 70) % 340) * s;
+      const r = (((el * 320 + i * 70) % 340 + 340) % 340) * s;   // never negative (a friend's roar can start a moment 'early')
       ctx.globalAlpha = Math.max(0, 1 - r / (340 * s));
       ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.9)" : "rgba(156,255,58,.85)"; ctx.lineWidth = (8 - i) * s;
       ctx.beginPath(); ctx.arc(gx + 100 * s, gy - pose.y * S() - 100 * s, r, -1.1, 1.1); ctx.stroke();
@@ -4154,12 +4136,8 @@ function doAction(a) {
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
 }
-// ---------- favourite buttons: 2 big buttons by each joystick, each set to one of the hero's powers, remembered per hero ----------
-const FAV_MOVES = [["jump", "Jump", "⬆️"], ["sprint", "Run faster", "🏃"], ["somersault", "Somersault", "🤸"], ["slide", "Slide", "🛝"]];
-const favEls = [...document.querySelectorAll(".fav")];
-let favJumpPid = null;
 // left stick up = fly; right stick up = jump, and keep holding it up to fly
-const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6) || favJumpPid != null;
+const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6);
 let upAt = 0, upWas = false;
 function freePlayUp(now) {
   const up = upHeld(), lUp = joyL.active && joyL.y < -0.6;
@@ -4171,83 +4149,65 @@ function freePlayUp(now) {
   upWas = up;
 }
 let freeLUp = false;
-let favStore = {};
-try { favStore = JSON.parse(localStorage.getItem("fmj-favs2") || "{}") || {}; } catch (e) {}
-const favChoices = h => POWERS[h].map(p => "p:" + p[0]);   // the sticks already do the moves, so these 4 buttons are powers
-function favDefaults(h) {
-  const ids = [...new Set([DEFAULT_POWER[h], ...POWERS[h].map(p => p[0])].filter(Boolean))];
-  return [0, 1, 2, 3].map(i => "p:" + ids[i % ids.length]);
-}
-function favsOf(h) {
-  const ok = favChoices(h), d = favDefaults(h), s = favStore[h];
-  return d.map((k, i) => s && ok.includes(s[i]) ? s[i] : k);
-}
-function favInfo(k) {
-  const id = k.slice(2);
-  if (k[0] === "m") { const m = FAV_MOVES.find(x => x[0] === id); return { label: m[1], icon: m[2] }; }
-  const p = (POWERS[hero].find(x => x[0] === id) || [id, id]);
-  return { label: p[1], icon: (FX[id] && FX[id].icon) || ICON[id] || "✨" };
-}
-function renderFavs() {
-  const f = favsOf(hero);
-  favEls.forEach((b, i) => { const n = favInfo(f[i]); b.innerHTML = '<span class="ic">' + n.icon + '</span><span class="lb">' + n.label + '</span>'; b.setAttribute("aria-label", n.label); });
-  if (!favPick.hidden) drawFavPick();
-}
-function useFav(k) {
-  const id = k.slice(2);
-  if (k[0] === "m") doAction(id); else manualAct(null, id);
-}
-favEls.forEach(b => {
-  b.addEventListener("pointerdown", e => {
-    e.preventDefault(); initAudio();
-    b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140);
-    const k = favsOf(hero)[+b.dataset.slot];
-    if (k === "m:jump") { favJumpPid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (_) {} }
-    useFav(k);
+// ---------- power wheel between the joysticks: tap = use the power, hold and slide round the circle = pick another ----------
+const pwBtn = document.getElementById("pwBtn"), pwRing = document.getElementById("pwRing");
+let pwStore = {};
+try { pwStore = JSON.parse(localStorage.getItem("fmj-power") || "{}") || {}; } catch (e) {}
+const pwList = () => POWERS[hero].map(p => p[0]);
+const pwCur = () => pwList().includes(pwStore[hero]) ? pwStore[hero] : (DEFAULT_POWER[hero] && pwList().includes(DEFAULT_POWER[hero]) ? DEFAULT_POWER[hero] : pwList()[0]);
+const pwIcon = id => (FX[id] && FX[id].icon) || ICON[id] || "✨";
+const pwName = id => (POWERS[hero].find(p => p[0] === id) || [id, id])[1];
+function drawWheelBtn() { const id = pwCur(); pwBtn.innerHTML = '<span class="ic">' + pwIcon(id) + '</span><span class="lb">' + pwName(id) + '</span>'; }
+let pwSpots = [], pwPid = null, pwT0 = 0, pwOpen = false, pwOn = -1, pwTimer = null, pwX = 0, pwY = 0;
+const pwR = n => Math.max(88, n * 58 / (2 * Math.PI));
+function openWheel() {
+  if (pwOpen) return; pwOpen = true;
+  const ids = pwList(), R = pwR(ids.length), cur = pwCur();
+  pwRing.innerHTML = '<div id="pwName"></div>'; pwRing.hidden = false;
+  const D = 2 * R + 64, up = R - 20;   // the circle sits above the button so it stays clear of the bottom bar
+  Object.assign(pwRing.style, { width: D + "px", height: D + "px", left: -D / 2 + "px", top: (-D / 2 - up) + "px" });
+  const nm = pwRing.querySelector("#pwName"); nm.style.left = (D / 2 - 90) + "px"; nm.style.top = (D / 2 - 12) + "px";
+  pwSpots = [];
+  ids.forEach((id, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / ids.length, d = document.createElement("div");
+    d.className = "pwi" + (id === cur ? " cur" : ""); d.textContent = pwIcon(id);
+    d.style.left = (D / 2 + Math.cos(a) * R) + "px"; d.style.top = (D / 2 + Math.sin(a) * R) + "px";
+    pwSpots.push([Math.cos(a) * R, Math.sin(a) * R - up]);   // where each power sits, from the button's centre
+    pwRing.appendChild(d);
   });
-  const up = e => { if (e.pointerId === favJumpPid) favJumpPid = null; };
-  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
-  b.addEventListener("click", e => e.preventDefault());
-  b.addEventListener("contextmenu", e => e.preventDefault());
+  sfx.pop();
+}
+function closeWheel() { pwOpen = false; pwOn = -1; pwRing.hidden = true; pwRing.innerHTML = ""; }
+function wheelAim(e) {
+  const dx = e.clientX - pwX, dy = e.clientY - pwY, m = Math.hypot(dx, dy);
+  if (!pwOpen && m > 22) { clearTimeout(pwTimer); openWheel(); }
+  if (!pwOpen) return;
+  const ids = pwList(); let k = -1, best = 48;   // slide your finger onto a power to pick it
+  pwSpots.forEach(([x, y], i) => { const d = Math.hypot(dx - x, dy - y); if (d < best) { best = d; k = i; } });
+  if (k !== pwOn) {
+    pwOn = k; pwRing.querySelectorAll(".pwi").forEach((d, i) => d.classList.toggle("on", i === k));
+    const nm = pwRing.querySelector("#pwName"); if (nm) nm.textContent = k >= 0 ? pwName(ids[k]) : "";
+    if (k >= 0) sfx.pop();
+  }
+}
+function usePower(id) { pwBtn.classList.add("hit"); setTimeout(() => pwBtn.classList.remove("hit"), 140); manualAct(null, id); }
+pwBtn.addEventListener("pointerdown", e => {
+  e.preventDefault(); initAudio(); pwPid = e.pointerId; try { pwBtn.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = pwBtn.getBoundingClientRect(); pwX = r.left + r.width / 2; pwY = r.top + r.height / 2; pwT0 = performance.now();
+  clearTimeout(pwTimer); pwTimer = setTimeout(() => { if (pwPid != null) openWheel(); }, 260);   // hold to open the circle
 });
-// the picker: tap one of the 4 buttons, then tap what it should do
-const favPick = document.getElementById("favPick"), favSlotsEl = document.getElementById("favSlots"), favListEl = document.getElementById("favList");
-let favSel = 0;
-function drawFavPick() {
-  const f = favsOf(hero);
-  favSlotsEl.innerHTML = '<span class="side-lb">Left side</span><span class="gap"></span><span class="side-lb">Right side</span>';
-  f.forEach((k, i) => {
-    const n = favInfo(k), b = document.createElement("button");
-    b.className = "fslot" + (i > 1 ? " r" : ""); b.dataset.slot = i; b.setAttribute("aria-pressed", String(i === favSel));
-    b.innerHTML = '<span class="ic">' + n.icon + '</span>' + n.label;
-    favSlotsEl.appendChild(b);
-  });
-  favListEl.textContent = "";
-  favChoices(hero).forEach(k => {
-    const n = favInfo(k), b = document.createElement("button");
-    b.dataset.fav = k; b.className = k[0] === "m" ? "mv" : ""; b.setAttribute("aria-pressed", String(f[favSel] === k));
-    b.innerHTML = '<span class="ic">' + n.icon + '</span>' + n.label;
-    favListEl.appendChild(b);
-  });
-}
-function openFavPick(slot) {
-  favSel = slot || 0; favPick.hidden = false; drawFavPick();
-  powersEl.hidden = true; ballOpts.hidden = true; powerBtn.setAttribute("aria-expanded", "false");
-}
-favSlotsEl.addEventListener("click", e => { const b = e.target.closest("button[data-slot]"); if (!b) return; favSel = +b.dataset.slot; initAudio(); sfx.pop(); drawFavPick(); });
-favListEl.addEventListener("click", e => {
-  const b = e.target.closest("button[data-fav]"); if (!b) return;
-  const f = favsOf(hero); f[favSel] = b.dataset.fav; favStore[hero] = f;
-  try { localStorage.setItem("fmj-favs2", JSON.stringify(favStore)); } catch (_) {}
-  initAudio(); sfx.pop();
-  if (favSel < 3) favSel++;   // hop to the next button so setting all four is quick
-  renderFavs(); drawFavPick();
-});
-document.getElementById("favDone").addEventListener("click", () => { favPick.hidden = true; });
-favPick.addEventListener("click", e => { if (e.target === favPick) favPick.hidden = true; });
-powersEl.addEventListener("click", e => { if (e.target.closest("button[data-favs]")) openFavPick(0); });
-document.getElementById("favEdit").addEventListener("click", () => { document.getElementById("settings").hidden = true; openFavPick(0); });
-window.favsReady = true; renderFavs();
+pwBtn.addEventListener("pointermove", e => { if (e.pointerId === pwPid) wheelAim(e); });
+const pwEnd = e => {
+  if (e.pointerId !== pwPid) return; pwPid = null; clearTimeout(pwTimer);
+  if (!pwOpen) { usePower(pwCur()); return; }   // a quick tap: use the power shown
+  const ids = pwList(), k = pwOn; closeWheel();
+  if (k >= 0) { pwStore[hero] = ids[k]; try { localStorage.setItem("fmj-power", JSON.stringify(pwStore)); } catch (_) {} drawWheelBtn(); usePower(ids[k]); }
+};
+pwBtn.addEventListener("pointerup", pwEnd);
+pwBtn.addEventListener("pointercancel", e => { if (e.pointerId === pwPid) { pwPid = null; clearTimeout(pwTimer); closeWheel(); } });
+pwBtn.addEventListener("contextmenu", e => e.preventDefault());
+document.getElementById("ballEdit").addEventListener("click", () => { document.getElementById("settings").hidden = true; buildBallOpts(); ballOpts.hidden = false; powersEl.hidden = true; });
+window.wheelReady = true; drawWheelBtn();
 
 let freeFace = 1, freeJoyWas = false;
 // Paul (2026-12-12): keep holding the right stick left or right to tumble on and on, one flip straight into the next
@@ -10173,7 +10133,7 @@ async function askMotion() {
 async function begin(mode, pre) {
   initAudio(); sfx.pop();
   const granted = pre !== undefined ? pre : await askMotion();
-  document.getElementById("intro").hidden = true;
+  document.getElementById("intro").hidden = true; document.body.classList.remove("menu");
   M.started = true; M.startedAt = performance.now();
   if (granted && window.DeviceMotionEvent) window.addEventListener("devicemotion", onMotion);
   else if (mode === "free") { sensorChecked = true; notice.textContent = "Motion access is off, so use the joysticks. Reload and tap Allow to move the phone instead."; notice.hidden = false; setTimeout(() => { notice.hidden = true; }, 6000); }
@@ -10184,7 +10144,7 @@ async function begin(mode, pre) {
   if (mode === "maze") { sensorChecked = true; game.mode = "maze"; game.start(); }
   if (mode === "simon") { sensorChecked = true; game.mode = "simon"; game.start(); }
   if (mode === "sky") { sensorChecked = true; game.mode = "sky"; game.start(); }
-  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("favL").hidden = false; document.getElementById("favR").hidden = false;
+  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("pwheel").hidden = false;
   keepAwake();
 }
 document.getElementById("go").addEventListener("click", () => begin("free"));
@@ -10212,6 +10172,15 @@ document.querySelectorAll(".schoice").forEach(b => b.addEventListener("click", (
 pickStage(pickedStage);
 document.getElementById("goSurv").addEventListener("click", () => { surv.stage = pickedStage; begin("survivor"); });
 document.getElementById("modeBtn").addEventListener("click", () => { initAudio(); game.on ? game.stop() : game.start(); });
+// Games: stop this game and go back to the start screen to pick another one (and a hero)
+document.getElementById("gamesBtn").addEventListener("click", () => {
+  initAudio(); sfx.pop();
+  document.getElementById("win").hidden = true;
+  if (game.on) game.stop();
+  powersEl.hidden = true; ballOpts.hidden = true; document.getElementById("settings").hidden = true;
+  document.getElementById("intro").hidden = false; introCard.hidden = false; lobby.hidden = true; document.getElementById("intro").scrollTop = 0;
+  document.body.classList.add("menu");
+});
 document.getElementById("again").addEventListener("click", () => {
   document.getElementById("win").hidden = true;
   if (net.role === "guest") { net.send({ t: "again" }); return; }
