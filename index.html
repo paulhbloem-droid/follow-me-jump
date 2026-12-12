@@ -3741,6 +3741,14 @@ function doAction(a) {
   manualAct(a);
 }
 let freeFace = 1, freeJoyWas = false;
+// Paul (2026-12-12): keep holding the right stick left or right to tumble on and on, one flip straight into the next
+function tumble() {
+  if (state.name !== "flip" || !joyR.active || !joyR.fired) return;
+  const x = joyR.x, y = joyR.y;
+  if (Math.abs(x) < 0.5 || Math.abs(x) < Math.abs(y)) return;
+  if (ballPhase(performance.now()).u < 0.9) return;   // chain as the ball would open out to land
+  doAction(x > 0 ? "somersault" : "backflip");
+}
 function freePlayJoy(now) {
   if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; state.flyFlip = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
   freeJoyWas = true;
@@ -8835,6 +8843,7 @@ function frame(now) {
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * 3));
     worldX += speed * dt * S();
   }
+  tumble();
   const p = targetPose(now, dt);
   lerpPose(p, dt);
   if (game.on && game.mode !== "simon") pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
