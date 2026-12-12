@@ -292,6 +292,52 @@ body.ss .favs { display: none !important; }
 #favDone { font-size: 22px; padding: 8px; border-radius: 18px; background: var(--sun); }
 .powers .favset { background: #ffe08a; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
+/* start screen: swipe rows (hero, game, options), one Play button, how-to text behind (i) */
+#introCard, #intro .sub { max-width: 440px; gap: 8px; padding: 14px 0 18px; }
+#intro .card > :not(.pick):not(.opt) { margin-inline: 16px; }
+#intro .opt { display: flex; flex-direction: column; gap: 8px; }
+#intro .opt[hidden] { display: none; }
+#intro .opt > .sect { margin-inline: 16px; }
+.tophead { display: flex; align-items: center; gap: 10px; }
+.tophead h1 { flex: 1; font-size: 32px; }
+#introCard .tophead h1 { font-size: 34px; }
+.infobtn, .backbtn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
+.infobtn { font-family: Georgia, "Times New Roman", serif; font-style: italic; background: #c9f0ff; }
+.backbtn { font-size: 34px; padding-bottom: 4px; }
+#intro .sect { font-family: var(--display); font-weight: 800; font-size: 17px; margin-top: 2px; margin-bottom: -4px; }
+#intro .pick.heroes, #intro .pick.games, #intro .pick.pets, #intro .pick.stages {
+  display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  padding: 7px 16px 10px; scroll-padding-inline: 16px; scrollbar-width: none; position: relative;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
+          mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
+}
+#intro .pick::-webkit-scrollbar { display: none; }
+#intro .pick > button { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; line-height: 1.05; text-align: center; background: var(--c, var(--card)); }
+#intro .pick > button i { font-style: normal; font-size: 36px; line-height: 1.1; }
+#intro .choice { width: 86px; height: 88px; font-size: 15px; padding: 4px; }
+#intro .choice i { font-size: 42px; }
+#intro .gchoice, #intro .mchoice { width: 100px; height: 84px; font-size: 16px; padding: 4px; }
+#intro .pchoice { width: 84px; height: 80px; font-size: 14px; padding: 4px; }
+#intro .pchoice i { font-size: 34px; }
+#intro .stage { width: 104px; height: 64px; font-size: 22px; padding: 4px; }
+#intro .stage small { font-size: 12px; line-height: 1.05; }
+#intro .pick > button[aria-pressed="true"] { transform: translateY(2px) scale(1.04); box-shadow: 0 0 0 4px var(--sun), 0 2px 0 4px var(--ink); }
+#intro .choice[aria-pressed="true"] { background: var(--c); }
+#intro .stage.done:not([aria-pressed="true"]) { background: #d8f5d0; }
+#intro .choice.locked::after { position: absolute; margin: 0; top: 4px; right: 6px; font-size: 14px; }
+#intro .choice { position: relative; }
+#play { font-size: 30px; padding: 12px; border-radius: 22px; background: var(--sun); margin-top: 6px; }
+#goFriends { font-size: 20px; padding: 8px; border-radius: 20px; background: #ffd2bf; }
+#goFriends i { font-style: normal; }
+.lbox { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; padding: 10px 0 12px; }
+.lbox > :not(.pick) { margin-inline: 12px; }
+#intro .lbox .pick { padding-inline: 12px; scroll-padding-inline: 12px; }
+#lobby #host { font-size: 22px; }
+#intro #infoCard .tophead { position: sticky; top: -16px; z-index: 1; background: var(--card); margin: -14px 0 0; padding: 14px 16px 8px; border-radius: 22px 22px 0 0; }
+.info { display: flex; flex-direction: column; gap: 14px; }
+.info section { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 76px; }
+.info h2 { font-family: var(--display); font-weight: 800; font-size: 20px; margin: 0; line-height: 1.1; }
 </style>
 
 </head><body>
@@ -387,97 +433,156 @@ body.ss .favs { display: none !important; }
 
 <div id="intro">
   <div class="card" id="introCard">
-    <h1>Follow Me Jump</h1>
-    <p>Hold the phone upright like a doll, screen facing you. Pick a hero. In free play, move the phone like a doll or use the joysticks. In Rescue, find all the lost animals and carry them one at a time to a safe pen, and watch out for rolling logs, mud and boulders.</p>
-    <ul class="moves">
-      <li><b>Walk</b><span>small, slow bounces</span></li>
-      <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Pete's Zoomies make you dash)</span></li>
-      <li><b>Jump</b><span>a fast hop upward</span></li>
-      <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
-      <li><b>Slide</b><span>swoop it down quickly</span></li>
-      <li><b>Power</b><span>shake it side to side, or spin it, to use your hero's special power</span></li>
-    </ul>
-    <div class="pick" role="group" aria-label="Choose your character">
-      <button class="choice" data-hero="floyd" aria-pressed="true">Floyd<small>white ninja</small></button>
-      <button class="choice" data-hero="nia" aria-pressed="false">Nia<small>black belt, water</small></button>
-      <button class="choice" data-hero="kenji" aria-pressed="false">Kenji<small>shadow ninja</small></button>
-      <button class="choice" data-hero="juniper" aria-pressed="false">Juniper<small>forest ninja</small></button>
-      <button class="choice" data-hero="dino" aria-pressed="false">Red Dino<small>poison spikes</small></button>
-      <button class="choice" data-hero="rover" aria-pressed="false">Pete<small>super dog</small></button>
-      <button class="choice" data-hero="kit" aria-pressed="false">Kit Comet<small>star cat girl</small></button>
-      <button class="choice" data-hero="fireman" aria-pressed="false">Fireman Fitz<small>firefighter</small></button>
-      <button class="choice" data-hero="sprocket" aria-pressed="false">Sprocket<small>robot</small></button>
-      <button class="choice" data-hero="owlivia" aria-pressed="false">Owlivia<small>night owl</small></button>
-      <button class="choice" data-hero="ptero" aria-pressed="false">Skyla<small>flying dino</small></button>
-      <button class="choice" data-hero="spino" aria-pressed="false">Finn<small>swimming dino</small></button>
-      <button class="choice" data-hero="raptor" aria-pressed="false">Boing<small>jumping dino</small></button>
-      <button class="choice" data-hero="galli" aria-pressed="false">Dash<small>fastest dino</small></button>
+    <div class="tophead">
+      <h1>Follow Me Jump</h1>
+      <button class="infobtn" data-info="infoMoves" aria-label="How to play">i</button>
     </div>
-    <button id="go">Free play</button>
-    <p class="fine" style="opacity:1"><b>Who needs rescuing?</b></p>
-    <div class="pick" role="group" aria-label="Choose which pets to rescue">
-      <button class="pchoice" data-pets="dogs" aria-pressed="true">Puppies</button>
-      <button class="pchoice" data-pets="cats" aria-pressed="false">Kittens</button>
-      <button class="pchoice" data-pets="lambs" aria-pressed="false">Lambs</button>
-      <button class="pchoice" data-pets="chickens" aria-pressed="false">Chickens</button>
-      <button class="pchoice" data-pets="bunnies" aria-pressed="false">Bunnies</button>
-      <button class="pchoice" data-pets="piglets" aria-pressed="false">Piglets</button>
-      <button class="pchoice" data-pets="ducks" aria-pressed="false">Ducks</button>
-      <button class="pchoice" data-pets="goats" aria-pressed="false">Fainting goats</button>
-      <button class="pchoice" data-pets="farm" aria-pressed="false">Farm mix</button>
-      <button class="pchoice" data-pets="both" aria-pressed="false" style="grid-column: 1 / -1">Mix all</button>
+    <p class="sect">Pick your hero</p>
+    <div class="pick heroes" role="group" aria-label="Choose your character">
+      <button class="choice" data-hero="floyd" aria-pressed="true" style="--c:#fff3c4"><i aria-hidden="true">🥷</i>Floyd</button>
+      <button class="choice" data-hero="nia" aria-pressed="false" style="--c:#b8f0e6"><i aria-hidden="true">🥷</i>Nia</button>
+      <button class="choice" data-hero="kenji" aria-pressed="false" style="--c:#dccbff"><i aria-hidden="true">🥷</i>Kenji</button>
+      <button class="choice" data-hero="juniper" aria-pressed="false" style="--c:#c8f0b0"><i aria-hidden="true">🥷</i>Juniper</button>
+      <button class="choice" data-hero="dino" aria-pressed="false" style="--c:#ffb3b3"><i aria-hidden="true">🦖</i>Red Dino</button>
+      <button class="choice" data-hero="rover" aria-pressed="false" style="--c:#ffd9a8"><i aria-hidden="true">🐶</i>Pete</button>
+      <button class="choice" data-hero="kit" aria-pressed="false" style="--c:#ffd2ec"><i aria-hidden="true">🐱</i>Kit Comet</button>
+      <button class="choice" data-hero="fireman" aria-pressed="false" style="--c:#ffc2a8"><i aria-hidden="true">🧑‍🚒</i>Fireman Fitz</button>
+      <button class="choice" data-hero="sprocket" aria-pressed="false" style="--c:#d6e2ee"><i aria-hidden="true">🤖</i>Sprocket</button>
+      <button class="choice" data-hero="owlivia" aria-pressed="false" style="--c:#cfd3ff"><i aria-hidden="true">🦉</i>Owlivia</button>
+      <button class="choice" data-hero="ptero" aria-pressed="false" style="--c:#c9f0ff"><i aria-hidden="true">🪽</i>Skyla</button>
+      <button class="choice" data-hero="spino" aria-pressed="false" style="--c:#b8e4f0"><i aria-hidden="true">🦕</i>Finn</button>
+      <button class="choice" data-hero="raptor" aria-pressed="false" style="--c:#d8f5a0"><i aria-hidden="true">🦖</i>Boing</button>
+      <button class="choice" data-hero="galli" aria-pressed="false" style="--c:#ffe08a"><i aria-hidden="true">🦖</i>Dash</button>
     </div>
-    <button id="goRescue">Rescue the pets</button>
-    <p class="fine" style="opacity:1"><b>African Safari:</b> hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
-    <button id="goSafari">African Safari</button>
-    <p class="fine" style="opacity:1"><b>Underground Maze:</b> find your way through muddy tunnels, steam pipes and drains. Find 3 golden gears to open the Flood Gate and climb back out!</p>
-    <button id="goMaze">Underground Maze</button>
-    <p class="fine" style="opacity:1"><b>Sky course:</b> hop from cloud to cloud up in the sky, and dodge birds, bees, airplanes and the odd bit of bird poop!</p>
-    <button id="goSky">Sky course</button>
-    <p class="fine" style="opacity:1"><b>Simon Says:</b> your hero is the leader! Prop the phone up, step back, and copy the moves, but only when Simon says. The front camera checks your moves right here on the phone. No video is sent anywhere.</p>
-    <button id="goSimon">Simon Says</button>
-    <button id="goParkour">Team parkour</button>
-    <p class="fine" style="opacity:1"><b>Team Survivor:</b> 5 team challenges. Everyone on the team has to help. Playing alone? A computer buddy joins you.</p>
-    <div class="spick" role="group" aria-label="Choose a Team Survivor stage">
-      <button class="schoice" data-stage="1" aria-pressed="true" aria-label="Stage 1, Supply Drop">1</button>
-      <button class="schoice" data-stage="2" aria-pressed="false" aria-label="Stage 2, Gate Keepers">2</button>
-      <button class="schoice" data-stage="3" aria-pressed="false" aria-label="Stage 3, River Memory">3</button>
-      <button class="schoice" data-stage="4" aria-pressed="false" aria-label="Stage 4, Fire Starters">4</button>
-      <button class="schoice" data-stage="5" aria-pressed="false" aria-label="Stage 5, Temple Puzzle">5</button>
+    <p class="sect">Pick a game</p>
+    <div class="pick games" role="group" aria-label="Choose a game">
+      <button class="gchoice" data-game="free" aria-pressed="true" style="--c:#fff3c4"><i aria-hidden="true">🏃</i>Free play</button>
+      <button class="gchoice" data-game="rescue" aria-pressed="false" style="--c:#b8f0e6"><i aria-hidden="true">🐶</i>Rescue</button>
+      <button class="gchoice" data-game="safari" aria-pressed="false" style="--c:#ffc56b"><i aria-hidden="true">🦁</i>Safari</button>
+      <button class="gchoice" data-game="maze" aria-pressed="false" style="--c:#e2c4a2"><i aria-hidden="true">⚙️</i>Maze</button>
+      <button class="gchoice" data-game="sky" aria-pressed="false" style="--c:#c9f0ff"><i aria-hidden="true">☁️</i>Sky</button>
+      <button class="gchoice" data-game="simon" aria-pressed="false" style="--c:#dcd0ff"><i aria-hidden="true">🙆</i>Simon Says</button>
+      <button class="gchoice" data-game="parkour" aria-pressed="false" style="--c:#ffe08a"><i aria-hidden="true">🧗</i>Parkour</button>
+      <button class="gchoice" data-game="survivor" aria-pressed="false" style="--c:#ffb38a"><i aria-hidden="true">🏕️</i>Survivor</button>
     </div>
-    <button id="goSurv">Team Survivor: <span id="survName">Supply Drop</span></button>
-    <button id="goFriends">Play with friends</button>
-    <p class="fine">Allow "Motion &amp; Orientation" when your phone asks. If you hear nothing, flip off the silent switch.</p>
+    <div class="opt" data-for="rescue" hidden>
+      <p class="sect">Who needs rescuing?</p>
+      <div class="pick pets" role="group" aria-label="Choose which pets to rescue">
+        <button class="pchoice" data-pets="dogs" aria-pressed="true"><i aria-hidden="true">🐶</i>Puppies</button>
+        <button class="pchoice" data-pets="cats" aria-pressed="false"><i aria-hidden="true">🐱</i>Kittens</button>
+        <button class="pchoice" data-pets="lambs" aria-pressed="false"><i aria-hidden="true">🐑</i>Lambs</button>
+        <button class="pchoice" data-pets="chickens" aria-pressed="false"><i aria-hidden="true">🐔</i>Chickens</button>
+        <button class="pchoice" data-pets="bunnies" aria-pressed="false"><i aria-hidden="true">🐰</i>Bunnies</button>
+        <button class="pchoice" data-pets="piglets" aria-pressed="false"><i aria-hidden="true">🐷</i>Piglets</button>
+        <button class="pchoice" data-pets="ducks" aria-pressed="false"><i aria-hidden="true">🦆</i>Ducks</button>
+        <button class="pchoice" data-pets="goats" aria-pressed="false"><i aria-hidden="true">🐐</i>Goats</button>
+        <button class="pchoice" data-pets="farm" aria-pressed="false"><i aria-hidden="true">🚜</i>Farm mix</button>
+        <button class="pchoice" data-pets="both" aria-pressed="false"><i aria-hidden="true">🎲</i>Mix all</button>
+      </div>
+    </div>
+    <div class="opt" data-for="parkour" hidden>
+      <p class="sect">Pick a stage</p>
+      <div class="pick stages pkStages" role="group" aria-label="Choose a Team parkour stage"></div>
+    </div>
+    <div class="opt" data-for="survivor" hidden>
+      <p class="sect">Pick a challenge</p>
+      <div class="pick stages spick" role="group" aria-label="Choose a Team Survivor stage">
+        <button class="schoice stage" data-stage="1" aria-pressed="true">1<small>Supply Drop</small></button>
+        <button class="schoice stage" data-stage="2" aria-pressed="false">2<small>Gate Keepers</small></button>
+        <button class="schoice stage" data-stage="3" aria-pressed="false">3<small>River Memory</small></button>
+        <button class="schoice stage" data-stage="4" aria-pressed="false">4<small>Fire Starters</small></button>
+        <button class="schoice stage" data-stage="5" aria-pressed="false">5<small>Temple Puzzle</small></button>
+      </div>
+    </div>
+    <button id="play"><span aria-hidden="true">▶</span> <span id="playLabel">Play</span></button>
+    <button id="goFriends"><i aria-hidden="true">👫</i> Play with friends</button>
+    <div hidden>
+      <button id="go"></button><button id="goRescue"></button><button id="goSafari"></button><button id="goMaze"></button>
+      <button id="goSky"></button><button id="goSimon"></button><button id="goParkour"></button><button id="goSurv"><span id="survName"></span></button>
+    </div>
   </div>
-  <div class="card" id="pkCard" hidden>
-    <h1>Team parkour</h1>
-    <p>Five obstacle courses, each a little harder. Nobody gets through alone: every hero in the team has to help, on buttons, weights, giant blocks and power crystals.</p>
-    <p class="fine" style="opacity:1">Playing on your own? A practice buddy joins you. Tap <b>Wait</b> to leave them on a button or weight, and <b>Come</b> to call them back. To play with real friends, go back and tap Play with friends.</p>
-    <div class="pick stages" role="group" aria-label="Choose a stage"></div>
-    <button id="pkBack" class="small">Back</button>
-  </div>
-  <div class="card" id="lobby" hidden>
-    <h1>Play with friends</h1>
-    <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your game code can get in.</p>
-    <p class="fine" style="opacity:1"><b>What will you play?</b> (the one who starts the game picks)</p>
-    <div class="pick modes" role="group" aria-label="Choose what to play">
-      <button class="mchoice" data-mode="rescue" aria-pressed="true">Rescue pets</button>
-      <button class="mchoice" data-mode="parkour" aria-pressed="false">Team parkour</button>
-      <button class="mchoice" data-mode="survivor" aria-pressed="false">Team Survivor</button>
-      <button class="mchoice" data-mode="safari" aria-pressed="false">African Safari</button>
-      <button class="mchoice" data-mode="maze" aria-pressed="false">Underground Maze</button>
-      <button class="mchoice" data-mode="sky" aria-pressed="false">Sky course</button>
-      <button class="mchoice" data-mode="simon" aria-pressed="false">Simon Says</button>
+  <div class="card sub" id="lobby" hidden>
+    <div class="tophead">
+      <button class="backbtn" id="lobbyBack" aria-label="Back">‹</button>
+      <h1>Friends</h1>
+      <button class="infobtn" data-info="infoFriends" aria-label="About playing with friends">i</button>
     </div>
-    <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
-    <button id="host">Start a new game</button>
-    <p><b>Or join a friend's game.</b> Type their code:</p>
-    <div class="joinrow">
-      <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="00000" aria-label="Game code">
-      <button id="join">Join</button>
+    <div class="lbox">
+      <p class="sect">Join a friend</p>
+      <div class="joinrow">
+        <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="00000" aria-label="Game code">
+        <button id="join">Join</button>
+      </div>
+    </div>
+    <div class="lbox">
+      <p class="sect">Or start a new game</p>
+      <div class="pick modes games" role="group" aria-label="Choose what to play">
+        <button class="mchoice" data-mode="rescue" aria-pressed="true"><i aria-hidden="true">🐶</i>Rescue</button>
+        <button class="mchoice" data-mode="parkour" aria-pressed="false"><i aria-hidden="true">🧗</i>Parkour</button>
+        <button class="mchoice" data-mode="survivor" aria-pressed="false"><i aria-hidden="true">🏕️</i>Survivor</button>
+        <button class="mchoice" data-mode="safari" aria-pressed="false"><i aria-hidden="true">🦁</i>Safari</button>
+        <button class="mchoice" data-mode="maze" aria-pressed="false"><i aria-hidden="true">⚙️</i>Maze</button>
+        <button class="mchoice" data-mode="sky" aria-pressed="false"><i aria-hidden="true">☁️</i>Sky</button>
+        <button class="mchoice" data-mode="simon" aria-pressed="false"><i aria-hidden="true">🙆</i>Simon Says</button>
+      </div>
+      <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
+      <button id="host"><span aria-hidden="true">▶</span> Start a new game</button>
     </div>
     <p id="lobbyMsg" class="fine" role="status"></p>
-    <button id="lobbyBack" class="small">Back</button>
+  </div>
+  <div class="card sub" id="infoCard" hidden>
+    <div class="tophead">
+      <button class="backbtn" id="infoBack" aria-label="Back">‹</button>
+      <h1>How to play</h1>
+    </div>
+    <div class="info">
+      <section id="infoMoves">
+        <h2>Moving your hero</h2>
+        <p>Use the two thumb sticks, or hold the phone upright like a doll (screen facing you) and move it in free play.</p>
+        <ul class="moves">
+          <li><b>Walk</b><span>small, slow bounces</span></li>
+          <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Pete's Zoomies make you dash)</span></li>
+          <li><b>Jump</b><span>a fast hop upward</span></li>
+          <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
+          <li><b>Slide</b><span>swoop it down quickly</span></li>
+          <li><b>Power</b><span>shake it side to side, or spin it, to use your hero's special power</span></li>
+        </ul>
+        <p class="fine">Allow "Motion &amp; Orientation" when your phone asks. If you hear nothing, flip off the silent switch.</p>
+      </section>
+      <section id="infoRescue">
+        <h2>🐶 Rescue</h2>
+        <p>Find all the lost animals hiding in bushes and logs, and carry them one at a time to the safe pen. Watch out for rolling logs, mud and boulders.</p>
+      </section>
+      <section id="infoSafari">
+        <h2>🦁 African Safari</h2>
+        <p>Hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
+      </section>
+      <section id="infoMaze">
+        <h2>⚙️ Underground Maze</h2>
+        <p>Find your way through muddy tunnels, steam pipes and drains. Find 3 golden gears to open the Flood Gate and climb back out!</p>
+      </section>
+      <section id="infoSky">
+        <h2>☁️ Sky course</h2>
+        <p>Hop from cloud to cloud up in the sky, and dodge birds, bees, airplanes and the odd bit of bird poop!</p>
+      </section>
+      <section id="infoSimon">
+        <h2>🙆 Simon Says</h2>
+        <p>Your hero is the leader! Prop the phone up, step back, and copy the moves, but only when Simon says. The front camera checks your moves right here on the phone. No video is sent anywhere.</p>
+      </section>
+      <section id="infoParkour">
+        <h2>🧗 Team parkour</h2>
+        <p>Five obstacle courses, each a little harder. Nobody gets through alone: every hero in the team has to help, on buttons, weights, giant blocks and power crystals.</p>
+        <p>Playing on your own? A practice buddy joins you. Tap <b>Wait</b> to leave them on a button or weight, and <b>Come</b> to call them back.</p>
+      </section>
+      <section id="infoSurv">
+        <h2>🏕️ Team Survivor</h2>
+        <p>5 team challenges. Everyone on the team has to help. Playing alone? A computer buddy joins you.</p>
+      </section>
+      <section id="infoFriends">
+        <h2>👫 Play with friends</h2>
+        <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your 5-number game code can get in. The one who starts the game picks what to play.</p>
+      </section>
+    </div>
   </div>
 </div>
 
@@ -10109,7 +10214,6 @@ function showLobby(msg) {
 }
 // Team parkour menu (solo practice with a buddy) and the lobby's game choice
 let lobbyMode = "rescue", lobbyStage = 0;
-const pkCard = document.getElementById("pkCard");
 function stageButtons(box, onPick, pickedIdx) {
   box.textContent = "";
   const best = pk.best();
@@ -10120,11 +10224,37 @@ function stageButtons(box, onPick, pickedIdx) {
     b.addEventListener("click", () => onPick(i)); box.appendChild(b);
   });
 }
-document.getElementById("goParkour").addEventListener("click", () => {
-  initAudio(); sfx.pop(); introCard.hidden = true; pkCard.hidden = false;
-  stageButtons(pkCard.querySelector(".stages"), i => { pk.stage = i; pkCard.hidden = true; introCard.hidden = false; begin("parkour"); });
-});
-document.getElementById("pkBack").addEventListener("click", () => { pkCard.hidden = true; introCard.hidden = false; });
+// Start screen: swipe rows for hero, game and that game's options, then one big Play button
+const pkStagesBox = document.querySelector(".pkStages");
+let pkPick = Math.min(PK_STAGES.length - 1, pk.best());
+function pkRow() { stageButtons(pkStagesBox, i => { pkPick = i; sfx.pop(); pkRow(); }, pkPick); }
+document.getElementById("goParkour").addEventListener("click", () => { pk.stage = pkPick; begin("parkour"); });
+const GAMES = { free: ["Play", "go"], rescue: ["Play Rescue", "goRescue"], safari: ["Play Safari", "goSafari"], maze: ["Play Maze", "goMaze"],
+  sky: ["Play Sky", "goSky"], simon: ["Play Simon Says", "goSimon"], parkour: ["Play Parkour", "goParkour"], survivor: ["Play Survivor", "goSurv"] };
+let pickedGame = "free";
+try { const g = localStorage.getItem("fmj-game"); if (GAMES[g]) pickedGame = g; } catch (e) {}
+function showInView(el) { const row = el && el.parentElement; if (row) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2; }
+function pickGame(g, quiet) {
+  pickedGame = g; try { localStorage.setItem("fmj-game", g); } catch (e) {}
+  document.querySelectorAll(".gchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.game === g)));
+  document.querySelectorAll("#introCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; });
+  if (g === "parkour") pkRow();
+  document.getElementById("playLabel").textContent = GAMES[g][0];
+  if (!quiet) sfx.pop();
+}
+document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
+document.getElementById("play").addEventListener("click", () => document.getElementById(GAMES[pickedGame][1]).click());
+pickGame(pickedGame, true);
+function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
+requestAnimationFrame(centreChoices);
+// info (i) buttons: all the how-to text lives on one card
+const infoCard = document.getElementById("infoCard"); let infoFrom = null;
+document.querySelectorAll(".infobtn").forEach(b => b.addEventListener("click", () => {
+  initAudio(); sfx.pop(); infoFrom = b.closest(".card"); infoFrom.hidden = true; infoCard.hidden = false;
+  const sec = document.getElementById(b.dataset.info); document.getElementById("intro").scrollTop = 0;
+  if (sec && sec.previousElementSibling) requestAnimationFrame(() => sec.scrollIntoView({ block: "start" }));
+}));
+document.getElementById("infoBack").addEventListener("click", () => { infoCard.hidden = true; (infoFrom || introCard).hidden = false; requestAnimationFrame(centreChoices); });
 document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(); pk.toggleBot(); });
 const lobbyStages = document.querySelector(".lobbyStages");
 function lobbyModeUi() {
