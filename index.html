@@ -8232,8 +8232,14 @@ const maze = {
   drawMap(now) {
     // a little map in the corner: tunnels you've explored, where the gears are, and where your friends are
     // landscape: top-left corner; portrait: at the top left, just under the score banner (Paul: keep it clear of the sticks)
-    const hudEl = document.querySelector(".hud"), hudB = hudEl ? hudEl.getBoundingClientRect().bottom : 90;
-    const port = W < H, cw = port ? 22 : 26, ch2 = port ? 13 : 15, gx = port ? 30 : 36, gy2 = port ? 18 : 22, ox = port ? 16 : 52, oy = port ? hudB + 10 : 12;
+    // portrait: a small map beside the hero's name (Paul)
+    const port = W < H, cw = port ? 16 : 26, ch2 = port ? 10 : 15, gx = port ? 22 : 36, gy2 = port ? 13 : 22;
+    let ox = 52, oy = 12;
+    if (port) {
+      const row = document.querySelector(".hudrow"), r = row ? row.getBoundingClientRect() : null;
+      const first = row && [...row.children].find(c => c.offsetWidth); const fl = first ? first.getBoundingClientRect().left : W / 2 - 60;
+      ox = Math.max(12, fl - 10 - (gx * 4 + 6) + 8); oy = r ? r.top + r.height / 2 - (gy2 * 3 + 22) / 2 + 6 : 40;
+    }
     ctx.save();
     ctx.fillStyle = "rgba(20,14,10,.72)"; ctx.strokeStyle = "rgba(255,240,200,.6)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ox - 8, oy - 6, gx * 4 + 6, gy2 * 3 + 22, 10) : ctx.rect(ox - 8, oy - 6, gx * 4 + 6, gy2 * 3 + 22); ctx.fill(); ctx.stroke();
