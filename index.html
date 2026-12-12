@@ -722,6 +722,7 @@ const sfx = {
   rock() { hiss(0.5, 0.3, "lowpass", 900, 150, 0.8); [0, 0.08, 0.15].forEach(at => tone("triangle", 140 + Math.random() * 60, 60, 0.12, 0.12, { at })); },
   squelch() { tone("sine", 220, 90, 0.12, 0.06); hiss(0.1, 0.05, "lowpass", 600, 200, 2); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, k) => tone("triangle", f, f, 0.22, 0.14, { at: k * 0.13 })); },
+  whip() { hiss(0.12, 0.3, "highpass", 2500, 6000, 1, 0.12); hiss(0.08, 0.35, "bandpass", 3000, 1500, 4, 0.2); tone("square", 900, 200, 0.05, 0.1, { at: 0.2 }); },
   whirl() { hiss(0.7, 0.16, "bandpass", 400, 1600, 2.5); tone("sine", 300, 520, 0.6, 0.04, { vib: 40, vibF: 12 }); },
   tornado() { hiss(0.6, 0.25, "bandpass", 200, 2400, 1.5); [523, 659, 784].forEach((f, k) => tone("triangle", f, f * 1.5, 0.25, 0.08, { at: k * 0.06 })); },
   bigRoar() {
@@ -860,7 +861,7 @@ function detect(now) {
   if (sh.length >= 3 || (M.spinSince && now - M.spinSince > 180)) { M.shakes = []; M.spinSince = 0; setState("fusion", now); return; }
   if (M.au > jumpT) { setState("jump", now); return; }
   if (M.au < swoopT || (M.downSince && now - M.downSince > 220)) { setState("slide", now); return; }
-  if (M.upSince && now - M.upSince > 280) { setState("fly", now); return; }
+  if (M.upSince && now - M.upSince > 280 && !NO_FLY[hero]) { setState("fly", now); return; }
 
   const n = M.steps.length;
   if (n >= 2 && now - M.steps[n - 1].t < 700) {
@@ -888,7 +889,7 @@ const POWERS = {
   juniper: [["vinewhip", "Vine whip"], ["petalstorm", "Petal storm"], ["thornshield", "Thorn shield"], ["seedshot", "Acorn shot"],
     ["rootquake", "Root quake"], ["bloom", "Bloom heal"], ["bamboodash", "Bamboo dash"], ["forestsense", "Forest sense"], ["tornado", "Tornado"]],
   dino: [["chomp", "Chomp"], ["spikes", "Spike swords"], ["roar", "Roar"], ["dance", "Dance"], ["firebreath", "Fire breath"], ["poison", "Poison cloud"],
-    ["tailspin", "Tail spin"], ["stomp", "Stomp"], ["charge", "Dino charge"]],
+    ["tailwhip", "Tail whip"], ["tailspin", "Tail spin"], ["stomp", "Stomp"], ["charge", "Dino charge"]],
   rover: [["bone", "Bone boomerang"], ["megabark", "Mega bark"], ["sniff", "Super sniff"], ["zoomies", "Zoomies"], ["dig", "Super dig"],
     ["pawshield", "Paw shield"], ["slobber", "Slobber splash"], ["copter", "Tail copter"]],
   kit: [["claws", "Star claws"], ["pounce", "Comet pounce"], ["moonshield", "Moon shield"], ["nightvision", "Night vision"], ["stardust", "Stardust storm"],
@@ -902,11 +903,11 @@ const POWERS = {
   ptero: [["screech", "Sky screech"], ["divebomb", "Dive bomb"], ["skygust", "Sky gust"], ["rockdrop", "Rock drop"], ["cyclone", "Cyclone"],
     ["skyshield", "Cloud shield"], ["sunbeam", "Sunbeam"], ["skyscout", "Sky scout"]],
   spino: [["waterjet", "Water jet"], ["bigsplash", "Big splash"], ["bubblenet", "Bubble net"], ["finpool", "Whirlpool spin"], ["sailflash", "Sail flash"],
-    ["swimsurge", "Swim surge"], ["sonar", "Sonar"], ["tailslam", "Tail slam"]],
+    ["swimsurge", "Swim surge"], ["sonar", "Sonar"], ["tailslam", "Tail slam"], ["tailwhip", "Tail whip"]],
   raptor: [["megabounce", "Mega bounce"], ["clawstrike", "Claw strike"], ["leap", "Raptor leap"], ["tailwhip", "Tail whip"], ["leafstorm", "Leaf storm"],
     ["rawr", "Raptor call"], ["sniffout", "Sniff out"], ["quills", "Feather flick"]],
   galli: [["turbo", "Turbo dash"], ["rockkick", "Rock kick"], ["dustcloud", "Dust cloud"], ["whirlwind", "Whirlwind"], ["honk", "Mega honk"],
-    ["lookout", "Lookout"], ["sandblast", "Sand blast"], ["speedstomp", "Speed stomp"]]
+    ["lookout", "Lookout"], ["sandblast", "Sand blast"], ["speedstomp", "Speed stomp"], ["tailwhip", "Tail whip"]]
 };
 // Extra powers for every hero. kind picks how the power looks (see FXK); snd picks the sound; boost powers are speed dashes.
 const FX = {
@@ -1008,7 +1009,7 @@ const FX = {
   megabounce: { label: "MEGA BOUNCE!", icon: "🦘", kind: "bounce", snd: "boing" },
   clawstrike: { label: "CLAW STRIKE!", icon: "🦖", kind: "slash", c: "#9cff3a", c2: "#ffffff", snd: "claw" },
   leap: { label: "RAPTOR LEAP!", icon: "💨", kind: "boost", c: "#7ad13a", snd: "whoosh" },
-  tailwhip: { label: "TAIL WHIP!", icon: "💫", kind: "swirl", c: "#7ad13a", c2: "#ff5aa8", snd: "whirl" },
+  tailwhip: { label: "TAIL WHIP!", icon: "🦖", kind: "swirl", c: "#ffd23f", c2: "#ffffff", snd: "whip" },
   leafstorm: { label: "LEAF STORM!", icon: "🍃", kind: "rainfx", sp: "leaf", c: "#5cbf4a", snd: "whoosh" },
   rawr: { label: "RAPTOR CALL!", icon: "📣", kind: "rings", c: "#ff5aa8", c2: "#ffffff", word: "RAWR!", snd: "roar" },
   sniffout: { label: "SNIFF OUT!", icon: "👃", kind: "seek", sp: "nose", c: "#ffd23f", word: "SNIFF!", snd: "sniff" },
@@ -1128,6 +1129,10 @@ setHero(hero);
 const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
 const NINJAS = { floyd: 1, nia: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
+// Paul (2026-12-12): the big dinos with tails are too heavy to fly. Holding up just jumps; they whip their tails instead.
+// Skyla the pterosaur still flies.
+const NO_FLY = { dino: 1, spino: 1, raptor: 1, galli: 1 };
+const TAIL_POW = { tailwhip: 1, tailspin: 1, tailslam: 1 };   // tail powers: the tail whips hard and knocks rolling things aside
 const FREE_G = 3400;   // free-play jump gravity (a normal jump peaks at 150)
 function superRoom() { return Math.max(150, (groundY() - 140) / S() - 90); }   // keep the spinning ball on screen, below the title
 function startSuperJump(now, y0, v0, G) {
@@ -1177,6 +1182,7 @@ setInterval(() => drawScores(false), 400);
 const actionEl = document.getElementById("action");
 
 function setState(name, now, quiet) {
+  if (name === "fly" && NO_FLY[hero]) { if (["jump", "air", "flip"].includes(state.name)) return; name = "jump"; }   // big dinos can't fly
   if (state.name === name) return;
   const prev = state.name;
   state.name = name; state.since = now;
@@ -1869,6 +1875,7 @@ function flexTarget(now, dino) {
     else if (st === "roar") { f.aF = 0.4 + Math.sin(t * 22) * 0.7; f.aB = 0.4 + Math.sin(t * 22 + 2) * 0.7; f.eF = f.eB = 0.6 + Math.sin(t * 17) * 0.4; f.tA = 0.3; f.tL = 0.3; }
     else if (st === "chomp") { f.aF = el < 0.22 ? 1.1 : 0.4; f.aB = el < 0.22 ? 0.9 : 0.3; f.tA = 0.25; }
     else if (st === "dance") { const b = Math.sin(el * Math.PI * 2 * 110 / 60); f.aF = 0.4 + b * 0.9; f.aB = 0.4 - b * 0.9; f.eF = f.eB = 0.8; f.tA = 0.35; f.tL = 0.15; }
+    else if (st === "fusion" && TAIL_POW[state.power]) { f.aF = 0.6; f.aB = 0.5; f.tA = 1.15; f.tL = 0.3 + Math.sin(el * 14) * 0.25; f.tw = Math.sin(el * 9) * 0.25; }   // big tail WHIP
     else if (st === "fusion") { const k = Math.sin(el * 12); f.aF = 0.5 + k * 0.4; f.aB = 0.5 - k * 0.4; f.tA = 0.2; f.tL = 0.2; }
     else if (st === "fly") { f.aF = 1.2; f.aB = 1.0; f.eF = f.eB = 0.2; f.tA = 0.18; f.tL = 0.25; }
     else if (st === "slide") { f.aF = 0.6; f.aB = 0.3; f.tA = 0.06; f.tL = -0.1; }
@@ -3310,7 +3317,7 @@ function drawBeast(now) {
   const fl = Math.min(1, Math.abs(speed) / 200) + (st === "fly" ? 0.5 : 0);
   ctx.strokeStyle = P.line; ctx.lineWidth = 2;
   // tail: counterbalances the body, wags, streams out when fast
-  const wag = Math.sin(time * (st === "idle" ? 2.4 : 7)) * (st === "idle" ? 5 : 9) + F.hb * 4;
+  const wag = st === "fusion" && TAIL_POW[state.power] ? Math.sin(time * 15) * 34 : Math.sin(time * (st === "idle" ? 2.4 : 7)) * (st === "idle" ? 5 : 9) + F.hb * 4;   // tail powers: a big WHIP
   pitch();
   const bc = F.bc || 0, mixc = (a, b) => [a[0] + (b[0] - a[0]) * bc, a[1] + (b[1] - a[1]) * bc];   // bc: tail curls up over the back in a ball spin
   const t0 = [6, hipY - 4], t1 = mixc([-14 - P.tail * 0.45, hipY + 2 + wag * 0.4 - db * 40], [-22 - P.tail * 0.2, hipY - P.tail * 0.5]), t2 = mixc([-14 - P.tail, hipY - 2 + wag - fl * 6 - db * 90], [P.bodyL * 0.3, hipY - P.bodyH - P.tail * 0.45]);
@@ -4141,7 +4148,7 @@ function freePlayUp(now) {
   if (lUp && !freeLUp && state.name !== "fly") { clearTimeout(manualTimer); setState("fly", now); }   // left stick up = fly
   freeLUp = lUp;
   if (up && !upWas) upAt = now;
-  if (up && now - upAt > 420 && state.name !== "fly" && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) { clearTimeout(manualTimer); setState("fly", now); }
+  if (up && now - upAt > 420 && state.name !== "fly" && !NO_FLY[hero] && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) { clearTimeout(manualTimer); setState("fly", now); }
   if (!up && upWas && state.name === "fly") land(now);
   upWas = up;
 }
@@ -4550,6 +4557,7 @@ const game = {
     else if (this.mode === "safari") saf.stick(this, busy);
     else if (upHeld() && !busy && !climbing) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
+      else if (NO_FLY[hero] && !ride.on) { if (!this.hinted.nofly) { this.hinted.nofly = true; this.say("Dinos with big tails can't fly, they just jump! Try a TAIL WHIP to knock things out of the way.", 3200); } }
       else if (pkm || this.mode === "sky" || this.mode === "maze") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour and Sky course: you can glide, but not fly up (Skyla glides further)
       else if (!(state.name === "superjump" && this.vy > 0)) { const fk = mv(hero).fly || 1; if (this.vy < 200 * fk) this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }   // keep the full jump, then fly   // (let a super jump rise first)
     }
@@ -4612,7 +4620,7 @@ const game = {
     const special = (["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil) || (state.name === "dog" && Math.abs(this.vx) < 25 && this.ground && !ride.on);
     if (!special) {
       const sp = Math.abs(this.vx);
-      let want = ride.on ? "ride" : !this.ground ? (upHeld() ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
+      let want = ride.on ? "ride" : !this.ground ? (upHeld() && !NO_FLY[hero] ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
       state.stepRate = 1 + sp / 90;
       if (want !== state.name) { const ln = state.name; state.name = "_"; setState(want, now); if (want === "run" && ln === "run") {} }
     }
@@ -4770,7 +4778,9 @@ const munch = {
   // what just happened to a rolling log (for drawing the squashed pancake or the bite crumbs)
   fresh(l) { return l.goneUntil && Date.now() < l.goneUntil && Date.now() - l.goneAt < 900 ? l : null; },
   act(act, g) {
-    if (hero !== "dino" || !g.on || g.mode === "simon") return;
+    if (!g.on || g.mode === "simon") return;
+    if (act === "fusion" && NO_FLY[hero] && TAIL_POW[state.power]) { this.whip(g); return; }
+    if (hero !== "dino") return;
     if (act === "chomp") this.chomp(g);
     else if (act === "fusion" && (state.power === "stomp" || state.power === "charge")) this.quake(g, state.power === "stomp" ? 260 : 200);
   },
@@ -4790,14 +4800,22 @@ const munch = {
     (g.logs || []).forEach((l, i) => { if (!this.gone(l) && Math.abs(game.logX(l) - g.x) < r) { this.hit(i, "flat", n === 0); n++; } });
     if (n > 1) g.say("STOMP! Dino flattened " + n + " " + MUNCH_NAME[this.kind()] + "s like pancakes!", 2200);
   },
+  // big dinos' TAIL WHIP: knocks every rolling thing close by (in front or behind) flying out of the way
+  whip(g) {
+    let n = 0;
+    (g.logs || []).forEach((l, i) => { if (!this.gone(l) && Math.abs(game.logX(l) - g.x) < 230 && g.y < 120) { this.hit(i, "whack", false); this.tell({ t: "mch", k: "log", i, how: "whack" }); n++; } });
+    const who = HEROES[hero].name;
+    if (n) { game.munched = (game.munched || 0) + n; g.say("WHACK! " + who + "'s tail whipped the " + MUNCH_NAME[this.kind()] + (n > 1 ? "s" : "") + " right out of the way!", 2200); }
+  },
   // eat or flatten one rolling thing. mine: this phone did it (say something, tell the others)
   hit(i, how, mine) {
     const l = game.logs[i]; if (!l || this.gone(l)) return;
     const lx = game.logX(l), now = Date.now(), k = this.kind();
-    l.goneAt = now; l.goneUntil = now + MUNCH_BACK; l.how = how; l.fx = lx;
+    l.goneAt = now; l.goneUntil = now + MUNCH_BACK; l.how = how; l.fx = lx; l.dir = Math.sign(lx - game.x) || game.face;
     const sx = (lx - game.cam) * S(), sy = groundY() - 17 * S();
     const col = { log: "#a8743c", boulder: "#a0703f", snowball: "#ffffff", lavarock: "#ff6a1f", cloudball: "#ffd6ec" }[k];
     if (how === "eat") { sfx.crunch(); for (let j = 0; j < 10; j++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 160; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.7, size: 3 + Math.random() * 4, kind: "dust", color: col }); } }
+    else if (how === "whack") { sfx.oof(); puff(sx, sy, 8, col); }
     else { sfx.land(); shakeUntil = performance.now() + 250; puff(sx, groundY(), 12, col); }
     if (k === "lavarock" && how === "eat") puff(charX() + game.face * 60 * S(), groundY() - 150 * S(), 6, "rgba(90,90,90,.8)");
     if (!mine) return;
@@ -4859,7 +4877,7 @@ const munch = {
     else net.send(m);
   },
   onNet(from, d) {   // host got it from a guest: do it here too, then share with the other guests
-    if (d.k === "log") this.hit(+d.i, d.how === "flat" ? "flat" : "eat", false);
+    if (d.k === "log") this.hit(+d.i, ["flat", "whack"].includes(d.how) ? d.how : "eat", false);
     else if (d.k === "rock") this.bite(+d.i, false);
     net.broadcast({ t: "evt", k: d.k === "rock" ? "mrock" : "log", i: d.i, how: d.how }, from);
   },
@@ -4869,7 +4887,12 @@ const munch = {
     const u = (Date.now() - l.goneAt) / 900, k = this.kind();
     const col = { log: ["#8b5a2b", "#d9a66a"], boulder: ["#a0703f", "#c99a66"], snowball: ["#ffffff", "#dfefff"], lavarock: ["#3a2a2a", "#ff6a1f"], cloudball: ["#ffffff", "#ffd6ec"] }[k];
     ctx.save(); ctx.globalAlpha = 1 - u * u;
-    if (l.how === "flat") {
+    if (l.how === "whack") {   // sent spinning up and away
+      const r = 17 * s, d = l.dir || 1;
+      ctx.translate(x + d * u * 320 * s, gy - r - 4 * u * (1 - u) * 260 * s); ctx.rotate(d * u * 14);
+      ctx.fillStyle = col[0]; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col[1]; ctx.beginPath(); ctx.arc(0, 0, r * (k === "log" ? 0.7 : 0.35), 0, 7); ctx.fill();
+    } else if (l.how === "flat") {
       ctx.fillStyle = col[0]; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x, gy - 3 * s, 30 * s, 5 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = col[1]; ctx.beginPath(); ctx.ellipse(x, gy - 4 * s, 18 * s, 2.5 * s, 0, 0, 7); ctx.fill();
@@ -6998,7 +7021,7 @@ const saf = {
     if (!upHeld() || busy) return;
     const K = this.K();
     if (g.ground) { g.vy = K ? K.jump : 520; g.ground = false; g.jumps = 1; K ? this.sfx.hoof(this.mount().kind, 1) : sfx.jump(); if (K) sfx.jump(); }
-    else g.vy = Math.max(g.vy, -230);
+    else if (K || !NO_FLY[hero]) g.vy = Math.max(g.vy, -230);   // big dinos on foot can't glide
   },
   canAct(a, g) {
     const K = this.K(), now = performance.now(); if (!K) return undefined;
@@ -9365,7 +9388,7 @@ const net = {
         if (d.k === "rock") { const r = game.plats[d.i]; if (r) { r.hp = d.hp; game.rockFx(r, d.hp <= 0); r.broken = d.hp <= 0; } }
         if (d.k === "pick" && p) { p.carry = d.by; game.pickFx(p, d.by, d.h); }
         if (d.k === "saved" && p) { p.saved = true; p.carry = null; game.saved++; game.savedFx(p, d.by, d.h); }
-        if (d.k === "log") munch.hit(+d.i, d.how === "flat" ? "flat" : "eat", false);
+        if (d.k === "log") munch.hit(+d.i, ["flat", "whack"].includes(d.how) ? d.how : "eat", false);
         if (d.k === "mrock") munch.bite(+d.i, false);
         if (d.k === "win" && !game.won) game.finish();
       }
