@@ -334,6 +334,25 @@ body.ss .favs { display: none !important; }
 .lbox > :not(.pick) { margin-inline: 12px; }
 #intro .lbox .pick { padding-inline: 12px; scroll-padding-inline: 12px; }
 #lobby #host { font-size: 22px; }
+#frList { display: flex; flex-direction: column; gap: 8px; }
+.frow { display: flex; align-items: center; gap: 8px; background: var(--c, #f4f6fb); border: 2px solid var(--ink); border-radius: 16px; padding: 6px 8px; }
+.frow.off { opacity: .6; }
+.frow > i { font-style: normal; font-size: 30px; line-height: 1; flex: none; }
+.frow .fwho { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.frow .fwho b { font-family: var(--display); font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .fwho small { font-size: 12px; font-weight: 800; opacity: .8; }
+.frow .fask { flex: none; font-size: 15px; padding: 6px 10px; background: var(--sun); }
+.frow .fmini { flex: none; width: 34px; height: 34px; padding: 0; font-size: 15px; border-radius: 50%; background: #fff; }
+.frempty { font-size: 13px; font-weight: 700; opacity: .8; margin: 0; }
+#knock { position: fixed; z-index: 45; left: 50%; box-sizing: border-box; top: calc(env(safe-area-inset-top, 0px) + 60px); transform: translateX(-50%); width: min(92vw, 360px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; background: #fff3c4; border: 3px solid var(--ink);
+  border-radius: 20px; padding: 10px 12px 12px; box-shadow: 0 4px 0 var(--ink); animation: knockIn .35s ease-out; }
+#knockIcon { font-size: 34px; line-height: 1; }
+#knockText { margin: 0; font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.15; }
+#knock .krow { display: flex; gap: 8px; }
+#knockYes { background: #b8f0e6; font-size: 18px; }
+#knockNo { font-size: 15px; }
+@keyframes knockIn { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 #intro #infoCard .tophead { position: sticky; top: -16px; z-index: 1; background: var(--card); margin: -14px 0 0; padding: 14px 16px 8px; border-radius: 22px 22px 0 0; }
 .info { display: flex; flex-direction: column; gap: 14px; }
 .info section { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 76px; }
@@ -406,6 +425,12 @@ body.ss .favs { display: none !important; }
     <button id="ssStart">Start!</button>
     <button id="ssTap" hidden>I did it!</button>
   </div>
+</div>
+
+<div id="knock" hidden role="alertdialog" aria-labelledby="knockText">
+  <span id="knockIcon" aria-hidden="true">👋</span>
+  <p id="knockText"></p>
+  <div class="krow"><button id="knockYes">Let them in</button><button id="knockNo" class="small">Not now</button></div>
 </div>
 
 <div id="win" hidden>
@@ -508,7 +533,11 @@ body.ss .favs { display: none !important; }
       <button class="infobtn" data-info="infoFriends" aria-label="About playing with friends">i</button>
     </div>
     <div class="lbox">
-      <p class="sect">Join a friend</p>
+      <p class="sect">Friends playing now</p>
+      <div id="frList" aria-live="polite"></div>
+    </div>
+    <div class="lbox">
+      <p class="sect">Join with a code</p>
       <div class="joinrow">
         <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="00000" aria-label="Game code">
         <button id="join">Join</button>
@@ -581,6 +610,7 @@ body.ss .favs { display: none !important; }
       <section id="infoFriends">
         <h2>👫 Play with friends</h2>
         <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your 5-number game code can get in. The one who starts the game picks what to play.</p>
+        <p>Once you've played together, your friends show up under <b>Friends playing now</b>. When one of them is playing, tap <b>Ask to join</b>: they get a message and can tap <b>Let them in</b> or <b>Not now</b>. Nobody else can see your game: only phones you have played with before can ask.</p>
       </section>
     </div>
   </div>
@@ -9392,7 +9422,7 @@ const net = {
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, tr: mvfx.packet(now), sc: score, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, tr: mvfx.packet(now), sc: score, dv: bell.dev, P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
@@ -9502,6 +9532,7 @@ const net = {
       if (this.role === "host" && game.on && game.mode === "parkour" && pk.fresh() && pk.teamSize() > pk.nb && pk.nb < 4) setTimeout(() => { if (game.on && game.mode === "parkour" && pk.fresh()) { game.start(); this.broadcast(this.resetMsg()); } }, 300);
     }
     if (!HEROES[m.h]) return;
+    if (m.dv) bell.meet(m.dv, m.h);
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
     f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; f.sc = m.sc || 0; mvfx.fromPacket(f, m.tr, now);
@@ -10193,6 +10224,7 @@ async function begin(mode, pre) {
   if (mode === "sky") { sensorChecked = true; game.mode = "sky"; game.start(); }
   document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("favL").hidden = false; document.getElementById("favR").hidden = false;
   keepAwake();
+  bell.open();
 }
 document.getElementById("go").addEventListener("click", () => begin("free"));
 document.getElementById("goRescue").addEventListener("click", () => begin("rescue"));
@@ -10228,12 +10260,206 @@ document.getElementById("again").addEventListener("click", () => {
   if (game.mode === "simon") simon.begin();
 });
 document.getElementById("toFree").addEventListener("click", () => { document.getElementById("win").hidden = true; game.stop(); });
+// ---------- Ask to join a friend who is already playing (Paul, 2026-12-12) ----------
+// No public game list: each phone has a random friend id that it only tells the players it plays with.
+// While you play, your phone keeps a private "doorbell" open under that id. Friends you have played with
+// before can ring it from the Friends screen: they see what you're playing, and can ask to join.
+// You get a "Let them in / Not now" message; saying yes hands them your game code (starting a game if needed).
+const DEV_RE = /^[a-z0-9]{12}$/;
+const GAME_NAMES = { free: "Free play", rescue: "Rescue", parkour: "Parkour", survivor: "Survivor", safari: "Safari", maze: "Maze", sky: "Sky", simon: "Simon Says" };
+function heroIcon(h) { const i = HEROES[h] && document.querySelector('.choice[data-hero="' + h + '"] i'); return i ? i.textContent : "🙂"; }
+function heroCol(h) { const b = HEROES[h] && document.querySelector('.choice[data-hero="' + h + '"]'); return b ? b.style.getPropertyValue("--c") : ""; }
+const bell = {
+  dev: (() => {
+    let d = ""; try { d = localStorage.getItem("fmj-dev") || ""; } catch (e) {}
+    if (!DEV_RE.test(d)) {
+      const a = new Uint8Array(12); crypto.getRandomValues(a); d = "";
+      for (const b of a) d += "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36];
+      try { localStorage.setItem("fmj-dev", d); } catch (e) {}
+    }
+    return d;
+  })(),
+  peer: null, busy: null,
+  list() {
+    try { const l = JSON.parse(localStorage.getItem("fmj-friends") || "[]"); return Array.isArray(l) ? l.filter(f => f && DEV_RE.test(f.d)) : []; } catch (e) { return []; }
+  },
+  save(l) { try { localStorage.setItem("fmj-friends", JSON.stringify(l.slice(0, 12))); } catch (e) {} },
+  known(d) { return this.list().find(f => f.d === d); },
+  // remember a teammate's phone (newest first, at most 12)
+  meet(d, h) {
+    if (!DEV_RE.test(d || "") || d === this.dev) return;
+    const l = this.list(), i = l.findIndex(f => f.d === d), t = Date.now();
+    if (i >= 0) { const f = l[i]; if (f.h === h && i === 0 && t - f.t < 36e5) return; if (HEROES[h]) f.h = h; f.t = t; l.splice(i, 1); l.unshift(f); }
+    else l.unshift({ d, h: HEROES[h] ? h : "nia", t });
+    this.save(l);
+  },
+  rename(d, n) { const l = this.list(), f = l.find(x => x.d === d); if (!f) return; n = (n || "").trim().slice(0, 16); if (n) f.n = n; else delete f.n; this.save(l); },
+  forget(d) { this.save(this.list().filter(f => f.d !== d)); },
+  open() {
+    if (!window.Peer || (this.peer && !this.peer.destroyed)) return;
+    const p = this.peer = new Peer(NET_PREFIX + "d-" + this.dev, PEER_OPTS);
+    p.on("connection", c => {
+      c.on("data", d => this.onData(c, d));
+      c.on("close", () => { if (this.busy && this.busy.c === c) this.hidePrompt(); });
+    });
+    p.on("disconnected", () => { try { p.reconnect(); } catch (e) {} });
+    p.on("error", e => { if (e.type === "unavailable-id") { try { p.destroy(); } catch (_) {} this.peer = null; } });
+  },
+  status() {
+    const n = net.on ? net.friends.size + 1 : 1;
+    return { t: "st", h: hero, g: game.on ? game.mode : "free", n, full: net.on && n >= net.maxPlayers ? 1 : 0 };
+  },
+  onData(c, d) {
+    if (!d || typeof d !== "object") return;
+    const f = this.known(d.d);
+    if (!f) { try { c.send({ t: "nf" }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 300); return; }   // only phones we've played with
+    if (d.t === "q") { try { c.send(this.status()); } catch (e) {} }
+    else if (d.t === "ask") {
+      const st = this.status();
+      if (st.full) { try { c.send({ t: "no", why: "full" }); } catch (e) {} return; }
+      if (this.busy) { try { c.send({ t: "no", why: "busy" }); } catch (e) {} return; }
+      this.ask(c, f, HEROES[d.h] ? d.h : f.h);
+    }
+    else if (d.t === "cancel" && this.busy && this.busy.c === c) this.hidePrompt();
+  },
+  ask(c, f, h) {
+    const box = document.getElementById("knock");
+    document.getElementById("knockIcon").textContent = heroIcon(h);
+    document.getElementById("knockText").textContent = (f.n ? f.n + " (" + HEROES[h].name + ")" : "Your friend " + HEROES[h].name) + " wants to join your game!";
+    box.hidden = false; try { sfx.pop(); } catch (e) {}
+    this.busy = { c, f, timer: setTimeout(() => this.answer(false, "late"), 30000) };
+  },
+  hidePrompt() { if (this.busy) clearTimeout(this.busy.timer); this.busy = null; document.getElementById("knock").hidden = true; },
+  answer(yes, why) {
+    const b = this.busy; if (!b) return;
+    this.hidePrompt();
+    const tell = m => { try { b.c.send(m); } catch (e) {} setTimeout(() => { try { b.c.close(); } catch (e) {} }, 1500); };
+    if (!yes) { tell({ t: "no", why: why || "no" }); return; }
+    if (net.on) { tell({ t: "ok", code: net.code }); game.say("Letting your friend in…", 3000); return; }
+    // playing alone: turn this into a friends game (free play starts the game picked on the start screen)
+    if (!game.on) {
+      const g = ["rescue", "parkour", "survivor", "safari", "maze", "sky"].includes(pickedGame) ? pickedGame : "rescue";
+      if (g === "parkour") pk.stage = pkPick;
+      if (g === "survivor") surv.stage = pickedStage;
+      game.mode = g; game.start();
+    }
+    net.host(code => { net.ui(); game.say("Letting your friend in… Your game code is " + code + ".", 5000); tell({ t: "ok", code }); },
+      msg => { tell({ t: "no", why: "err" }); game.say(msg, 4000); });
+  }
+};
+document.getElementById("knockYes").addEventListener("click", () => { initAudio(); sfx.pop(); bell.answer(true); });
+document.getElementById("knockNo").addEventListener("click", () => { initAudio(); bell.answer(false); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && M.started) bell.open(); });
+
+// the Friends screen: ring the doorbells of friends we've played with, show who's playing, ask to join
+const scout = {
+  peer: null, conns: new Map(), st: new Map(), timer: 0, asking: null,
+  start() {
+    this.stop(); this.render();
+    if (!bell.list().length || !window.Peer) return;
+    const p = this.peer = new Peer(PEER_OPTS);
+    p.on("open", () => this.probe());
+    p.on("error", e => {
+      const m = /d-([a-z0-9]{12})/.exec(e.message || "");
+      if (m) { this.st.set(m[1], { off: 1 }); this.render(); if (this.asking && this.asking.d === m[1]) this.fail("They're not playing right now."); }
+    });
+    p.on("disconnected", () => { try { p.reconnect(); } catch (e) {} });
+    this.timer = setInterval(() => { if (!lobby.hidden && this.peer && this.peer.open && !this.asking) this.probe(); }, 8000);
+  },
+  stop() {
+    clearInterval(this.timer); this.timer = 0;
+    if (this.asking) { clearTimeout(this.asking.timer); this.asking = null; }
+    if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+    this.peer = null; this.conns.clear(); this.st.clear();
+  },
+  probe() {
+    bell.list().slice(0, 8).forEach(f => {
+      const old = this.conns.get(f.d);
+      if (old && old.open) { try { old.send({ t: "q", d: bell.dev, h: hero }); } catch (e) {} return; }
+      if (old) try { old.close(); } catch (e) {}
+      const c = this.peer.connect(NET_PREFIX + "d-" + f.d, { serialization: "json", reliable: true });
+      this.conns.set(f.d, c);
+      c.on("open", () => { try { c.send({ t: "q", d: bell.dev, h: hero }); } catch (e) {} });
+      c.on("data", m => this.onData(f.d, m));
+      c.on("close", () => { if (this.conns.get(f.d) !== c) return; this.conns.delete(f.d); this.st.set(f.d, { off: 1 }); this.render(); if (this.asking && this.asking.d === f.d) this.fail("They stopped playing."); });
+    });
+  },
+  onData(d, m) {
+    if (!m || typeof m !== "object") return;
+    if (m.t === "st") { this.st.set(d, { on: 1, h: HEROES[m.h] ? m.h : null, g: GAME_NAMES[m.g] ? m.g : "free", n: Math.max(1, Math.min(4, +m.n || 1)), full: !!m.full }); this.render(); }
+    else if (m.t === "nf") { this.st.set(d, { off: 1 }); this.render(); }
+    else if (m.t === "ok" && this.asking && this.asking.d === d && /^\d{5}$/.test(m.code || "")) {
+      const granted = this.asking.granted; sfx.pop();
+      lobbyMsg.textContent = "They said yes! Joining…";
+      joinCode(m.code, granted);
+    }
+    else if (m.t === "no" && this.asking && this.asking.d === d) {
+      this.fail(m.why === "full" ? "That game already has 4 players." : m.why === "busy" ? "Someone else is asking right now. Try again in a moment."
+        : m.why === "late" ? "They didn't answer. Maybe they're busy playing!" : m.why === "err" ? "Couldn't start their friends game. Try again." : "They said not right now. Maybe next time!");
+    }
+  },
+  async ask(d) {
+    if (this.asking) return;
+    initAudio(); sfx.pop(); ssPrime();
+    const granted = await askMotion();
+    const c = this.conns.get(d);
+    if (!c || !c.open) { lobbyMsg.textContent = "They're not playing right now."; return; }
+    const f = bell.known(d);
+    this.asking = { d, granted, timer: setTimeout(() => this.fail("They didn't answer. Maybe they're busy playing!"), 35000) };
+    try { c.send({ t: "ask", d: bell.dev, h: hero }); } catch (e) {}
+    lobbyMsg.textContent = "Asking " + (f && f.n ? f.n : "your friend") + "… wait for them to say yes.";
+    this.render();
+  },
+  cancel() {
+    if (!this.asking) return;
+    const c = this.conns.get(this.asking.d); if (c && c.open) try { c.send({ t: "cancel", d: bell.dev }); } catch (e) {}
+    clearTimeout(this.asking.timer); this.asking = null; lobbyMsg.textContent = ""; this.render();
+  },
+  fail(msg) { if (this.asking) clearTimeout(this.asking.timer); this.asking = null; lobbyMsg.textContent = msg; this.render(); },
+  render() {
+    const box = document.getElementById("frList"); box.textContent = "";
+    const l = bell.list().slice(0, 8);
+    if (!l.length) {
+      const p = document.createElement("p"); p.className = "frempty";
+      p.textContent = "Friends you play with show up here. Next time they're playing, you can ask to join them.";
+      box.appendChild(p); return;
+    }
+    // friends who are playing go first
+    l.sort((a, b) => ((this.st.get(b.d) || {}).on ? 1 : 0) - ((this.st.get(a.d) || {}).on ? 1 : 0));
+    l.forEach(f => {
+      const s = this.st.get(f.d) || {}, h = s.h || f.h;
+      const row = document.createElement("div"); row.className = "frow" + (s.on ? "" : " off");
+      if (s.on) row.style.setProperty("--c", heroCol(h) || "#f4f6fb");
+      const ic = document.createElement("i"); ic.setAttribute("aria-hidden", "true"); ic.textContent = heroIcon(h); row.appendChild(ic);
+      const who = document.createElement("div"); who.className = "fwho";
+      const b = document.createElement("b"); b.textContent = f.n || (HEROES[h] ? HEROES[h].name : "Friend");
+      const sm = document.createElement("small");
+      sm.textContent = s.on ? "Playing " + GAME_NAMES[s.g] + (s.n > 1 ? " · " + s.n + " players" : "") : s.off ? "Not playing right now" : "Looking…";
+      who.appendChild(b); who.appendChild(sm); row.appendChild(who);
+      if (this.asking && this.asking.d === f.d) {
+        const x = document.createElement("button"); x.className = "fask"; x.textContent = "Cancel"; x.addEventListener("click", () => this.cancel()); row.appendChild(x);
+      } else if (s.on) {
+        const a = document.createElement("button"); a.className = "fask";
+        a.textContent = s.full ? "Full" : "Ask to join"; a.disabled = s.full || !!this.asking;
+        a.addEventListener("click", () => this.ask(f.d)); row.appendChild(a);
+      }
+      const nm = document.createElement("button"); nm.className = "fmini"; nm.textContent = "✏️"; nm.setAttribute("aria-label", "Give this friend a name");
+      nm.addEventListener("click", () => { const n = prompt("What's this friend called?", f.n || ""); if (n !== null) { bell.rename(f.d, n); this.render(); } });
+      row.appendChild(nm);
+      const fg = document.createElement("button"); fg.className = "fmini"; fg.textContent = "✕"; fg.setAttribute("aria-label", "Remove this friend");
+      fg.addEventListener("click", () => { if (confirm("Remove this friend from your list?")) { bell.forget(f.d); this.render(); } });
+      row.appendChild(fg);
+      box.appendChild(row);
+    });
+  }
+};
 // lobby: start a private game, or join one with a code
 const introCard = document.getElementById("introCard"), lobby = document.getElementById("lobby"), lobbyMsg = document.getElementById("lobbyMsg");
 const codeInput = document.getElementById("codeInput");
 function showLobby(msg) {
   document.getElementById("intro").hidden = false; introCard.hidden = true; lobby.hidden = false;
   lobbyMsg.textContent = msg || ""; document.getElementById("host").disabled = false; document.getElementById("join").disabled = false;
+  scout.start();
 }
 // Team parkour menu (solo practice with a buddy) and the lobby's game choice
 let lobbyMode = "rescue", lobbyStage = 0;
@@ -10296,13 +10522,14 @@ function lobbyModeUi() {
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
 if (/[?&]debug\b/.test(location.search)) window.fmj = { game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
-document.getElementById("lobbyBack").addEventListener("click", () => { lobby.hidden = true; introCard.hidden = false; });
+document.getElementById("lobbyBack").addEventListener("click", () => { scout.stop(); lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
 codeInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("join").click(); });
 document.getElementById("host").addEventListener("click", async () => {
   initAudio(); sfx.pop(); ssPrime();
   const granted = await askMotion();
   document.getElementById("host").disabled = true; lobbyMsg.textContent = "Starting your game…";
+  scout.stop();
   net.host(code => {
     lobby.hidden = true; introCard.hidden = false;
     if (lobbyMode === "parkour") pk.stage = lobbyStage;
@@ -10318,6 +10545,10 @@ document.getElementById("join").addEventListener("click", async () => {
   initAudio(); sfx.pop(); ssPrime();
   const granted = await askMotion();
   document.getElementById("join").disabled = true; lobbyMsg.textContent = "Joining game " + code + "…";
+  joinCode(code, granted);
+});
+function joinCode(code, granted) {
+  scout.stop();
   net.join(code, () => {
     lobby.hidden = true; introCard.hidden = false;
     if (net.hostSs) begin("simon", granted);
@@ -10334,7 +10565,7 @@ document.getElementById("join").addEventListener("click", async () => {
     if (net.hostSv) game.say("You joined your friend's Team Survivor game! Everyone has to help.", 4000); else
     game.say(game.mode === "parkour" ? "You joined your friend's Team parkour game! Work together to get through." : "You joined your friend's game! Rescue the " + game.noun().toLowerCase() + " together.", 4000);
   }, msg => showLobby(msg));
-});
+}
 })();
 </script>
 
