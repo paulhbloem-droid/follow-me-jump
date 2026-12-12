@@ -4001,7 +4001,7 @@ const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
-    ride.reset(); this.pens = []; this.fullHintAt = 0;
+    ride.reset(); mvfx.reset(); this.pens = []; this.fullHintAt = 0;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
     if (this.mode === "survivor") {
@@ -4080,7 +4080,7 @@ const game = {
   },
   stop() {
     if (net.on) net.leave();
-    this.on = false; worldX = 0; sideBtn("modeBtn", "🐾", "Rescue");
+    this.on = false; worldX = 0; mvfx.reset(); sideBtn("modeBtn", "🐾", "Rescue");
     if (this.mode === "parkour") pk.stop();
     if (this.mode === "survivor") { surv.st = null; document.body.classList.remove("surv"); notice.hidden = true; }
     if (this.mode === "safari") { saf.stop(); notice.hidden = true; }
@@ -4147,6 +4147,7 @@ const game = {
     state.dir = this.face; startSuperJump(now, this.y, this.vy, 1150);
   },
   canAct(a) {
+    if (mvfx.busy(performance.now())) return false;   // busy climbing
     if (this.mode === "safari") { const r = saf.canAct(a, this); if (r !== undefined) return r; }
     if (a === "jump") {
       const J = mv(hero).jump || 1;
@@ -4286,6 +4287,12 @@ const game = {
     return f;
   },
   step(dt, now) {
+    if (this.mode === "simon" || !mvfx.busy(now)) return this.move(dt, now);
+    // climbing in or on: the joysticks wait until the move is done
+    const jx = joyL.x, jy = joyL.y; joyL.x = 0; joyL.y = 0; this.vx = 0; if (this.ground) this.vy = 0;
+    try { this.move(dt, now); } finally { joyL.x = jx; joyL.y = jy; }
+  },
+  move(dt, now) {
     if (this.mode === "simon") { simon.step(dt, now, this); return; }   // the leader stands on the spot
     const busy = ["dance", "roar"].includes(state.name) && now < manualUntil;
     const ax = Math.abs(joyL.x) > 0.15 ? joyL.x : 0;
@@ -5501,6 +5508,135 @@ function drawPuppy(p, now) {
   }
 }
 
+// ---------- Climbing in, on and out: a second of action instead of a snap ----------
+// Paul (2026-12-12): "When any character climbs or enters, don't just flick to the destination,
+// show a second of action so it's obvious what they are doing."
+// The body already sits at its new spot; mvfx draws it sliding there from (fx, fy) world units away,
+// with a climbing, crawling or spinning pose, while the joysticks are paused. Friends get the move
+// in their packet (tr) and play the same animation on their phones.
+const MV_KINDS = {
+  tunnelIn: { dur: 850 }, tunnelOut: { dur: 650 },
+  pipeIn: { dur: 850 }, pipeOut: { dur: 650 },
+  grateIn: { dur: 850 }, grateOut: { dur: 700 },
+  ladderIn: { dur: 1000 }, ladderOut: { dur: 900 },
+  climbOut: { dur: 1600, hold: true },   // out of the maze at the end, then stays out of sight
+  mount: { dur: 800 },                   // scramble up onto a safari animal
+  dinoOn: { dur: 500 },                  // grab on and settle onto Red Dino's back
+  ledge: { dur: 550 }                    // clamber over the top of a vine
+};
+const MV_CODES = Object.keys(MV_KINDS);
+const easeIO = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+const mvfx = {
+  me: null,
+  start(k, fx, fy, then) {
+    const K = MV_KINDS[k]; if (!K) { if (then) then(); return; }
+    this.me = { k, t0: performance.now(), dur: K.dur, fx: fx || 0, fy: fy || 0, then: then || null };
+  },
+  // true while my hero is busy climbing (the joysticks and power buttons wait)
+  busy(now) {
+    const m = this.me; if (!m) return false;
+    if (now - m.t0 < m.dur) return true;
+    if (m.then) { const f = m.then; m.then = null; f(); }   // e.g. through the tunnel: now come out the other end
+    if (this.me === m && !MV_KINDS[m.k].hold) this.me = null;
+    return !!this.me && (this.me !== m || !!MV_KINDS[m.k].hold);
+  },
+  reset() { this.me = null; },
+  packet(now) { const m = this.me; if (!m || (now - m.t0 > m.dur + 150 && !MV_KINDS[m.k].hold)) return 0; return [MV_CODES.indexOf(m.k), Math.round(now - m.t0), Math.round(m.fx), Math.round(m.fy)]; },
+  fromPacket(f, tr, now) {
+    if (!tr) { f.mv = null; return; }
+    const k = MV_CODES[tr[0]]; if (!k) { f.mv = null; return; }
+    // keep the start time we already have, so lag doesn't make the animation jitter
+    if (!f.mv || f.mv.k !== k || Math.abs((now - f.mv.t0) - tr[1]) > 400) f.mv = { k, t0: now - tr[1], dur: MV_KINDS[k].dur, fx: tr[2], fy: tr[3] };
+  },
+  // how the hero looks partway through a move. p runs 0 to 1.
+  look(m, now, h) {
+    const K = MV_KINDS[m.k]; let p = (now - m.t0) / m.dur;
+    if (p >= 1) { if (!K.hold) return null; p = 1; }
+    p = Math.max(0, p);
+    const ht = tagH(h) * 0.8, cyc = (now - m.t0) / 1000 * Math.PI * 5;
+    const L = { ox: 0, oy: 0, rot: 0, sc: 1, al: 1, clip: null, pose: null, dark: 0 };
+    const toward = u => { L.ox = m.fx * (1 - u); L.oy = m.fy * (1 - u); };
+    switch (m.k) {
+      case "tunnelIn": {   // duck down, crawl into the archway, get smaller as you go deeper
+        const a = Math.min(1, p / 0.35), b = Math.max(0, (p - 0.3) / 0.7);
+        toward(easeIO(a)); L.pose = "crawl"; L.sc = 1 - 0.55 * b; L.al = 1 - b * b; L.dark = b * 0.8; L.oy += 4 * b; break;
+      }
+      case "tunnelOut": {   // crawl out of the dark, growing, then stand up
+        const b = Math.min(1, p / 0.6);
+        toward(easeIO(p)); L.pose = p < 0.75 ? "crawl" : null; L.sc = 0.45 + 0.55 * b; L.al = Math.min(1, b * 1.6); L.dark = (1 - b) * 0.8; break;
+      }
+      case "pipeIn": {   // hop up to the pipe mouth, then spin and swirl into it
+        const a = Math.min(1, p / 0.4), b = Math.max(0, (p - 0.35) / 0.65);
+        toward(easeIO(a)); L.oy += Math.sin(a * Math.PI) * 40 + 30 * Math.min(1, a * 1.5);
+        L.pose = "tuck"; L.rot = b * b * Math.PI * 5; L.sc = 1 - 0.95 * b; L.al = 1 - b * b * 0.6; L.dark = b * 0.6; break;
+      }
+      case "pipeOut": {   // shoot out of the pipe spinning, then land
+        const b = Math.min(1, p / 0.55);
+        toward(easeIO(p)); L.oy += Math.sin(p * Math.PI) * 50 + 30 * (1 - p);
+        L.pose = p < 0.8 ? "tuck" : null; L.rot = (1 - b) * (1 - b) * Math.PI * 4; L.sc = 0.15 + 0.85 * b; L.al = Math.min(1, 0.4 + b); break;
+      }
+      case "grateIn": {   // step onto the grate, crouch, then drop down through it
+        const a = Math.min(1, p / 0.3), b = Math.max(0, (p - 0.35) / 0.65);
+        toward(easeIO(a)); L.pose = p < 0.35 ? "crouch" : "drop"; L.oy -= (ht + 30) * b * b; L.clip = 0; break;
+      }
+      case "grateOut": {   // climb up out of a floor hole
+        const b = easeIO(Math.min(1, p / 0.8));
+        toward(easeIO(p)); L.pose = p < 0.85 ? "climb" : null; L.oy -= (ht + 30) * (1 - b); L.clip = 0; break;
+      }
+      case "ladderIn": {   // walk to the ladder, then climb hand over hand up and out of sight
+        const a = Math.min(1, p / 0.25), b = Math.max(0, (p - 0.2) / 0.8);
+        toward(easeIO(a)); L.pose = p < 0.2 ? null : "climb"; L.oy += b * b * 420; break;
+      }
+      case "ladderOut": {   // climb down the ladder from above, hop off at the bottom
+        const b = Math.min(1, p / 0.85);
+        toward(easeIO(p)); L.pose = p < 0.85 ? "climb" : null; L.oy += (1 - b) * 380; break;
+      }
+      case "climbOut": {   // run to the exit ladder and climb up into the sunshine
+        const a = Math.min(1, p / 0.3), b = Math.max(0, (p - 0.28) / 0.72);
+        toward(easeIO(a)); L.pose = p < 0.28 ? null : "climb"; L.oy += b * b * 520; L.al = 1 - Math.max(0, (b - 0.8) / 0.2); break;
+      }
+      case "mount": {   // reach up, pull yourself up the side, swing a leg over and sit
+        const e = easeIO(p);
+        toward(e); L.oy += Math.sin(Math.min(1, p / 0.8) * Math.PI) * 26; L.pose = p < 0.7 ? "climb" : null; L.rot = p > 0.55 && p < 0.9 ? Math.sin((p - 0.55) / 0.35 * Math.PI) * 0.35 : 0; break;
+      }
+      case "dinoOn": {   // grab Red Dino's back, pull up and settle in
+        toward(easeIO(p)); L.pose = p < 0.6 ? "climb" : null; L.rot = Math.sin(p * Math.PI) * 0.25; break;
+      }
+      case "ledge": {   // pull up over the top and roll onto your feet
+        const e = easeIO(p);
+        toward(e); L.oy += Math.sin(p * Math.PI) * 18; L.pose = p < 0.6 ? "climb" : "crouch"; L.rot = Math.sin(p * Math.PI) * 0.5; break;
+      }
+    }
+    L.cyc = cyc;
+    return L;
+  },
+  // bend the arms and legs for the move (works for every hero; dinos just wiggle their legs)
+  bend(L) {
+    if (!L || !L.pose) return;
+    const s = Math.sin(L.cyc), c = Math.cos(L.cyc);
+    if (L.pose === "climb") Object.assign(pose, { rot: 0, armF: 2.7 + 0.45 * s, armB: 2.7 - 0.45 * s, legF: 0.55 + 0.45 * s, legB: 0.55 - 0.45 * s, kneeF: 1.1 - 0.5 * s, kneeB: 1.1 + 0.5 * s, sx: 1, sy: 1, eyes: 1, mouth: 1 });
+    else if (L.pose === "crawl") Object.assign(pose, { rot: 1.0, armF: 1.5 + 0.5 * s, armB: 1.5 - 0.5 * s, legF: 0.9 + 0.35 * c, legB: 0.9 - 0.35 * c, kneeF: 1.6, kneeB: 1.6, sx: 1, sy: 0.92, eyes: 0 });
+    else if (L.pose === "tuck") Object.assign(pose, { armF: 1.9, armB: 1.9, legF: 1.5, legB: 1.4, kneeF: 2.2, kneeB: 2.2, mouth: 2, eyes: 1 });
+    else if (L.pose === "crouch") Object.assign(pose, { rot: 0.15, armF: 0.6, armB: 0.3, legF: 0.9, legB: 0.7, kneeF: 1.7, kneeB: 1.7, sy: 0.82, sx: 1.12 });
+    else if (L.pose === "drop") Object.assign(pose, { rot: 0, armF: 3.0, armB: 3.0, legF: 0.1, legB: -0.1, kneeF: 0.2, kneeB: 0.2, mouth: 2, eyes: 1 });
+  },
+  // draw a hero with the move applied: shift, spin, shrink, fade, sink below the floor
+  draw(L, h, face, draw) {
+    if (!L) { draw(); return; }
+    const s = S(), cx = charX(), gy = groundY(), ht = tagH(h) * 0.8;
+    ctx.save();
+    if (L.clip != null) { ctx.beginPath(); ctx.rect(-W, -H, W * 3, gy - L.clip * s + H); ctx.clip(); }
+    ctx.translate(L.ox * s, -L.oy * s);
+    if (L.rot || L.sc !== 1) {
+      const ay = gy - (pose.y + ht * 0.45) * s;
+      ctx.translate(cx, ay); ctx.rotate(L.rot * (face || 1)); ctx.scale(L.sc, L.sc); ctx.translate(-cx, -ay);
+    }
+    ctx.globalAlpha *= Math.max(0, Math.min(1, L.al));
+    if (L.dark > 0.02 && ctx.filter !== undefined) ctx.filter = "brightness(" + Math.round((1 - L.dark) * 100) + "%)";
+    try { draw(); } finally { ctx.restore(); }
+  }
+};
+
 // ---------- riding Red Dino: in team games, other heroes can hop on his back ----------
 // Jump and land on a Red Dino to climb on. He carries you wherever he goes. Jump again to hop off.
 // Riding the practice buddy Dino? Then your left joystick steers him.
@@ -5529,6 +5665,7 @@ const ride = {
       const seat = m.y + RIDE_SEAT;
       if (Math.abs(g.x - m.x) < 48 && prevY >= seat - 10 && g.y <= seat + 6) {
         this.on = m.id; g.y = seat; g.vy = 0; g.ground = true; sfx.pop(); sfx.chomp();
+        mvfx.start("dinoOn", g.x - (m.x - m.face * 6), -18);   // grab on and pull yourself up
         game.say(this.hinted ? "Riding Red Dino!" : "You're riding Red Dino! Jump to hop off." + (m.id === "bot" ? " Steer him with the left joystick." : ""), 2600); this.hinted = true;
         return;
       }
@@ -5704,7 +5841,8 @@ const pk = {
       const v = l.vine;
       if (!v.down || Math.abs(body.x - v.x) > 26 || body.y >= v.top || !up) continue;
       body.vy = 0; body.ground = false; body.y += 230 * dt; body.x += (v.x - body.x) * 0.3;
-      if (body.y >= v.top - 4) { body.y = v.top; body.x = v.x + 48; body.ground = true; body.vy = 0; }
+      if (body === game) game.vineAt = performance.now();
+      if (body.y >= v.top - 4) { body.y = v.top; body.x = v.x + 48; body.ground = true; body.vy = 0; if (body === game) mvfx.start("ledge", -48, -30); }
       return true;
     }
     return false;
@@ -6574,6 +6712,7 @@ const saf = {
   // ----- getting on and off -----
   rideBtn() {
     const g = game, now = performance.now();
+    if (mvfx.busy(now)) return;   // still climbing on
     if (this.mount()) { this.hop(g, now, "Hopped off!"); return; }
     const a = this.nearest();
     if (!a) { g.say("Walk right up to an animal, then tap Ride.", 2200); return; }
@@ -6582,7 +6721,9 @@ const saf = {
   board(a, g, now) {
     const K = SA_KINDS[a.kind];
     ride.on = "sa" + a.i; this.claimAt = now; a.rider = this.me(); a.act = ""; this.zoomUntil = this.chargeUntil = 0;
+    const fx = g.x - (a.x + a.face * K.seatX);
     g.face = a.face; g.x = a.x + a.face * K.seatX; g.y = a.y; g.vy = 0; g.vx = 0; g.ground = true; g.jumps = 0;
+    mvfx.start("mount", fx, -this.seatY(a.kind, hero));   // climb up onto its back
     sfx.pop(); this.call(a.kind);
     if (!this.rode[a.kind]) { this.rode[a.kind] = 1; g.say("You're riding the " + K.name + "! " + K.feel, 5500); } else g.say("Riding the " + K.name + "!", 1500);
     this.ui(); this.relabel();
@@ -7360,6 +7501,7 @@ const maze = {
     g.end = last.b + 20;
     g.x = this.base(0) + 170; g.y = 0; g.ground = true; g.face = 1;
     this.room = 0; this.seen = { 0: 1 }; this.snap = true; this.btnKey = "";
+    mvfx.start("ladderOut", 0, 0);   // climb down the manhole ladder into the maze
     g.say(net.on && net.role === "guest" ? "Underground Maze! Explore the tunnels together, find the 3 golden gears and meet at the Flood Gate." : MZ_ROOMS[0].say, 7000);
     this.relabel();
   },
@@ -7396,11 +7538,21 @@ const maze = {
     const n = this.doorNear(g), now = performance.now();
     if (!n || now < this.lockUntil || this.cleared) return;
     if (n.d.k === "exit") { if (!this.hinted.exitWait) { this.hinted.exitWait = 1; game.say(net.on ? "Climb out when the whole team is here past the gate!" : "Up you go!", 2500); } return; }
+    if (mvfx.busy(now)) return;
     const [ti, tdi] = n.d.to, tr = this.R[ti], td = tr.q.doors[tdi];
-    this.lockUntil = now + 800; this.fadeAt = now; this.snap = true;
-    g.x = tr.a + td.x + (td.x < tr.q.len / 2 ? 40 : -40); g.y = 0; g.vx = 0; g.vy = 0; g.ground = true; g.face = td.x < tr.q.len / 2 ? 1 : -1;
-    this.sfx.door(n.d.k);
-    this.enter(ti);
+    const dx = n.r.a + n.d.x, MV_IN = { tunnel: "tunnelIn", pipe: "pipeIn", grate: "grateIn", ladder: "ladderIn" }, MV_OUT = { tunnel: "tunnelOut", pipe: "pipeOut", grate: "grateOut", ladder: "ladderOut" };
+    this.lockUntil = now + 2000; this.sfx.door(n.d.k);
+    // first a second of crawling, spinning, dropping or climbing into the doorway...
+    const fx = g.x - dx; g.x = dx; g.vx = 0; g.vy = 0;
+    mvfx.start(MV_IN[n.d.k], fx, 0, () => {
+      // ...then come out of the other end
+      if (!game.on || game.mode !== "maze") return;
+      const t2 = performance.now(), ex = tr.a + td.x;
+      this.lockUntil = t2 + 800; this.fadeAt = t2; this.snap = true;
+      g.x = ex + (td.x < tr.q.len / 2 ? 40 : -40); g.y = 0; g.vx = 0; g.vy = 0; g.ground = true; g.face = td.x < tr.q.len / 2 ? 1 : -1;
+      mvfx.start(MV_OUT[td.k] || "tunnelOut", ex - g.x, 0);
+      this.enter(ti);
+    });
   },
   enter(i) {
     const first = !this.seen[i]; this.seen[i] = 1; this.room = i;
@@ -7456,7 +7608,7 @@ const maze = {
     const key = n ? n.d.k : "";
     if (key === this.btnKey) return;
     this.btnKey = key; b.hidden = !n || key === "exit";
-    if (!n) return;
+    if (!n || key === "exit") return;
     ({ tunnel: () => sideBtn("mzBtn", "🚪", "Go in"), pipe: () => sideBtn("mzBtn", "🌀", "Go in"), grate: () => sideBtn("mzBtn", "⬇️", "Down"), ladder: () => sideBtn("mzBtn", "🪜", "Up") })[key]();
   },
   bump(g, fromX, msg, k, up) {
@@ -7514,6 +7666,9 @@ const maze = {
     this.cleared = true; game.won = true; sfx.win();
     if (net.role === "host") net.broadcast(net.worldMsg());
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
+    // everyone runs to the exit ladder and climbs up into the sunshine
+    const lr = this.R[this.R.length - 1];
+    if (lr && lr.q.exit) { const ex = lr.a + lr.q.exit, fx = game.x - ex; game.x = ex; game.vx = 0; game.face = fx < 0 ? 1 : -1; mvfx.start("climbOut", fx, 0); this.sfx.door("ladder"); }
     const n = Object.keys(this.got).length, rooms = Object.keys(this.seen).length;
     setTimeout(() => {
       document.getElementById("winTitle").textContent = "Out of the maze!";
@@ -7521,7 +7676,7 @@ const maze = {
         (rooms >= MZ_ROOMS.length ? "You explored every tunnel!" : "You explored " + rooms + " of " + MZ_ROOMS.length + " tunnels.") + (this.valves ? " Valves turned off: " + this.valves + "." : "");
       document.getElementById("again").textContent = "Explore again";
       document.getElementById("win").hidden = false;
-    }, 900);
+    }, 1700);
   },
   // ----- playing together: the host keeps the team's gems, gears, valves and gate -----
   netState() {
@@ -8919,7 +9074,7 @@ const net = {
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, tr: mvfx.packet(now), P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
@@ -9031,7 +9186,7 @@ const net = {
     if (!HEROES[m.h]) return;
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
-    f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0;
+    f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; mvfx.fromPacket(f, m.tr, now);
     if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 };
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
@@ -9053,10 +9208,13 @@ const net = {
       try { netDrawing = true;
         hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : null;
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
-        ctx.save();
-        if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
-        drawAnyHero(now);
-        ctx.restore();
+        const fm = f.mv ? mvfx.look(f.mv, now, f.hero) : null; mvfx.bend(fm);   // climbing in or on, like on their phone
+        mvfx.draw(fm, f.hero, f.face, () => {
+          ctx.save();
+          if (f.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
+          drawAnyHero(now);
+          ctx.restore();
+        });
         f.st = Object.assign({}, state);
         const top = groundY() - f.y * S() - tagH(hero) * S();
         nameTag(charX(), top + (f.talk ? -6 : 18) * S(), HEROES[hero].name);
@@ -9627,6 +9785,9 @@ function frame(now) {
   const p = targetPose(now, dt);
   lerpPose(p, dt);
   if (game.on && game.mode !== "simon") pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
+  const myMv = game.on && mvfx.me ? mvfx.look(mvfx.me, now, hero) : null;
+  mvfx.bend(myMv);
+  if (game.on && !myMv && now - (game.vineAt || 0) < 150) mvfx.bend({ pose: "climb", cyc: now / 1000 * Math.PI * 4 });   // hand over hand up a vine
   if (net.talking) pose.mouth = Math.floor(now / 130) % 3 === 0 ? 0 : 1;
   if (net.on) net.tick(now);
   ctx.clearRect(0, 0, W, H);
@@ -9642,8 +9803,7 @@ function frame(now) {
   if (Math.abs(face - faceS) < 0.01) faceS = face;
   const fs = Math.sign(faceS || face) * Math.max(0.12, Math.abs(faceS));
   ctx.save(); if (fs !== 1) { ctx.translate(charX(), 0); ctx.scale(fs, 1); ctx.translate(-charX(), 0); }
-  drawAnyHero(now);
-  drawSwords(dt);
+  mvfx.draw(myMv, hero, face, () => { drawAnyHero(now); drawSwords(dt); });
   ctx.restore();
   if (game.on && net.on && game.mode !== "simon") net.drawFriends(now, dt, true);   // friends riding a Dino go on top
   if (game.on && game.mode === "parkour" && pk.bot && pk.bot.riding) pk.drawBot(now);   // so does a buddy riding you
