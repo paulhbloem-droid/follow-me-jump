@@ -17,7 +17,9 @@
 /* Layout: one full-screen play canvas, a pop-up action label on top, a small control tray at the bottom. Single bright storybook look on purpose. */
 :root {
   --sky: #7cc7ff;
-  --foot: calc(env(safe-area-inset-bottom, 0px) + 66px);   /* the button bar along the bottom */
+  --foot: calc(env(safe-area-inset-bottom, 0px) * 0.6 + 58px);   /* the button bar along the bottom */
+  --gap: 0px;   /* iPhone home-screen app: how far the real screen bottom is below the layout bottom (set in fitScreen) */
+  --base: calc(var(--foot) - var(--gap));   /* where things that sit on top of the bar start */
   --ink: #23304a;
   --sun: #ffd23f;
   --hero: #ff7a3d;
@@ -29,12 +31,13 @@
 }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+html { background: #5b4636; }   /* any sliver below the page matches the bottom bar */
 body {
   margin: 0; background: var(--sky); color: var(--ink); font-family: var(--body);
   overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-#stage { position: fixed; left: 0; right: 0; top: 0; bottom: var(--foot); width: 100%; height: calc(100% - var(--foot)); display: block; }
+#stage { position: fixed; left: 0; right: 0; top: 0; width: 100%; height: calc(100% + var(--gap) - var(--foot)); display: block; }
 #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 
 .hud {
@@ -70,12 +73,13 @@ body.net #nametag { display: none; }   /* friends game: the score chips already 
   display: flex; flex-direction: column; gap: 10px; align-items: stretch;
 }
 .side {   /* the icon buttons sit in a bar along the bottom of the screen */
-  position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot); box-sizing: border-box;
-  padding: 6px max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
+  position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--gap)); height: var(--foot); box-sizing: border-box;
+  padding: 5px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
   display: flex; flex-direction: row; justify-content: center; align-items: flex-start; gap: 6px;
   background: #5b4636; border-top: 3px solid var(--ink);
 }
-.side .sbtn { flex: 0 1 54px; min-width: 0; }
+.side .sbtn { flex: 0 1 54px; min-width: 0; height: 48px; border-radius: 15px; }
+.side .sbtn .ic { font-size: 21px; }
 .sbtn {
   width: 54px; height: 54px; padding: 0; border-radius: 18px; border-width: 2.5px; box-shadow: 0 3px 0 var(--ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; background: rgba(255,250,240,.92);
@@ -162,7 +166,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pinkeys button { height: 56px; font-size: 26px; padding: 0; }
 #pinMsg { min-height: 1.4em; font-weight: 800; }
 .joy {
-  position: fixed; bottom: calc(var(--foot) + 12px); width: 132px; height: 132px; border-radius: 50%;
+  position: fixed; bottom: calc(var(--base) + 12px); width: 132px; height: 132px; border-radius: 50%;
   background: rgba(255, 250, 240, .28); border: 3px solid rgba(35, 48, 74, .55); touch-action: none; -webkit-user-select: none; user-select: none;
 }
 #joyL { left: max(18px, env(safe-area-inset-left, 0px)); }
@@ -207,7 +211,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 100px); }
 #talk {
-  position: fixed; left: 50%; bottom: calc(var(--foot) + 26px); width: 66px; height: 66px; margin-left: -33px;
+  position: fixed; left: 50%; bottom: calc(var(--base) + 26px); width: 66px; height: 66px; margin-left: -33px;
   border-radius: 50%; padding: 0; font-size: 13px; line-height: 1.05; background: #ffe08a; touch-action: none;
 }
 body.surv #action { font-size: clamp(30px, 9vw, 52px); }
@@ -232,13 +236,13 @@ body.ss .joy, body.ss #powerBtn, body.ss #heroBtn, body.ss #camBtn, body.ss #bud
 #ssCall b { color: var(--hero); display: block; white-space: nowrap; }
 body.ss #action { font-size: clamp(30px, 9vw, 52px); }
 body.ss.net #ssCall { top: calc(env(safe-area-inset-top, 0px) + 100px); }
-body.ss #talk { left: auto; margin-left: 0; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--foot) + 10px); }
-body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
+body.ss #talk { left: auto; margin-left: 0; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--base) + 10px); }
+body.ss.net #ssPanel { bottom: calc(var(--base) + 84px); }
 #ssCall.good { background: #d8f5d0; } #ssCall.bad { background: #ffd2bf; }
 #ssCall.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
 #ssIcon { font-size: 1.5em; line-height: 1; }
 #ssCamBox {
-  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(var(--foot) + 10px);
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(var(--base) + 10px);
   width: 34vw; max-width: 210px; aspect-ratio: 3 / 4; border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; background: #23304a; box-shadow: 0 4px 0 var(--ink);
 }
 #ssVid { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
@@ -246,7 +250,7 @@ body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
 #ssSee { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12px; font-weight: 800; color: #fff; background: rgba(35,48,74,.78); padding: 4px 6px; text-align: center; line-height: 1.2; }
 #ssSee:empty { display: none; }
 #ssPanel {
-  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--foot) + 10px);
+  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--base) + 10px);
   left: calc(max(12px, env(safe-area-inset-left, 0px)) + min(34vw, 210px) + 12px); display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
 }
 #ssMsg { background: #fff3c4; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; text-align: center; margin: 0; }
@@ -256,7 +260,7 @@ body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
 .ssRow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .ssRow.outRow { opacity: .5; }
 /* favourite buttons: 2 big buttons above each joystick (beside it when the phone is sideways) */
-.favs { position: fixed; bottom: calc(var(--foot) + 138px); width: 132px; display: flex; justify-content: space-between; touch-action: none; }
+.favs { position: fixed; bottom: calc(var(--base) + 138px); width: 132px; display: flex; justify-content: space-between; touch-action: none; }
 #favL { left: max(18px, env(safe-area-inset-left, 0px)); }
 #favR { right: max(18px, env(safe-area-inset-right, 0px)); }
 .fav {
@@ -268,7 +272,7 @@ body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
 .fav .lb { font-size: 9px; line-height: 1; font-weight: 800; max-width: 54px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 .fav.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
 @media (orientation: landscape) and (max-height: 520px) {
-  .favs { bottom: calc(var(--foot) + 12px); width: auto; height: 132px; flex-direction: column; }
+  .favs { bottom: calc(var(--base) + 12px); width: auto; height: 132px; flex-direction: column; }
   #favL { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 142px); }
   #favR { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 142px); }
 }
@@ -377,10 +381,10 @@ body.ss .favs { display: none !important; }
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
 </div>
 
-<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump, keep holding up to fly"><div class="knob"></div><span class="jl jl-u">Jump</span></div>
-<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left run faster, right somersault, tap for power">
+<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
+<div id="joyR" class="joy" hidden aria-label="Actions: up jump (hold to fly), down slide, left somersault, right run faster">
   <div class="knob"></div>
-  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Run<br>faster</span><span class="jl jl-r">Somer<br>sault</span><span class="jl jl-c">tap: Power</span>
+  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
 </div>
 
 <div id="favL" class="favs" hidden><button class="fav" data-slot="0"></button><button class="fav" data-slot="1"></button></div>
@@ -610,8 +614,21 @@ const look = {
 // ---------- canvas ----------
 const cv = document.getElementById("stage"), ctx = cv.getContext("2d");
 let W = 0, H = 0, DPR = 1;
+// iPhone home-screen apps can leave the bottom of the screen outside the page; measure it so the bar reaches the real bottom
+function fitScreen() {
+  let gap = 0;
+  const solo = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  if (solo && screen.width && screen.height) {
+    const tall = window.innerHeight >= window.innerWidth;
+    const sh = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    gap = Math.round(sh - window.innerHeight);
+    if (gap < 0 || gap > 140) gap = 0;
+  }
+  document.documentElement.style.setProperty("--gap", gap + "px");
+}
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 3);
+  fitScreen();
   W = cv.clientWidth || window.innerWidth; H = cv.clientHeight || window.innerHeight;   // the canvas stops above the button bar
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -4121,10 +4138,9 @@ function makeJoy(id) {
   return j;
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
-const FLICK = { up: "jump", down: "slide", left: "sprint", right: "somersault" };
+const FLICK = { up: "jump", down: "slide", left: "somersault", right: "sprint" };
 const DEFAULT_POWER = { floyd: "ball", nia: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
-joyR.onTap = () => doAction("power");
 function doAction(a) {
   if (a === "power") {
     if (hero === "nia") manualAct(null, NIA_FORMS[(niaForm + 1) % NIA_FORMS.length].id);
@@ -4138,16 +4154,16 @@ function doAction(a) {
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
 }
-// ---------- favourite buttons: 2 big buttons by each joystick, each set to any move or power, remembered per hero ----------
+// ---------- favourite buttons: 2 big buttons by each joystick, each set to one of the hero's powers, remembered per hero ----------
 const FAV_MOVES = [["jump", "Jump", "⬆️"], ["sprint", "Run faster", "🏃"], ["somersault", "Somersault", "🤸"], ["slide", "Slide", "🛝"]];
 const favEls = [...document.querySelectorAll(".fav")];
 let favJumpPid = null;
-// Jump turns into Fly when you keep holding it: left stick up, right stick flicked up, or a Jump favourite button
+// left stick up = fly; right stick up = jump, and keep holding it up to fly
 const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6) || favJumpPid != null;
 let upAt = 0, upWas = false;
 function freePlayUp(now) {
   const up = upHeld(), lUp = joyL.active && joyL.y < -0.6;
-  if (lUp && !freeLUp) doAction("jump");   // left stick pushed up = jump
+  if (lUp && !freeLUp && state.name !== "fly") { clearTimeout(manualTimer); setState("fly", now); }   // left stick up = fly
   freeLUp = lUp;
   if (up && !upWas) upAt = now;
   if (up && now - upAt > 420 && state.name !== "fly" && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) { clearTimeout(manualTimer); setState("fly", now); }
@@ -4156,11 +4172,11 @@ function freePlayUp(now) {
 }
 let freeLUp = false;
 let favStore = {};
-try { favStore = JSON.parse(localStorage.getItem("fmj-favs") || "{}") || {}; } catch (e) {}
-const favChoices = h => FAV_MOVES.map(m => "m:" + m[0]).concat(POWERS[h].map(p => "p:" + p[0]));
+try { favStore = JSON.parse(localStorage.getItem("fmj-favs2") || "{}") || {}; } catch (e) {}
+const favChoices = h => POWERS[h].map(p => "p:" + p[0]);   // the sticks already do the moves, so these 4 buttons are powers
 function favDefaults(h) {
-  const p1 = DEFAULT_POWER[h] || POWERS[h][0][0], p2 = (POWERS[h].find(p => p[0] !== p1) || POWERS[h][0])[0];
-  return ["m:jump", "m:sprint", "p:" + p1, "p:" + p2];
+  const ids = [...new Set([DEFAULT_POWER[h], ...POWERS[h].map(p => p[0])].filter(Boolean))];
+  return [0, 1, 2, 3].map(i => "p:" + ids[i % ids.length]);
 }
 function favsOf(h) {
   const ok = favChoices(h), d = favDefaults(h), s = favStore[h];
@@ -4222,7 +4238,7 @@ favSlotsEl.addEventListener("click", e => { const b = e.target.closest("button[d
 favListEl.addEventListener("click", e => {
   const b = e.target.closest("button[data-fav]"); if (!b) return;
   const f = favsOf(hero); f[favSel] = b.dataset.fav; favStore[hero] = f;
-  try { localStorage.setItem("fmj-favs", JSON.stringify(favStore)); } catch (_) {}
+  try { localStorage.setItem("fmj-favs2", JSON.stringify(favStore)); } catch (_) {}
   initAudio(); sfx.pop();
   if (favSel < 3) favSel++;   // hop to the next button so setting all four is quick
   renderFavs(); drawFavPick();
