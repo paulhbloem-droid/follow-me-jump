@@ -39,25 +39,32 @@ body {
 
 .hud {
   position: fixed; left: 0; right: 0; top: 0;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
 }
 #action {
-  font-family: var(--display); font-weight: 800; font-size: clamp(40px, 13vw, 72px); line-height: 1;
-  color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
-  text-shadow: 0 5px 0 var(--ink); letter-spacing: 0.01em;
+  font-family: var(--display); font-weight: 800; font-size: clamp(26px, 8vw, 46px); line-height: 1;
+  color: #fff; -webkit-text-stroke: 2.5px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink); letter-spacing: 0.01em;
 }
 #action.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
 @keyframes pop { 0% { transform: scale(.4) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
 #nametag {
-  font-family: var(--display); font-weight: 600; font-size: 17px; background: var(--card);
-  border: 2px solid var(--ink); border-radius: 999px; padding: 0 12px; box-shadow: 0 3px 0 var(--ink);
+  font-family: var(--display); font-weight: 600; font-size: 14px; background: var(--card);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; box-shadow: 0 2px 0 var(--ink);
 }
+.hudrow { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 3px; }
+#scores { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.sc { font-family: var(--display); font-weight: 800; font-size: 14px; background: #fff3c4; border: 2px solid var(--ink); border-radius: 999px; padding: 0 9px; box-shadow: 0 2px 0 var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc.me { background: #ffe08a; }
+.sc.pop { animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+body.ss #scores { display: none; }
+body.net #nametag { display: none; }   /* friends game: the score chips already name each hero */
 
 .tray {
-  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 116px);
+  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 78px);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 10px; align-items: stretch;
@@ -195,10 +202,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #lobbyMsg { min-height: 1.4em; font-weight: 800; }
 .bigcode { font-family: var(--display); font-weight: 800; font-size: 44px; letter-spacing: .14em; text-align: center; line-height: 1; }
 #room {
-  font-family: var(--display); font-weight: 800; font-size: 15px; background: #fff3c4;
-  border: 2px solid var(--ink); border-radius: 999px; padding: 0 12px; box-shadow: 0 3px 0 var(--ink); margin-top: 6px;
+  font-family: var(--display); font-weight: 800; font-size: 12px; background: #fff3c4;
+  border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; box-shadow: 0 2px 0 var(--ink); margin-top: 3px;
 }
-body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 146px); }
+body.net .tray { top: calc(env(safe-area-inset-top, 0px) + 100px); }
 #talk {
   position: fixed; left: 50%; bottom: calc(var(--foot) + 26px); width: 66px; height: 66px; margin-left: -33px;
   border-radius: 50%; padding: 0; font-size: 13px; line-height: 1.05; background: #ffe08a; touch-action: none;
@@ -218,13 +225,13 @@ body.surv #action { font-size: clamp(30px, 9vw, 52px); }
 body.ss .joy, body.ss #powerBtn, body.ss #heroBtn, body.ss #camBtn, body.ss #buddyBtn, body.ss #rideBtn, body.ss #photoBtn, body.ss #mzBtn, body.ss #powers, body.ss #ballOpts { display: none !important; }
 #ss { position: fixed; inset: 0; pointer-events: none; }
 #ssCall {
-  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 100px); max-width: 560px; box-sizing: border-box;
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 78px); max-width: 560px; box-sizing: border-box;
   background: var(--card); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); padding: 10px 14px;
   display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 800; font-size: clamp(22px, 6.6vw, 40px); line-height: 1.05; text-wrap: balance;
 }
 #ssCall b { color: var(--hero); display: block; white-space: nowrap; }
 body.ss #action { font-size: clamp(30px, 9vw, 52px); }
-body.ss.net #ssCall { top: calc(env(safe-area-inset-top, 0px) + 132px); }
+body.ss.net #ssCall { top: calc(env(safe-area-inset-top, 0px) + 100px); }
 body.ss #talk { left: auto; margin-left: 0; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--foot) + 10px); }
 body.ss.net #ssPanel { bottom: calc(var(--foot) + 84px); }
 #ssCall.good { background: #d8f5d0; } #ssCall.bad { background: #ffd2bf; }
@@ -293,7 +300,7 @@ body.ss .favs { display: none !important; }
 
 <div class="hud">
   <div id="action">Ready</div>
-  <div id="nametag">Floyd</div>
+  <div class="hudrow"><div id="nametag">Floyd</div><div id="scores" aria-live="polite"></div></div>
   <div id="room" hidden></div>
 </div>
 
@@ -1028,6 +1035,23 @@ function ballPhase(now) {
 }
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null, tornadoUntil = 0;
+// player score: tricks and powers give a few points, rescues, gems, gears, photos and wins give lots. Friends' scores show too.
+let score = 0, scoreShown = "";
+try { score = +sessionStorage.getItem("fmj-score") || 0; } catch (e) {}
+function addScore(n) {
+  score += n; try { sessionStorage.setItem("fmj-score", String(score)); } catch (e) {}
+  drawScores(true);
+}
+function drawScores(pop) {
+  const el = document.getElementById("scores"); if (!el) return;
+  const list = [{ n: HEROES[hero] ? HEROES[hero].name : "You", s: score, me: 1 }];
+  if (typeof net !== "undefined" && net.on) net.friends.forEach(f => list.push({ n: HEROES[f.hero] ? HEROES[f.hero].name : "Friend", s: f.sc || 0 }));
+  const key = list.map(p => p.n + p.s).join("|");
+  if (key === scoreShown) return; scoreShown = key;
+  el.innerHTML = list.map(p => '<span class="sc' + (p.me ? " me" : "") + '">' + (list.length > 1 ? p.n + " " : "") + "⭐" + p.s + "</span>").join("");
+  if (pop) { const m = el.querySelector(".me"); if (m) m.classList.add("pop"); }
+}
+setInterval(() => drawScores(false), 400);
 const actionEl = document.getElementById("action");
 
 function setState(name, now, quiet) {
@@ -1045,6 +1069,7 @@ function setState(name, now, quiet) {
     else sfx.fusion(); }
   if (name === "chomp") { state.lockUntil = now + 550; sfx.chomp(); }
   if (prev === "flip" || prev === "superjump") { const T = Math.PI * 2; pose.rot = ((pose.rot % T) + T * 1.5) % T - Math.PI; }   // done spinning: settle upright, never unwind the turns
+  if (!document.body.classList.contains("ss")) addScore(name === "superjump" ? 5 : name === "flip" ? (DOUBLE_FLIP[hero] ? 10 : 5) : ["fusion", "roar", "dance", "chomp"].includes(name) ? 2 : 0);
   if (name === "superjump") { state.lockUntil = now + 300; sfx.jump(); setTimeout(() => sfx.whirl(), 90); state.landed = false; }
   if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); state.landed = false; }
   if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
@@ -4072,7 +4097,7 @@ const game = {
     if (p) this.pickUp(p, pl);
   },
   eatSnack(sn) {
-    sn.eaten = true; this.eaten++; sfx.crunch();
+    sn.eaten = true; this.eaten++; sfx.crunch(); addScore(10);
     for (let i = 0; i < 8; i++) sparkle((sn.x - this.cam) * S(), groundY() - (sn.y + 12) * S());
     actionEl.textContent = this.label();
     this.say("Yum! Snack bonus! " + this.eaten + (this.eaten === 1 ? " snack" : " snacks") + " gobbled.", 1800);
@@ -4197,7 +4222,7 @@ const game = {
     if (this.saved === this.pups.length) { this.finish(); if (net.on) net.broadcast({ t: "evt", k: "win" }); }
   },
   savedFx(p, by, h) {
-    if (by === (net.myId || "me")) this.carried++;
+    if (by === (net.myId || "me")) { this.carried++; addScore(100); }
     const hh = h || (by === net.myId || !net.on ? hero : (net.friends.get(by) || {}).hero);
     petCry(p); sfx.pen();
     for (let i = 0; i < 12; i++) sparkle((p.x - this.cam) * S(), groundY() - (p.y + 20) * S());
@@ -4358,7 +4383,7 @@ const game = {
   },
   finish() {
     if (this.mode === "survivor") return surv.finish();
-    this.won = true; sfx.win();
+    this.won = true; sfx.win(); addScore(250);
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const n = this.noun().toLowerCase();
     setTimeout(() => { document.getElementById("winTitle").textContent = "All " + n + " saved!"; document.getElementById("winText").textContent = (net.on ? "Your team found all " + this.pups.length + " " + n : HEROES[hero].name + " found all " + this.pups.length + " " + n) + " and carried every one to a safe pen!" + (this.eaten ? " Bonus: " + this.eaten + " snacks gobbled." : ""); document.getElementById("win").hidden = false; }, 1400);
@@ -4662,7 +4687,7 @@ const surv = {
   },
   applyGates() { this.gates.forEach((p, i) => { p.open = p.broken = !!this.st.g[i]; }); },
   finish() {
-    game.won = true; sfx.win();
+    game.won = true; sfx.win(); addScore(250);
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const t = this.st.time || Math.round((performance.now() - this.t0) / 1000), tt = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
     const last = this.stage >= SV_STAGES.length;
@@ -5590,7 +5615,7 @@ const pk = {
     if (net.role === "host") net.broadcast(net.worldMsg());
   },
   clear() {
-    this.cleared = true; game.won = true; sfx.win();
+    this.cleared = true; game.won = true; sfx.win(); addScore(250);
     if (net.role === "host") net.broadcast(net.worldMsg());
     try { if (this.stage + 1 > this.best()) localStorage.setItem("fmj-pk-best", String(this.stage + 1)); } catch (e) {}
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
@@ -6493,6 +6518,7 @@ const saf = {
     for (const h of this.hippos) if (h.up > 0.5 && vis(h.x)) seen.add("hippo");
     for (const d of this.D) if (SA_BONUS[d.k] && d.st !== "gone" && (vis(d.x) || (d.k === "stampede" && vis(d.x - d.dir * 300)))) bonus.add(d.k);
     const fresh = [...seen].filter(k => !this.album[k]), freshB = [...bonus].filter(k => !this.bonus[k]);
+    if (fresh.length + freshB.length) addScore(50 * (fresh.length + freshB.length));
     this.addPhotos([...seen], [...bonus]);
     fresh.concat(freshB).forEach((k, i) => this.pops.push({ k, t: now + i * 260 }));
     if (net.role === "guest" && (seen.size || bonus.size)) net.send({ t: "sfp", l: [...seen], b: [...bonus] });
@@ -6722,7 +6748,7 @@ const saf = {
     ({ snake: s.snakeHiss, scorpion: s.click, hyena: s.cackle, vulture: s.screech, stampede: s.rumble, storm: s.thunder, flood: s.flood, fire: s.crackle, devil: sfx.whirl })[d.k].call(s);
   },
   clear() {
-    this.cleared = true; game.won = true; sfx.win();
+    this.cleared = true; game.won = true; sfx.win(); addScore(250);
     if (net.role === "host") net.broadcast(net.worldMsg());
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const rode = Object.keys(this.rode).length, bonus = Object.keys(this.bonus).length;
@@ -7264,12 +7290,12 @@ const maze = {
   takeGem(k, mine) {
     if (this.got[k]) return; this.got[k] = 1;
     const gm = this.gems[k];
-    if (mine) { this.sfx.gem(); for (let j = 0; j < 8; j++) sparkle((gm.x - game.cam) * S(), groundY() - gm.y * S()); }
+    if (mine) { addScore(20); this.sfx.gem(); for (let j = 0; j < 8; j++) sparkle((gm.x - game.cam) * S(), groundY() - gm.y * S()); }
     if (mine && net.role === "guest") net.send({ t: "mzc", i: k });
     this.relabel();
   },
   takeGear(n, mine) {
-    if (this.gears[n]) return; this.gears[n] = 1;
+    if (this.gears[n]) return; this.gears[n] = 1; if (mine) addScore(100);
     const k = Object.keys(this.gears).length;
     const gr = this.gearList()[n];
     this.sfx.gear(); for (let j = 0; j < 14; j++) sparkle((gr.x - game.cam) * S(), groundY() - (gr.y + 40) * S());
@@ -7306,7 +7332,7 @@ const maze = {
     }
   },
   clear() {
-    this.cleared = true; game.won = true; sfx.win();
+    this.cleared = true; game.won = true; sfx.win(); addScore(250);
     if (net.role === "host") net.broadcast(net.worldMsg());
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const n = Object.keys(this.got).length, rooms = Object.keys(this.seen).length;
@@ -7813,7 +7839,7 @@ const sky = {
     if (this.got[i]) return;
     this.got[i] = 1;
     const st = this.stars[i];
-    if (mine) { this.sfx.star(); for (let k = 0; k < 8; k++) sparkle((st.x - game.cam) * S(), groundY() - st.y * S()); }
+    if (mine) { addScore(20); this.sfx.star(); for (let k = 0; k < 8; k++) sparkle((st.x - game.cam) * S(), groundY() - st.y * S()); }
     if (mine && net.role === "guest") net.send({ t: "skc", i });
     this.relabel();
   },
@@ -7936,7 +7962,7 @@ const sky = {
   },
   fx(k) { if (k === "shoo") { this.sfx.flutter(); game.say(["Shoo! Off they fly!", "They flew away. Nice one!", "Buzz off, bugs! Great job!"][Math.floor(Math.random() * 3)], 1600); } },
   clear() {
-    this.cleared = true; game.won = true; sfx.win();
+    this.cleared = true; game.won = true; sfx.win(); addScore(250);
     if (net.role === "host") net.broadcast(net.worldMsg());
     for (let i = 0; i < 60; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
     const n = Object.keys(this.got).length;
@@ -8712,7 +8738,7 @@ const net = {
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, sc: score, P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
@@ -8821,7 +8847,7 @@ const net = {
     if (!HEROES[m.h]) return;
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
-    f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0;
+    f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; f.sc = m.sc || 0;
     if (f.st.name !== m.s) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 };
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
