@@ -3948,6 +3948,7 @@ const game = {
     return true;
   },
   afterAct(act) {
+    munch.act(act, this);   // Red Dino eats or stomps what's coming at him
     if (act === "slide") manualUntil = performance.now() + 650;
     if (this.mode === "parkour") { if (["fusion", "roar", "dance", "chomp"].includes(act)) pk.power(this.x, this.y, true); return; }
     if (this.mode === "survivor" && ["fusion", "roar", "dance", "chomp"].includes(act)) surv.power(surv.myId());   // every power counts for team tasks
@@ -4108,7 +4109,7 @@ const game = {
     this.x = Math.max(20, Math.min(this.end, nx));
     const floor = this.floorAt(this.x, prevY);
     if (this.y <= floor) {
-      if (!this.ground && this.vy < -300) { sfx.land(); puff(charX(), groundY() - floor * S(), 6); }
+      if (!this.ground && this.vy < -300) { sfx.land(); puff(charX(), groundY() - floor * S(), 6); if (hero === "dino") munch.landed(this, floor, this.vy); }
       this.y = floor; this.vy = 0; this.ground = true; this.jumps = 0;
       if (state.name === "superjump") { manualUntil = 0; state.lockUntil = 0; puff(charX(), groundY() - floor * S(), 8); }   // landed out of the ball
     } else this.ground = false;
@@ -4120,7 +4121,9 @@ const game = {
     if (this.mode === "parkour") pk.afterMove(this, dt, now);
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
+      if (munch.gone(l)) continue;   // Red Dino ate it or squashed it flat
       const lx = this.logX(l);
+      if (hero === "dino" && munch.landOn(this, l, lx, prevY)) continue;
       if (now > this.bumpUntil && this.y < 34 && Math.abs(this.x - lx) < 34) {
         const dir = this.x < lx ? -1 : 1;
         this.vx = dir * 380; this.vy = 330; this.ground = false; this.bumpUntil = now + 600; sfx.oof(); puff(charX(), groundY(), 6);
@@ -4247,6 +4250,7 @@ const game = {
     }
     for (const sn of this.snacks) if (!sn.eaten) drawSnack((sn.x - this.cam) * s, gy - sn.y * s, sn.x, now);
     for (const l of this.logs) {
+      if (munch.gone(l)) { munch.drawGone(l, (l.fx - this.cam) * s, gy, s); continue; }
       const lx = this.logX(l), x = (lx - this.cam) * s; if (x < -60 || x > W + 60) continue;
       const r = 17 * s, ang = lx / 17;
       ctx.save(); ctx.translate(x, gy - r); ctx.rotate(ang);
@@ -4288,6 +4292,143 @@ function svTheme(k) {
   const t = SV_THEMES[k];
   return Object.assign({}, THEME0, { sky: t.sky, sun: t.sun || THEME0.sun, hills: [t.hill1, t.hill2], grass: t.grass, grassTop: t.grass2, dirt: t.dirt, stripe: t.stripe, far: null, mid: null });
 }
+// ---------- Red Dino eats or stomps what comes at him ----------
+// Paul (2026-12-12): Red Dino can EAT the things rolling or flying toward him with CHOMP (rolling logs, boulders,
+// snowballs, lava rocks, cloud balls), or STOMP them flat by jumping and landing on top. His Stomp and Charge powers
+// flatten every rolling thing nearby too. Kid-safe: birds and other animals only get a fright and fly off happily,
+// bugs get spat straight back out, poop gets a big "BLEH!", and he never eats rescue animals or teammates
+// (CHOMP still picks pets up gently). Eaten or flattened logs roll back in after a while so the course stays a course.
+const MUNCH_BACK = 9000;   // ms before an eaten/flattened rolling thing rolls back in
+const MUNCH_NAME = { log: "log", boulder: "boulder", snowball: "snowball", lavarock: "lava rock", cloudball: "cloud ball" };
+const MUNCH_EAT = {
+  log: ["CRUNCH! Dino gobbled the rolling log. Tastes like crunchy cereal!", "Munch munch! Dino ate the log, bark and all.", "CHOMP! That log is now a Dino snack."],
+  boulder: ["CRUNCH! Dino crunched up the boulder like a giant jawbreaker!", "Chomp! Dino ate the boulder. Rocky road flavour!"],
+  snowball: ["CHOMP! Dino ate the snowball. BRAIN FREEZE!", "Gulp! A snowball slushie for Dino. Brrr!"],
+  lavarock: ["CHOMP! Dino ate the lava rock. SPICY! A puff of smoke came out his nose.", "Crunch! Hot hot hot! Dino likes it spicy."],
+  cloudball: ["CHOMP! Dino ate the cloud ball. Like fluffy candy floss!", "Gulp! Dino swallowed the cloud ball. So fluffy!"]
+};
+const munch = {
+  kind() { return game.mode === "parkour" ? pk.T().roll : "log"; },
+  gone(l) {
+    if (!l.goneUntil) return false;
+    const n = Date.now(); if (n < l.goneUntil) return true;
+    if (Math.abs(game.logX(l) - game.x) < 70 && game.y < 40) { l.goneUntil = n + 800; return true; }   // don't roll back in right on top of someone
+    l.goneUntil = 0; return false;
+  },
+  // what just happened to a rolling log (for drawing the squashed pancake or the bite crumbs)
+  fresh(l) { return l.goneUntil && Date.now() < l.goneUntil && Date.now() - l.goneAt < 900 ? l : null; },
+  act(act, g) {
+    if (hero !== "dino" || !g.on || g.mode === "simon") return;
+    if (act === "chomp") this.chomp(g);
+    else if (act === "fusion" && (state.power === "stomp" || state.power === "charge")) this.quake(g, state.power === "stomp" ? 260 : 200);
+  },
+  chomp(g) {
+    const fx = g.x + g.face * 50;
+    // a rolling thing right in front of his mouth (or rolling at him from close by)
+    const li = (g.logs || []).findIndex(l => !this.gone(l) && g.y < 70 && Math.abs(game.logX(l) - fx) < 85);
+    if (li >= 0) { this.hit(li, "eat", true); return; }
+    // boulders: the small ones go down in one gulp, big ones take two bites
+    const ri = g.plats.findIndex(r => r.rock && !r.broken && fx > r.x - 55 && fx < r.x + r.w + 55 && g.y < r.h + 40);
+    if (ri >= 0) { this.bite(ri, true); return; }
+    if (g.mode === "sky") this.skyChomp(g, fx);
+    else if (g.mode === "safari") saf.scare(fx, g.y, 150, "stomp");   // snakes and scorpions get a fright and scurry off
+  },
+  quake(g, r) {
+    let n = 0;
+    (g.logs || []).forEach((l, i) => { if (!this.gone(l) && Math.abs(game.logX(l) - g.x) < r) { this.hit(i, "flat", n === 0); n++; } });
+    if (n > 1) g.say("STOMP! Dino flattened " + n + " " + MUNCH_NAME[this.kind()] + "s like pancakes!", 2200);
+  },
+  // eat or flatten one rolling thing. mine: this phone did it (say something, tell the others)
+  hit(i, how, mine) {
+    const l = game.logs[i]; if (!l || this.gone(l)) return;
+    const lx = game.logX(l), now = Date.now(), k = this.kind();
+    l.goneAt = now; l.goneUntil = now + MUNCH_BACK; l.how = how; l.fx = lx;
+    const sx = (lx - game.cam) * S(), sy = groundY() - 17 * S();
+    const col = { log: "#a8743c", boulder: "#a0703f", snowball: "#ffffff", lavarock: "#ff6a1f", cloudball: "#ffd6ec" }[k];
+    if (how === "eat") { sfx.crunch(); for (let j = 0; j < 10; j++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 160; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.7, size: 3 + Math.random() * 4, kind: "dust", color: col }); } }
+    else { sfx.land(); shakeUntil = performance.now() + 250; puff(sx, groundY(), 12, col); }
+    if (k === "lavarock" && how === "eat") puff(charX() + game.face * 60 * S(), groundY() - 150 * S(), 6, "rgba(90,90,90,.8)");
+    if (!mine) return;
+    game.munched = (game.munched || 0) + 1;
+    const ms = MUNCH_EAT[k] || MUNCH_EAT.log;
+    game.say(how === "eat" ? ms[Math.floor(Math.random() * ms.length)] : "SQUASH! Dino stomped the " + MUNCH_NAME[k] + " flat as a pancake!", 2200);
+    this.tell({ t: "mch", k: "log", i, how });
+  },
+  bite(i, mine) {
+    const r = game.plats[i]; if (!r || r.broken) return;
+    r.hp -= 1; const broke = r.hp <= 0; if (broke) r.broken = true;
+    game.rockFx(r, false); sfx.crunch();
+    if (!mine) return;
+    game.munched = (game.munched || 0) + 1;
+    game.say(broke ? (MUNCH_EAT.boulder[Math.floor(Math.random() * 2)]) : "Chomp! Dino took a big bite out of the boulder. One more bite!", 2200);
+    this.tell({ t: "mch", k: "rock", i });
+  },
+  // Dino jumps and lands on top of a rolling thing: SQUASH, and he bounces off it
+  landOn(g, l, lx, prevY) {
+    if (!(prevY > g.y && prevY >= 24 && g.y < 40 && Math.abs(g.x - lx) < 46)) return false;
+    this.hit(g.logs.indexOf(l), "flat", true);
+    g.vy = 430; g.ground = false; g.jumps = 1; sfx.boing();
+    return true;
+  },
+  // a hard landing on top of a boulder cracks it (two stomps for a big one)
+  landed(g, floor, vy) {
+    if (vy > -300 || floor <= 0) return;
+    const i = g.plats.findIndex(r => r.rock && !r.broken && r.h === floor && g.x > r.x - 10 && g.x < r.x + r.w + 10);
+    if (i < 0) return;
+    const r = g.plats[i]; r.hp -= 1; const broke = r.hp <= 0; if (broke) r.broken = true;
+    game.rockFx(r, false); shakeUntil = performance.now() + 250;
+    game.say(broke ? "KA-STOMP! Dino stomped the boulder into gravel!" : "STOMP! The boulder cracked. Stomp it again!", 2200);
+    this.tell({ t: "mch", k: "rock", i });
+  },
+  // Sky course: birds get a fright (never eaten), bugs get spat back out, poop gets a big BLEH, planes are too big
+  skyChomp(g, fx) {
+    const near = sky.D.filter(d => !d.eaten && d.st !== "flee" && Math.abs(d.x - fx) < (d.k === "plane" ? 150 : 95) && Math.abs(d.y - (g.y + 60)) < 110);
+    if (!near.length) return;
+    const poo = near.find(d => d.k === "poop");
+    if (poo) { poo.eaten = 1; poo.hitMe = 1; sfx.oof(); game.say("BLEH! Dino spat the bird poop right back out. YUCK!", 2200); return; }
+    const d = near.find(d => d.k !== "plane");
+    if (!d) { game.say("That airplane is WAY too big to eat! Jump or duck instead.", 2400); return; }
+    g.blast(d.x, d.y, 1, 90);   // they flap or buzz off happily (the host runs them)
+    game.say(d.k === "bees" ? "Gulp... PTOOEY! Too buzzy! Dino spat the bees out and they buzzed off." : d.k === "dragonfly" ? "Gulp... PTOO! The dragonfly tickled! Off it zips." : "SQUAWK! Birds are friends, not food! It got a fright and flew off.", 2400);
+  },
+  // Sky course: land on a bird or bug from above and BOING off it (it flaps away dizzy but fine)
+  skyStomp(g, d) {
+    if (g.vy >= 0 || d.k === "plane" || d.k === "poop" || d.st === "flee") return false;
+    const pts = d.k === "geese" ? sky.geese(d).map(([ox, oy]) => [d.x + ox, d.y + oy]) : [[d.x, d.y]];
+    if (!pts.some(([x, y]) => Math.abs(x - g.x) < 40 && y < g.y + 12 && y > g.y - 34)) return false;
+    g.vy = 520; g.ground = false; g.jumps = 1; sfx.boing(); g.blast(d.x, d.y, 1, 60);
+    game.say("BOING! Dino bounced right off the " + ({ bird: "bird", pigeon: "pigeon", geese: "geese", bees: "bees", dragonfly: "dragonfly" }[d.k] || "bird") + ". It flapped away dizzy but fine!", 2200);
+    return true;
+  },
+  // multiplayer: the host shares it with everyone; a guest tells the host
+  tell(m) {
+    if (!net.on) return;
+    if (net.role === "host") net.broadcast({ t: "evt", k: m.k === "rock" ? "mrock" : "log", i: m.i, how: m.how });
+    else net.send(m);
+  },
+  onNet(from, d) {   // host got it from a guest: do it here too, then share with the other guests
+    if (d.k === "log") this.hit(+d.i, d.how === "flat" ? "flat" : "eat", false);
+    else if (d.k === "rock") this.bite(+d.i, false);
+    net.broadcast({ t: "evt", k: d.k === "rock" ? "mrock" : "log", i: d.i, how: d.how }, from);
+  },
+  // drawing: a flattened pancake or a few crumbs where it was, for a moment
+  drawGone(l, x, gy, s) {
+    const f = this.fresh(l); if (!f) return;
+    const u = (Date.now() - l.goneAt) / 900, k = this.kind();
+    const col = { log: ["#8b5a2b", "#d9a66a"], boulder: ["#a0703f", "#c99a66"], snowball: ["#ffffff", "#dfefff"], lavarock: ["#3a2a2a", "#ff6a1f"], cloudball: ["#ffffff", "#ffd6ec"] }[k];
+    ctx.save(); ctx.globalAlpha = 1 - u * u;
+    if (l.how === "flat") {
+      ctx.fillStyle = col[0]; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, gy - 3 * s, 30 * s, 5 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col[1]; ctx.beginPath(); ctx.ellipse(x, gy - 4 * s, 18 * s, 2.5 * s, 0, 0, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = col[0];
+      for (let j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(x + (j - 2) * 7 * s, gy - (3 + (j % 2) * 3) * s, 2.5 * s, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+};
+
 const surv = {
   stage: 1, st: null, buddy: null, t0: 0, lastSec: -1, onPlate: {}, gustAt: 0, gustDir: 0, warnAt: 0, chestDraw: [],
   def() { return SV_STAGES[this.stage - 1]; },
@@ -5684,6 +5825,7 @@ const pk = {
     }
     // rolling hazards (logs, boulders, snowballs, lava rocks, cloud balls)
     for (const l of game.logs) {
+      if (munch.gone(l)) { munch.drawGone(l, X(l.fx), gy, s); continue; }
       const lx = game.logX(l), x = X(lx); if (x < -60 || x > W + 60) continue;
       const r = 17 * s, ang = lx / 17, kind = T.roll;
       ctx.save(); ctx.translate(x, gy - r); ctx.rotate(ang);
@@ -7677,6 +7819,8 @@ const sky = {
         if (!d.hitMe && !d.landed && Math.abs(d.x - x0) < 26 && d.y < y0 + bh + 6 && d.y > y0 + bh - 60) { d.hitMe = 1; this.splat(g, now); }
         continue;
       }
+      if (d.eaten) continue;
+      if (hero === "dino" && munch.skyStomp(g, d)) continue;   // Red Dino bounces off birds and bugs from above
       if (now < this.hurtUntil) continue;
       if (d.k === "bird" || d.k === "pigeon") { if (touch(d.x, d.y, 18)) this.bump(g, d.x, "Tweet! The bird bumped into you. Jump over or duck next time!"); }
       else if (d.k === "geese") { for (const [ox, oy] of this.geese(d)) if (touch(d.x + ox, d.y + oy, 18)) { this.bump(g, d.x + ox, "HONK! The geese flew right into you. Look for the gap in the flock!"); break; } }
@@ -8016,7 +8160,7 @@ const sky = {
     this.stars.forEach((st, i) => { if (this.got[i]) return; const x = (st.x - game.cam) * s; if (x < -30 || x > W + 30) return; this.drawStar(x, gy - (st.y + Math.sin(time * 2.5 + i) * 5) * s, s, 1); });
   },
   drawFront(now) {
-    for (const d of this.D) this.drawThing(d, now);
+    for (const d of this.D) if (!d.eaten) this.drawThing(d, now);
     // a splat of bird poop on your head (it slides off after a few seconds)
     if (now < this.splatUntil) {
       const s = S(), left = (this.splatUntil - now) / 4500, hx = charX(), hy = groundY() - (pose.y + this.bodyH(hero) - 6 - (1 - left) * 14) * s;
@@ -8596,6 +8740,7 @@ const net = {
     else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); if (game.mode === "simon") simon.begin(); }
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
+    else if (d.t === "mch" && this.role === "host") munch.onNet(from, d);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "mz" && d.t.length === 3) maze.onData(from, d);
@@ -8612,6 +8757,8 @@ const net = {
         if (d.k === "rock") { const r = game.plats[d.i]; if (r) { r.hp = d.hp; game.rockFx(r, d.hp <= 0); r.broken = d.hp <= 0; } }
         if (d.k === "pick" && p) { p.carry = d.by; game.pickFx(p, d.by, d.h); }
         if (d.k === "saved" && p) { p.saved = true; p.carry = null; game.saved++; game.savedFx(p, d.by, d.h); }
+        if (d.k === "log") munch.hit(+d.i, d.how === "flat" ? "flat" : "eat", false);
+        if (d.k === "mrock") munch.bite(+d.i, false);
         if (d.k === "win" && !game.won) game.finish();
       }
     }
