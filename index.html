@@ -652,7 +652,8 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
         <h2>🚗 Road Trip</h2>
         <p>Drive through 8 places, from Sunny Town over the mountains to the Big City. In each place, find all the hidden things to open the gate to the next one. Look up high, slow down next to hiding places, bump open crates and catch the birds. Every place is harder to search than the last.</p>
         <p>Jump over anything in the way, honk at animals on the road, and always stop at a paw crossing.</p>
-        <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
+        <p>Do tricks for bonus points! In the air, push the right stick <b>left to flip</b>, <b>right to twist</b> or <b>down for your vehicle's own trick</b>. On the road, hold the left stick <b>down for a wheelie</b>. Do more than one trick in a jump for a combo, use the ramps for big air, and mix them up: the same jump twice in a row is worth half.</p>
+        <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, electric dirt bike, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
       </section>
       <section id="infoMaze">
         <h2>⚙️ Underground Maze</h2>
@@ -8549,11 +8550,18 @@ const RD_WHEELS = [
   { id: "ebike", name: "Electric bike", icon: "⚡", need: 900, spd: 440, acc: 5, jump: 550, seat: 70, sx: -12, len: 156, r: 30, motor: 1, light: 1, climb: 1, horn: "Bzzip!", good: "Zooms up hills" },
   { id: "moto", name: "Motorcycle", icon: "🏍️", need: 1500, spd: 545, acc: 4, jump: 570, seat: 62, sx: -14, len: 176, r: 29, motor: 2, light: 1, horn: "VROOM!", good: "Big jumps" },
   { id: "kart", name: "Go-kart", icon: "🏎️", need: 2300, spd: 570, acc: 7, jump: 470, seat: 32, sx: -14, len: 172, r: 19, motor: 2, horn: "Honk honk!", good: "Super grip" },
+  { id: "mx", name: "Volt dirt bike", icon: "🔋", need: 2800, spd: 610, acc: 7, jump: 690, seat: 80, sx: -14, len: 182, r: 31, motor: 1, light: 1, climb: 1, horn: "Zzzzip!", good: "Electric motocross: huge jumps, no noise" },
   { id: "police", name: "Police car", icon: "🚓", need: 3300, spd: 620, acc: 4.5, jump: 470, seat: 52, sx: -8, len: 256, r: 26, motor: 2, light: 1, siren: 1, horn: "WEE-OO WEE-OO!", good: "Siren clears the road" },
   { id: "fire", name: "Fire engine", icon: "🚒", need: 4500, spd: 560, acc: 3.6, jump: 450, seat: 88, sx: 58, len: 330, r: 31, motor: 3, light: 1, siren: 1, hose: 1, smash: 1, horn: "NEE-NAW! SPLOOSH!", good: "Big water hose" },
   { id: "monster", name: "Monster truck", icon: "🛻", need: 6000, spd: 590, acc: 5, jump: 620, seat: 126, sx: -4, len: 270, r: 54, motor: 3, light: 1, smash: 1, horn: "HOOOONK!", good: "Crushes everything" },
   { id: "rocket", name: "Rocket racer", icon: "🚀", need: 8000, spd: 780, acc: 5, jump: 520, seat: 36, sx: -22, len: 300, r: 27, motor: 3, light: 1, smash: 1, horn: "WHOOOSH!", good: "The fastest of all" }
 ];
+// Tricks (Paul, 2026-12-30: bonus points for tricks on vehicles). No extra buttons: in the air the right stick does a flip (left), a
+// twist (right) or this vehicle's own trick (down); on the road, left stick down is a wheelie. [name, how it looks, how high the rider lifts]
+const RD_TRICKS = {
+  skate: ["Kickflip", "roll", 30], scooter: ["Tailwhip", "whip", 34], bike: ["Superman", "super", 34], ebike: ["No hands", "hands", 16], moto: ["Superman", "super", 36],
+  kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Roof wave", "stand", 104], fire: ["Fire wave", "stand", 84], monster: ["Roof wave", "stand", 60], rocket: ["Star jump", "star", 112]
+};
 const RD_LINE = "#23304a";
 const rdLerp = (a, b, u) => a + (b - a) * u, rdEase = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 function rdRand(n) { let t = (n * 374761393 + 668265263) | 0; t = Math.imul(t ^ (t >>> 13), 1274126177); t ^= t >>> 16; return (t >>> 0) / 4294967296; }   // the same "random" on every phone
@@ -8630,6 +8638,25 @@ const RD_DRAW = {
     c.restore();
     if (Math.abs(i.v) > 120) for (let k = 0; k < 3; k++) { const u = (i.t * 2.4 + k / 3) % 1; c.globalAlpha = 0.4 * (1 - u); rdDot(c, "#e8edf5", -98 - u * 44, -26 - u * 12, 4 + u * 9, 0); c.globalAlpha = 1; }
   }, front(c) { rdRod(c, "#23262f", 5, [[36, -98], [27, -97]]); } },
+  // electric motocross bike (our own design): tall springs, knobbly tyres, high front guard, a battery where the engine would be, no exhaust
+  mx: { back(c, i) {
+    const wh = Math.sin(i.t * 30) * 0.8 * Math.min(1, Math.abs(i.v) / 200);
+    for (const x of [-60, 66]) {
+      c.save(); c.translate(x, -31); c.rotate(i.roll / 31); c.strokeStyle = "#171a26"; c.lineWidth = 5; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; c.beginPath(); c.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); c.lineTo(Math.cos(a) * 33, Math.sin(a) * 33); c.stroke(); } c.restore();
+      rdWheel(c, x, 30, i.roll, "spoke"); rdDot(c, null, x, -31, 13, 1.5);
+    }
+    c.save(); c.translate(0, wh);
+    rdRod(c, "#c9d2df", 6, [[66, -31], [54, -66]]); rdRod(c, "#ffb52e", 8, [[56, -60], [42, -102]]);   // long front springs
+    rdRod(c, "#aeb8c8", 8, [[-60, -31], [-4, -40]]); rdRod(c, "#ffb52e", 5, [[-30, -40], [-20, -66]]);
+    rdShape(c, "#2b3040", [[-22, -28], [20, -28], [38, -74], [-10, -72]]); rdShape(c, "#3d4560", [[-12, -36], [15, -36], [26, -64], [-5, -63]], 2);   // battery
+    rdShape(c, "#7dfcd8", [[10, -62], [-2, -48], [6, -48], [1, -38], [16, -52], [8, -52]], 1.6);
+    rdShape(c, "#f4f7fb", [[-98, -92], [-70, -88, -48, -80], [-14, -76], [-14, -68], [-50, -70], [-74, -80]]);   // tail
+    rdShape(c, "#6a4be0", [[-8, -74], [8, -92, 34, -94], [50, -84], [36, -60], [16, -58]]); rdShape(c, "#f4f7fb", [[14, -82], [32, -88], [40, -82], [28, -68]], 1.8);
+    rdShape(c, "#23262f", [[-72, -87], [-40, -88, -8, -84], [14, -92], [10, -80], [-20, -76], [-52, -79]]);   // long flat seat
+    rdShape(c, "#6a4be0", [[40, -72], [66, -80, 100, -62], [72, -68], [48, -62]]);   // high front guard
+    rdShape(c, "#f4f7fb", [[46, -100], [60, -98], [58, -78], [48, -76]]); rdLamp(c, 56, -88, 1); rdRod(c, "#c9d2df", 4, [[42, -102], [36, -112], [28, -112]]);
+    c.restore();
+  }, front(c) { rdRod(c, "#23262f", 5, [[37, -112], [26, -111]]); } },
   kart: { back(c, i) {
     rdBox(c, "#23262f", -86, -34, 12, 24, 4); rdShape(c, "#2f7be0", [[-60, -20], [-66, -66], [-50, -72, -42, -62], [-36, -22]]); rdRod(c, "#c9d2df", 4, [[-78, -30], [-78, -52], [-62, -56]]);
   }, front(c, i) {
@@ -8748,14 +8775,14 @@ function rdEye(c, x, y) { rdDot(c, "#fff", x, y, 4.4, 1.5); rdDot(c, RD_LINE, x 
 const RD_HIDE = { town: ["#4c9e5e", "#6fc07a"], farm: ["#e0b84a", "#f4d676"], forest: ["#2f7d42", "#4a9e58"], beach: ["#e3c07a", "#f6dda0"], desert: ["#c98a4e", "#e3ab6c"], mountain: ["#7d8794", "#a4aebb"], snow: ["#cfe0f2", "#ffffff"], city: ["#6a4a9a", "#8f6cc4"] };
 const road = {
   pts: 0, veh: 0, cur: 0, seen: [0], offered: 0,   // saved on this phone
-  items: [], cross: [], crit: [], open: [], lastFind: 0, area: -1, camY: 0, roll: 0, spin: null, spinDone: 0, sirenUntil: 0, sprayUntil: 0, boostUntil: 0, hornAt: 0, stops: {}, cleared: false, hinted: {}, coins: 0, tricks: 0, night: 0,
+  items: [], cross: [], crit: [], open: [], lastFind: 0, area: -1, camY: 0, roll: 0, spin: null, twist: null, pose: null, done: [], wh: 0, whT: 0, big: false, onRampAir: false, air0: false, bestJump: 0, lastKey: "", sirenUntil: 0, sprayUntil: 0, boostUntil: 0, hornAt: 0, stops: {}, cleared: false, hinted: {}, coins: 0, tricks: 0, night: 0,
   at: null, hang: 0, tilt: 0, onRamp: null, eng: null, panelOpen: false, brakeAt: 0, lastTone: 0,
   load() {
-    try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"); this.pts = Math.max(0, +d.p || 0); this.veh = RD_WHEELS[d.v] && RD_WHEELS[d.v].need <= this.pts ? +d.v : 0; this.seen = Array.isArray(d.s) && d.s.length ? d.s.filter(i => RD_AREAS[i]) : [0]; } catch (e) {}
+    try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"); this.pts = Math.max(0, +d.p || 0); const vi = d.w ? RD_WHEELS.findIndex(q => q.id === d.w) : (+d.v || 0) + (+d.v >= 6 ? 1 : 0);   /* saves from before the dirt bike have no w */ this.veh = RD_WHEELS[vi] && RD_WHEELS[vi].need <= this.pts ? vi : 0; this.seen = Array.isArray(d.s) && d.s.length ? d.s.filter(i => RD_AREAS[i]) : [0]; } catch (e) {}
     if (!this.seen.includes(0)) this.seen.unshift(0);
     this.offered = this.best(); try { const c = +JSON.parse(localStorage.getItem("fmj-road") || "{}").c || 0; this.cur = this.seen.includes(c) ? c : 0; } catch (e) {}
   },
-  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.veh, s: this.seen, c: this.cur })); } catch (e) {} },
+  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.veh, w: this.V().id, s: this.seen, c: this.cur })); } catch (e) {} },
   on() { return game.on && game.mode === "road"; },
   me() { return net.myId || "me"; },
   best() { let b = 0; RD_WHEELS.forEach((v, i) => { if (v.need <= this.pts) b = i; }); return b; },
@@ -8779,7 +8806,7 @@ const road = {
     const V = RD_WHEELS[i]; if (!V || V.need > this.pts) return;
     document.getElementById("rdTrade").hidden = true;
     if (i === this.veh && this.on()) return;
-    this.veh = i; this.save(); this.spin = null; this.spinDone = 0; sfx.pop(); this.ui();
+    this.veh = i; this.save(); this.noTricks(); sfx.pop(); this.ui();
     if (this.on()) { mvfx.start("mount", -70, -30); setTimeout(() => { if (this.on()) this.horn(true); }, 700); game.say(V.icon + " " + V.name + "! " + V.good + ".", 2600); }
   },
   // ----- the shape of the road -----
@@ -8833,7 +8860,7 @@ const road = {
   },
   start(g) {
     TH = null; this.build(); g.end = RD_END + 520; g.x = this.cur * RD_W + 130; g.y = 0; this.cx = null; this.synced = false; g.ground = true;
-    this.area = -1; this.camY = this.Y(g.x); this.spin = null; this.spinDone = 0; this.sirenUntil = this.sprayUntil = this.boostUntil = 0; this.stops = {}; this.cleared = false; this.hinted = {}; this.coins = 0; this.tricks = 0; this.tilt = 0; this.onRamp = null; this.finSaid = 0; this.lastFind = performance.now(); this.gateSaid = 0; this.stinkUntil = 0;
+    this.area = -1; this.camY = this.Y(g.x); this.noTricks(); this.sirenUntil = this.sprayUntil = this.boostUntil = 0; this.stops = {}; this.cleared = false; this.hinted = {}; this.coins = 0; this.tricks = 0; this.bestJump = 0; this.lastKey = ""; this.tilt = 0; this.onRamp = null; this.finSaid = 0; this.lastFind = performance.now(); this.gateSaid = 0; this.stinkUntil = 0;
     this.startAt = performance.now(); this.ui();
     this.cur ? g.say("Welcome back to " + RD_AREAS[this.cur].name + "! Find the " + RD_AREAS[this.cur].n + " " + RD_AREAS[this.cur].finds + " to open the gate. Tap Map to visit places you have been.", 6000) : g.say("Road Trip! Find all 3 lost teddy bears to open the gate to the next town. Push the left stick to drive.", 6500);
   },
@@ -8860,8 +8887,7 @@ const road = {
   ui(off) {
     const on = !off && this.on(), m = document.getElementById("rdMapBtn"), h = document.getElementById("rdHornBtn"), p = document.getElementById("rdNext"); if (!m) return;
     m.hidden = h.hidden = p.hidden = !on; document.body.classList.toggle("road", on);
-    const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (e.dataset.was == null) e.dataset.was = e.innerHTML; const v = on ? t : e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
-    lab("joyL", "u", "Jump"); lab("joyR", "d", "Horn"); lab("joyR", "l", "Air<br>flip"); lab("joyR", "r", "Turbo");
+    this.labels(off);
     if (!on) return;
     m.classList.toggle("ready", this.best() > this.veh);
     const b = this.best(), nx = RD_WHEELS[b + 1], cur = RD_WHEELS[b], u = nx ? (this.pts - cur.need) / (nx.need - cur.need) : 1;
@@ -8888,13 +8914,58 @@ const road = {
   canAct(a, g) {
     const now = performance.now();
     if (a === "jump") { if (g.ground) this.hop(g, 1); return false; }
-    if (a === "slide") { this.horn(); return false; }
+    const air = !g.ground && g.y > 12;
+    if (a === "slide") { if (air) this.startTrick("pose", now); else this.horn(); return false; }
+    if (a === "sprint" && air) { this.startTrick("twist", now); return false; }
     if (a === "somersault" || a === "backflip") {
       if (this.spin) return false;
       if (g.ground) this.hop(g, 1.08);
-      this.spin = { t0: now, dir: a === "backflip" || (g.vx * g.face < -40) ? -1 : 1, dur: 720 }; sfx.whirl(); return false;
+      this.spin = { t0: now, dir: a === "backflip" || (g.vx * g.face < -40) ? -1 : 1, dur: 720 }; this.shout(this.spin.dir > 0 ? "Flip!" : "Backflip!"); sfx.whirl(); return false;
     }
     return true;
+  },
+  // ----- tricks -----
+  shout(txt) { actionEl.textContent = txt; actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop"); clearTimeout(this.labT); this.labT = setTimeout(() => { if (this.on()) actionEl.textContent = game.label(); }, 1100); },
+  startTrick(k, now) { if (this[k]) return; this[k] = { t0: now, dur: k === "twist" ? 560 : 600 }; this.shout(k === "twist" ? "Twist!" : RD_TRICKS[this.V().id][0] + "!"); sfx.whirl(); },
+  trickU(k, now) { return this[k] ? Math.max(0, Math.min(1, (now - this[k].t0) / this[k].dur)) : 0; },
+  noTricks() { this.spin = this.twist = this.pose = null; this.done = []; this.wh = 0; this.whT = 0; this.air0 = false; },
+  trickStep(g, dt, now) {
+    if (this.spin && now - this.spin.t0 >= this.spin.dur) { this.spin = null; this.done.push("flip"); }
+    for (const k of ["twist", "pose"]) if (this[k]) { const u = this.trickU(k, now); if (u >= 1 || (g.ground && u > 0.6)) { this[k] = null; this.done.push(k); } else if (g.ground) this[k] = null; }   // landed too early: no points, no tumble
+    if (!g.ground && this.onRampAir) this.big = true;
+    if (g.ground) {
+      this.onRampAir = false;
+      if (this.done.length && !this.spin) this.landTricks(now);
+      if (!this.spin) this.big = false;
+    }
+    // wheelie: left stick down while rolling along
+    const want = g.ground && joyL.active && joyL.y > 0.5 && Math.abs(g.vx) > 90 && now > g.bumpUntil && !this.spin;
+    this.wh += ((want ? 1 : 0) - this.wh) * (1 - Math.exp(-dt * (want ? 9 : 14)));
+    if (want) { if (!this.whT) this.shout("Wheelie!"); this.whT += dt; }
+    else if (this.whT) {
+      const n = Math.min(20, Math.floor(this.whT / 0.5) * 2), bump = now < g.bumpUntil; this.whT = 0;
+      if (n >= 2 && !bump) { this.tricks++; addScore(n); this.sfx.trick(); game.say("Wheelie! +" + n, 1300); }
+    }
+    const air = !g.ground && g.y > 12; if (air !== this.air0) { this.air0 = air; this.labels(); }
+  },
+  // each trick has its points, doing more than one in a jump adds a combo bonus, and doing exactly the same jump again is worth half
+  landTricks(now) {
+    const d = this.done, pts = { flip: 10, twist: 10, pose: 15 }, names = { flip: "Flip", twist: "Twist", pose: RD_TRICKS[this.V().id][0] }, key = d.slice().sort().join();
+    let n = d.reduce((a, k) => a + pts[k], 0) + 10 * (d.length - 1) + (this.big ? 10 : 0); const same = key === this.lastKey; if (same) n = Math.ceil(n / 2);
+    this.lastKey = key; this.done = []; this.tricks += d.length; this.bestJump = Math.max(this.bestJump, d.length);
+    addScore(n); this.sfx.trick(); const g = game;
+    for (let k = 0; k < 6 + d.length * 6; k++) sparkle((g.x - g.cam) * S() + (Math.random() - 0.5) * 160 * S(), groundY() - Math.random() * 160 * S());
+    const list = [...new Set(d)].map(k => { const c = d.filter(q => q === k).length; return c > 1 ? c + " x " + names[k] : names[k]; }).join(" + ");
+    let s = (this.big ? "BIG AIR! " : d.length > 1 ? "Combo! " : "") + list + " +" + n;
+    if (same && !this.hinted.mix) { this.hinted.mix = 1; s += ". Try a different trick for more points!"; }
+    else if (d.length === 1 && !this.hinted.combo) { this.hinted.combo = 1; s += ". Do two tricks in one jump for a combo!"; }
+    game.say(s, s.length > 40 ? 3200 : 1700);
+  },
+  labels(off) {
+    const on = !off && this.on(), air = this.air0;
+    const L = document.getElementById("joyL"); if (on && !L.querySelector(".jl-d")) { const e = document.createElement("span"); e.className = "jl jl-d"; L.appendChild(e); }
+    const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (on && e.dataset.was == null) e.dataset.was = e.innerHTML; if (!on && e.dataset.was == null) return; const v = on ? t : e.dataset.was; if (!on) delete e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
+    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
   },
   horn(quiet) {
     const V = this.V(), now = performance.now(), g = game; if (now < this.hornAt) return; this.hornAt = now + (V.siren ? 2200 : 500);
@@ -8904,7 +8975,7 @@ const road = {
     if (V.hose) { this.sprayUntil = now + 1900; sfx.water(); setTimeout(() => { if (this.on()) this.applyPower(g.x + g.face * 300, 0, 260); }, 500); }
     else if (V.id === "police") this.applyPower(g.x + g.face * 330, 0, 270);
     if (V.id === "rocket") this.boostUntil = now + 1300;
-    actionEl.textContent = V.horn; actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop"); clearTimeout(this.labT); this.labT = setTimeout(() => { if (this.on()) actionEl.textContent = game.label(); }, 1100);
+    this.shout(V.horn);
     this.cross.forEach(q => { if (q.st === 1 && Math.abs(q.x - g.x) < 700) q.hurry = true; });
     this.crit.forEach(q => { if (Math.abs(q.x - g.x) < (V.siren ? 620 : 430)) this.shoo(q, g.x); });
     this.items.forEach(q => { if (q.k === "find" && q.h === "hide" && !q.seen && Math.abs(q.x - g.x) < 150) this.peek(q); });
@@ -8927,13 +8998,8 @@ const road = {
     // off the end of a ramp: whee!
     const r = g.ground && this.rampAt(g.x);
     if (r && g.y > 8) this.onRamp = r;
-    else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp) { this.hinted.ramp = 1; game.say("BIG AIR! Push the right stick left for a flip!", 2600); } } }
-    // flips in the air: the whole vehicle goes round
-    if (this.spin) {
-      const u = (now - this.spin.t0) / this.spin.dur;
-      if (u >= 1) { this.spin = null; this.spinDone++; }
-    }
-    if (g.ground && this.spinDone && !this.spin) { const n = this.spinDone; this.spinDone = 0; this.tricks += n; addScore(10 * n); this.sfx.trick(); game.say(n > 1 ? n + " flips in one jump! +" + 10 * n : ["Super flip! +10", "Loop the loop! +10", "Radical! +10"][this.tricks % 3], 1500); }
+    else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; this.onRampAir = true; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp) { this.hinted.ramp = 1; game.say("BIG AIR! Right stick: left to flip, right to twist, down for a trick!", 3000); } } }
+    this.trickStep(g, dt, now);
     const tl = -Math.atan(this.slope(g.x) + (r && g.y > 0 ? 58 / 150 : 0)); this.tilt += (tl * (g.ground ? 1 : 0.4) - this.tilt) * (1 - Math.exp(-dt * 14));
     const grounded = g.y < 5, turbo = tornadoUntil > now || now < this.boostUntil, cy = g.y + (V.stand ? 70 : 60);
     for (const q of this.items) {
@@ -9014,22 +9080,33 @@ const road = {
       if (!this.on()) return;
       const nx = RD_WHEELS[this.best() + 1];
       document.getElementById("winTitle").textContent = "What a road trip!";
-      document.getElementById("winText").textContent = (net.on ? "Your team" : HEROES[hero].name) + " made it to the end of the road! You visited " + n + " of " + RD_AREAS.length + " places, grabbed " + this.coins + " coins" + (this.tricks ? " and landed " + this.tricks + (this.tricks === 1 ? " flip" : " flips") : "") + ". Trip bonus: +" + bonus + "." + (nx ? " Next wheels: " + nx.name + ", " + (nx.need - this.pts) + " points to go." : " You own every set of wheels!");
+      document.getElementById("winText").textContent = (net.on ? "Your team" : HEROES[hero].name) + " made it to the end of the road! You visited " + n + " of " + RD_AREAS.length + " places, grabbed " + this.coins + " coins" + (this.tricks ? " and landed " + this.tricks + (this.tricks === 1 ? " trick" : " tricks") + (this.bestJump > 1 ? ", with " + this.bestJump + " in one jump" : "") : "") + ". Trip bonus: +" + bonus + "." + (nx ? " Next wheels: " + nx.name + ", " + (nx.need - this.pts) + " points to go." : " You own every set of wheels!");
       document.getElementById("again").textContent = "Drive again"; document.getElementById("win").hidden = false;
     }, 1200);
   },
   // ----- the hero on their wheels -----
   riderPose(t, v) {
+    const P = this.sitPose(t, v), u = this.trickU("pose", performance.now()); if (!u) return P;
+    const k = Math.min(1, Math.sin(u * Math.PI) * 1.5), w = Math.sin(u * 22) * 0.35, to = {
+      roll: { rot: 0.05, legF: 0.7, kneeF: 1.1, legB: -0.5, kneeB: 1.2, armF: 1.7, armB: -1.7 }, whip: { rot: 0.1, legF: 0.7, kneeF: 1.3, legB: 0.3, kneeB: 1.4, armF: 1.2, armB: 1.1 },
+      super: { rot: 1.05, legF: -0.15, kneeF: 0.15, legB: -0.4, kneeB: 0.2, armF: 1.9, armB: 1.7 }, hands: { armF: 2.9 + w * 0.5, armB: 2.7 - w * 0.5 },
+      click: { rot: -0.1, legF: 2.0, kneeF: 0.25, legB: 1.8, kneeB: 0.25, armF: 1.0, armB: 0.9 },
+      stand: { rot: 0, legF: 0.12, kneeF: 0.05, legB: -0.12, kneeB: 0.05, armF: 2.7 + w, armB: 0.4 }, star: { rot: 0, legF: 0.7, kneeF: 0, legB: -0.7, kneeB: 0, armF: 2.3, armB: -2.3 }
+    }[RD_TRICKS[this.V().id][1]];
+    for (const q in to) P[q] = (P[q] || 0) + (to[q] - (P[q] || 0)) * k;
+    P.mouth = 2; return P;
+  },
+  sitPose(t, v) {
     const V = this.V(), b = Math.sin(t * 9) * Math.min(1, Math.abs(v) / 200), P = { y: 0, rot: 0.04, mouth: Math.abs(v) > V.spd * 0.8 ? 2 : 1, eyes: 0, sx: 1, sy: 1 };
     if (V.id === "skate") { const push = Math.abs(v) > 40 && Math.abs(v) < 230 ? Math.max(0, Math.sin(t * 7)) : 0; return Object.assign(P, { rot: 0.1, legF: 0.38, kneeF: 0.55, legB: -0.38 - push * 0.7, kneeB: 0.5 + push * 0.4, armF: 1.2 + b * 0.2, armB: -1.1 + b * 0.2, sy: 1 - Math.abs(b) * 0.02 }); }
     if (V.id === "scooter") { const push = Math.abs(v) > 40 ? Math.max(0, Math.sin(t * 6)) : 0; return Object.assign(P, { rot: 0.08, legF: 0.15, kneeF: 0.25, legB: -0.2 - push * 0.9, kneeB: 0.3 + push * 0.5, armF: 1.05, armB: 1.0 }); }
     if (V.id === "bike" || V.id === "ebike") { const a = this.roll / 40; return Object.assign(P, { rot: 0.16, legF: 1.0 + Math.sin(a) * 0.36, kneeF: 1.15 + Math.cos(a) * 0.42, legB: 1.0 - Math.sin(a) * 0.36, kneeB: 1.15 - Math.cos(a) * 0.42, armF: 1.12, armB: 1.02 }); }
-    if (V.id === "moto") return Object.assign(P, { rot: 0.22, legF: 1.12, kneeF: 1.5, legB: 1.0, kneeB: 1.4, armF: 1.18, armB: 1.08, y: b * 0.6 });
+    if (V.id === "moto" || V.id === "mx") return Object.assign(P, { rot: 0.22, legF: 1.12, kneeF: 1.5, legB: 1.0, kneeB: 1.4, armF: 1.18, armB: 1.08, y: b * 0.6 });
     return Object.assign(P, { rot: -0.02, legF: 1.5, kneeF: 0.5, legB: 1.4, kneeB: 0.5, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });
   },
   seatY(V, h) { return V.stand ? V.seat + 4 : V.seat - (BEASTS[h] ? BEASTS[h].seat : h === "ptero" ? 18 : h === "dino" ? 30 : 50); },
   spinA(now) { if (!this.spin) return 0; const u = Math.min(1, (now - this.spin.t0) / this.spin.dur); return this.spin.dir * Math.PI * 2 * (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); },
-  packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0)] : 0; },
+  packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0), Math.round(this.trickU("twist", now) * 100), Math.round(this.trickU("pose", now) * 100), Math.round(this.wh * 100)] : 0; },
   drawRider(now, drawHero, p, face) {
     if (!p) p = this.packet(now);
     const V = RD_WHEELS[p[0]] || RD_WHEELS[0], D = RD_DRAW[V.id], s = S(), cx = charX(), gy = groundY(), y0 = pose.y, seat = this.seatY(V, hero);
@@ -9038,18 +9115,22 @@ const road = {
     ctx.save(); ctx.translate(cx, gy + 5 * s); ctx.rotate(-Math.atan(this.slope(game.x)) * face);
     ctx.fillStyle = "rgba(20,26,44," + 0.3 * Math.max(0.25, 1 - y0 / 260) + ")"; ctx.beginPath(); ctx.ellipse(0, 2 * s, V.len * 0.5 * s * Math.max(0.5, 1 - y0 / 500), 8 * s, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(cx, gy - (y0 - 5 + jig) * s); ctx.rotate(p[2] / 100 * face);
+    if (p[6] > 1) { const rx = -V.len * 0.33 * s; ctx.translate(rx, 0); ctx.rotate(-p[6] / 100 * Math.min(0.5, 66 / V.len)); ctx.translate(-rx, 0); }   // wheelie: up on the back wheels
     if (p[1]) { ctx.translate(0, -62 * s); ctx.rotate(p[1] / 50); ctx.translate(0, 62 * s); }
+    if (p[4]) { const c = Math.cos(rdEase(p[4] / 100) * Math.PI * 2); ctx.scale(Math.sign(c || 1) * Math.max(0.16, Math.abs(c)), 1); }   // twist: all the way round
+    const TR = RD_TRICKS[V.id], pu = (p[5] || 0) / 100, up = Math.sin(pu * Math.PI) * TR[2], pc = Math.cos(rdEase(pu) * Math.PI * 2), pk0 = Math.sign(pc || 1) * Math.max(0.12, Math.abs(pc));
+    const deck = () => { if (!pu) return; if (TR[1] === "roll") { ctx.translate(0, -15); ctx.scale(1, pk0); ctx.translate(0, 15); } else if (TR[1] === "whip") { ctx.translate(30, 0); ctx.scale(pk0, 1); ctx.translate(-30, 0); } };   // the board flips, or the deck swings round, under the rider
     if (V.light && this.night > 0.35) { ctx.save(); ctx.scale(s, s); ctx.globalAlpha = 0.3 * this.night; const x = V.len * 0.45, y = -Math.min(100, V.r + 24), g = ctx.createLinearGradient(x, 0, x + 330, 0); g.addColorStop(0, "#fff3b0"); g.addColorStop(1, "rgba(255,243,176,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 330, y - 60); ctx.lineTo(x + 330, 6); ctx.lineTo(x, y + 6); ctx.fill(); ctx.restore(); }
-    ctx.save(); ctx.scale(s, s); D.back(ctx, inf); ctx.restore();
+    ctx.save(); ctx.scale(s, s); deck(); D.back(ctx, inf); ctx.restore();
     // the hero: drawn by the usual code, lifted onto the seat. Their own ground shadow is sent far below the screen.
-    const far = state.name === "fusion" ? 0 : 6000, lift = Math.max(-400, seat);
+    const far = state.name === "fusion" ? 0 : 6000, lift = Math.max(-400, seat) + up;
     ctx.save(); ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + (y0 - (y0 - 5 + jig)) * 0);
     try { this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { this.hang -= far; pose.y = y0; ctx.restore(); }
-    if (D.front) { ctx.save(); ctx.scale(s, s); D.front(ctx, inf); ctx.restore(); }
+    if (D.front) { ctx.save(); ctx.scale(s, s); deck(); D.front(ctx, inf); ctx.restore(); }
     ctx.restore();
   },
   thumb(cvs, i, dim) {
-    const c = cvs.getContext("2d"), V = RD_WHEELS[i], w = cvs.width, h = cvs.height, tall = { skate: 40, scooter: 104, bike: 104, ebike: 104, moto: 108, kart: 80, police: 158, fire: 160, monster: 214, rocket: 116 }[V.id];
+    const c = cvs.getContext("2d"), V = RD_WHEELS[i], w = cvs.width, h = cvs.height, tall = { skate: 40, scooter: 104, bike: 104, ebike: 104, moto: 108, mx: 122, kart: 80, police: 158, fire: 160, monster: 214, rocket: 116 }[V.id];
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); const k = Math.min(w * 0.9 / (V.len + 16), h * 0.9 / tall);
     c.translate(w / 2, h * 0.95); c.scale(k, k); const inf = { V, roll: 0, t: 0.4, v: 0 };
     RD_DRAW[V.id].back(c, inf); if (RD_DRAW[V.id].front) RD_DRAW[V.id].front(c, inf);
@@ -9230,7 +9311,7 @@ const road = {
   },
   closePanel() { this.panelOpen = false; const el = document.getElementById("rdPanel"); if (el) el.hidden = true; },
   travel(i) {
-    if (!this.on() || !this.seen.includes(i)) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.spin = null; this.spinDone = 0; this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
+    if (!this.on() || !this.seen.includes(i)) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.noTricks(); this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
     this.cross.forEach(q => { if (q.i >= i) q.st = 0; }); sfx.whirl(); for (let k = 0; k < 16; k++) sparkle(W * 0.3 + Math.random() * 60, H * 0.5 + Math.random() * 80); actionEl.textContent = game.label(); game.say(RD_AREAS[i].say, 3600);
   },
   // ----- sharing with friends' phones: broken things, crossings and the finish. Everyone collects their own coins. -----
@@ -9272,6 +9353,7 @@ const road = {
       if (id === "skate") { tone("sine", 700, 1500, 0.2, 0.14); tone("sine", 1500, 900, 0.25, 0.12, { at: 0.2 }); }
       else if (id === "scooter" || id === "bike") [0, 0.16, id === "bike" ? 0.32 : 0.16].forEach(at => { tone("sine", 2100, 2080, 0.22, 0.09, { at }); tone("sine", 3150, 3120, 0.16, 0.04, { at }); });
       else if (id === "ebike") [0, 0.12].forEach(at => tone("triangle", 900, 1500, 0.09, 0.1, { at }));
+      else if (id === "mx") { tone("triangle", 300, 1400, 0.35, 0.12); tone("sawtooth", 600, 2000, 0.3, 0.03, { at: 0.03 }); }
       else if (id === "moto") tone("sawtooth", 60, 190, 0.7, 0.13, { vib: 14, vibF: 30 });
       else if (id === "police") for (let k = 0; k < 4; k++) { tone("triangle", 620, 1150, 0.3, 0.09, { at: k * 0.6 }); tone("triangle", 1150, 620, 0.3, 0.09, { at: k * 0.6 + 0.3 }); }
       else if (id === "fire") for (let k = 0; k < 3; k++) { tone("square", 780, 780, 0.38, 0.05, { at: k * 0.8 }); tone("square", 585, 585, 0.38, 0.05, { at: k * 0.8 + 0.4 }); }
