@@ -19,17 +19,18 @@ const HAIR = (() => {
   const STYLES = {
     swept: { name: "Swept back", n: 15000, g: 260, strand(p, r) { const s = sideOf(p), f = ss(-4, 7, p[2]); return { L: mix(8.5 + 4.5 * f, 2.6, s) * (.85 + .3 * r()), up: mix(.9 + .8 * f, .12, s), flow: [p[0] * .05 + (r() - .5) * .25, mix(.42 * f - .12, -.55, s), -1], turn: mix(.17, .5, s), grav: .012, wave: .35, clump: .7 }; } },
     crop: { name: "Messy crop", n: 17000, g: 340, low: -.3, strand(p, r) { const s = sideOf(p), f = ss(-6, 5, p[2]); return { L: mix(4.4 + 2.0 * f, 2.0, s) * (.75 + .5 * r()), up: mix(.95 - .35 * f, .15, s), flow: [(r() - .5) * 1.1 + .35, mix(.1 - .5 * f, -.9, s), mix(.8, -.35, s)], turn: .22, grav: mix(.03, .085, f), wave: .5, clump: .8 }; } },
-    // a barber's skin fade: bare skin up to the top of the ears, stubble (painted on the scalp in sculpt.html, same height v), short hair that
-    // lies flat and gets longer, then the messy top
-    fade: { name: "Messy crop with a skin fade", n: 42000, g: 420, low: -.3, thin: p => { const v = p[1] - .12 * p[2]; return v < 3 ? 0 : v < 8 ? mix(.04, 1, ss(3, 7, v)) : .62; }, strand(p, r) {
-      const v = p[1] - .12 * p[2], u = cl((v - 3) / 5), s = 1 - ss(7.4, 9.6, v), f = ss(-6, 5, p[2]); return { L: mix((4.7 + 1.9 * f) * (.65 + .7 * r()), (.12 + 1.3 * u ** 1.5) * (.9 + .2 * r()), s), up: mix(1.35 - .35 * f, .1, s), flow: [(r() - .5) * mix(1.7, .12, s) + .3 * (1 - s), mix(.35 - .6 * f, -.8, s), mix(.8, -.45, s)],
-        turn: .22, grav: mix(mix(.03, .085, f), 0, s), wave: mix(.5, .02, s), clump: mix(.9, .06, s), gap: mix(1, .1, s), root: mix(.42, .92, s), skin: 1 - ss(3.6, 7.6, v), v, flat: s }; } },
+    // a barber's skin fade: bare skin up to the top of the ears, stubble (painted on the scalp in sculpt.html, same height v), then hair that gets
+    // longer, looser and more tousled little by little all the way up to the crown, so there is no line where the sides meet the messy top
+    fade: { name: "Messy crop with a skin fade", n: 46000, g: 900, low: -.3, thin: p => { const v = p[1] - .12 * p[2]; return v < 2.6 ? 0 : mix(ss(2.6, 7.4, v), .66, ss(8, 11, v)); }, strand(p, r) {
+      const v = p[1] - .12 * p[2], u = cl((v - 2.6) / 8.6), m = ss(5.4, 12.6, v), f = ss(-6, 5, p[2]), front = ss(2.5, 6.5, p[2]) * ss(5.6, 8, v), k = Math.max(m, front * .95);
+      return { L: (.12 + 2.1 * u ** 1.5 + (3.6 + 2.1 * f) * Math.max(m ** 1.5, front * .72)) * mix(1, .65 + .7 * r(), k), up: mix(.1, 1.3 - .35 * f, k), flow: [(r() - .5) * mix(.12, 1.7, k) + .3 * k, mix(-.8, .35 - .6 * f, k), mix(-.45, .8, ss(.1, .8, k))],
+        turn: .22, grav: mix(0, mix(.03, .085, f), k), wave: mix(.02, .5, k), clump: mix(.03, .86, ss(.4, 1, k)), gap: mix(.1, 1, k), root: Math.max(mix(.95, .45, k), .85 * front * (1 - ss(9, 11, v))), skin: 1 - ss(2.8, 7, v), lite: Math.max(.28 * (1 - ss(8.5, 12, v)), .6 * front * (1 - ss(9, 11, v))), tip: .92 * (1 - ss(8.5, 12, v)) * (1 - front), see: mix(.08, 1, ss(3, 9, v)), v, flat: 1 - k }; } },
     knot: { name: "Samurai top knot", n: 16000, g: 200, knot: 1, strand(p, r) { const K = [0, 12.2, -8.0], d = [K[0] - p[0], K[1] - p[1], K[2] - p[2]], D = len(d); return { L: D * 1.12, up: .06, to: K, flow: nrm(d), turn: .4, grav: 0, wave: .12, clump: .4 }; } },
     long: { name: "Long and flowing", n: 20000, g: 250, strand(p, r) { const f = ss(-3, 6, p[2]), lo = ss(6, -2, p[1]); return { L: mix(16.5 + 3 * f, 10, lo) * (.85 + .3 * r()), up: (.75 + .5 * f) * ss(4, 11, p[1]) + .1, flow: [p[0] * .04 + (r() - .5) * .22, mix(-.02, -.7, lo), -1], turn: .17, grav: .062, wave: 1.2, clump: .74 }; } },
     tousled: { name: "Soft spikes", n: 17000, g: 170, strand(p, r) { const s = sideOf(p), f = ss(-5, 6, p[2]); return { L: mix(5.4 + 1.6 * f, 2.3, s) * (.8 + .4 * r()), up: mix(1.5, .18, s), flow: [p[0] * .08 + (r() - .5) * .55, mix(.6, -.5, s), mix(-.75 + .4 * f, -.9, s)], turn: .14, grav: .0, wave: .3, clump: .9 }; } },
     curls: { name: "Short curls", n: 26000, g: 760, strand(p, r) { const s = sideOf(p); return { L: mix(5.0, 2.8, s) * (.8 + .4 * r()), up: mix(1.1, .4, s), flow: [p[0] * .12 + (r() - .5) * .5, .35, (p[2] + 1) * .1 + (r() - .5) * .5], turn: .06, grav: .05, wave: .3, clump: .66, curl: mix(.8, .55, s) }; } }
   };
-  const under = v => { const k = cl(ss(-4.2, 6.6, v)), a = ss(1, 7, v); return [0, 1, 2].map(i => mix([.74, .46, .32][i], mix([.50, .465, .44][i], [.66, .645, .62][i], a), k)); };   // colour of the stubbly scalp there
+  const under = v => { const k = cl(ss(-4.2, 6.6, v)), a = ss(1, 7, v); return [0, 1, 2].map(i => mix([.74, .46, .32][i], mix([.52, .485, .46][i], [.76, .75, .74][i], a), k)); };   // colour of the stubbly scalp there
   const SEG = 18;
   function grow(root, q, r) {
     const n = out(root), f = nrm(q.flow); let d = nrm(add([f[0] * .5, f[1] * .5, f[2] * .5], n, q.up)), p = root.slice(); const P = [p.slice()], h = q.L / SEG, ph = r() * 6.3, gap = (.15 + .9 * r()) * (q.gap || 1);
@@ -50,7 +51,7 @@ const HAIR = (() => {
       const c = g.q.clump * (r() < .06 ? .3 : 1), o = add(p, g.p, -1), P = [], cut = (.72 + .28 * Math.sqrt(r())) * (g.q.gap ? Math.min(1, S.strand(p, r).L / g.q.L) : 1), jx = r() - .5, jy = r() - .5, jz = r() - .5, fr = .5 + r();
       for (let i = 0; i <= SEG; i++) { const t = i / SEG, u = t * cut * SEG, a = Math.min(SEG - 1, Math.floor(u)), m = u - a, A = g.P[a], B = g.P[a + 1], k = 1 - c * ss(0, .95, t), z = .55 * t * fr * (1 - .6 * c) * Math.min(1, g.q.L / 4);
         const w = [mix(A[0], B[0], m) + o[0] * k + jx * z, mix(A[1], B[1], m) + o[1] * k + jy * z, mix(A[2], B[2], m) + o[2] * k + jz * z]; P.push(push(w, S.thin ? .03 : .12)); }
-      out.push({ P, tone: mix(.74 + .34 * r() + (g.q.L * 7 % 1) * .2, .9 + .16 * r(), g.q.flat || 0), wt: g.q.flat ? 1 - .93 * g.q.flat : 1, w: .085, root: g.q.root, skin: S.thin ? S.strand(p, r).skin : 0, under: under(p[1] - .12 * p[2]) });
+      out.push({ P, tone: mix(.74 + .34 * r() + (g.q.L * 7 % 1) * .2, .9 + .16 * r(), g.q.flat || 0), wt: g.q.flat ? 1 - .93 * g.q.flat : 1, w: .085, root: g.q.root, skin: S.thin ? S.strand(p, r).skin : 0, see: S.thin ? S.strand(p, r).see : 1, tip: S.thin ? S.strand(p, r).tip : 0, lite: S.thin ? S.strand(p, r).lite : 0, under: under(p[1] - .12 * p[2]) });
     }
     if (S.knot) {   // the bun: a ball of wound hair, a tail of loose ends, held by a gold ring
       const K = [0, 12.6, -8.4], A = nrm([0, .62, -.78]), e1 = [1, 0, 0], e2 = nrm([0, A[2], -A[1]]);
@@ -74,16 +75,16 @@ const HAIR = (() => {
     // the hair shades the face a little
     const out = new Float32Array(w * h * 4);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, z = depth[i]; if (z < -90) continue; const p = [box[0] + (x + .5) / px, -box[1] - (y + .5) / px, z], k = .62 + .38 * Math.exp(-.012 * thick(p, key, 12, .3)); for (let j = 0; j < 3; j++) out[i * 4 + j] = head[i * 4 + j] / 255 * k; out[i * 4 + 3] = head[i * 4 + 3] / 255; }
-    const zb = Float32Array.from(depth);
+    const zb = Float32Array.from(depth); S.sort((a, b) => (a.tip || 0) - (b.tip || 0));   // solid hairs first, then the see-through ones
     for (const o of S) {
       const n = o.P.length - 1;
       for (let i = 0; i < n; i++) {
         const a = o.P[i], b = o.P[i + 1], t = i / n, T = nrm(add(b, a, -1)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-        let sh = Math.exp(-.026 * thick(m, key, 14, .5)); { for (let q = 1; q < 9; q++) if (inSkull(add(m, key, q * 1.3))) { sh *= .25; break; } } const ao = Math.exp(-.014 * (thick(m, Vw, 7, .4) + thick(m, [0, 1, 0], 7, .4)));
-        const tl = dot(T, key), dif = Math.sqrt(Math.max(0, 1 - tl * tl)), H = nrm(add(key, Vw)), th = dot(T, H) + .06 * (o.tone - 1), sp = Math.pow(Math.max(0, 1 - th * th), 60), sp2 = Math.pow(Math.max(0, 1 - (th + .13) ** 2), 14), tr = dot(T, rim), rm = Math.pow(Math.max(0, 1 - tr * tr), 6) * Math.exp(-.02 * thick(m, rim, 10, .5));
+        let sh = Math.exp(-.026 * thick(m, key, 14, .5)); { for (let q = 1; q < 9; q++) if (inSkull(add(m, key, q * 1.3))) { sh *= .25; break; } } if (o.lite) sh = mix(sh, 1, o.lite); const ao = Math.exp(-.014 * (thick(m, Vw, 7, .4) + thick(m, [0, 1, 0], 7, .4)));
+        const tl = dot(T, key), dif = mix(Math.sqrt(Math.max(0, 1 - tl * tl)), 1, STYLES[id].thin ? .45 : 0), H = nrm(add(key, Vw)), th = dot(T, H) + .06 * (o.tone - 1), sp = Math.pow(Math.max(0, 1 - th * th), 60), sp2 = Math.pow(Math.max(0, 1 - (th + .13) ** 2), 14), tr = dot(T, rim), rm = Math.pow(Math.max(0, 1 - tr * tr), 6) * Math.exp(-.02 * thick(m, rim, 10, .5));
         const root = mix(o.root || .42, 1, ss(0, .55, t)), col = [0, 1, 2].map(k => { if (o.gold) { const g = [.78, .47, .10][k]; return g * (.25 + .75 * dif * sh) + sp * sh * g * 1.6 + .1 * g * rm; } const al = mix(base[k] * o.tone, o.under ? o.under[k] : 0, o.skin || 0) * root; return al * ([1.0, .96, .9][k] * dif * (.10 + .90 * sh) * .95 + [.20, .235, .30][k] * (.2 + .8 * ao)) + (sp * .26 + sp2 * .10 * base[k]) * sh * (1 - .9 * (o.skin || 0)) + rm * .10 * (1 - .8 * (o.skin || 0)) * [.8, .95, 1.15][k]; }).map(v => { v = v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14) * 1.02; return Math.pow(cl(v), 1 / 2.1); });
         const X0 = (a[0] - box[0]) * px, Y0 = (-box[1] - a[1]) * px, X1 = (b[0] - box[0]) * px, Y1 = (-box[1] - b[1]) * px, L = Math.max(1, Math.ceil(Math.hypot(X1 - X0, Y1 - Y0))), wd = Math.max(1, o.w * px * (o.gold ? 1 : mix(1, .35, t * t))), e = Math.max(0, wd / 2 - .5);
-        for (let j = 0; j < L; j++) { const u = j / L, x = X0 + (X1 - X0) * u, y = Y0 + (Y1 - Y0) * u, z = a[2] + (b[2] - a[2]) * u; for (let yy = Math.floor(y - e); yy <= Math.floor(y + e); yy++) for (let xx = Math.floor(x - e); xx <= Math.floor(x + e); xx++) { if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const q = yy * w + xx; if (z > zb[q]) { zb[q] = z; out[q * 4] = col[0]; out[q * 4 + 1] = col[1]; out[q * 4 + 2] = col[2]; out[q * 4 + 3] = 1; } } }
+        for (let j = 0; j < L; j++) { const u = j / L, x = X0 + (X1 - X0) * u, y = Y0 + (Y1 - Y0) * u, z = a[2] + (b[2] - a[2]) * u; for (let yy = Math.floor(y - e); yy <= Math.floor(y + e); yy++) for (let xx = Math.floor(x - e); xx <= Math.floor(x + e); xx++) { if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const q = yy * w + xx; if (z > zb[q]) { const sv = (o.see ?? 1) * (1 - (o.tip || 0) * ss(.25, 1, t)), A = out[q * 4 + 3] > 0 && sv < 1 ? sv : 1; if (A === 1) zb[q] = z; for (let k = 0; k < 3; k++) out[q * 4 + k] = mix(out[q * 4 + k], col[k], A); out[q * 4 + 3] = Math.max(out[q * 4 + 3], sv); }/* the shortest hairs are see-through, so the skin fades into them */ } }
       }
     }
     return out;
