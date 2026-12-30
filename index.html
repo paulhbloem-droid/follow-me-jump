@@ -1383,7 +1383,7 @@ const flipT = () => DOUBLE_FLIP[hero] ? 1.25 : 0.95;
 // Come down sooner than planned (onto a ledge, say) and the hero rolls the rest of the turn out along the ground.
 // state.ball2: a = how far through the air (0..1), q = how much of the turning is done (0..1), touch = when the feet came down (0: not yet)
 const SPIN = { flip: 1, superjump: 1, roll: 1 };
-const ROLL_T = 0.74, FLIP_CROUCH = 0.09, LAND_T = 0.2;   // seconds
+const ROLL_T = 0.74, FLIP_CROUCH = 0.09, LAND_T = 0.03;   // seconds; the knees then give and push back up in standInto / gaitInto (M.sink)
 const ease01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const spinTurns = () => state.name === "superjump" || (state.name === "flip" && DOUBLE_FLIP[hero]) ? 2 : 1;
 const spinAloft = () => !!SPIN[state.name] && !(state.ball2 && state.ball2.touch);   // still off the feet?
@@ -1429,27 +1429,27 @@ function stepBall(now, dt) {
     if (inGame && !down && K.q === 1 && el > K.std + 0.05) done();   // still falling, right way up
   } else {
     const c = (now - K.touch) / 1000;
-    if (c >= LAND_T || (inGame && (!game.ground || (c > 0.07 && Math.abs(game.vx) > 25)))) done(); else manualUntil = now + 120;
+    if (c >= LAND_T || (inGame && !game.ground)) done(); else manualUntil = now + 120;
   }
 }
 // how far to lower a rolling hero (at each step of the roll) so that they roll on the ground, measured from their pictures
 const ROLL_DIP = {
-  floyd: [-2,-1,2,14,26,37,38,27,11,3,0,2,8,17,25,34,39,42,43,43,29,17,8,2,-1],
-  nia: [-2,-2,3,16,26,37,34,25,9,0,-4,1,8,17,25,36,43,43,43,44,30,18,9,2,-1],
-  niablack: [-2,-1,3,16,26,37,34,26,9,0,-4,1,8,17,25,34,43,43,43,44,30,18,9,2,-1],
-  kenji: [-4,-2,2,14,26,37,38,27,11,1,-4,1,8,17,25,36,42,42,43,43,28,17,8,2,-1],
-  juniper: [-2,-2,3,14,26,37,39,26,10,1,-4,1,8,17,25,34,39,41,43,43,26,18,9,2,-1],
-  dino: [-13,-4,14,40,5,-20,-18,-16,-9,10,3,-11,-15,-9,6,27,50,68,78,56,32,23,30,13,5],
-  rover: [-4,-2,2,14,26,37,38,26,10,0,-3,1,8,19,29,38,39,41,43,44,29,17,8,2,-1],
-  kit: [12,4,7,18,26,38,39,26,10,2,0,5,12,17,25,34,39,41,43,44,29,18,9,2,-1],
-  fireman: [-4,-2,2,14,26,37,38,25,9,0,-4,1,8,17,28,37,43,43,43,43,29,17,8,2,-1],
-  officer: [-4,-2,2,14,26,37,38,25,9,0,-3,2,10,19,29,38,43,43,43,43,29,17,8,2,-1],
-  sprocket: [-4,-2,2,14,24,32,37,28,13,2,-1,5,8,17,26,34,41,45,47,45,28,15,7,1,-1],
-  owlivia: [-4,-2,3,14,26,37,39,29,13,4,-1,5,12,21,25,34,39,43,43,44,29,18,9,2,-1],
-  ptero: [3,6,10,14,20,17,1,-13,-18,-16,-15,-10,-14,-14,-6,11,22,18,15,13,13,15,13,12,11],
-  spino: [-5,0,8,14,-12,-35,-43,-30,-14,4,4,3,2,3,9,17,27,36,35,18,4,0,8,8,4],
-  raptor: [-8,-3,5,15,6,-14,-24,-22,-17,1,5,7,8,11,17,24,31,37,36,25,16,13,11,5,0],
-  galli: [-9,-3,8,30,30,7,-11,-15,-7,14,39,32,31,33,38,45,52,57,61,53,44,34,19,8,2],
+  floyd: [-1,-1,3,14,26,37,38,27,12,3,0,2,8,17,25,34,39,42,43,43,29,17,8,2,-1],
+  nia: [-1,-1,4,15,25,37,34,26,9,0,-4,1,8,17,25,36,43,43,43,44,30,18,9,2,-1],
+  niablack: [-1,-1,4,16,25,37,34,26,9,0,-4,1,8,17,25,34,43,43,43,44,30,18,9,2,-1],
+  kenji: [-1,0,5,16,26,37,38,28,11,1,-4,1,8,17,25,36,42,42,43,43,28,17,8,2,-1],
+  juniper: [-1,0,5,15,27,37,39,26,10,1,-4,1,8,17,25,34,39,41,43,43,26,18,9,2,-1],
+  dino: [-10,-4,15,41,6,-20,-17,-16,-9,10,3,-11,-15,-9,6,27,50,68,78,56,32,23,30,13,5],
+  rover: [-1,-1,3,15,26,37,38,26,10,0,-3,1,8,19,29,38,39,41,43,44,29,17,8,2,-1],
+  kit: [22,9,9,18,28,38,39,26,10,2,0,5,12,17,25,34,39,41,43,44,29,18,9,2,-1],
+  fireman: [-1,0,5,15,26,37,38,25,9,0,-4,1,8,17,28,37,43,43,43,43,29,17,8,2,-1],
+  officer: [-1,0,5,15,26,37,38,25,9,0,-3,2,10,19,29,38,43,43,43,43,29,17,8,2,-1],
+  sprocket: [-1,0,5,15,25,36,37,28,13,2,-1,5,8,17,26,34,41,45,47,45,28,15,7,1,-1],
+  owlivia: [-1,-1,5,15,27,37,39,29,13,4,-1,5,12,21,25,34,39,43,43,44,29,18,9,2,-1],
+  ptero: [5,6,8,12,20,15,0,-13,-18,-16,-15,-10,-14,-14,-6,11,22,18,15,13,13,15,13,12,11],
+  spino: [-5,-1,8,14,-12,-30,-41,-30,-14,4,4,3,2,3,9,17,27,36,35,18,4,0,8,8,4],
+  raptor: [-8,-4,5,15,5,-14,-23,-22,-17,1,5,7,8,11,17,24,31,37,36,25,16,13,11,5,0],
+  galli: [-9,-3,8,29,30,7,-11,-15,-7,14,39,32,31,33,38,45,52,57,61,53,44,34,19,8,2],
 };
 function rollDip() {
   if (state.name !== "roll") return state.ball2 && state.ball2.low ? -24 * state.ball2.low * ballPhase(performance.now()).tuck : 0;
@@ -1650,33 +1650,124 @@ function clawKick(el) {
   for (let j = 0; j < 3; j++) { const t = el - 0.12 - j * 0.55; if (t >= -0.2 && t < 0.26) return { j, up: t < 0, on: t >= 0 }; }
   return { j: -1, up: false, on: false };
 }
-const pose = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0, legB: 0, kneeF: 0, kneeB: 0, armF: 0, armB: 0, mouth: 0, eyes: 0 };
+const pose = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0, legB: 0, kneeF: 0, kneeB: 0, armF: 0, armB: 0, mouth: 0, eyes: 0, gw: 0, hd: 0, faF: 0, faB: 0, t3F: 0.3, t3B: 0.3 };   // gw: 1 = legs from natural movement (below), hd: how far the hips are lowered, fa: foot tilt, t3: a dino's long foot bone
 let blinkAt = 2;
 let stepIdx = 0;
 
+// ---------- natural movement (Paul, 2026-12-30): people and animals walk, run, jump, land and stand like real ones ----------
+// Feet are planted: while a foot is on the ground it moves back exactly as fast as the ground does, so nobody skates. Step length and step
+// time come from the real speed and the size of the body (big ones take slow heavy steps), so a stroll grows into a jog and then a sprint.
+// The hips ride over the feet and the knees bend to reach (hip, thigh, shin). Landing sinks into the knees; speeding up leans in, braking leans back.
+// gaitInto / standInto / airInto fill a pose for any hero. What they remember lives in st.mo, so friends, buddies and visitors move this way too.
+const mixN = (a, b, k) => a + (b - a) * k, clampN = (x, a, b) => Math.max(a, Math.min(b, x)), smoothN = (a, b, x) => { x = clampN((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const AIRY = { air: 1, jump: 1, flip: 1, superjump: 1 }, GROUNDED = { idle: 1, walk: 1, run: 1 };
+// body measures in drawing units: z size, H hip height, legs: the bones, foot: how far toe and heel reach from the ankle and how high it is
+function bodyOf(h) {
+  if (h === "dino") return { z: 0.95 * dinoZ(), H: 56, bones: [26, 22, 14], dino: 1 };
+  if (BEASTS[h]) return { z: 0.95, H: -BEASTS[h].hip, bones: BEASTS[h].leg, dino: 1 };
+  if (h === "ptero") return { z: 1.2, H: 34, bones: [13, 15, 0], dino: 1 };
+  return { z: 1.15, H: 60, bones: [30, 26.5, 0], toe: 9, heel: 3, sole: 4 };
+}
+function moveMem(st, v, y, dt, now, h) {   // once a frame: speed, rise and fall, leaning and landing
+  const M = st.mo || (st.mo = { ph: 0, on: 0, arms: 0, y, vy: 0, v, acc: 0, was: st.name, landAt: -1e9, hard: 0, sink: 0 }), air = AIRY[st.name] && !(st.ball2 && st.ball2.touch), B = bodyOf(h);
+  if (dt > 0) {
+    const vy = Math.abs(y - M.y) > 120 ? 0 : (y - M.y) / dt, a = clampN((Math.abs(v) - Math.abs(M.v)) / dt, -4000, 4000);
+    M.vy += (vy - M.vy) * (1 - Math.exp(-dt * 40)); M.acc += (a - M.acc) * (1 - Math.exp(-dt * 9)); M.v = v; M.y = y;
+  }
+  if (AIRY[M.was] && !air) { const f = st.landAt && now - st.landAt < 60 ? 0.7 : clampN((-(M.fall || 0) - 120) / 440, 0, 1); if (f > 0.05) { M.landAt = now; M.hard = f; } M.vy = 0; }
+  if (air) M.fall = M.vy;
+  M.was = st.name;
+  M.on = GROUNDED[st.name] || st.name === "dog" || (M.move && !air) ? M.on + dt : 0; M.arms = GROUNDED[st.name] || st.name === "dog" ? M.arms + dt : 0; M.move = 0;
+  const t = (now - M.landAt) / 1000 / Math.sqrt(B.z * B.H / 69);
+  M.sink = t < 0 || t > 0.5 ? 0 : M.hard * (t < 0.07 ? Math.sin(t / 0.07 * Math.PI / 2) : 1 - smoothN(0.07, 0.5, t));   // knees give fast, then push back up
+  M.lean = clampN(M.acc / 5200, -0.2, 0.2);
+  return M;
+}
+function gaitFor(B, v) {   // how a body of this size steps at this speed
+  const L = B.H * 0.95, s = Math.abs(v) / B.z, tau = Math.sqrt(B.z * B.H / 69), n = s * tau / L, r = smoothN(1.9, 3.2, n);   // n: leg lengths a second, r: 0 walking .. 1 running
+  const T = mixN(1.25 - 0.22 * Math.min(n, 2.2), Math.max(0.46, 0.84 - 0.05 * n), r) * tau, d = mixN(0.62, Math.max(0.26, 0.44 - 0.025 * n), r);   // stride time, and the share of it a foot is down
+  const trav = s * T * d, amp = Math.min(1, trav / (0.55 * L)), k = B.H / 60;
+  return { L, s, n, r, T, d, trav, amp, k, xf: trav * mixN(0.5, 0.4, r), strike: mixN(0.32, 0.1, r) * amp, off: mixN(0.62, 0.85, r) * amp, lift: mixN(0.1, Math.min(0.48, 0.2 + 0.05 * n), r) * L * amp };
+}
+function footAt(u, G, B) {   // where one foot is, u = how far through its stride (0 = touches down in front)
+  u -= Math.floor(u);
+  const roll = (x, fa) => {   // the ankle, with the foot rolling over its heel or its toe
+    if (!B.toe) return [x, Math.max(0, Math.sin(fa)) * 6 * G.k];
+    const c = Math.cos(fa), s = Math.sin(fa); return fa >= 0 ? [x + B.toe - (B.toe * c - B.sole * s), B.toe * s + B.sole * c] : [x - B.heel + (B.heel * c + B.sole * s), -B.heel * s + B.sole * c]; };
+  if (u < G.d) {
+    const w = u / G.d, ho = mixN(0.58, 0.42, G.r), fa = w < 0.18 ? -G.strike * (1 - w / 0.18) : w > ho ? G.off * Math.pow((w - ho) / (1 - ho), 1.5) : 0, p = roll(G.xf - G.trav * w, fa);
+    return { x: p[0], y: p[1], fa, t3: mixN(0.52, 0.3, smoothN(0, 0.4, w)) - 0.8 * G.amp * Math.pow(Math.max(0, w - 0.4) / 0.6, 1.3), down: 1 };
+  }
+  const w = (u - G.d) / (1 - G.d), a = roll(G.xf - G.trav, G.off), b = roll(G.xf, -G.strike), m = -G.s * G.T * (1 - G.d) * 0.3, w2 = w * w, w3 = w2 * w;
+  const x = (2 * w3 - 3 * w2 + 1) * a[0] + (w3 - 2 * w2 + w) * m + (3 * w2 - 2 * w3) * b[0] + (w3 - w2) * m;   // follows through behind, swings past, then comes back to meet the ground
+  const y = mixN(a[1], b[1], w) + G.lift * Math.sin(Math.PI * Math.pow(w, 0.8)), pk = mixN(0.7, 1.25, G.r) * G.amp;
+  return { x, y, fa: w < 0.28 ? mixN(G.off, pk, smoothN(0, 0.28, w)) : mixN(pk, -G.strike, smoothN(0.28, 0.9, w)), t3: w < 0.35 ? mixN(0.3 - 0.8 * G.amp, 0.3 - mixN(1, 1.5, G.r) * G.amp, smoothN(0, 0.35, w)) : mixN(0.3 - mixN(1, 1.5, G.r) * G.amp, 0.52, smoothN(0.35, 0.92, w)), down: 0 };
+}
+function legTo(p, side, B, hip, f, jx) {   // bend a leg so its foot gets to f, with the hip this high above the ground
+  const [A, C, D] = B.bones; let tx = f.x - jx, ty = hip - f.y;
+  if (B.dino) { const t3 = f.t3; tx += D ? -D * Math.sin(t3) - 0.3 : -2; ty -= D ? D * Math.cos(t3) : 0; p["t3" + side] = t3; }
+  const d = clampN(Math.hypot(tx, ty), Math.abs(A - C) + 3, (A + C) * 0.998), g = Math.atan2(tx, ty);
+  const a = g + Math.acos(clampN((A * A + d * d - C * C) / (2 * A * d), -1, 1)), knee = Math.PI - Math.acos(clampN((A * A + C * C - d * d) / (2 * A * C), -1, 1));
+  p["leg" + side] = a; p["knee" + side] = knee; p["fa" + side] = f.fa;
+}
+const restY = B => B.dino ? B.H - (B.bones[2] ? B.bones[0] * 0.94 + B.bones[1] * 0.796 + B.bones[2] * 0.955 : 26.2) : 0;   // how high a dino's foot joint sits when it stands
+function gaitInto(p, h, st, v, dt, low) {   // walking and running; low = crouch down by this much (sneaking)
+  const M = st.mo, B = bodyOf(h); v = Math.abs(v); M.gv = v = M.kind === 1 && dt > 0 ? M.gv + clampN(v - M.gv, -3000 * dt, 3000 * dt) : v;   // bumping into a wall stops the legs in a few quick steps, not in one frame
+  const G = gaitFor(B, v), k = G.k;
+  M.ph = (M.ph + dt * Math.PI * 2 / G.T) % (Math.PI * 200); st.phase = M.ph; M.move = 1; if (M.kind !== 1) { M.kind = 1; M.on = M.arms = 0; } M.r = G.r; M.amp = G.amp; M.steps = 2 / G.T;
+  const c = M.ph / (Math.PI * 2), mid = G.d * G.xf / (G.trav || 1), b = Math.cos((c - mid) * Math.PI * 4), R = (B.bones[0] + B.bones[1]) * 0.995;   // b: 1 when a leg is right under the body
+  let hip;
+  if (B.dino) hip = B.H - k * (mixN(2, 4, G.r) * G.amp - mixN(1.2, -1.8, G.r) * b * G.amp);
+  else {
+    const lo = Math.sqrt(Math.max(1, R * R - G.xf * G.xf)) + 5, hi = Math.min(58.9, lo + 5.5);   // a walker vaults over a straight leg, highest in the middle; a runner sinks there and flies in between
+    hip = mixN(mixN(58.9, (lo + hi) / 2, G.amp) + (hi - lo) / 2 * b * G.amp, lo - 1.6 - 0.25 * G.n - 2.7 * b * G.amp, G.r);
+  }
+  hip -= (low || 0) + M.sink * 10 * k;
+  const ry = restY(B), C = Math.cos(M.ph - 0.25);
+  for (const [side, o, jx] of [["F", 0, -1.7], ["B", 0.5, 1.9]]) { const f = footAt(c + o, G, B); f.y += ry; legTo(p, side, B, hip, f, B.dino ? 0 : jx); }
+  Object.assign(p, { y: 0, rot: 0, sx: 1, sy: 1, gw: 1, hd: B.H - hip,
+    armF: -C * mixN(0.4, 0.72, G.r) * G.amp + mixN(0.04, -0.1, G.r), armB: C * mixN(0.4, 0.72, G.r) * G.amp + mixN(0.04, -0.1, G.r), mouth: G.r > 0.6 ? 1 : 0 });   // arms swing against the legs
+}
+function standInto(p, h, st, drop) {   // standing: feet stay put, breathing, weight going slowly from one leg to the other
+  const M = st.mo, B = bodyOf(h), k = B.H / 60, br = Math.sin(time * 1.9), ws = Math.sin(time * 0.42) + 0.35 * Math.sin(time * 0.97 + 1), ry = restY(B), sink = (drop || 0) + M.sink * 19; if (M.kind !== 0) { M.kind = 0; M.on = M.arms = 0; }
+  const hip = B.H - k * ((B.dino ? 1.2 : 0.55) - br * 0.25 + sink), rest = s => smoothN(0.35, 1, s) * (1 - Math.min(1, sink / 4));
+  for (const [side, x, jx, s] of [["F", -5, -1.7, ws], ["B", 6, 1.9, -ws]]) {
+    const e = rest(s), fa = 0.3 * e;   // the resting leg lifts its heel a little
+    legTo(p, side, B, hip, { x: B.dino ? 0 : x + (B.toe - (B.toe * Math.cos(fa) - B.sole * Math.sin(fa))), y: ry + (B.dino ? 0 : B.toe * Math.sin(fa) + B.sole * Math.cos(fa)), fa: B.dino ? 0 : fa, t3: 0.3 - 0.1 * e }, B.dino ? 0 : jx);
+  }
+  const l = Math.min(1, sink / 19);
+  Object.assign(p, { y: 0, rot: 0, sx: 1, sy: 1, gw: 1, hd: B.H - hip, armF: 0.1 + br * 0.03 + ws * 0.03 + l * 0.75, armB: -0.08 - br * 0.02 + ws * 0.03 + l * 0.45 });
+}
+function airInto(p, h, v, vy) {   // in the air: push off, tuck, then reach for the ground. Running jumps are leaps, jumps on the spot go straight up
+  const B = bodyOf(h), q = clampN(vy / 480, -1, 1), up = smoothN(0, 1, q), dn = smoothN(0, 1, -q), mid = 1 - up - dn, m = Math.min(1, Math.abs(v) / 200);
+  const K = (a, b, c) => a * up + b * mid + c * dn, L = (s, l) => mixN(s, l, m);
+  Object.assign(p, { y: 0, rot: 0, sx: 1, sy: 1, gw: 1, hd: 0,
+    legF: L(K(0.1, 0.6, 0.3), K(0.95, 0.9, 0.55)), kneeF: L(K(0.12, 1.1, 0.42), K(1.2, 1.0, 0.35)), legB: L(K(-0.08, 0.34, 0.06), K(-0.5, -0.4, -0.12)), kneeB: L(K(0.14, 1.2, 0.46), K(0.2, 1.05, 0.7)),
+    faF: L(K(0.95, 0.5, -0.02), K(0.25, 0.2, -0.12)), faB: L(K(0.95, 0.6, 0.1), K(1.15, 1.1, 0.5)),
+    armF: L(K(2.6, 1.5, 1.05), K(-0.55, 0.2, 0.9)), armB: L(K(2.4, 1.2, 0.75), K(1.5, 1.35, 1.15)), mouth: up > 0.3 ? 2 : 1, eyes: 1 });
+  if (B.dino) for (const s of ["F", "B"]) {   // long hind legs trail, fold and then swing forward to land
+    const a = p["leg" + s] * 0.75, kn = p["knee" + s]; if (h === "ptero") { p["leg" + s] = a * 0.4 - 0.4; p["knee" + s] = 0.7 + kn * 0.4; }
+    else { p["leg" + s] = a + 0.35; p["knee" + s] = 1 + kn * 0.5; p["t3" + s] = a + 0.3 - kn * 0.35; } p["fa" + s] = K(0.7, 0.55, -0.05); }
+}
+function slideInto(p, h, st) {   // people slide on one hip, front leg out, the other folded under, a hand trailing behind; dinos squat and skid on both feet
+  const B = bodyOf(h), k = B.H / 60, j = Math.sin(time * 38) * 0.5;
+  if (B.dino) { const hip = B.H - k * (15 + j * 0.6), y = restY(B); legTo(p, "F", B, hip, { x: 17 * k, y, fa: -0.12, t3: 0.75 }, 0); legTo(p, "B", B, hip, { x: 11 * k, y, fa: -0.12, t3: 0.65 }, 0); Object.assign(p, { hd: B.H - hip, armF: 0.6, armB: 0.3 }); }
+  else Object.assign(p, { hd: 46 + j * 0.5, legF: 1.42, kneeF: 0.06, faF: -1.15, legB: 1.3, kneeB: 2.8, faB: 1.35, armF: 1.25, armB: -0.95 });
+  Object.assign(p, { y: 0, rot: 0, sx: 1, sy: 1, gw: 1, mouth: 1, eyes: 1 });
+}
+// powers, roars and bites on the move: the legs keep running underneath
+const legsOnly = (p, q) => { for (const k of ["y", "rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB", "faF", "faB", "t3F", "t3B", "gw", "hd"]) if (q[k] != null) p[k] = q[k]; };
+function moveK(k, on) { return on > 0 && pose.gw > 0 ? 1 - (1 - k) * (1 - smoothN(0.06, 0.32, on)) : k; }   // ease in at first, then follow the feet exactly so they never slip
 function targetPose(now, dt) {
-  const st = state.name, t = time, p = {};
+  const st = state.name, t = time, p = { gw: 0, hd: 0 }, M = moveMem(state, speed, pose.y, dt, now, hero);
   const el = (now - state.since) / 1000;
   p.mouth = 0; p.eyes = 0; p.sx = 1; p.sy = 1;
-  if (st === "air") {
-    Object.assign(p, { y: 0, rot: 0.08, legF: 0.6, legB: -0.1, kneeF: 1.0, kneeB: 1.2, armF: 2.4, armB: 2.0, mouth: 2, eyes: 1 });
-  } else if (st === "idle") {
-    const b = Math.sin(t * 2.2);
-    Object.assign(p, { y: 0, rot: 0, sy: 1 + b * 0.02, sx: 1 - b * 0.015, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 0.15 + b * 0.05, armB: -0.15 - b * 0.05 });
-    if (state.landAt && now - state.landAt < 180) { p.sy = 0.78; p.sx = 1.18; }
-  } else if (st === "walk" || st === "run") {
-    const run = st === "run";
-    const f = Math.min(run ? 4.2 : 2.6, Math.max(run ? 2.8 : 1.3, state.stepRate || 1.8));
-    state.phase = (state.phase || 0) + dt * Math.PI * f;
-    const ph = state.phase, s = Math.sin(ph);
-    const idx = Math.floor(ph / Math.PI);
-    if (idx !== stepIdx) { stepIdx = idx; run ? (tornadoOn(now) ? (idx % 3 === 0 && sfx.whirl()) : sfx.run(idx & 1)) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
-    const A = run ? 0.95 : 0.5;
-    Object.assign(p, {
-      y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06,
-      legF: s * A, legB: -s * A, kneeF: Math.max(0, -Math.cos(ph)) * (run ? 1.3 : 0.5), kneeB: Math.max(0, Math.cos(ph)) * (run ? 1.3 : 0.5),
-      armF: -s * (run ? 1.2 : 0.55), armB: s * (run ? 1.2 : 0.55), mouth: run ? 1 : 0
-    });
+  if (st === "air") airInto(p, hero, speed, M.vy);
+  else if (st === "idle" && !(Math.abs(speed) > 22 && !iceGround.at(pete.heroU()))) standInto(p, hero, state);
+  else if (st === "walk" || st === "run" || st === "idle") {   // still moving when you let go: slow down through a jog and a walk, don't skate
+    gaitInto(p, hero, state, speed, dt);
+    const idx = Math.floor(state.phase / Math.PI), run = M.r > 0.5;
+    if (idx !== stepIdx) { stepIdx = idx; if (M.amp > 0.15 || tornadoOn(now)) tornadoOn(now) ? (idx % 3 === 0 && sfx.whirl()) : run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }   // a sound and a puff each time a foot comes down
   } else if (SPIN[st]) {
     // curl up tight into a ball and spin, open out with the legs reaching for the ground, then sink into the knees and stand
     stepBall(now, dt);
@@ -1687,23 +1778,23 @@ function targetPose(now, dt) {
     else if (roll) y = 0;
     else if (state.sj) { const sj = state.sj, t = Math.min(B.el, sj.air); y = Math.max(0, sj.y0 + sj.v0 * t - sj.G * t * t / 2); }
     // k: how deep the knees bend (before take-off, on landing, and going into and out of a roll)
-    const k = B.takeoff >= 0 ? B.takeoff : B.land >= 0 ? Math.sin(Math.PI * Math.min(1, 0.25 + B.land * 0.75)) : roll ? Math.max(ease01(B.a / 0.14) * (B.a < 0.5 ? 1 : 0), ease01((1 - B.a) / 0.16) * (B.a > 0.5 ? 1 : 0)) : 0.15;
+    const k = B.takeoff >= 0 ? B.takeoff : roll ? Math.max(ease01(B.a / 0.14) * (B.a < 0.5 ? 1 : 0), ease01((1 - B.a) / 0.16) * (B.a > 0.5 ? 1 : 0)) : 0.15;
     const legF = 0.22 + 0.75 * k, legB = -0.04 + 0.6 * k, kneeF = 0.3 + 1.1 * k, kneeB = 0.25 + 1.15 * k;
     Object.assign(p, { y, rot: pose.rot, sy: 1 - tk * 0.2, sx: 1 - tk * 0.14,   // squeezed small and round
       legF: mix(legF, 2.55, tk), legB: mix(legB, 2.5, tk), kneeF: mix(kneeF, 3.05, tk), kneeB: mix(kneeB, 3.1, tk),
       armF: mix(roll ? 1.3 : 0.7 + 0.5 * k, -0.3, tk), armB: mix(roll ? 1.1 : -0.5 - 0.3 * k, -0.35, tk), mouth: tk > 0.3 ? 2 : 1, eyes: 1 });
+    if (B.land >= 0 && !roll) { Math.abs(speed) > 22 ? gaitInto(p, hero, state, speed, dt) : standInto(p, hero, state); p.y = y; }   // feet are down: from here the natural landing takes over
   } else if (st === "jump") {
-    const u = Math.min(1, el / 0.8);
-    let y = 0, legs = 0, arms = 2.8, sy = 1, sx = 1;
-    if (u < 0.14) { const c = u / 0.14; sy = 1 - 0.25 * c; sx = 1 + 0.18 * c; arms = 0.6; legs = 0.4 * c; }
-    else if (u < 0.88) { const a = (u - 0.14) / 0.74; y = 150 * 4 * a * (1 - a); sy = a < 0.3 ? 1.15 : 1; sx = a < 0.3 ? 0.9 : 1; legs = 1.1; }
-    else { const c = (u - 0.88) / 0.12; sy = 0.78 + 0.22 * c; sx = 1.18 - 0.18 * c; arms = 0.5; if (!state.landed) { state.landed = true; sfx.land(); puff(charX(), groundY(), 8); } }
+    const u = Math.min(1, el / 0.8); let y = 0;
+    if (u < 0.14) { const c = Math.sin(u / 0.14 * Math.PI / 2); standInto(p, hero, state, 17 * c); p.armF = 0.1 - 0.9 * c; p.armB = -0.1 - 0.9 * c; }   // sink down, arms swing back
+    else if (u < 0.88) { const a = (u - 0.14) / 0.74; airInto(p, hero, speed, 480 * (1 - 2 * a)); y = 150 * 4 * a * (1 - a); }
+    else { if (!state.landed) { state.landed = true; M.landAt = now; M.hard = 0.9; M.was = "idle"; sfx.land(); puff(charX(), groundY(), 8); } standInto(p, hero, state); }
     if (u < 0.5) state.landed = false;
-    Object.assign(p, { y, rot: -0.05, sy, sx, legF: 0.5, legB: -0.2, kneeF: legs, kneeB: legs * 1.2, armF: arms, armB: arms - 0.3, mouth: 2, eyes: 1 });
-    if (u >= 1 && manualUntil < now) setState("idle", now);
+    p.y = y; p.mouth = 2; p.eyes = 1;
+    if (u >= 1 && manualUntil < now) { M.was = "idle"; setState("idle", now); }
   } else if (st === "slide") {
     if (Math.random() < 0.6) puff(charX() + 30, groundY(), 1);
-    Object.assign(p, { y: -8, rot: -0.45, legF: 1.45, legB: 0.55, kneeF: 0, kneeB: 1.5, armF: -2.2, armB: 2.0, mouth: 1, eyes: 1 });
+    slideInto(p, hero, state);
   } else if (st === "fusion" && hero === "dino" && state.power === "clawstrike") {   // three raking kicks, the last one a leap with both feet
     const K = clawKick(el), big = K.j === 2;
     if (el > 2.6 && manualUntil < now && now > state.holdUntil) setState("idle", now);
@@ -1765,15 +1856,17 @@ function targetPose(now, dt) {
     Object.assign(p, { y: 0, rot: 0.05 + b * 0.03, legF: 1.55, legB: 1.35, kneeF: 1.65, kneeB: 1.55, armF: 1.1, armB: 0.9, mouth: Math.abs(speed) > 150 ? 2 : 1, eyes: 0, sy: 1 - Math.abs(b) * 0.03 });
   } else if (st === "simon") Object.assign(p, ssHeroPose(simon.act, el, t)[0]);   // Simon Says leader
   if (st === "dog") peteDogPose(p, now, dt, el);
+  // using a power, roaring or biting while running: the legs keep going (Paul, 2026-12-30)
+  if ((st === "fusion" || st === "roar" || st === "chomp") && state.power !== "clawstrike" && Math.abs(speed) > 25 && game.mode !== "road" && !ride.on && (netDrawing ? Math.abs(M.vy) < 5 : game.on ? game.ground : pose.y < 6 && !(p.y > 6))) { const q = {}; gaitInto(q, hero, state, speed, dt); legsOnly(p, q); }
   // on wheels in Road Trip: powers and jumps move the arms and face, but the hero stays seated with feet inside or on the pedals (Paul, 2026-12-30)
-  if (st !== "ride" && game.on && game.mode === "road") { const q = road.riderPose(t, speed); for (const k of ["y", "rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB"]) p[k] = q[k]; }
+  if (st !== "ride" && game.on && game.mode === "road") { const q = road.riderPose(t, speed); for (const k of ["y", "rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB"]) p[k] = q[k]; p.gw = p.hd = 0; }
   if (kitYoyo()) { const Y = yoyoPhase(); p.armF = Y.trick === 3 ? 1.3 : Y.trick === 2 ? 0.55 + (Y.u > 0.78 ? 0.3 : 0) : 0.62 + 0.28 * Math.max(0, Math.sin((Y.u - 0.25) * Math.PI * 2)); }
   return p;
 }
 
 function lerpPose(p, dt) {
-  const k = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : SPIN[state.name] ? 26 : 14));
-  for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * k;
+  const k0 = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : SPIN[state.name] ? 26 : state.name === "air" ? 18 : 14)), M = state.mo || { on: 0, arms: 0 }, k = moveK(k0, M.on), arms = moveK(k0, M.arms);
+  for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * (key === "armF" || key === "armB" ? arms : k);
   pose.mouth = p.mouth; pose.eyes = p.eyes;
 }
 
@@ -2126,17 +2219,17 @@ function drawNia(now, gx, gy, s, elp) {
   const HIP = -60, WAIST = -70, F = bodyFlex(now, false), bc = F.bc || 0, tw = F.tw * 2.2, snug = 1 - 0.9 * bc;
   const airborne = st === "jump" || st === "air" || spinAloft() || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
   // joints of a leg, and how far below the hip its foot reaches
-  const leg = (x, a, knee) => {
+  const leg = (x, a, knee, foot) => {
     const kx = x + Math.sin(a) * 30, ky = Math.cos(a) * 30, b = a - knee, fx = kx + Math.sin(b) * 26.5, fy = ky + Math.cos(b) * 26.5;
-    const fa = -b * (airborne ? 1 : 0.7), c = Math.cos(fa + pose.rot), sn = Math.sin(fa + pose.rot), c0 = Math.cos(pose.rot), s0 = Math.sin(pose.rot);
+    const fa = mixN(-b * (airborne ? 1 : 0.7), foot, pose.gw), c = Math.cos(fa + pose.rot), sn = Math.sin(fa + pose.rot), c0 = Math.cos(pose.rot), s0 = Math.sin(pose.rot);
     const Y = (px, py) => fx * s0 + fy * c0 + px * sn + py * c;
     return { x, a, b, kx, ky, fx, fy, fa, low: Math.max(Y(-3, 4), Y(9, 4), kx * s0 + ky * c0 + 4) };
   };
   const sat = game.on && game.mode === "road" && !standRide ? 0.3 : 0;   // long legs tuck up more on a seat
-  const lF = leg(-3, pose.legF + sat, pose.kneeF + F.kn + sat * 1.2), lB = leg(3.5, pose.legB + sat, pose.kneeB + F.kn + sat * 1.2);
+  const gw = pose.gw, kn = F.kn * (1 - gw), lF = leg(-3, pose.legF + sat, pose.kneeF + kn + sat * 1.2, pose.faF), lB = leg(3.5, pose.legB + sat, pose.kneeB + kn + sat * 1.2, pose.faB);
   // long human legs: on the ground, sink the hips so a foot always touches it (knees bend, crouches go low)
   const sink = airborne ? 0 : Math.max(0, -HIP + Math.min(0, pose.y) - Math.max(lF.low, lB.low));
-  F.gd = F.gd >= 0 && sink >= 0 ? F.gd + (sink - F.gd) * 0.6 : sink || 0;
+  F.gs = F.gs >= 0 && sink >= 0 ? F.gs + (sink - F.gs) * 0.6 : sink || 0; F.gd = mixN(F.gs, pose.hd, gw);   // natural movement knows exactly how high the hips are
   ctx.save();
   ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s); ctx.translate(0, HIP + F.gd + 14 * bc + (onDinoBack ? 18 : 0));
   ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy);
@@ -2174,7 +2267,7 @@ function drawNia(now, gx, gy, s, elp) {
   const panel = (x, a, far) => { a = Math.max(a - 0.12, swingAng(F, "tunic" + x, x, HIP - 3, a, 30, far ? 13 : 12, 0.42)); ctx.save(); ctx.translate(x, HIP - 3); ctx.rotate(-a); ctx.scale(0.86, 1.16); part("panel", far); ctx.restore(); };
   legDraw(lB, true);
   panel(3.5, bA * 0.8 + 0.05, true); panel(5, fA * 0.85, true);
-  bend(F.tb); ctx.translate(0, WAIST); part("torso"); ctx.restore();
+  bend(F.tb); ctx.translate(0, WAIST); { const br = 1 + 0.011 * Math.sin(time * 1.9) * (1 - bc); ctx.scale(br, 1 + (br - 1) * 0.4); } part("torso"); ctx.restore();   // the chest breathes
   ctx.save(); ctx.translate(0, HIP - 2); ctx.rotate(F.tb * 0.35); part("pelvis");
   ctx.restore();
   legDraw(lF, false);
@@ -2421,15 +2514,15 @@ function drawReal(now, N, gx, gy, s, elp) {
   const at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
   const HIP = -60, WAIST = -70, F = bodyFlex(now, false), bc = F.bc || 0, tw = F.tw * 2.2, snug = 1 - 0.9 * bc;
   const airborne = st === "jump" || st === "air" || spinAloft() || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
-  const leg = (x, a, knee) => {   // joints of a leg, and how far below the hip its foot reaches
+  const leg = (x, a, knee, foot) => {   // joints of a leg, and how far below the hip its foot reaches
     const kx = x + Math.sin(a) * 30, ky = Math.cos(a) * 30, b = a - knee, fx = kx + Math.sin(b) * 26.5, fy = ky + Math.cos(b) * 26.5;
-    const fa = -b * (airborne ? 1 : 0.7), c = Math.cos(fa + pose.rot), sn = Math.sin(fa + pose.rot), c0 = Math.cos(pose.rot), s0 = Math.sin(pose.rot), Y = (px, py) => fx * s0 + fy * c0 + px * sn + py * c;
+    const fa = mixN(-b * (airborne ? 1 : 0.7), foot, pose.gw), c = Math.cos(fa + pose.rot), sn = Math.sin(fa + pose.rot), c0 = Math.cos(pose.rot), s0 = Math.sin(pose.rot), Y = (px, py) => fx * s0 + fy * c0 + px * sn + py * c;
     return { x, a, b, kx, ky, fx, fy, fa, low: Math.max(Y(-3, 4), Y(9, 4), kx * s0 + ky * c0 + 4) };
   };
   const sat = game.on && game.mode === "road" && !standRide ? 0.3 : 0;   // long legs tuck up more on a seat
-  const lF = leg(-3.4, pose.legF + sat, pose.kneeF + F.kn + sat * 1.2), lB = leg(3.8, pose.legB + sat, pose.kneeB + F.kn + sat * 1.2);
+  const gw = pose.gw, kn = F.kn * (1 - gw), lF = leg(-3.4, pose.legF + sat, pose.kneeF + kn + sat * 1.2, pose.faF), lB = leg(3.8, pose.legB + sat, pose.kneeB + kn + sat * 1.2, pose.faB);
   const sink = airborne ? 0 : Math.max(0, -HIP + Math.min(0, pose.y) - Math.max(lF.low, lB.low));   // on the ground, sink the hips so a foot always touches it
-  F.gd = F.gd >= 0 && sink >= 0 ? F.gd + (sink - F.gd) * 0.6 : sink || 0;
+  F.gs = F.gs >= 0 && sink >= 0 ? F.gs + (sink - F.gs) * 0.6 : sink || 0; F.gd = mixN(F.gs, pose.hd, gw);   // natural movement knows exactly how high the hips are
   ctx.save();
   ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s); ctx.translate(0, HIP + F.gd + 14 * bc + (onDinoBack ? 18 : 0));
   ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -HIP);
@@ -2456,7 +2549,7 @@ function drawReal(now, N, gx, gy, s, elp) {
   arm(R.ax + tw, -102.5, pose.armB, F.eB, true);
   ctx.restore();
   legDraw(lB, true);
-  bend(F.tb); ctx.translate(0, WAIST); part("torso"); ctx.restore();
+  bend(F.tb); ctx.translate(0, WAIST); { const br = 1 + 0.011 * Math.sin(time * 1.9) * (1 - bc); ctx.scale(br, 1 + (br - 1) * 0.4); } part("torso"); ctx.restore();   // the chest breathes
   if (R.pelvis) legDraw(lF, false);   // a skirt hangs over the near leg
   ctx.save(); ctx.translate(0, HIP - 2); ctx.rotate(F.tb * 0.35); if (R.pelvis) R.pelvis(o); part("pelvis"); ctx.restore();
   if (!R.pelvis) legDraw(lF, false);
@@ -2479,35 +2572,29 @@ function flexTarget(now, dino) {
   const st = state.name === "dog" && /^p_(walk|run|creep|stalk)$/.test(state.power) ? (state.power === "p_run" ? "run" : "walk") : state.name, el = (now - state.since) / 1000, t = time, ph = state.phase || 0;
   const f = { tb: 0, tw: 0, hd: 0, nA: 0, eF: 0.45, eB: 0.45, kn: 0, aF: 0, aB: 0, tA: 0.1, tL: 0, bc: 0 };   // dino: aF/aB arm swing (+ = forward), tA tail wag size, tL tail lift   // eF/eB: elbow bend, kn: extra knee bend   // tb: bend forward at waist/hips, tw: shoulder twist, hd: head nod (+ = down), nA: dino neck swing (+ = down)
   const glance = Math.sin(t * 0.53) * 0.6 + Math.sin(t * 1.37 + 1) * 0.4;   // slow idle look-around
-  const landing = state.landAt && now - state.landAt < 260;
-  if (st === "idle") {
-    f.tb = Math.sin(t * 2.2) * 0.025; f.hd = glance * 0.16 + Math.sin(t * 2.2 + 0.6) * 0.02;
-    f.nA = glance * 0.14 + (Math.sin(t * 0.31) > 0.6 ? Math.sin(t * 9) * 0.03 : 0);   // dino sniffs now and then
-    f.eF = 0.35 + Math.sin(t * 2.2) * 0.05; f.eB = 0.4; f.kn = 0.08 + Math.sin(t * 2.2) * 0.04;
-    if (landing) { f.tb = 0.4; f.hd = 0.18; f.nA = 0.22; f.kn = 0.6; f.eF = f.eB = 0.9; }
-  } else if (st === "walk" || st === "run") {
-    const run = st === "run", bob = Math.cos(2 * ph);
-    f.tb = dino ? (run ? 0.06 : 0.02) + bob * (run ? 0.035 : 0.02) : (run ? 0.22 : 0.08) + bob * (run ? 0.05 : 0.025);
-    f.tw = -Math.sin(ph) * (run ? 1 : 0.6);   // shoulders turn with the arm swing
-    f.nA = dino ? (run ? -0.05 : 0.04) + Math.cos(2 * ph + 0.8) * (run ? 0.08 : 0.05) : 0;   // neck pumps with each stride
-    f.hd = -(f.tb + f.nA + (run ? 0.22 : 0.06)) * 0.7 - bob * 0.03;   // keep the eyes on the path ahead
-    const sw = Math.sin(ph);   // runners pump with elbows bent; the elbow folds more as the arm swings forward
-    f.eF = run ? 1.35 + Math.max(0, -sw) * 0.35 : 0.35 + Math.max(0, -sw) * 0.3;
-    f.eB = run ? 1.35 + Math.max(0, sw) * 0.35 : 0.35 + Math.max(0, sw) * 0.3;
-  } else if (st === "jump") {
-    const u = Math.min(1, el / 0.8);
-    f.eF = f.eB = 0.15;   // arms reach up straight
-    if (u < 0.14) { const c = u / 0.14; f.tb = 0.4 * c; f.hd = -0.2 * c; f.nA = 0.2 * c; f.kn = 0.6 * c; f.eF = f.eB = 1.1; }
-    else if (u < 0.88) { const a = (u - 0.14) / 0.74;
-      if (a < 0.5) { f.tb = -0.14; f.hd = -0.32 * (1 - a * 2); f.nA = -0.32 * (1 - a * 2); }   // chest up, looking up
-      else { const d = (a - 0.5) * 2; f.tb = 0.14 * d; f.hd = 0.26 * d; f.nA = 0.18 * d; } }   // spotting the landing
-    else { f.tb = 0.42; f.hd = 0.2; f.nA = 0.26; f.kn = 0.6; f.eF = f.eB = 0.9; }
-  } else if (st === "air") { f.tb = 0.12; f.hd = 0.22; f.nA = 0.15; f.eF = f.eB = 0.5; }
+  const M = state.mo || { r: 0, amp: 0, sink: 0, lean: 0, vy: 0 }, sk = M.sink, cs = Math.cos(ph - 0.25);   // natural movement (gaitInto): cs = 1 when the near leg is in front
+  if ((st === "idle" && !M.move) || (st === "jump" && (el < 0.112 || el > 0.704))) {
+    const pre = st === "jump" && el < 0.112 ? el / 0.112 : 0, br = Math.sin(t * 1.9);
+    f.tb = br * 0.012 + sk * 0.42 + pre * 0.45 + M.lean * (dino ? 0.4 : 0.8); f.hd = glance * 0.16 + br * 0.015 - (sk + pre) * 0.3; f.tw = glance * 0.25;
+    f.nA = glance * 0.14 + (Math.sin(t * 0.31) > 0.6 ? Math.sin(t * 9) * 0.03 : 0) + sk * 0.2 + pre * 0.2;   // dino sniffs now and then
+    f.eF = 0.3 + br * 0.03 + sk * 0.6 + pre * 0.5; f.eB = 0.34 + sk * 0.6 + pre * 0.5;
+  } else if (st === "walk" || st === "run" || st === "idle") {
+    const r = M.r || 0, A = M.amp || 0, bob = Math.cos(2 * ph);
+    f.tb = (dino ? mixN(0.01, 0.05, r) + bob * 0.015 : mixN(0.045, 0.17, r) + bob * mixN(0.012, 0.025, r)) + M.lean * (dino ? 0.4 : 1) + sk * 0.25;   // leans into a sprint start and back to brake
+    f.tw = -cs * mixN(0.6, 1, r) * A;   // shoulders turn with the arm swing, against the hips
+    f.nA = dino ? mixN(0.03, -0.05, r) + Math.cos(2 * ph + 0.8) * mixN(0.035, 0.045, r) : 0;
+    f.hd = -(f.tb + f.nA) * 0.85 - bob * 0.01;   // the head stays level, eyes on the path ahead
+    f.eF = mixN(0.28 - cs * 0.2 * A, 1.55 - cs * 0.3, r); f.eB = mixN(0.28 + cs * 0.2 * A, 1.55 + cs * 0.3, r);   // walkers' arms hang loose, runners' are folded
+  } else if (st === "jump" || st === "air") {
+    const q = st === "jump" ? 1 - 2 * (el / 0.8 - 0.14) / 0.74 : clampN(M.vy / 480, -1, 1), up = smoothN(0, 1, q), dn = smoothN(0, 1, -q), m = Math.min(1, Math.abs(speed) / 200);
+    f.tb = mixN(-0.08, 0.1, m) * up + 0.16 * (1 - up - dn) + 0.12 * dn; f.hd = -0.22 * up + 0.2 * dn; f.nA = -0.2 * up + 0.16 * dn; f.tw = -0.5 * m * (1 - dn);   // looks up on the way up and at the landing on the way down
+    f.eF = mixN(0.25 + 0.4 * (1 - up), 0.9, m * (1 - dn)); f.eB = mixN(0.3 + 0.4 * (1 - up), 1.0, m * (1 - dn));
+  }
   else if (SPIN[st]) {
-    const B = ballPhase(now), tuck = B.tuck, low = B.takeoff >= 0 || (st === "roll" && tuck < 0.5) ? 0.5 : B.land >= 0 ? 0.12 + 0.36 * Math.sin(Math.PI * Math.min(1, 0.25 + B.land * 0.75)) : 0.12;
+    const B = ballPhase(now), tuck = B.tuck, low = B.takeoff >= 0 || (st === "roll" && tuck < 0.5) ? 0.5 : 0.12;
     f.tb = low + (0.55 - low) * tuck; f.hd = tuck * 1.3 + (1 - tuck) * (st === "roll" ? 0.3 : 0.12); f.nA = tuck * (dino ? 1.3 : 0.6); f.bc = tuck;   // crunch into a ball, chin tucked (bc: dinos curl their tails round), eyes on the landing
     f.eF = f.eB = 0.45 + tuck * 0.5;   // arms wrapped round the shins
-  } else if (st === "slide") { f.tb = 0.3; f.hd = 0.2 + Math.sin(t * 30) * 0.02; f.nA = 0.35; f.eF = 0.2; f.eB = 0.7; }
+  } else if (st === "slide") { f.tb = dino ? -0.1 : -0.62; f.hd = dino ? 0 : 0.5 + Math.sin(t * 30) * 0.015; f.nA = 0.35; f.eF = 0.5; f.eB = 0.15; f.tw = -0.5; }
   else if (st === "fly") { f.tb = -0.16 + Math.sin(t * 3) * 0.04; f.hd = -0.75; f.nA = -0.55; f.eF = 0.08; f.eB = 0.25; }   // superhero arch, head up to see ahead
   else if (st === "fusion") {
     if (dino) { const k = Math.sin(el * 12) * 0.5 + 0.5; f.tb = k * 0.04; f.nA = -0.1 - k * 0.15; }   // recoil with each volley
@@ -2537,8 +2624,8 @@ function flexTarget(now, dino) {
       f.tA = 0.14 + happy * 0.22;
     } else if (st === "walk" || st === "run") {
       const run = st === "run";
-      f.nA += Math.cos(2 * ph + 0.8) * (run ? 0.06 : 0.07); f.hd += Math.cos(2 * ph + 1.6) * 0.05;
-      f.aF = Math.sin(ph) * (run ? 0.8 : 0.5); f.aB = -Math.sin(ph) * (run ? 0.8 : 0.5); f.eF = f.eB = run ? 1.2 : 0.7;
+      f.nA += Math.cos(2 * ph + 0.8) * 0.03; f.hd += Math.cos(2 * ph + 1.6) * 0.03;
+      f.aF = -cs * (run ? 0.5 : 0.35); f.aB = cs * (run ? 0.5 : 0.35); f.eF = f.eB = run ? 1.2 : 0.7;
       f.tA = run ? 0.2 : 0.16; f.tL = run ? 0.12 : 0;
     } else if (st === "jump" || st === "air" || SPIN[st]) { f.aF = 0.9; f.aB = 0.7; f.eF = f.eB = 0.3; f.tA = 0.08; f.tL = SPIN[st] ? -0.5 * f.bc - 0.1 : -0.15; }
     else if (st === "roar") { f.aF = 0.4 + Math.sin(t * 22) * 0.7; f.aB = 0.4 + Math.sin(t * 22 + 2) * 0.7; f.eF = f.eB = 0.6 + Math.sin(t * 17) * 0.4; f.tA = 0.3; f.tL = 0.3; }
@@ -4312,15 +4399,15 @@ function drawRealBeast(now, N) {
   realShadow(gx - 4 * s, gy + 4, (P.bodyL + 26) * s, Math.max(0, pose.y));
   const swimming = P.fin && game.on && game.swimming;
   ctx.save(); ctx.translate(gx, gy - pose.y * S() + (swimming && pose.y > -5 ? 22 * s : 0)); ctx.scale(s, s);
-  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.6 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  ctx.translate(0, hipY + pose.hd * pose.gw); ctx.rotate(pose.rot * (st === "fly" ? 0.6 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   const F = bodyFlex(now, true), db = F.tb, nA = F.nA, blink = blinkNow(), bc = F.bc || 0, fl = Math.min(1, Math.abs(speed) / 200) + (st === "fly" ? 0.5 : 0);
   const pitch = () => { ctx.save(); ctx.translate(0, hipY); ctx.rotate(db); ctx.translate(0, -hipY); };
   const rot = (x, y, cx, cy, a) => { const c = Math.cos(a), sn = Math.sin(a); return [cx + (x - cx) * c - (y - cy) * sn, cy + (x - cx) * sn + (y - cy) * c]; };
   const plume = (x, y, r, z, i) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(z, z); part("plume" + i); ctx.restore(); };
   const leg = (x, y, a, knee, far) => {
-    const [L1, L2, L3] = P.leg, t1 = a + 0.35, t2 = a - 0.65 - knee * 0.5, t3 = a + 0.3 + knee * 0.2;
+    const [L1, L2, L3] = P.leg, [t1, t2, t3, ft] = dinoLeg(a, knee, far);
     const kx = x + Math.sin(t1) * L1, ky = y + Math.cos(t1) * L1, ax = kx + Math.sin(t2) * L2, ay = ky + Math.cos(t2) * L2;
-    at(ax + Math.sin(t3) * L3, ay + Math.cos(t3) * L3, 0, "foot", far); at(ax, ay, -t3, "ankle", far); at(kx, ky, -t2, "shin", far); at(x, y, -t1, "thigh", far);
+    at(ax + Math.sin(t3) * L3, ay + Math.cos(t3) * L3, ft, "foot", far); at(ax, ay, -t3, "ankle", far); at(kx, ky, -t2, "shin", far); at(x, y, -t1, "thigh", far);
   };
   const arm = (x, y, swing, elbow, far) => {
     ctx.save(); ctx.translate(x, y); ctx.rotate(0.4 - swing * 0.35);
@@ -4329,7 +4416,7 @@ function drawRealBeast(now, N) {
   };
   // tail: linked segments with a wave running to the tip; tail powers whip it hard, and it curls up in a ball spin
   const tb = rot(-11, hipY - 3, 0, hipY, db), moving = st === "walk" || st === "run", n = 16, step = (P.tail + 16) / n, angs = [];
-  F.wp = ((F.wp || 0) + (moving ? Math.PI * (state.stepRate || 2) * 1.1 : 2.6 + F.tA * 9) * Math.min(0.05, Math.max(0, time - (F.wt || time)))) % (Math.PI * 200); F.wt = time;
+  F.wp = ((F.wp || 0) + (moving ? Math.PI * (state.mo && state.mo.steps || 2) : 2.6 + F.tA * 9) * Math.min(0.05, Math.max(0, time - (F.wt || time)))) % (Math.PI * 200); F.wt = time;
   for (let i = 0; i < n; i++) { const u = i / (n - 1); angs.push(Math.PI + 0.06 - 0.1 * u + db + F.tL * u + bc * 4 * u + F.hb * 0.3 * u * u + fl * 0.08 * u + F.tA * (0.05 + 0.95 * u) * Math.sin(F.wp - i * 0.38)); }
   leg(-4, hipY, pose.legB, pose.kneeB + F.kn * 0.5, true);
   pitch(); arm(P.bodyL * 0.76, hipY + 1, F.aB || pose.armB, F.eB, true); ctx.restore();
@@ -4373,7 +4460,7 @@ function drawRealPtero(now, N) {
   F.wk = (F.wk || 0) + ((st === "fly" ? 1 : air ? 0.8 : st === "fusion" ? 0.9 : st === "run" && tornadoUntil > now ? 1 : 0) - (F.wk || 0)) * 0.12;
   const k = F.wk, flap = Math.sin(time * (st === "fly" ? 9 : 12)) * (st === "fly" ? 0.55 : air ? 0.7 : 0.25) * k;
   ctx.save(); ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
-  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : SPIN[st] ? 1 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  ctx.translate(0, hipY + pose.hd * pose.gw); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : SPIN[st] ? 1 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   const lean = -0.5 * (1 - k) + F.tb * 0.5, tilt = () => { ctx.save(); ctx.translate(0, hipY); ctx.rotate(lean); ctx.translate(0, -hipY); };   // upright on the ground, level in the air
   const wing = (sx, sy, fp, far) => {   // two arm bones, one very long finger, and a thin skin stretched back to the hips
     const mix = (a, b) => a + (b - a) * k, a1 = mix(1.85, -1.35 + fp * 0.7), a2 = mix(1.25, -1.85 + fp * 0.9), a3 = mix(-2.5, -2.8 + fp * 0.9), L3 = mix(30, 62);
@@ -4388,8 +4475,8 @@ function drawRealPtero(now, N) {
     at(e[0], e[1], a2 - Math.PI / 2, "hand", far); at(sx, sy, a1 - Math.PI / 2, "arm", far);
   };
   const leg = (far) => { const a = far ? pose.legB : pose.legF, kn = far ? pose.kneeB : pose.kneeF, x = far ? -6 : -1;
-    const aa = (air ? a * 0.4 - 0.9 * k : a * 0.7) + 0.3, kx = x + Math.sin(aa) * 13, ky = hipY + Math.cos(aa) * 13, a2 = aa - 0.7 - kn * 0.4;
-    at(kx + Math.sin(a2) * 15, ky + Math.cos(a2) * 15, air ? 0.9 * k : 0, "foot", far); at(kx, ky, -a2, "shin", far); at(x, hipY, -aa, "thigh", far); };
+    const g = pose.gw, a0 = (air ? a * 0.4 - 0.9 * k : a * 0.7) + 0.3, aa = mixN(a0, a, g), kx = x + Math.sin(aa) * 13, ky = hipY + Math.cos(aa) * 13, a2 = mixN(a0 - 0.7 - kn * 0.4, a - kn, g);
+    at(kx + Math.sin(a2) * 15, ky + Math.cos(a2) * 15, mixN(air ? 0.9 * k : 0, far ? pose.faB : pose.faF, g), "foot", far); at(kx, ky, -a2, "shin", far); at(x, hipY, -aa, "thigh", far); };
   tilt(); wing(12, -49, flap + 0.18, true); ctx.restore();
   leg(true);
   tilt(); wing(16, -50, flap, false);
@@ -4739,8 +4826,10 @@ function dshade(x, y, rx, ry, a) {   // soft shadow where one part lies over ano
   const g = ctx.createRadialGradient(0, 0, 0.3, 0, 0, 1); g.addColorStop(0, "rgba(40,42,56," + a + ")"); g.addColorStop(1, "rgba(40,42,56,0)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
 }
+// a dino leg's three angles and its foot tilt: natural movement gives them straight (thigh, knee, long foot bone), other poses by one swing and one bend
+const dinoLeg = (a, knee, back) => { const g = pose.gw, s = back ? "B" : "F", L = pose["leg" + s]; return [mixN(a + 0.35, L, g), mixN(a - 0.65 - knee * 0.5, L - pose["knee" + s], g), mixN(a + 0.3 + knee * 0.2, pose["t3" + s], g), pose["fa" + s] * g]; };
 function rLeg(x, y, a, knee, back) {
-  const t1 = a + 0.35, t2 = a - 0.65 - knee * 0.5, t3 = a + 0.3 + knee * 0.2;
+  const [t1, t2, t3, ft] = dinoLeg(a, knee, back);
   const kx = x + Math.sin(t1) * 26, ky = y + Math.cos(t1) * 26;
   const ax = kx + Math.sin(t2) * 22, ay = ky + Math.cos(t2) * 22;
   const fx = ax + Math.sin(t3) * 14, fy = ay + Math.cos(t3) * 14;
@@ -4748,7 +4837,7 @@ function rLeg(x, y, a, knee, back) {
   // the big hooked toe claw (Paul, 2026-12-30): held up off the ground, it flicks out to rake in a claw strike
   const out = state.name === "fusion" && state.power === "clawstrike" ? Math.max(0, Math.min(1, (a - 0.7) / 0.5)) * Math.max(0, Math.min(1, 0.5 - knee)) : 0;
   at(ax, ay, -t3, "ankle");
-  ctx.save(); ctx.translate(fx, fy); ctx.rotate(-0.25 * out);
+  ctx.save(); ctx.translate(fx, fy); ctx.rotate(ft - 0.25 * out);
   dpart("foot", back);
   ctx.translate(4, -2); ctx.rotate(out * 0.9); const z = 0.8 + out * 0.7; ctx.scale(z, z);
   dpart("claw", back);
@@ -4779,7 +4868,7 @@ function drawDino(now) {
   ctx.translate(gx, gy - pose.y * S());
   ctx.scale(s, s);
   const hipY = -56;
-  ctx.translate(0, hipY); ctx.rotate(pose.rot * (state.name === "fly" ? 0.7 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  ctx.translate(0, hipY + pose.hd * pose.gw); ctx.rotate(pose.rot * (state.name === "fly" ? 0.7 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   const breathe = Math.sin(time * 2.2);
   // body flex: the body pitches at the hips (tail counterbalances), the long neck swings, the head nods
   const F = bodyFlex(now, true), db = F.tb, nA = F.nA;
@@ -4795,7 +4884,7 @@ function drawDino(now) {
   // it lifts to counterbalance the body and lags behind jumps and landings
   const tb0 = rotP(-18, -62, 0, hipY, db);
   const moving = state.name === "walk" || state.name === "run";
-  const wagW = moving ? Math.PI * (state.stepRate || 2) * 1.1 : 2.6 + F.tA * 9;
+  const wagW = moving ? Math.PI * (state.mo && state.mo.steps || 2) : 2.6 + F.tA * 9;
   F.wp = ((F.wp || 0) + wagW * Math.min(0.05, Math.max(0, time - (F.wt || time)))) % (Math.PI * 200); F.wt = time;
   const chain = [{ x: tb0[0], y: tb0[1] }], angs = [];
   for (let i = 0; i < 16; i++) {
@@ -7077,6 +7166,7 @@ const mvfx = {
   bend(L) {
     moveLook = L && L.pose || null;
     if (!L || !L.pose) return;
+    pose.gw = 0; if (state.mo) state.mo.on = 0;   // ease back to standing afterwards
     const s = Math.sin(L.cyc), c = Math.cos(L.cyc);
     if (L.pose === "climb") Object.assign(pose, { rot: 0, armF: 2.7 + 0.45 * s, armB: 2.7 - 0.45 * s, legF: 0.55 + 0.45 * s, legB: 0.55 - 0.45 * s, kneeF: 1.1 - 0.5 * s, kneeB: 1.1 + 0.5 * s, sx: 1, sy: 1, eyes: 1, mouth: 1 });
     else if (L.pose === "crawl") Object.assign(pose, { rot: 1.0, armF: 1.5 + 0.5 * s, armB: 1.5 - 0.5 * s, legF: 0.9 + 0.35 * c, legB: 0.9 - 0.35 * c, kneeF: 1.6, kneeB: 1.6, sx: 1, sy: 0.92, eyes: 0 });
@@ -7893,7 +7983,7 @@ const pk = {
     } else { b.bestD = 1e9; b.progAt = now; }
     const pw = now < b.powUntil;
     const nm = pw ? (b.hero === "dino" ? "roar" : "fusion") : !b.ground ? "air" : Math.abs(b.vx) > 240 ? "run" : Math.abs(b.vx) > 25 ? "walk" : "idle";
-    if (b.st.name !== nm) b.st = { name: nm, since: now, lockUntil: 0, holdUntil: pw ? now + 1e6 : 0, stepRate: 1 + Math.abs(b.vx) / 90, lastFlyLoop: now, power: pw ? (b.hero === "floyd" ? "fusion" : DEFAULT_FX[b.hero] || null) : null, phase: b.st.phase, beat: -1 };
+    if (b.st.name !== nm) b.st = { name: nm, since: now, lockUntil: 0, holdUntil: pw ? now + 1e6 : 0, stepRate: 1 + Math.abs(b.vx) / 90, lastFlyLoop: now, power: pw ? (b.hero === "floyd" ? "fusion" : DEFAULT_FX[b.hero] || null) : null, phase: b.st.phase, mo: b.st.mo, beat: -1 };
     b.st.stepRate = 1 + Math.abs(b.vx) / 90;
   },
   drawBot(now) {
@@ -12844,7 +12934,7 @@ const net = {
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
     f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; f.rv = Array.isArray(m.rv) ? m.rv : 0; f.sc = m.sc || 0; mvfx.fromPacket(f, m.tr, now);
-    if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, flex: f.st.flex, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 }, m.pw === "floydcrack" && m.s === "fusion" && m.e < 1500 && crackGround.make(now - m.e, m.x, m.f);   // a friend's crack opens here too
+    if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, flex: f.st.flex, mo: f.st.mo, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 }, m.pw === "floydcrack" && m.s === "fusion" && m.e < 1500 && crackGround.make(now - m.e, m.x, m.f);   // a friend's crack opens here too
     if (Array.isArray(m.bl) && SPIN[m.s]) f.st.ball2 = { a: +m.bl[0] || 0, q: +m.bl[1] || 0, touch: m.bl[2] ? (f.st.ball2 && f.st.ball2.touch) || now : 0 };
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
@@ -12867,6 +12957,10 @@ const net = {
       try { netDrawing = true; friendOnAnimal = saf.owns(f.rd) || game.mode === "road";
         hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : f.tb === 3 ? "sprint" : null;
         swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y + rollDip();
+        f.sv = f.sv == null || !dt ? f.vx : f.sv + (f.vx - f.sv) * (1 - Math.exp(-dt * 14)); { const M = moveMem(state, f.sv, f.y, dt, now, hero), q = { gw: 0, hd: 0 }, n = state.name;   // friends walk, run and jump naturally too, worked out here so it stays smooth
+          if (seat || saf.owns(f.rd) || game.mode === "road") {} else if (n === "walk" || n === "run") gaitInto(q, hero, state, f.sv, dt); else if (n === "idle") standInto(q, hero, state); else if (n === "air") airInto(q, hero, f.sv, M.vy); else if (n === "slide") slideInto(q, hero, state);
+          else if ((n === "fusion" || n === "roar" || n === "chomp") && state.power !== "clawstrike" && Math.abs(f.sv) > 25 && Math.abs(M.vy) < 5) { const g = {}; gaitInto(g, hero, state, f.sv, dt); legsOnly(q, g); }
+          const mk = moveK(1 - Math.exp(-dt * 16), M.on); for (const key in q) if (key !== "y" && key !== "mouth" && key !== "eyes") pose[key] += (q[key] - pose[key]) * mk; f.pose = Object.assign({}, pose); }
         onDinoBack = !!seat && !saf.owns(f.rd);
         const fm = f.mv ? mvfx.look(f.mv, now, f.hero) : null; mvfx.bend(fm);   // climbing in or on, like on their phone
         mvfx.draw(fm, f.hero, f.face, () => {
@@ -13142,21 +13236,17 @@ const HABIT_HEROES = { rover: 1, kit: 1 };
 const KIT_ACT = { p_bark: "A MOUSE!", p_run: "Chase!", p_sit: "Hmph!", p_proud: "Hmph!" };   // heroes with their own animal habits in free play
 const PETE_VISITORS = ["nia", "kenji", "juniper", "kit", "fireman", "officer", "sprocket", "owlivia"];
 const PETE_FIRST = ["npc", "ball", "bone", "rustle", "stick", "pup", "gnome", "box"];
-function peteWalkPose(p, now, dt, run) {
-  const f = run ? 3.3 : 1.8;
-  state.phase = (state.phase || 0) + dt * Math.PI * f;
-  const ph = state.phase, s = Math.sin(ph), idx = Math.floor(ph / Math.PI);
+function peteWalkPose(p, now, dt, run, low) {
+  gaitInto(p, hero, state, speed, dt, low);
+  const idx = Math.floor(state.phase / Math.PI);
   if (idx !== stepIdx) { stepIdx = idx; run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }
-  const A = run ? 0.95 : 0.5;
-  Object.assign(p, { y: Math.abs(Math.cos(ph)) * (run ? 12 : 5), rot: run ? 0.22 : 0.06, legF: s * A, legB: -s * A,
-    kneeF: Math.max(0, -Math.cos(ph)) * (run ? 1.3 : 0.5), kneeB: Math.max(0, Math.cos(ph)) * (run ? 1.3 : 0.5), armF: -s * (run ? 1.2 : 0.55), armB: s * (run ? 1.2 : 0.55), mouth: run ? 1 : 0 });
 }
 function peteDogPose(p, now, dt, el) {
   const a = state.power, t = time;
   if (a === "p_walk" || a === "p_run" || a === "p_creep" || a === "p_stalk") {
-    peteWalkPose(p, now, dt, a === "p_run");
-    if (a === "p_stalk") { p.y = -10; p.kneeF += 1.0; p.kneeB += 1.0; p.rot = 0.2; p.mouth = 0; p.armF *= 0.6; p.armB *= 0.6; }
-    if (a === "p_creep") { p.y = Math.max(0, p.y - 4); p.kneeF += 0.6; p.kneeB += 0.6; p.rot = 0.12; p.mouth = 1; }
+    peteWalkPose(p, now, dt, a === "p_run", a === "p_stalk" ? 20 : a === "p_creep" ? 9 : 0);
+    if (a === "p_stalk") { p.mouth = 0; p.armF *= 0.6; p.armB *= 0.6; }
+    if (a === "p_creep") p.mouth = 1;
     return;
   }
   const P = {
@@ -13432,13 +13522,13 @@ const pete = {
   npcPose(n, dt, now) {
     const t = time, tg = { y: 0, rot: 0, sx: 1, sy: 1, legF: 0.06, legB: -0.06, kneeF: 0, kneeB: 0, armF: 0.15 + Math.sin(t * 2.2) * 0.05, armB: -0.15, mouth: 0, eyes: 0 };
     const walking = n.mode === "walk" || n.mode === "go", talk = this.words.some(w => w.who === n);
-    if (walking) { n.st.phase = (n.st.phase || 0) + dt * Math.PI * 1.8; const ph = n.st.phase, s = Math.sin(ph);
-      Object.assign(tg, { y: Math.abs(Math.cos(ph)) * 5, rot: 0.06, legF: s * 0.5, legB: -s * 0.5, kneeF: Math.max(0, -Math.cos(ph)) * 0.5, kneeB: Math.max(0, Math.cos(ph)) * 0.5, armF: -s * 0.55, armB: s * 0.55 }); }
+    const nv = dt > 0 && n.pu != null ? clampN((n.u - n.pu) / dt, -300, 300) : 0; n.pu = n.u; moveMem(n.st, nv, 0, dt, now, n.h); tg.gw = tg.hd = 0;
+    if (walking) gaitInto(tg, n.h, n.st, nv, dt); else if (n.mode !== "laugh") standInto(tg, n.h, n.st);
     else if (n.mode === "laugh") Object.assign(tg, { rot: -0.22, legF: 0.3, legB: -0.4, kneeF: 0.2, kneeB: 0.3, armF: 2.3 + Math.sin(t * 10) * 0.2, armB: 2.0, mouth: 2, eyes: 1 });
     else if (n.mode === "huh") Object.assign(tg, { rot: -0.05, armF: 1.2, armB: 0.9, mouth: talk ? 2 : 0 });
     if (talk && Math.floor(now / 130) % 3) tg.mouth = 2;
     const want = walking ? "walk" : "idle"; if (n.st.name !== want) { n.st.name = want; n.st.since = now; }
-    const k = Math.min(1, dt * 12); for (const key in tg) n.pose[key] = key === "mouth" || key === "eyes" ? tg[key] : n.pose[key] + (tg[key] - n.pose[key]) * k;
+    const k = walking && n.st.mo.on > 0.4 ? 1 : Math.min(1, dt * 12); for (const key in tg) n.pose[key] = key === "mouth" || key === "eyes" || n.pose[key] == null ? tg[key] : n.pose[key] + (tg[key] - n.pose[key]) * k;
   },
   // ---- drawing ----
   drawBehind(now) {
