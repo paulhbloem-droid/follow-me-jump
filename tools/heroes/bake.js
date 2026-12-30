@@ -4,7 +4,7 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
 (async () => {
   const root = path.join(__dirname, "../.."), args = process.argv.slice(2), inst = args.includes("--install"), only = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const names = !args[1] || args[1] === "all" || args[1][0] === "-" ? ["floyd", "kenji", "juniper", "rover", "kit", "fireman", "sprocket", "owlivia"] : args[1].split(",");
+  const names = !args[1] || args[1] === "all" || args[1][0] === "-" ? ["floyd", "kenji", "juniper", "rover", "kit", "fireman", "sprocket", "owlivia", "officer"] : args[1].split(",");
   await Promise.all(names.map(async id => {
     const p = await b.newPage(); p.on("pageerror", e => console.log(String(e))); p.setDefaultTimeout(0);
     await p.goto("file://" + path.join(__dirname, "sculpt.html"));
