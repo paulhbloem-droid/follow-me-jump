@@ -528,9 +528,9 @@ vec4 shade(vec2 uv){
 #endif
 #endif
 #if HERO==0
-  { // skin fade: stubble that thickens smoothly with height, with a sharp barber's edge at the temples and round the ears
+  { // the scalp seen through a number 2 cut, covered more and more with height, with a sharp barber's edge at the temples and round the ears
    float v=lp.y-.12*lp.z, edge=min((length((lp-vec3(0,-2.6,8.6))/vec3(7.3,9.9,8.4))-1.)*7.,(length((q-vec3(7.4,-1.,-.6))/vec3(2.,3.2,2.4))-1.)*2.);
-   float dens=smoothstep(-4.2,6.6,v); float dots=ns(lp*11.)*.6+ns(lp*19.)*.4; float k=clamp(dens+(dots-.5)*1.1*dens*(1.-dens)*2.,0.,1.)*smoothstep(-.12,.22,edge);
+   float dens=mix(.42,1.,smoothstep(-4.,7.,v))*smoothstep(-5.2,-3.6,v); float dots=ns(lp*11.)*.6+ns(lp*19.)*.4; float k=clamp(dens+(dots-.5)*1.1*dens*(1.-dens)*2.,0.,1.)*smoothstep(-.12,.22,edge);
    vec3 st=mix(vec3(.52,.485,.46),vec3(.76,.75,.74),smoothstep(1.,7.,v)); st=mix(st,vec3(.55,.54,.53),smoothstep(9.4,11.5,v)); alb=mix(alb,st,k); spec*=1.-.6*k; sss=k>.5?0.:1.; }
 #endif
   float bw=lp.y-((HERO==2?3.0:2.55)+(HERO==2?.38:.22)*sin(clamp((q.x-1.1)/4.6,0.,1.)*2.5)+(HERO==2?0.:.10*(q.x-1.5))); float bm=smoothstep(.42,.2,abs(bw)/mix(HERO==2?1.:1.6,.5,clamp((q.x-1.2)/4.2,0.,1.)))*smoothstep(.8,1.3,q.x)*smoothstep(5.7,4.9,q.x)*step(3.,lp.z);
