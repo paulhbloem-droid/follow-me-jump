@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- Sculpts scenery, obstacles, collectables and animals as 3D shapes and bakes them to pictures (see sculpt.js). Not part of the game itself. -->
+<canvas id="gl"></canvas>
+<script>
+const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2));
+const cv = document.getElementById("gl"), gl = cv.getContext("webgl2", { preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: true });
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+// s: { b: [left, bottom, right, top], r: pixels per unit, c: colours, g: shape code, m: surface code }
+async function render(CORE, s, k, ss) {
+  const b = s.b, r = s.r * k, w = Math.ceil((b[2] - b[0]) * r), h = Math.ceil((b[3] - b[1]) * r), D = s.d || Math.max(b[2] - b[0], b[3] - b[1]) * 0.8 + 20;
+  const fs = CORE.replace("#version 300 es", "#version 300 es\n#define SS " + ss + "\n#define DEPTH " + D.toFixed(1) + "\n#define STEPS " + (s.steps || 110) + "\n#define STEPK " + (s.k || 0.8) + (s.dim ? "\n#define DIM" : "") + (s.fade ? "\n#define FADE " + s.fade : "") + "\n#define AOS " + (s.ao || Math.max(0.5, (b[3] - b[1]) / 60)).toFixed(2))
+    .replace("//MAP", (s.pre || "") + "\nvec2 map(vec3 p){ " + s.g + " }\nM surf(float id,vec3 p,vec3 n);\nM mat(float id,vec3 p,vec3 n){ " + (s.m || "return surf(id,p,n);") + " }\n");
+  const pr = gl.createProgram();
+  for (const [t, c] of [[gl.VERTEX_SHADER, "#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0,1); }"], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
+  gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr); gl.useProgram(pr); const u = n => gl.getUniformLocation(pr, n);
+  cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
+  gl.uniform4f(u("box"), b[0], b[1], b[2] - b[0], b[3] - b[1]); gl.uniform2f(u("pix"), w, h); gl.uniform1f(u("off"), 0); gl.uniform2f(u("tilt"), s.t === undefined ? 0.13 : s.t, s.y || 0);
+  const col = new Float32Array(30); (s.c || []).forEach((c, i) => { if (c) col.set(hex(c), i * 3); }); gl.uniform3fv(u("C"), col);
+  for (let y = 0; y < h; y += 64) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y, w, 64); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); } gl.disable(gl.SCISSOR_TEST);
+  const o = document.createElement("canvas"); o.width = w; o.height = h; o.getContext("2d").drawImage(cv, 0, 0); gl.deleteProgram(pr);
+  if (s.wrap) {   // a strip that repeats: melt the spare bit on the left into the right end
+    const q = Math.round(s.wrap * r), n = document.createElement("canvas"); n.width = w - q; n.height = h; const c = n.getContext("2d"); c.drawImage(o, -q, 0);
+    const e = document.createElement("canvas"); e.width = q; e.height = h; const d = e.getContext("2d"); d.drawImage(o, 0, 0); const g = d.createLinearGradient(0, 0, q, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000"); d.globalCompositeOperation = "destination-in"; d.fillStyle = g; d.fillRect(0, 0, q, h); c.drawImage(e, w - q * 2, 0); return n; }
+  return o;
+}
+// packs pictures into one sheet. Gives { png, webp, meta: { name: [x, y, w, h, left, top, width, height] } } with top measured downwards
+async function sheet(CORE, list, k, ss, aw) {
+  const ims = []; const errs = [];
+  for (const s of list) { try { ims.push([s, s.cv ? s.cv(k) : await render(CORE, s, k, ss)]); } catch (e) { errs.push(s.n + ": " + String(e).slice(0, 700)); } }
+  ims.sort((a, b) => b[1].height - a[1].height); let x = 2, y = 2, row = 0; const meta = {};
+  for (const q of ims) { const c = q[1]; if (x + c.width + 2 > aw) { x = 2; y += row + 3; row = 0; } q.x = x; q.y = y; x += c.width + 3; row = Math.max(row, c.height); }
+  const o = document.createElement("canvas"); o.width = aw; o.height = y + row + 2; const c2 = o.getContext("2d");
+  for (const q of ims) { const s = q[0], c = q[1], b = s.b; c2.drawImage(c, q.x, q.y); meta[s.n] = [q.x, q.y, c.width, c.height, s.wrap ? 0 : b[0], -b[3], b[2] - (s.wrap ? 0 : b[0]), b[3] - b[1]].map(v => +v.toFixed(2)); if (s.rig) meta[s.n].push(s.rig); }
+  return { png: o.toDataURL(), webp: o.toDataURL("image/webp", 0.86), meta, w: o.width, h: o.height, errs };
+}
+</script>
