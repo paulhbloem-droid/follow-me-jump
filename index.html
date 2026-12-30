@@ -324,6 +324,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 #rdPts { font-family: var(--display); font-weight: 800; font-size: 15px; background: #ffe08a; border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; }
 #rdAnimals { min-height: 44px; padding: 0 12px; border-radius: 999px; font-size: 15px; background: #bfe6a4; } #rdAnimals[aria-pressed="false"] { background: #e6e9ef; }
 #rdClose { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; }
+#rdModes { display: flex; gap: 8px; padding: 0 14px; } #rdModes button { flex: 1; min-height: 44px; padding: 0 6px; font-size: 16px; border-radius: 14px; background: #e6e9ef; } #rdModes button[aria-pressed="true"] { background: #ffe08a; }
 #rdMap { position: relative; margin: 0 14px; background: #bfe6a4; border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; } #rdMap svg { display: block; width: 100%; }
 .rdStop { position: absolute; transform: translate(-50%, -50%); width: 112px; min-height: 50px; padding: 2px 4px 3px; display: flex; flex-direction: column; align-items: center; background: var(--c); border-width: 2.5px; border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
 .rdStop:active { transform: translate(-50%, -46%); }
@@ -333,8 +334,8 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 .rdCar { flex: none; width: 122px; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: center; background: #e3f3ff; } .rdCar canvas { width: 104px; height: 66px; } .rdCar b { font-size: 15px; line-height: 1.1; } .rdCar small { font-size: 11px; line-height: 1.15; }
 .rdCar.lock { background: #e6e9ef; } .rdCar[aria-pressed="true"] { background: #ffe08a; box-shadow: 0 0 0 3px var(--sun), 0 3px 0 3px var(--ink); } .rdCar.no { animation: pinshake .4s; }
 @media (orientation: landscape) and (max-height: 520px) { #rdTrade { top: 60px; }
-  #rdPanel > div { max-width: 800px; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 6px 0; } #rdMap { grid-row: 1 / 4; grid-column: 1; margin-right: 0; }
-  #rdPanel .rdHead { grid-column: 2; } #rdCars { grid-column: 2; flex-wrap: wrap; max-height: 210px; overflow-y: auto; } }
+  #rdPanel > div { max-width: 800px; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 6px 0; } #rdMap { grid-row: 1 / 5; grid-column: 1; margin-right: 0; }
+  #rdPanel .rdHead, #rdModes { grid-column: 2; } #rdCars { grid-column: 2; flex-wrap: wrap; max-height: 170px; overflow-y: auto; } }
 /* start screen: swipe rows (hero, game, options), one Play button, how-to text behind (i) */
 #introCard, #intro .sub { max-width: 440px; gap: 8px; padding: 14px 0 18px; }
 #intro .card > :not(.pick):not(.opt) { margin-inline: 16px; }
@@ -544,6 +545,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 <div id="rdPanel" hidden role="dialog" aria-modal="true" aria-labelledby="rdMapTitle">
   <div>
     <div class="rdHead"><h2 id="rdMapTitle">Road map</h2><button id="rdAnimals" aria-pressed="true">🐾 Animals: On</button><button id="rdClose" aria-label="Close">✕</button></div>
+    <div id="rdModes" role="group" aria-label="Road trip or free cruise"><button id="rdTripBtn" aria-pressed="true">🧸 Road trip</button><button id="rdCruiseBtn" aria-pressed="false">🧭 Free cruise</button></div>
     <div id="rdMap"></div>
     <div class="rdHead"><h2>My garage</h2><span id="rdPts"></span></div>
     <div id="rdCars"></div>
@@ -624,6 +626,13 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
         <button class="pchoice" data-pets="goats" aria-pressed="false"><i aria-hidden="true">🐐</i>Goats</button>
         <button class="pchoice" data-pets="farm" aria-pressed="false"><i aria-hidden="true">🚜</i>Farm mix</button>
         <button class="pchoice" data-pets="both" aria-pressed="false"><i aria-hidden="true">🎲</i>Mix all</button>
+      </div>
+    </div>
+    <div class="opt" data-for="road" hidden>
+      <p class="sect">Pick a way to play</p>
+      <div class="pick pets" role="group" aria-label="Road trip or free cruise">
+        <button class="pchoice rchoice" data-cruise="0" aria-pressed="true"><i aria-hidden="true">🧸</i>Road trip</button>
+        <button class="pchoice rchoice" data-cruise="1" aria-pressed="false"><i aria-hidden="true">🧭</i>Free cruise</button>
       </div>
     </div>
     <div class="opt" data-for="parkour" hidden>
@@ -717,6 +726,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
       <section id="infoRoad">
         <h2>🚗 Road Trip</h2>
         <p>Drive through 8 places, from Sunny Town over the mountains to the Big City. In each place, find all the hidden things to open the gate to the next one. Look up high, slow down next to hiding places, bump open crates and catch the birds. Every place is harder to search than the last.</p>
+        <p><b>Free cruise:</b> every vehicle and every place is open, with nothing to find. Tap <b>Map</b> to pick a vehicle and drive anywhere, even on the Dirt Bike Track and the Muddy Mountain Trail.</p>
         <p>Jump over anything in the way, honk at animals on the road, and always stop at a paw crossing.</p>
         <p>Do tricks for bonus points! In the air, push the right stick <b>left to flip</b>, <b>right to twist</b> or <b>down for your vehicle's own trick</b>. On the road, hold the left stick <b>down for a wheelie</b>. Do more than one trick in a jump for a combo, use the ramps for big air, and mix them up: the same jump twice in a row is worth half.</p>
         <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, electric dirt bike, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
@@ -5249,9 +5259,9 @@ function freePlayJoy(now) {
 // ---------- puppy rescue ----------
 let petMode = "dogs";
 try { petMode = localStorage.getItem("fmj-pets") || "dogs"; } catch (e) {}
-document.querySelectorAll(".pchoice").forEach(b => {
+document.querySelectorAll(".pchoice[data-pets]").forEach(b => {
   b.setAttribute("aria-pressed", String(b.dataset.pets === petMode));
-  b.addEventListener("click", () => { petMode = b.dataset.pets; try { localStorage.setItem("fmj-pets", petMode); } catch (e) {} document.querySelectorAll(".pchoice").forEach(c => c.setAttribute("aria-pressed", String(c === b))); });
+  b.addEventListener("click", () => { petMode = b.dataset.pets; try { localStorage.setItem("fmj-pets", petMode); } catch (e) {} document.querySelectorAll(".pchoice[data-pets]").forEach(c => c.setAttribute("aria-pressed", String(c === b))); });
 });
 const CAT_COLORS = [["#f2a65a", "#c46a1e"], ["#7d7d85", "#4a4a52"], ["#f4efe6", "#c9bfb0"], ["#2b2b2b", "#555"], ["#d9b38c", "#8a6a4a"]];
 const SNACK_LOOK = { dog: "bone", cat: "cheese" };
@@ -10069,7 +10079,14 @@ const RD_AREAS = [
   { id: "city", find: "🌟", finds: "neon stars", one: "neon star", n: 6, crit: "raccoon", name: "Big City Lights", icon: "🌃", say: "Big City Lights! Night driving, neon signs and the finish line. Beep beep!", sky: ["#141c44", "#6d4a8c"], hills: ["#2b3566", "#232b54"], field: "#2a3158", verge: "#4b5478", dirt: "#343b5a", road: "#3f4457", amp: 16, bar: "works", pets: "dog", many: "puppies", night: 1,
     deco: ["tower", "tower2", "lamp", "neon", "tower", "tower2", "lamp"] }
 ];
-const RD_END = RD_W * RD_AREAS.length;
+// Free cruise (Paul, 2026-12-30): pick any vehicle, go anywhere, nothing to find and no gates. It adds two off-road places after the city.
+const RD_TRIP = RD_AREAS.length, RD_OFF = [
+  { id: "track", name: "Dirt Bike Track", icon: "🏁", say: "Dirt Bike Track! Big dirt jumps and bumpy bits. Go fast, fly high and do tricks!", sky: ["#58b4ff", "#e6f5ff"], hills: ["#b9cf83", "#93b765"], field: "#a9bd68", verge: "#8a9f4a", dirt: "#8a5a34", road: "#a9713f", amp: 34, off: 1, whoops: 1, ramps: [430, 900, 1370, 1960, 2430],
+    deco: ["flags", "tyres", "stand", "flags", "bush", "tyres", "tree"] },
+  { id: "trail", crit: "bear", name: "Muddy Mountain Trail", icon: "🪨", say: "Muddy Mountain Trail! Rocks, steep hills and squelchy mud. Big wheels love it here!", sky: ["#7fb0d8", "#e9f1e4"], hills: ["#7d9a78", "#5f8060"], field: "#6f8f58", verge: "#5b7a42", dirt: "#5f4229", road: "#7c5a3a", amp: 170, off: 1, ramps: [1250, 2350], mud: [620, 1000, 1820, 2150, 2800],
+    deco: ["pine", "rocks", "pine", "crag", "bigtree", "rocks", "tyres"] }
+];
+let RD_END = RD_W * RD_AREAS.length;
 const RD_BRIDGE = [RD_W * 3 + 1150, RD_W * 3 + 2050], RD_TUNNEL = [RD_W * 5 + 2150, RD_W * 5 + 2850];
 // every set of wheels: how many points earn it, how fast it goes, how it steers (grip) and jumps, and what it is good at.
 // seat: how high you sit (or the height of the deck you stand on), len: how long it is, r: wheel size, smash: drives straight through things
@@ -10406,6 +10423,9 @@ const RD_DRAW = {
 };
 // ----- things by the roadside: drawn in world units with y = 0 on the grass -----
 const RD_DECO = {
+  flags(c, n) { rdRod(c, "#e9edf3", 4, [[-60, 0], [-60, -112]]); rdRod(c, "#e9edf3", 4, [[60, 0], [60, -112]]); for (let k = 0; k < 6; k++) { const x = -56 + k * 19, y = -106 + Math.sin((k + 0.5) / 6 * Math.PI) * 15, w = Math.sin(time * 5 + k + n) * 3; rdShape(c, ["#e8455a", "#ffd23f", "#36a9d4"][k % 3], [[x, y], [x + 16, y], [x + 8 + w, y + 22]], 1.6); } },
+  tyres(c) { for (const [x, y] of [[-34, -13], [0, -13], [34, -13], [-17, -35], [17, -35], [0, -57]]) { rdBox(c, "#2b2e36", x - 18, y - 11, 36, 22, 8, 2); c.fillStyle = "#454a56"; c.fillRect(x - 12, y - 3, 24, 2.5); c.fillRect(x - 12, y + 3, 24, 2.5); } },
+  stand(c, n) { for (let r = 2; r >= 0; r--) { rdBox(c, "#aab4c4", -84 + r * 8, -26 - r * 26, 168 - r * 16, 26, 2, 2); for (let k = 0; k < 6 - r; k++) { const x = -62 + r * 12 + k * 25, h = Math.max(0, Math.sin(time * 5 + k * 1.9 + r + n)) * 5; rdBox(c, ["#e8455a", "#36a9d4", "#ffd23f", "#6cc785"][(k * 3 + r) % 4], x - 8, -42 - r * 26 - h, 16, 16, 4, 1.4); rdDot(c, ["#ffd8b0", "#a8703f", "#f0bd8c", "#6e4526"][(k + r + n) % 4], x, -49 - r * 26 - h, 7, 1.4); } } },
   house(c, n) { const w = ["#ffd9a8", "#ffb3a8", "#cfe9ff", "#fff0b8"][n % 4], r = ["#c8504a", "#5a6fb0", "#8a5a3a"][n % 3]; rdBox(c, w, -62, -96, 124, 96, 2); rdShape(c, r, [[-76, -94], [0, -156], [76, -94]]); rdBox(c, "#8a5a3a", -12, -50, 26, 50, 3); rdDot(c, "#ffd23f", 8, -24, 2.5, 0); for (const x of [-48, 26]) { rdBox(c, "#bfe8ff", x, -72, 24, 26, 3, 2.5); c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 12, -71); c.lineTo(x + 12, -47); c.stroke(); } rdBox(c, r, 32, -150, 16, 34, 1); },
   house2(c, n) { rdBox(c, ["#d6f0c8", "#e8d6ff"][n % 2], -48, -150, 96, 150, 2); rdShape(c, "#6a7ab8", [[-58, -148], [-40, -184], [40, -184], [58, -148]]); for (let k = 0; k < 4; k++) rdBox(c, "#fff3b8", -34 + (k % 2) * 40, -132 + (k >> 1) * 42, 26, 26, 3, 2.5); rdBox(c, "#c8504a", -12, -44, 26, 44, 3); },
   shop(c, n) { rdBox(c, "#fff6e0", -78, -108, 156, 108, 2); rdBox(c, "#bfe8ff", -66, -62, 82, 44, 3); rdBox(c, "#7a4f2e", 30, -64, 32, 64, 3); for (let k = 0; k < 8; k++) rdShape(c, k % 2 ? "#fff" : "#ff6a5a", [[-84 + k * 21, -84], [-63 + k * 21, -84], [-63 + k * 21, -66], [-73 + k * 21, -58, -84 + k * 21, -66]], 1.8); rdBox(c, ["#ffd23f", "#7ee0c8"][n % 2], -56, -132, 112, 28, 8); rdText(c, ["ICE CREAM", "TOY SHOP", "BAKERY", "PIZZA"][n % 4], 0, -117, 17, RD_LINE); },
@@ -10471,9 +10491,9 @@ const road = {
   load() {
     try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"); this.pts = Math.max(0, +d.p || 0); const vi = d.w ? RD_WHEELS.findIndex(q => q.id === d.w) : (+d.v || 0) + (+d.v >= 6 ? 1 : 0);   /* saves from before the dirt bike have no w */ this.veh = RD_WHEELS[vi] && RD_WHEELS[vi].need <= this.pts ? vi : 0; this.seen = Array.isArray(d.s) && d.s.length ? d.s.filter(i => RD_AREAS[i]) : [0]; } catch (e) {}
     if (!this.seen.includes(0)) this.seen.unshift(0);
-    this.offered = this.best(); try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"), c = +d.c || 0; this.cur = this.seen.includes(c) ? c : 0; this.animals = this.wantAnimals = !d.n; } catch (e) {}
+    this.offered = this.best(); try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"), c = +d.c || 0; this.cur = this.seen.includes(c) ? c : 0; this.animals = this.wantAnimals = !d.n; this.wantCruise = !!d.k; const cv = RD_WHEELS.findIndex(q => q.id === d.cw); this.cruiseVeh = cv < 0 ? this.veh : cv; } catch (e) {}
   },
-  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.veh, w: this.V().id, s: this.seen, c: this.cur, n: this.wantAnimals ? 0 : 1 })); } catch (e) {} },
+  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.cruise ? this.tripVeh : this.veh, w: RD_WHEELS[this.cruise ? this.tripVeh : this.veh].id, k: this.wantCruise ? 1 : 0, cw: RD_WHEELS[this.cruise ? this.veh : this.cruiseVeh].id, s: this.seen, c: this.cur, n: this.wantAnimals ? 0 : 1 })); } catch (e) {} },
   on() { return game.on && game.mode === "road"; },
   me() { return net.myId || "me"; },
   best() { let b = 0; RD_WHEELS.forEach((v, i) => { if (v.need <= this.pts) b = i; }); return b; },
@@ -10483,7 +10503,7 @@ const road = {
     if (!(n > 0)) return;
     this.pts += n; this.save();
     const b = this.best();
-    if (b > this.offered) { this.offered = b; if (this.on()) this.offer(b); else if (game.on) game.say("You earned the " + RD_WHEELS[b].name + " " + RD_WHEELS[b].icon + "! Find it in your garage in Road Trip.", 4500); }
+    if (b > this.offered) { this.offered = b; if (this.on() && !this.cruise) this.offer(b); else if (game.on) game.say("You earned the " + RD_WHEELS[b].name + " " + RD_WHEELS[b].icon + "! Find it in your garage in Road Trip.", 4500); }
     if (this.on()) this.ui();
   },
   offer(i) {
@@ -10494,7 +10514,7 @@ const road = {
     clearTimeout(this.offerT); this.offerT = setTimeout(() => { el.hidden = true; }, 14000);
   },
   pick(i) {
-    const V = RD_WHEELS[i]; if (!V || V.need > this.pts) return;
+    const V = RD_WHEELS[i]; if (!V || (V.need > this.pts && !this.cruise)) return;
     document.getElementById("rdTrade").hidden = true;
     if (i === this.veh && this.on()) return;
     this.veh = i; this.save(); this.noTricks(); sfx.pop(); this.ui();
@@ -10506,7 +10526,9 @@ const road = {
     const a = this.areaAt(x), fx = x - a * RD_W; let amp = RD_AREAS[a].amp;
     if (fx < 450 && a > 0) amp = rdLerp((RD_AREAS[a - 1].amp + amp) / 2, amp, rdEase(fx / 450));
     else if (fx > RD_W - 450 && a < RD_AREAS.length - 1) amp = rdLerp(amp, (amp + RD_AREAS[a + 1].amp) / 2, rdEase((fx - RD_W + 450) / 450));
-    return amp * (0.76 * (0.5 - 0.5 * Math.cos(x / 300)) + 0.24 * (0.5 - 0.5 * Math.cos(x / 131)));
+    const y = amp * (0.76 * (0.5 - 0.5 * Math.cos(x / 300)) + 0.24 * (0.5 - 0.5 * Math.cos(x / 131))), A = RD_AREAS[a]; if (!A.off) return y;
+    const w = (p, q) => rdEase(Math.max(0, Math.min(1, (fx - p) / 90))) * rdEase(Math.max(0, Math.min(1, (q - fx) / 90)));   // off-road: rows of whoops on the track, small bumps all along the trail
+    return y + (A.whoops ? 20 * (w(1640, 1930) + w(2790, 3120)) * (0.5 - 0.5 * Math.cos(fx / 15.5)) : 9 * w(200, 3080) * (0.5 - 0.5 * Math.cos(fx / 33)) * (0.6 + 0.4 * Math.sin(fx / 171)));
   },
   slope(x) { return (this.Y(x + 12) - this.Y(x - 12)) / 24; },
   scrY(x) { return H * 0.7 - (this.Y(x) - this.camY) * S(); },
@@ -10518,6 +10540,7 @@ const road = {
   build() {
     this.items = []; this.cross = []; this.crit = []; this.open = RD_AREAS.map(() => 0); let id = 0;
     const add = (k, x, y, o) => { const it = Object.assign({ id: id++, k, x, y: y || 0 }, o || {}); this.items.push(it); return it; };
+    if (this.cruise) { this.buildCruise(add); return; }
     RD_AREAS.forEach((A, a) => {
       const x0 = a * RD_W, clear = x => (x > RD_TUNNEL[0] - 200 && x < RD_TUNNEL[1] + 100) || (x > RD_BRIDGE[0] - 80 && x < RD_BRIDGE[1] + 80);
       this.cross.push({ i: a, x: x0 + 1750, t0: 0, st: 0, polite: false });
@@ -10549,14 +10572,37 @@ const road = {
       }
     });
   },
-  start(g) {
-    TH = null; this.build(); this.critAll = this.crit; this.animals = this.wantAnimals; this.herd(); g.end = RD_END + 520; g.x = this.cur * RD_W + 130; g.y = 0; this.cx = null; this.synced = false; g.ground = true;
+  // ----- free cruise -----
+  cruise: false, wantCruise: false, cruiseVeh: 0, tripVeh: 0,
+  setMap(on) {   // swap between the trip and free cruise: the places on the map, and which vehicle you are on
+    if (on && !this.cruise) { this.tripVeh = this.veh; this.veh = this.cruiseVeh; } else if (!on && this.cruise) { this.cruiseVeh = this.veh; this.veh = this.tripVeh; }
+    this.cruise = on; RD_AREAS.length = RD_TRIP; if (on) RD_AREAS.push(...RD_OFF); RD_END = RD_W * RD_AREAS.length;
+  },
+  setCruise(on, mine) {   // from the map. With friends, whoever started the game chooses
+    if (mine && net.role === "guest") { this.closePanel(); game.say("Ask the friend who started the game to switch this.", 3000); return; }
+    if (mine) this.wantCruise = on; if (on === this.cruise) return; const a = this.area; this.setMap(on); this.save(); this.start(game, on && a >= 0 ? a : null); if (net.role === "host") net.broadcast(net.worldMsg());
+  },
+  buildCruise(add) {   // an open road: jumps, coins, turbo strips and a few animals
+    this.open = RD_AREAS.map(() => 1);
+    RD_AREAS.forEach((A, a) => {
+      const x0 = a * RD_W, ramps = A.ramps || (a === 0 ? [2500] : a === 5 ? [820] : [820, 2560]), taken = ramps.slice();
+      ramps.forEach(r => { add("ramp", x0 + r); for (let k = 0; k < 4; k++) add("coin", x0 + r + 200 + k * 58, 140 + Math.sin(k / 3 * Math.PI) * 60); if (r === ramps[ramps.length - 1]) add("star", x0 + r + 370, 262); });
+      (A.mud || []).forEach(m => { add("puddle", x0 + m, 0, { mud: 1 }); taken.push(m - 80); });
+      if (!A.off) this.cross.push({ i: a, x: x0 + 1750, t0: 0, st: 0, polite: false });
+      if (A.crit) this.crit.push({ i: this.crit.length, a, k: A.crit, c: x0 + 1420, r: 90, sp: 0.6, ph: a * 1.7, off: 0, hitAt: 0, fleeUntil: 0, dir: 1, x: 0 });
+      for (let x = 260; x < RD_W - 200; x += 330) { if (taken.some(r => x > r - 330 && x < r + 520) || Math.abs(x - 1750) < 260) continue; rdRand(a * 31 + x) < 0.4 ? add("boost", x0 + x) : [0, 1, 2, 3].forEach(k => add("coin", x0 + x + k * 46, 34)); }
+    });
+  },
+  start(g, at) {
+    if (at === undefined && net.role !== "guest") this.setMap(this.wantCruise);
+    TH = null; this.build(); this.critAll = this.crit; this.animals = this.wantAnimals; this.herd(); g.end = RD_END + 520; g.x = (at != null ? at : this.cruise ? 0 : this.cur) * RD_W + 130; g.y = 0; g.vx = g.vy = 0; this.cx = null; this.synced = false; g.ground = true;
     this.area = -1; this.camY = this.Y(g.x); this.noTricks(); this.sirenUntil = this.sprayUntil = this.boostUntil = 0; this.stops = {}; this.slow = []; this.cleared = false; this.hinted = {}; this.coins = 0; this.tricks = 0; this.bestJump = 0; this.lastKey = ""; this.tilt = 0; this.onRamp = null; this.finSaid = 0; this.lastFind = performance.now(); this.gateSaid = 0; this.stinkUntil = 0;
     this.startAt = performance.now(); this.ui();
+    if (this.cruise) { document.getElementById("rdTrade").hidden = true; game.say("Free cruise! Drive wherever you like. Tap Map to pick any vehicle or place.", 5500); return; }
     this.cur ? g.say("Welcome back to " + RD_AREAS[this.cur].name + "! Find the " + RD_AREAS[this.cur].n + " " + RD_AREAS[this.cur].finds + " to open the gate. Tap Map to visit places you have been.", 6000) : g.say("Road Trip! Find all 3 lost teddy bears to open the gate to the next town. Push the left stick to drive.", 6500);
   },
-  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(null); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.ui(true); },
-  label() { const a = Math.max(0, this.area), A = RD_AREAS[a]; return A.find + " " + this.found(a) + "/" + A.n + (this.open[a] ? " ✓" : ""); },
+  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(null); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.setMap(false); this.ui(true); },
+  label() { const a = Math.max(0, this.area), A = RD_AREAS[a]; if (this.cruise) return A.icon; return A.find + " " + this.found(a) + "/" + A.n + (this.open[a] ? " ✓" : ""); },
   // ----- things to find -----
   finds(a) { return this.items.filter(q => q.find && q.a === a); },
   found(a) { return this.finds(a).filter(q => q.gone).length; },
@@ -10577,10 +10623,10 @@ const road = {
   critX(q) { return q.c + Math.sin(Date.now() / 1000 * q.sp + q.ph) * q.r + q.off; },
   ui(off) {
     const on = !off && this.on(), m = document.getElementById("rdMapBtn"), h = document.getElementById("rdHornBtn"), p = document.getElementById("rdNext"); if (!m) return;
-    m.hidden = h.hidden = p.hidden = !on; document.body.classList.toggle("road", on);
+    m.hidden = h.hidden = !on; p.hidden = !on || this.cruise; document.body.classList.toggle("road", on);
     this.labels(off);
     if (!on) return;
-    m.classList.toggle("ready", this.best() > this.veh);
+    m.classList.toggle("ready", !this.cruise && this.best() > this.veh);
     const b = this.best(), nx = RD_WHEELS[b + 1], cur = RD_WHEELS[b], u = nx ? (this.pts - cur.need) / (nx.need - cur.need) : 1;
     document.getElementById("rdNextTxt").textContent = nx ? "Next: " + nx.icon + " " + (nx.need - this.pts) + " to go" : "All wheels earned! 🏆";
     document.getElementById("rdNextBar").style.width = Math.round(Math.max(0.03, u) * 100) + "%";
@@ -10659,7 +10705,7 @@ const road = {
     const on = !off && this.on(), air = this.air0;
     const L = document.getElementById("joyL"); if (on && !L.querySelector(".jl-d")) { const e = document.createElement("span"); e.className = "jl jl-d"; L.appendChild(e); }
     const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (on && e.dataset.was == null) e.dataset.was = e.innerHTML; if (!on && e.dataset.was == null) return; const v = on ? t : e.dataset.was; if (!on) delete e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
-    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
+    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyL", "l", "Drive"); lab("joyL", "r", "Drive"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
   },
   horn(quiet) {
     const V = this.V(), now = performance.now(), g = game; if (now < this.hornAt) return; this.hornAt = now + (V.siren ? 2200 : 500);
@@ -10717,6 +10763,7 @@ const road = {
     if (r && g.y > 8) this.onRamp = r;
     else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; this.onRampAir = true; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp) { this.hinted.ramp = 1; game.say("BIG AIR! Right stick: left to flip, right to twist, down for a trick!", 3000); } } }
     this.trickStep(g, dt, now);
+    if (g.ground && Math.abs(g.vx) > 160 && RD_AREAS[this.areaAt(g.x)].off && now > (this.dustAt || 0)) { this.dustAt = now + 45; const bx = g.x - Math.sign(g.vx) * V.len * 0.36; particles.push({ x: (bx - g.cam) * S(), y: this.scrY(bx), vx: -Math.sign(g.vx) * (40 + Math.random() * 90), vy: -30 - Math.random() * 90, life: 0.6, size: 5 + Math.random() * 7, kind: "dust", color: ["#b98a5c", "#9c6d40", "#cfa678"][Math.floor(Math.random() * 3)] }); }
     const tl = -Math.atan(this.slope(g.x) + (r && g.y > 0 ? 58 / 150 : 0)); this.tilt += (tl * (g.ground ? 1 : 0.4) - this.tilt) * (1 - Math.exp(-dt * 14));
     const grounded = g.y < 5, turbo = tornadoUntil > now || now < this.boostUntil, cy = g.y + (V.stand ? 70 : 60);
     for (const q of this.items) {
@@ -10740,7 +10787,7 @@ const road = {
       }
       else if (q.k === "cone") { if (!q.gone && g.y < 30 && Math.abs(dx) < fr + 12) { this.flick(q, Math.sign(g.vx) || 1); } }
       else if (q.k === "hole") { if (!q.fixed && grounded && Math.abs(dx) < 26 && !(q.at > now - 1200) && Math.abs(g.vx) > 60) { q.at = now; if (V.r >= 50) continue; this.bumpyUntil = now + 500; this.sfx.clunk(); g.vy = 150; g.ground = false; puff((q.x - g.cam) * S(), this.scrY(q.x), 5, "#9a8f84"); if (!this.hinted.hole) { this.hinted.hole = 1; game.say("Ka-clunk! A pothole. Hop over the next one.", 2200); } } }
-      else if (q.k === "puddle") { if (grounded && Math.abs(dx) < 50 && !(q.at > now - 900) && Math.abs(g.vx) > 80) { q.at = now; this.sfx.splash(); for (let k = 0; k < 16; k++) particles.push({ x: (q.x - g.cam) * S(), y: this.scrY(q.x), vx: (Math.random() - 0.5) * 360, vy: -120 - Math.random() * 220, life: 0.8, size: 3 + Math.random() * 5, kind: "dust", color: k % 2 ? "#8fd4ff" : "#d8f2ff" }); } }
+      else if (q.k === "puddle") { if (grounded && Math.abs(dx) < (q.mud ? 78 : 50) && !(q.at > now - (q.mud ? 350 : 900)) && Math.abs(g.vx) > 80) { q.at = now; if (q.mud && V.r < 50 && V.id !== "mx") this.bumpyUntil = now + 350; this.sfx.splash(); for (let k = 0; k < 16; k++) particles.push({ x: (q.x - g.cam) * S(), y: this.scrY(q.x), vx: (Math.random() - 0.5) * 360, vy: -120 - Math.random() * 220, life: 0.8, size: 3 + Math.random() * 5, kind: "dust", color: q.mud ? (k % 2 ? "#5a3a1e" : "#7a5230") : k % 2 ? "#8fd4ff" : "#d8f2ff" }); } }
       else if (q.k === "boost") { if (grounded && Math.abs(dx) < 50 && now > (q.at || 0)) { q.at = now + 1500; this.boostUntil = now + 1100; sfx.whoosh(); } }
     }
     // animals to avoid
@@ -10769,6 +10816,7 @@ const road = {
     // a new stop on the map
     const a = this.areaAt(g.x);
     if (a !== this.area) {
+      if (this.cruise) { const begin = this.area < 0; this.area = a; actionEl.textContent = game.label(); if (!begin) game.say(RD_AREAS[a].say, 3200); return; }
       const first = !this.stops[a], begin = this.area < 0; this.area = a; this.lastFind = now; actionEl.textContent = game.label();
       if (first) { this.stops[a] = 1; if (a > 0 && !begin) { addScore(50); this.sfx.stop(); for (let k = 0; k < 20; k++) sparkle(Math.random() * W, H * 0.2 + Math.random() * H * 0.3); } if (!begin) { game.say(RD_AREAS[a].say + (a > 0 ? " +50" : ""), 3600); setTimeout(() => { if (this.on() && this.area === a && !this.open[a] && !this.found(a)) game.say("Find " + RD_AREAS[a].n + " " + RD_AREAS[a].finds + " " + RD_AREAS[a].find + " to open the next gate.", 3400); }, 3700); } }
       if (!this.seen.includes(a)) this.seen.push(a); this.cur = a; this.save();
@@ -10783,6 +10831,7 @@ const road = {
     this.camY += (this.Y(g.x + g.vx * 0.12) + (W < H ? Math.max(0, g.y - 150) * 0.55 : Math.max(0, g.y - 40) * 0.85) - this.camY) * (1 - Math.exp(-dt * 6));
     const A = this.blend(g.x); this.night = A.night;
     this.engine(Math.abs(g.vx), dt, now);
+    if (this.cruise) return;
     if (net.role !== "guest" && !this.cleared) {
       const me = g.x > RD_END + 60, all = !net.on || net.friendList().every(f => f.tx == null || f.tx > RD_END + 60);
       if (me && all) this.clear(); else if (me && now > this.finSaid) { this.finSaid = now + 7000; game.say("You made it! Wait at the finish for your whole team.", 3500); }
@@ -10914,7 +10963,7 @@ const road = {
     for (let a = this.areaAt(x0); a <= this.areaAt(x1); a++) {
       const A = RD_AREAS[a], a0 = a ? a * RD_W : -400, a1 = a === RD_AREAS.length - 1 ? RD_END + 2000 : (a + 1) * RD_W + 1;
       const parts = a === 3 ? [[a0, RD_BRIDGE[0]], [RD_BRIDGE[1], a1]] : [[a0, a1]];
-      parts.forEach(([p, q]) => { band(-20, null, A.verge, p, q); band(50, null, A.dirt, p, q); band(92, 100, "rgba(0,0,0,.12)", p, q); band(-14, 26, A.road, p, q); band(-17, -13, "rgba(255,255,255,.75)", p, q); band(24, 28, "rgba(255,255,255,.75)", p, q); });
+      parts.forEach(([p, q]) => { band(-20, null, A.verge, p, q); band(50, null, A.dirt, p, q); band(92, 100, "rgba(0,0,0,.12)", p, q); band(-14, 26, A.road, p, q); if (A.off) { band(-17, -12, "rgba(70,40,18,.45)", p, q); band(24, 29, "rgba(70,40,18,.45)", p, q); band(-3, 1, "rgba(70,40,18,.28)", p, q); band(12, 17, "rgba(70,40,18,.28)", p, q); return; } band(-17, -13, "rgba(255,255,255,.75)", p, q); band(24, 28, "rgba(255,255,255,.75)", p, q); });
     }
     // the sea bridge
     if (x1 > RD_BRIDGE[0] - 40 && x0 < RD_BRIDGE[1] + 40) {
@@ -10925,7 +10974,7 @@ const road = {
       ctx.lineWidth = 9 * s; for (const x of [p, (p + q) / 2, q]) { ctx.beginPath(); ctx.moveTo(X(x), this.scrY(x) - 16 * s); ctx.lineTo(X(x), this.scrY(x) - 160 * s); ctx.stroke(); }
     }
     // dashes down the middle
-    ctx.strokeStyle = "#ffe07a"; ctx.lineWidth = 3.5 * s; ctx.beginPath(); for (let x = Math.floor(x0 / 70) * 70; x < x1; x += 70) { ctx.moveTo(X(x), this.scrY(x) + 7 * s); ctx.lineTo(X(x + 34), this.scrY(x + 34) + 7 * s); } ctx.stroke();
+    ctx.strokeStyle = "#ffe07a"; ctx.lineWidth = 3.5 * s; ctx.beginPath(); for (let x = Math.floor(x0 / 70) * 70; x < x1; x += 70) { if (this.cruise && x >= RD_W * RD_TRIP) break; ctx.moveTo(X(x), this.scrY(x) + 7 * s); ctx.lineTo(X(x + 34), this.scrY(x + 34) + 7 * s); } ctx.stroke();
     // the mountain tunnel
     if (x1 > RD_TUNNEL[0] - 120 && x0 < RD_TUNNEL[1] + 120) {
       const [p, q] = RD_TUNNEL; band(-1400, -14, "#6f7683", p - 40, q + 40); band(-214, -14, "#232838", p, q);
@@ -10933,17 +10982,17 @@ const road = {
       for (const x of [p, q]) this.put(x, -14, 1, () => { rdBox(ctx, "#9aa2b0", -16, -226, 32, 226, 4); for (let k = 0; k < 6; k++) { ctx.strokeStyle = "rgba(35,48,74,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-15, -36 * k - 30); ctx.lineTo(15, -36 * k - 30); ctx.stroke(); } });
     }
     // welcome arches at each stop, and the finish
-    for (let a = 0; a <= RD_AREAS.length; a++) {
+    for (let a = 0; a <= RD_AREAS.length - (this.cruise ? 1 : 0); a++) {
       const x = a ? a * RD_W : 40; if (x < x0 - 220 || x > x1 + 220) continue;
       const A = RD_AREAS[a];
       this.put(x, -12, 1, () => {
         const hw = 118; for (const px of [-hw, hw]) rdBox(ctx, A ? "#fff" : "#23304a", px - 7, -236, 14, 236, 3);
-        if (A) { rdBox(ctx, ["#ff7a5a", "#ffb03a", "#4cae62", "#36a9d4", "#e08a3a", "#6d86b0", "#7fb4e8", "#8a4fd0"][a], -hw - 16, -262, hw * 2 + 32, 48, 14, 4); rdText(ctx, A.name, 0, -237, A.name.length > 14 ? 24 : 29, "#fff"); }
+        if (A) { rdBox(ctx, ["#ff7a5a", "#ffb03a", "#4cae62", "#36a9d4", "#e08a3a", "#6d86b0", "#7fb4e8", "#8a4fd0", "#c9742e", "#5f7f46"][a], -hw - 16, -262, hw * 2 + 32, 48, 14, 4); rdText(ctx, A.name, 0, -237, A.name.length > 18 ? 21 : A.name.length > 14 ? 24 : 29, "#fff"); }
         else { for (let r = 0; r < 3; r++) for (let k = 0; k < 16; k++) { ctx.fillStyle = (r + k) % 2 ? "#fff" : "#23304a"; ctx.fillRect(-hw - 8 + k * 15.75, -266 + r * 16, 15.8, 16); } rdBox(ctx, null, -hw - 8, -266, 252, 48, 2, 4); rdBox(ctx, "#ffd23f", -62, -262, 124, 40, 12); rdText(ctx, "FINISH", 0, -241, 29, RD_LINE); }
       });
     }
     // the gates between areas: a striped arm across the road that swings up when everything is found
-    for (let a = 0; a < RD_AREAS.length; a++) { const x = (a + 1) * RD_W - 24; if (x < x0 - 200 || x > x1 + 200) continue; const A = RD_AREAS[a], up = this.open[a] ? rdEase((now - this.open[a]) / 900) : 0;
+    if (!this.cruise) for (let a = 0; a < RD_AREAS.length; a++) { const x = (a + 1) * RD_W - 24; if (x < x0 - 200 || x > x1 + 200) continue; const A = RD_AREAS[a], up = this.open[a] ? rdEase((now - this.open[a]) / 900) : 0;
       this.put(x, -4, 1, () => { rdBox(ctx, "#5a6478", -12, -112, 24, 112, 5); ctx.save(); ctx.translate(0, -92); ctx.rotate(-Math.PI / 2 * (1 - up) * 0 + up * 1.35); ctx.save(); ctx.beginPath(); ctx.rect(-150, -9, 150, 18); ctx.fillStyle = "#fff"; ctx.fill(); ctx.clip(); for (let k = 0; k < 6; k++) { ctx.fillStyle = "#e8303c"; ctx.fillRect(-150 + k * 30, -9, 15, 18); } ctx.restore(); rdBox(ctx, null, -150, -9, 150, 18, 4); ctx.restore(); rdDot(ctx, up > 0.5 ? "#5fe07a" : "#ff5a5a", 0, -124, 10, 3); });
       if (up < 1) this.put(x - 76, -4, 1, () => { ctx.globalAlpha = 1 - up; rdBox(ctx, "#fffaf0", -56, -176, 112, 46, 12); rdText(ctx, A.find + " " + this.found(a) + "/" + A.n, 0, -151, 27, RD_LINE); ctx.globalAlpha = 1; }); }
     // crossings (the stripes, a sign, and animals that are still on the far side)
@@ -10967,7 +11016,7 @@ const road = {
       if (q.k === "bar") { if (!q.gone) this.put(q.x, 6, 1.05, () => RD_BAR[RD_AREAS[this.areaAt(q.x)].bar](ctx)); }
       else if (q.k === "cone") { if (el > 1.1) continue; this.put(q.x + q.dir * el * 330 || q.x, 6, 1, () => { if (q.gone) { ctx.translate(0, -(330 * el - 420 * el * el)); ctx.rotate(q.dir * el * 11); } rdBox(ctx, "#ff7a2e", -15, -5, 30, 6, 2, 2.5); rdShape(ctx, "#ff7a2e", [[-10, -5], [-3, -34], [3, -34], [10, -5]], 2.5); ctx.fillStyle = "#fff"; ctx.fillRect(-6.5, -21, 13, 6); }); }
       else if (q.k === "hole") this.put(q.x, 6, 1, () => { if (q.fixed) { ctx.fillStyle = "#5a606c"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 8, 0, 0, 7); ctx.fill(); return; } ctx.fillStyle = "#23262f"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a8f9a"; ctx.lineWidth = 3; ctx.stroke(); });
-      else if (q.k === "puddle") this.put(q.x, 6, 1, () => { ctx.fillStyle = "#6fc3f2"; ctx.beginPath(); ctx.ellipse(0, 0, 58, 11, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-8, -1, 28, 4, 0, 0, 7); ctx.stroke(); });
+      else if (q.k === "puddle") this.put(q.x, 6, 1, () => { ctx.fillStyle = q.mud ? "#4a3018" : "#6fc3f2"; ctx.beginPath(); ctx.ellipse(0, 0, q.mud ? 84 : 58, 11, 0, 0, 7); ctx.fill(); ctx.strokeStyle = q.mud ? "rgba(190,150,105,.7)" : "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-8, -1, 28, 4, 0, 0, 7); ctx.stroke(); });
       else if (q.k === "boost") { const sl = -Math.atan(this.slope(q.x)); this.put(q.x, 6, 1, () => { ctx.rotate(sl); rdBox(ctx, "#2b3a78", -46, -13, 92, 27, 6, 2.5); for (let k = 0; k < 3; k++) { ctx.fillStyle = Math.floor(time * 8) % 3 === k ? "#fff" : "#4af0ff"; ctx.beginPath(); ctx.moveTo(-34 + k * 26, -9); ctx.lineTo(-20 + k * 26, 0.5); ctx.lineTo(-34 + k * 26, 10); ctx.lineTo(-27 + k * 26, 0.5); ctx.fill(); } }); }
       else if (q.k === "ramp") { const y0 = this.scrY(q.x), y1 = this.scrY(q.x + 150), xa = X(q.x), xb = X(q.x + 150), top = y1 - 58 * s; ctx.lineJoin = "round"; ctx.fillStyle = "#c98a3e"; ctx.strokeStyle = RD_LINE; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xa, y0 + 20 * s); ctx.lineTo(xb, top + 20 * s); ctx.lineTo(xb, y1 + 20 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffb84a"; ctx.beginPath(); ctx.moveTo(xa, y0 + 20 * s); ctx.lineTo(xa + 6 * s, y0 - 8 * s); ctx.lineTo(xb, top - 8 * s); ctx.lineTo(xb, top + 20 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#e8455a"; for (let k = 0; k < 3; k++) { const f = 0.22 + k * 0.25, px = xa + (xb - xa) * f, py = y0 + (top - y0) * f + 6 * s; ctx.beginPath(); ctx.moveTo(px, py - 9 * s); ctx.lineTo(px + 20 * s, py - 6 * s); ctx.lineTo(px + 4 * s, py + 9 * s); ctx.fill(); } }
@@ -10992,7 +11041,7 @@ const road = {
     if (now < q.fleeUntil && now - q.fleeUntil > -2600) this.put(q.x, -92, 1, () => rdText(ctx, "!", 0, 0, 34, "#ff4a4a"));
   },
   drawHint(now) {   // an arrow at the edge of the screen: soon in the first areas, much later in the hard ones, straight away at a shut gate
-    const a = this.area; if (a < 0 || this.cleared) return; const s = S();
+    const a = this.area; if (a < 0 || this.cleared || this.cruise) return; const s = S();
     const wait = 9000 + a * 5500; if (now - this.lastFind < wait && !this.open[a]) return;
     let tx, ic; if (this.open[a]) { tx = (a + 1) * RD_W; ic = "🚦"; } else { const l = this.finds(a).filter(q => !q.gone).sort((p, q) => Math.abs(p.x - game.x) - Math.abs(q.x - game.x))[0]; if (!l) return; tx = l.x; ic = RD_AREAS[a].find; }
     const sx = (tx - game.cam) * s; if (sx > 30 && sx < W - 30) return;
@@ -11020,22 +11069,22 @@ const road = {
   openPanel() {
     this.panelOpen = true; const el = document.getElementById("rdPanel"); el.hidden = false; joyL.x = joyL.y = 0;
     let d = ""; RD_AREAS.forEach((_, i) => { const [x, y] = this.mapPos(i); if (!i) { d = "M" + x + " " + y; return; } const [px, py] = this.mapPos(i - 1); d += py === y ? " C" + (px + (x - px) * 0.35) + " " + (y - 24) + " " + (px + (x - px) * 0.65) + " " + (y + 24) + " " + x + " " + y : " C" + (x + (x > 160 ? 62 : -62)) + " " + (py + 6) + " " + (x + (x > 160 ? 62 : -62)) + " " + (y - 6) + " " + x + " " + y; });
-    const map = document.getElementById("rdMap");
-    map.innerHTML = '<svg viewBox="0 0 320 306" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#23304a" stroke-width="20" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#6b7284" stroke-width="14" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#ffe07a" stroke-width="2.5" stroke-dasharray="9 9"/></svg>';
+    const map = document.getElementById("rdMap"), vh = Math.ceil(RD_AREAS.length / 2) * 74 + 10; document.getElementById("rdTripBtn").setAttribute("aria-pressed", String(!this.cruise)); document.getElementById("rdCruiseBtn").setAttribute("aria-pressed", String(this.cruise));
+    map.innerHTML = '<svg viewBox="0 0 320 ' + vh + '" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#23304a" stroke-width="20" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#6b7284" stroke-width="14" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#ffe07a" stroke-width="2.5" stroke-dasharray="9 9"/></svg>';
     const who = [[this.areaAt(game.x), hero]]; if (net.on) net.friends.forEach(f => { if (f.tx != null) who.push([this.areaAt(f.tx), f.hero]); });
     RD_AREAS.forEach((A, i) => {
-      const b = document.createElement("button"), [x, y] = this.mapPos(i), ok = this.seen.includes(i); b.className = "rdStop" + (ok ? "" : " lock") + (this.areaAt(game.x) === i ? " here" : ""); b.style.left = x / 3.2 + "%"; b.style.top = y / 3.06 + "%"; b.style.setProperty("--c", A.verge);
+      const b = document.createElement("button"), [x, y] = this.mapPos(i), ok = this.cruise || this.seen.includes(i); b.className = "rdStop" + (ok ? "" : " lock") + (this.areaAt(game.x) === i ? " here" : ""); b.style.left = x / 3.2 + "%"; b.style.top = y / vh * 100 + "%"; b.style.setProperty("--c", A.verge);
       const w = who.filter(q => q[0] === i).map(q => heroIcon(q[1])).join("");
-      b.innerHTML = "<i>" + (ok ? A.icon : "🔒") + "</i><small>" + (ok ? A.name + "<br>" + A.find + " " + this.found(i) + "/" + A.n : "Find it all first") + "</small>" + (w ? '<em>' + w + "</em>" : "");
+      b.innerHTML = "<i>" + (ok ? A.icon : "🔒") + "</i><small>" + (ok ? (this.cruise ? A.name : A.name + "<br>" + A.find + " " + this.found(i) + "/" + A.n) : "Find it all first") + "</small>" + (w ? '<em>' + w + "</em>" : "");
       b.setAttribute("aria-label", ok ? "Go to " + A.name : "Locked"); b.disabled = !ok; b.addEventListener("click", () => this.travel(i)); map.appendChild(b);
     });
     this.garage();
   },
   garage() {
-    document.getElementById("rdPts").textContent = this.pts + " points";
+    document.getElementById("rdPts").textContent = this.cruise ? "Pick any!" : this.pts + " points";
     const row = document.getElementById("rdCars"); row.textContent = ""; let cur = null;
     RD_WHEELS.forEach((V, i) => {
-      const ok = V.need <= this.pts, b = document.createElement("button"), c = document.createElement("canvas"); b.className = "rdCar" + (ok ? "" : " lock"); b.setAttribute("aria-pressed", String(i === this.veh)); c.width = 208; c.height = 132; this.thumb(c, i, !ok);
+      const ok = this.cruise || V.need <= this.pts, b = document.createElement("button"), c = document.createElement("canvas"); b.className = "rdCar" + (ok ? "" : " lock"); b.setAttribute("aria-pressed", String(i === this.veh)); c.width = 208; c.height = 132; this.thumb(c, i, !ok);
       const n = document.createElement("b"); n.textContent = V.name; const m = document.createElement("small"); m.textContent = ok ? (i === this.veh ? "Riding now" : V.good) : "🔒 " + (V.need - this.pts) + " points to go";
       b.append(c, n, m); b.addEventListener("click", () => { initAudio(); if (!ok) { sfx.oof(); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); return; } this.closePanel(); this.pick(i); }); row.appendChild(b); if (i === this.veh) cur = b;
     });
@@ -11043,13 +11092,14 @@ const road = {
   },
   closePanel() { this.panelOpen = false; const el = document.getElementById("rdPanel"); if (el) el.hidden = true; },
   travel(i) {
-    if (!this.on() || !this.seen.includes(i)) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.noTricks(); this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
+    if (!this.on() || !(this.cruise ? RD_AREAS[i] : this.seen.includes(i))) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.noTricks(); this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
     this.cross.forEach(q => { if (q.i >= i) q.st = 0; }); sfx.whirl(); for (let k = 0; k < 16; k++) sparkle(W * 0.3 + Math.random() * 60, H * 0.5 + Math.random() * 80); actionEl.textContent = game.label(); game.say(RD_AREAS[i].say, 3600);
   },
   // ----- sharing with friends' phones: broken things, crossings and the finish. Everyone collects their own coins. -----
-  netState() { const now = performance.now(); return { a: Math.max(0, this.area), an: this.animals ? 1 : 0, e: this.items.filter(q => q.eased).map(q => q.id), x: this.critAll.filter(q => q.eased).map(q => q.i), b: this.items.filter(q => q.k === "bar" && !q.crate && q.gone && !q.eased).map(q => q.id), c: this.cross.filter(q => q.st === 1).map(q => [q.i, Math.round(now - q.t0)]), f: this.items.filter(q => q.find && q.gone).map(q => q.id), clr: this.cleared ? 1 : 0 }; },
+  netState() { const now = performance.now(); return { a: Math.max(0, this.area), an: this.animals ? 1 : 0, cr: this.cruise ? 1 : 0, e: this.items.filter(q => q.eased).map(q => q.id), x: this.critAll.filter(q => q.eased).map(q => q.i), b: this.items.filter(q => q.k === "bar" && !q.crate && q.gone && !q.eased).map(q => q.id), c: this.cross.filter(q => q.st === 1).map(q => [q.i, Math.round(now - q.t0)]), f: this.items.filter(q => q.find && q.gone).map(q => q.id), clr: this.cleared ? 1 : 0 }; },
   applyNet(k) {
-    if (!this.synced) { this.synced = true; if (k.f && k.f.length) { k.f.forEach(i => { const q = this.items[i]; if (q && q.find) { q.gone = q.seen = 1; q.px = q.x; q.py = q.y; } }); RD_AREAS.forEach((A, a) => { if (this.found(a) >= A.n) this.open[a] = 1; }); } if (RD_AREAS[k.a] && k.a !== this.area) { if (!this.seen.includes(k.a)) this.seen.push(k.a); this.travel(k.a); } }
+    if (!!k.cr !== this.cruise) { const open = this.panelOpen; this.setMap(!!k.cr); this.start(game, k.a); if (open) this.openPanel(); }   // the friend who started the game switched between trip and free cruise
+    if (!this.synced) { this.synced = true; if (k.f && k.f.length) { k.f.forEach(i => { const q = this.items[i]; if (q && q.find) { q.gone = q.seen = 1; q.px = q.x; q.py = q.y; } }); RD_AREAS.forEach((A, a) => { if (this.found(a) >= A.n) this.open[a] = 1; }); } if (RD_AREAS[k.a] && k.a !== this.area) { if (!this.cruise && !this.seen.includes(k.a)) this.seen.push(k.a); this.travel(k.a); } }
     if (k.an != null && !!k.an !== this.animals && performance.now() - (this.askAt || -9999) > 1500) this.setAnimals(!!k.an);
     (k.e || []).forEach(i => { const q = this.items[i]; if (q && !q.find) this.easeOff(q); }); (k.x || []).forEach(i => { const q = this.critAll[i]; if (q) this.easeOff(q); });
     (k.f || []).forEach(i => { const q = this.items[i]; if (q && q.find && !q.gone) this.take(q, false); });
@@ -11165,6 +11215,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 document.getElementById("rdMapBtn").addEventListener("click", () => { initAudio(); sfx.pop(); if (road.on()) road.panelOpen ? road.closePanel() : road.openPanel(); });
 document.getElementById("rdHornBtn").addEventListener("click", () => { initAudio(); if (road.on()) road.horn(); });
 document.getElementById("rdClose").addEventListener("click", () => { sfx.pop(); road.closePanel(); });
+for (const [id, on] of [["rdTripBtn", false], ["rdCruiseBtn", true]]) document.getElementById(id).addEventListener("click", () => { initAudio(); sfx.pop(); road.setCruise(on, true); if (road.panelOpen) road.openPanel(); });
 document.getElementById("rdAnimals").addEventListener("click", () => { initAudio(); sfx.pop(); road.setAnimals(!road.animals, true); });
 document.getElementById("rdTradeYes").addEventListener("click", () => { initAudio(); road.pick(+document.getElementById("rdTrade").dataset.v); });
 document.getElementById("rdTradeNo").addEventListener("click", () => { document.getElementById("rdTrade").hidden = true; });
@@ -11177,6 +11228,7 @@ const mini = {
   // what to show: [from, to, landmarks [x, icon], height of the ground at x]
   view() {
     const g = game; if (!g.on) return null;
+    if (g.mode === "road" && road.cruise) return { a: 0, b: RD_END, marks: RD_AREAS.map((A, i) => [(i + 0.5) * RD_W, A.icon]), h: x => road.Y(x) / 400, col: "#8fc46a" };
     if (g.mode === "road") {
       const a = Math.max(0, road.area), A = RD_AREAS[a], x0 = a * RD_W, marks = road.finds(a).filter(q => q.gone).map(q => [q.px || q.x, A.find]);
       if (road.animals) marks.push([x0 + 1750, "🐾"]); marks.push([x0 + RD_W - 30, road.open[a] ? (a === RD_AREAS.length - 1 ? "🏁" : "🟢") : "🔒"]);
@@ -14500,10 +14552,12 @@ function pickGame(g, quiet) {
   document.querySelectorAll("#introCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; });
   if (g === "parkour") pkRow();
   if (g === "coin") cqRow();
-  document.getElementById("playLabel").textContent = GAMES[g][0];
+  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise)));
+  document.getElementById("playLabel").textContent = g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
   if (!quiet) sfx.pop();
 }
 document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
+document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; road.save(); pickGame("road"); }));
 document.getElementById("play").addEventListener("click", () => document.getElementById(GAMES[pickedGame][1]).click());
 pickGame(pickedGame, true);
 function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
