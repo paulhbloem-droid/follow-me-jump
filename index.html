@@ -8979,19 +8979,19 @@ const RD_TRICKS = {
 // How each vehicle sounds (Paul, 2026-12-30: realistic sounds that fit the vehicle). Nothing is downloaded: a short loop is worked out once
 // for each engine by adding up its real firing pulses (when each cylinder fires in a turn, and how its exhaust rings), then played faster or
 // slower with the revs. hz = engine cycles a second in the loop, fire = when each cylinder fires (0..1), amp = how hard, ring = the exhaust's
-// own notes, tau = how fast they die away, idle/top = slowest and fastest playing speed. air = tyre and wind noise.
+// own notes, tau = how fast they die away, pull = seconds of acceleration you hear (the game itself reaches top speed in half a second), idle/top = slowest and fastest playing speed. air = tyre and wind noise.
 const RD_SOUND = {
   skate: { roll: { ring: [170, 390, 850], tick: 2, tickHz: 1500, dull: 0.35 }, vol: 0.34, air: 0.1, airHz: 900 },
   scooter: { roll: { ring: [420, 1150, 2300], tick: 5, tickHz: 3200, dull: 0.6 }, vol: 0.2, air: 0.08, airHz: 1500 },
   bike: { roll: { ring: [240, 620, 1500], tick: 14, tickHz: 2600, dull: 0.25 }, vol: 0.1, click: 0.11, air: 0.09, airHz: 1200 },
-  ebike: { whine: { hz: 210, parts: [[1, 1], [2, 0.5], [6, 0.32], [7, 0.12]] }, idle: 0.25, top: 2.0, vol: 0.055, click: 0.06, air: 0.1, airHz: 1100, silent: 1 },
-  moto: { hz: 25, fire: [0, 0.4375], amp: [1, 0.86], ring: [92, 205, 470, 940], tau: 0.013, noise: 0.3, drive: 2.2, gears: 5, idle: 0.42, top: 2.3, vol: 0.32, lp: [900, 2500], air: 0.09, airHz: 1000 },
-  kart: { hz: 50, fire: [0, 0.5], amp: [1, 0.93], ring: [310, 760, 1480], tau: 0.0045, noise: 0.22, drive: 1.8, gears: 1, idle: 0.42, top: 2.4, vol: 0.17, lp: [1200, 3400], air: 0.09, airHz: 1300 },
-  mx: { whine: { hz: 330, parts: [[1, 1], [2, 0.62], [3, 0.3], [6, 0.42], [8, 0.25], [11, 0.12]] }, chain: 1, idle: 0.2, top: 2.5, vol: 0.12, air: 0.15, airHz: 700, silent: 1 },
-  police: { hz: 25, fire: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875], amp: [1, 0.78, 0.94, 0.7, 1, 0.74, 0.9, 0.84], ring: [78, 165, 330, 700], tau: 0.011, noise: 0.16, drive: 1.6, gears: 5, idle: 0.28, top: 1.75, vol: 0.24, lp: [750, 1700], air: 0.13, airHz: 800 },
-  fire: { hz: 12.5, fire: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], amp: [1, 0.9, 0.97, 0.88, 1, 0.92], ring: [56, 118, 240], tau: 0.02, noise: 0.2, clatter: 0.55, drive: 1.9, gears: 6, idle: 0.46, top: 1.45, vol: 0.32, lp: [1100, 2100], hum: [500, 2300, 0.012], air: 0.12, airHz: 500, brake: 1 },
-  monster: { hz: 20, fire: [0, 0.11, 0.25, 0.39, 0.5, 0.61, 0.76, 0.875], amp: [1, 0.5, 0.92, 0.34, 1, 0.68, 0.45, 0.88], ring: [62, 138, 300, 610], tau: 0.015, noise: 0.28, drive: 3, gears: 3, idle: 0.36, top: 2.0, vol: 0.36, lp: [900, 2400], hum: [420, 1700, 0.016], air: 0.12, airHz: 420, brake: 1 },
-  rocket: { jet: 1, idle: 0.6, top: 1.7, vol: 0.34, lp: [480, 2500], hum: [900, 3900, 0.014], air: 0.12, airHz: 1500 }
+  ebike: { pull: 2.2, whine: { hz: 210, parts: [[1, 1], [2, 0.5], [6, 0.32], [7, 0.12]] }, idle: 0.25, top: 2.0, vol: 0.085, click: 0.06, air: 0.1, airHz: 1100, silent: 1 },
+  moto: { pull: 3.2, hz: 25, fire: [0, 0.4375], amp: [1, 0.86], ring: [92, 205, 470, 940], tau: 0.013, noise: 0.3, drive: 2.2, gears: 5, idle: 0.42, top: 2.3, vol: 0.32, lp: [900, 2500], air: 0.09, airHz: 1000 },
+  kart: { pull: 2.2, hz: 50, fire: [0, 0.5], amp: [1, 0.93], ring: [310, 760, 1480], tau: 0.0045, noise: 0.22, drive: 1.8, gears: 1, idle: 0.42, top: 2.4, vol: 0.17, lp: [1200, 3400], air: 0.09, airHz: 1300 },
+  mx: { pull: 2.6, whine: { hz: 330, parts: [[1, 1], [2, 0.62], [3, 0.3], [6, 0.42], [8, 0.25], [11, 0.12]] }, chain: 1, idle: 0.2, top: 2.5, vol: 0.19, air: 0.15, airHz: 700, silent: 1 },
+  police: { pull: 3.4, hz: 25, fire: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875], amp: [1, 0.78, 0.94, 0.7, 1, 0.74, 0.9, 0.84], ring: [78, 165, 330, 700], tau: 0.011, noise: 0.16, drive: 1.6, gears: 5, idle: 0.28, top: 1.75, vol: 0.24, lp: [750, 1700], air: 0.13, airHz: 800 },
+  fire: { pull: 4.4, hz: 12.5, fire: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], amp: [1, 0.9, 0.97, 0.88, 1, 0.92], ring: [56, 118, 240], tau: 0.02, noise: 0.2, clatter: 0.55, drive: 1.9, gears: 6, idle: 0.46, top: 1.45, vol: 0.32, lp: [1100, 2100], hum: [500, 2300, 0.012], air: 0.12, airHz: 500, brake: 1 },
+  monster: { pull: 3.2, hz: 20, fire: [0, 0.11, 0.25, 0.39, 0.5, 0.61, 0.76, 0.875], amp: [1, 0.5, 0.92, 0.34, 1, 0.68, 0.45, 0.88], ring: [62, 138, 300, 610], tau: 0.015, noise: 0.28, drive: 3, gears: 3, idle: 0.36, top: 2.0, vol: 0.36, lp: [900, 2400], hum: [420, 1700, 0.016], air: 0.12, airHz: 420, brake: 1 },
+  rocket: { pull: 2.6, jet: 1, idle: 0.6, top: 1.7, vol: 0.34, lp: [480, 2500], hum: [900, 3900, 0.014], air: 0.12, airHz: 1500 }
 };
 const RD_LOOPS = {};
 function rdLoop(id, click) {
@@ -9827,19 +9827,24 @@ const road = {
       E.all.forEach(q => q.start());
     }
     const E = this.eng, T = ac.currentTime, g = game, u = Math.min(1.5, v / V.spd), rev = now < (this.revUntil || 0), quiet = this.panelOpen ? 0.0001 : 0, set = (p, x, k) => p.setTargetAtTime(Math.max(0.0001, x), T, k || 0.05);
-    let push = tornadoUntil > now || now < this.boostUntil || rev ? 1 : joyL.active ? Math.min(1, Math.abs(joyL.x)) : 0, r = u / 1.15;
+    let push = tornadoUntil > now || now < this.boostUntil || rev ? 1 : joyL.active ? Math.min(1, Math.abs(joyL.x)) : 0, load = 0, h = u;
+    if (D.pull) {   // the engine pulls hard from the start and keeps climbing for a few seconds; it winds down when you let go (Paul: we want to hear acceleration)
+      E.u = E.u || 0; if (push > 0.15 && u > E.u) { const step = dt / D.pull * (2.1 - 1.3 * Math.min(1, E.u)); load = Math.min(1, (u - E.u) * 2.5) * push; E.u = Math.min(u, E.u + step); } else E.u = Math.max(Math.min(u, E.u), E.u - dt * 1.3);
+      E.load = (E.load || 0) + (load - (E.load || 0)) * (1 - Math.exp(-dt * 12)); load = E.load; h = E.u;
+    }
+    let r = h / 1.15 + load * 0.08;
     if (D.gears > 1) {   // revs climb, then drop at each gear change
       const top = k => Math.pow((k + 1) / D.gears, 0.85) * 1.05;
-      if (E.gear < D.gears - 1 && u > top(E.gear) * 0.96 && g.ground) { E.gear++; E.shiftAt = now; } else if (E.gear > 0 && u < top(E.gear - 1) * 0.72) E.gear--;
-      r = u / top(E.gear); if (now - E.shiftAt < 130) push *= 0.15;
+      if (E.gear < D.gears - 1 && h > top(E.gear) * 0.96 && g.ground) { E.gear++; E.shiftAt = now; } else if (E.gear > 0 && h < top(E.gear - 1) * 0.72) E.gear--;
+      const lo = E.gear ? top(E.gear - 1) * 0.96 : 0, hi = top(E.gear) * 0.96; r = Math.max(0.2, E.gear ? 0.5 + 0.46 * (h - lo) / (hi - lo) : 0.96 * h / hi) + load * 0.08; if (now - E.shiftAt < 130) push *= 0.15, load *= 0.1;
     }
     if (!g.ground && push > 0.2 && !D.roll) r = Math.max(r, 0.55) + 0.2;   // wheels off the road: the engine spins up
     if (rev) r = 1;
-    E.rpm += (Math.min(1.2, r) - E.rpm) * (1 - Math.exp(-dt * (rev ? 9 : 7)));
+    E.rpm += (Math.min(1.2, r) - E.rpm) * (1 - Math.exp(-dt * (rev ? 9 : 14)));
     const R = E.rpm, roll = g.ground ? Math.min(1, u) : 0;
     set(E.s.playbackRate, D.roll ? 0.45 + u * 1.15 : D.idle + (D.top - D.idle) * R);
-    const lp = D.lp || [D.roll ? 900 : 1400, D.roll ? 4200 : 5200]; set(E.f.frequency, lp[0] + lp[1] * (D.roll ? u : R * (0.4 + 0.6 * push)));
-    let vol = D.roll ? Math.pow(roll, 0.8) * (0.85 + 0.15 * push) : D.silent ? Math.min(1, R * 2.2) * (0.35 + 0.65 * push) : 0.42 + 0.33 * push + 0.25 * R;
+    const lp = D.lp || [D.roll ? 900 : 1400, D.roll ? 4200 : 5200]; set(E.f.frequency, lp[0] + lp[1] * (D.roll ? u : Math.min(1.3, R * (0.35 + 0.45 * push) + load * 0.45)));
+    let vol = D.roll ? Math.pow(roll, 0.8) * (0.85 + 0.15 * push) : D.silent ? Math.min(1, R * 2.2 + load * 0.4) * (0.3 + 0.35 * push + 0.75 * load) : 0.4 + 0.2 * push + 0.2 * R + 0.5 * load;
     set(E.g.gain, quiet || D.vol * vol, D.roll ? 0.03 : 0.05);
     set(E.nf.frequency, D.airHz * (0.6 + 0.8 * u)); set(E.ng.gain, quiet || D.air * (roll * 0.75 + Math.min(1, u) * 0.25) * Math.min(1, u));
     if (E.c) { set(E.c.playbackRate, 0.3 + u * 1.5); set(E.cg.gain, quiet || (push < 0.15 && v > 45 ? D.click : 0.0001), 0.03); }   // stop pedalling and it ticks
