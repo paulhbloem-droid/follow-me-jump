@@ -7774,7 +7774,7 @@ const sky = {
 // ---------- Coin Quest: a side-scrolling platform challenge series ----------
 // Paul (2026-12-09) asked for a classic "bump the blocks, hop the pipes" platform series. This is our own take:
 // 5 worlds, each a bit harder. Bop lucky blocks from below for coins and power-ups, break bricks, hop down
-// warp pipes into hidden coin caves, bounce on silly critters (they just poof into sparkles), and ring
+// warp pipes into hidden coin caves, bounce on silly critters (they get dizzy, giggle, trot off and come back later), and ring
 // in at the goal pole. Kid-safe: critters only bump you back, and falling in a gap floats you back to the
 // last flag in a bubble. Co-op up to 4 by game code: team coins, Team blocks that pay out big when
 // everyone bops them together, Buddy boosts (bounce off a friend's head), and the world is cleared when
@@ -7786,7 +7786,7 @@ const CQ_HINT = {
   power: "A power block! Bop it for spring shoes or a rainbow shield.",
   team: "TEAM block! It pays out big when EVERY hero bops it at the same time.",
   blob: "A wobbly Blobby! Jump on its head to bop it, or use your power.",
-  beetle: "A Roly-Poly bug! Jump on it to make it curl up and poof away.",
+  beetle: "A Roly-Poly bug! Jump on it to make it dizzy. It giggles and trots off.",
   hopper: "Hoppy frog! Time your jump and land on top when it comes down.",
   spiky: "Prickles the hedgehog is too spiky to jump on. Jump over, or use your power!",
   bee: "Buzzy bee! Jump on it, or duck under it with a slide.",
@@ -8042,20 +8042,24 @@ const cq = {
     sfx.oof(); puff((g.x - game.cam) * S(), groundY() - (g.y + 40) * S(), 6);
     game.say(msg, 2200);
   },
+  // Paul's rule: nobody is ever killed. A bopped critter sees stars, giggles, trots off and comes back later, happy and well
+  dizzy(e) { e.alive = false; e.bopAt = performance.now(); e.runDir = game.x < e.x ? 1 : -1; this.sfx.stomp(); },
+  wake(e) { e.alive = true; e.bopAt = 0; e.backAt = performance.now(); e.t = 0; e.vy = 0; },
   bopLocal(e, mine) {
     if (!e.alive) return;
-    e.alive = false; e.bopAt = performance.now(); this.sfx.stomp();
+    this.dizzy(e);
     for (let k = 0; k < 10; k++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S());
+    const paid = e.paid;
     if (mine) {
-      if (net.role === "guest") { net.send({ t: "cqe", i: e.i }); this.tc++; this.relabel(); }
+      if (net.role === "guest") { net.send({ t: "cqe", i: e.i }); if (!e.paid) { this.tc++; this.relabel(); } }
       else this.bopHost(e.i);
-      if (!this.hinted.bopped) { this.hinted.bopped = 1; game.say("BOP! " + this.enName(e.k).replace(/^the /, "The ") + " poofed into sparkles. +1 coin!", 2200); }
-      this.pop(e.x, e.y + 60, "+1");
+      if (!this.hinted.bopped) { this.hinted.bopped = 1; game.say("BOP! " + this.enName(e.k).replace(/^the /, "The ") + " got dizzy, giggled and trotted off. +1 coin!", 2200); }
+      e.paid = 1; if (!paid) this.pop(e.x, e.y + 60, "+1");   // each critter gives its coin once
     }
   },
   bopHost(i) {
     const e = this.E[i]; if (!e) return;
-    if (e.alive) { e.alive = false; e.bopAt = performance.now(); this.sfx.stomp(); for (let k = 0; k < 8; k++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S()); }
+    if (e.alive) { this.dizzy(e); for (let k = 0; k < 8; k++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S()); }
     if (!e.paid) { e.paid = 1; this.tc++; this.bops++; this.relabel(); }
   },
   // ----- blocks -----
@@ -8112,7 +8116,7 @@ const cq = {
   givePower() {
     const now = performance.now(), shoes = Math.random() < 0.5;
     if (shoes) { this.springUntil = now + 15000; this.pop(game.x, game.y + 230, "👟 SPRING SHOES!"); game.say("Spring shoes! You jump extra high for a while.", 2600); }
-    else { this.shieldUntil = now + 10000; this.pop(game.x, game.y + 230, "🌈 RAINBOW SHIELD!"); game.say("Rainbow shield! Critters poof when they touch you.", 2600); }
+    else { this.shieldUntil = now + 10000; this.pop(game.x, game.y + 230, "🌈 RAINBOW SHIELD!"); game.say("Rainbow shield! Critters get the giggles and trot off when they touch you.", 2600); }
     this.sfx.power();
   },
   takeCoin(i, mine) {
@@ -8170,7 +8174,7 @@ const cq = {
     for (const e of this.E) {
       e.t += dt;
       if (!host) { if (e.nx != null) { e.x += (e.nx - e.x) * k8; e.y += (e.ny - e.y) * k8; } continue; }
-      if (!e.alive) continue;
+      if (!e.alive) { if (now - e.bopAt > 15000 && !bodies.some(b => Math.abs(b.x - e.x0) < 260)) { e.x = e.x0; e.y = e.y0; this.wake(e); } continue; }   // back again, fit as a fiddle
       if (!e.awake) { if (bodies.some(b => Math.abs(b.x - e.x) < 700)) e.awake = true; else continue; }
       if (e.k === "hopper") {
         if (e.y <= 0 && e.vy <= 0) { e.y = 0; e.vy = 0; if (e.t > 1.4) { e.t = 0; e.vy = 430; const tg = bodies.reduce((a, b) => Math.abs(b.x - e.x) < Math.abs(a.x - e.x) ? b : a); e.dir = tg.x < e.x ? -1 : 1; } }
@@ -8189,13 +8193,13 @@ const cq = {
     }
     for (let i = this.pops.length - 1; i >= 0; i--) if (now - this.pops[i].t > 1300) this.pops.splice(i, 1);
   },
-  // powers bop critters (the spiky ones too). They poof into sparkles, nobody gets hurt.
+  // powers bop critters (the spiky ones too). They get dizzy and trot off, and come back later: nobody gets hurt.
   ballHits(b) { return this.E.some(e => e.alive && Math.abs(e.x - b.x) < e.w / 2 + b.r && b.y > e.y - b.r && b.y < e.y + e.h + b.r); },
   applyPower(x, y, r) {
     let n = 0;
     for (const e of this.E) if (e.alive && Math.abs(e.x - x) < r && Math.abs(e.y - y) < r) { this.bopHost(e.i); n++; }
     if (n && net.role === "host") net.broadcast(net.worldMsg());
-    if (n) game.say(n > 1 ? "POW! " + n + " critters poofed into sparkles!" : "POW! Poof! +1 coin.", 1800);
+    if (n) game.say(n > 1 ? "POW! " + n + " critters got dizzy and trotted off giggling!" : "POW! It got the giggles and trotted off. +1 coin.", 1800);
   },
   fx(k, i, m) {
     const b = this.B[i]; if (!b) return;
@@ -8223,7 +8227,7 @@ const cq = {
   applyNet(k) {
     if (k.tc !== this.tc) { this.tc = k.tc; this.relabel(); }
     this.bops = k.bo || 0;
-    (k.e || []).forEach((v, i) => { const e = this.E[i]; if (!e) return; e.nx = v[0]; e.ny = v[1]; e.dir = v[3]; if (!v[2] && e.alive) { e.alive = false; e.bopAt = performance.now(); this.sfx.stomp(); for (let q = 0; q < 8; q++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S()); } });
+    (k.e || []).forEach((v, i) => { const e = this.E[i]; if (!e) return; e.nx = v[0]; e.ny = v[1]; e.dir = v[3]; if (v[2] && !e.alive && performance.now() - e.bopAt > 5000) { e.x = v[0]; e.y = v[1]; this.wake(e); } if (!v[2] && e.alive) { this.dizzy(e); for (let q = 0; q < 8; q++) sparkle((e.x - game.cam) * S(), groundY() - (e.y + 20) * S()); } });
     (k.b || []).forEach((v, i) => { const b = this.B[i]; if (!b) return; b.gone = v === "x"; b.plat.broken = b.gone; b.used = v === "u"; if (b.k === "M" && v !== "u" && v !== "x") b.n = +v; });
     (k.c || []).forEach(i => { this.got[i] = 1; });
     (k.d || []).forEach(id => this.done.add(id));
@@ -8359,10 +8363,14 @@ const cq = {
     }
   },
   drawEn(e, now) {
-    const s = S(), gy = groundY(), x = this.sx(e.x); if (x < -80 || x > W + 80) return;
-    let a = 1, sqz = 1;
-    if (!e.alive) { const u = (now - e.bopAt) / 450; if (u > 1) return; a = 1 - u; sqz = 1 - u * 0.75; }
-    const y = gy - e.y * s, wob = Math.sin(time * 8 + e.i) * 0.06, dir = e.dir || -1;
+    const s = S(), gy = groundY(); let x = this.sx(e.x); if (x < -80 || x > W + 80) return;
+    let a = e.backAt ? Math.min(1, (now - e.backAt) / 500) : 1, sqz = 1, hop = 0, dz = -1;
+    if (!e.alive) {   // squashy wobble and stars, a giggle, then off it trots
+      dz = (now - e.bopAt) / 1000; if (dz > 2.8) return;
+      const run = Math.max(0, dz - 1);
+      sqz = 1 - 0.4 * Math.max(0, 1 - dz / 0.5) * Math.abs(Math.cos(dz * 14)); a = Math.min(1, (2.8 - dz) / 0.5); x += e.runDir * run * 210 * s; hop = Math.abs(Math.sin(run * 9)) * 16;
+    }
+    const y = gy - (e.y + hop) * s, wob = Math.sin(time * 8 + e.i) * 0.06, dir = dz > 1 ? e.runDir : e.dir || -1;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(dir * s, s * sqz); ctx.lineJoin = "round";
     ctx.strokeStyle = "#23304a"; ctx.lineWidth = 2.2;
     const eyes = (ex, ey, r, look) => { for (const k of [-1, 1]) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex + k * r * 1.1, ey, r, r * 1.2, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#23304a"; ctx.beginPath(); ctx.arc(ex + k * r * 1.1 + (look || 2), ey + 1, r * 0.5, 0, 7); ctx.fill(); } };
@@ -8404,6 +8412,12 @@ const cq = {
       ctx.beginPath(); ctx.arc(16, -17, 7, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(18, -19, 2.4, 0, 7); ctx.fill();
     }
     ctx.restore();
+    if (dz >= 0) {
+      ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const top = y - (e.h + 16) * s;
+      if (dz < 1.1) { ctx.font = Math.round(15 * s) + "px system-ui"; for (let k = 0; k < 3; k++) { const an = time * 6 + k * 2.09; ctx.fillText("⭐", x + Math.cos(an) * 24 * s, top + Math.sin(an) * 6 * s); } }
+      else { ctx.font = "800 " + Math.round(15 * s) + "px 'Baloo 2', Nunito, sans-serif"; ctx.lineWidth = 4; ctx.strokeStyle = "#23304a"; ctx.fillStyle = "#fff"; ctx.strokeText("Hee hee!", x, top); ctx.fillText("Hee hee!", x, top); }
+      ctx.restore();
+    }
   },
   drawPole(now) {
     const P = this.pole; if (!P) return;
