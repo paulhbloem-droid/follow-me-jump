@@ -1309,8 +1309,8 @@ const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt";
 const pinHash = pin => { let h = 2166136261; for (const c of "fmj-floyd:" + pin) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 let floydOpen = false;
 try { floydOpen = localStorage.getItem("fmj-floyd-key") === FLOYD_PIN_HASH; } catch (e) {}
-const heroLocked = h => h === "floyd" && !floydOpen;
-let hero = "floyd";
+const heroLocked = h => h === "floyd" && !floydOpen, switchTo = h => { const n = nextHero(h); return heroLocked(n) ? nextHero(n) : n; };   // switchTo: who the Switch button brings next
+let hero = "floyd", artReady = false;
 try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
 if (heroLocked(hero)) hero = "nia";
 const pinLock = document.getElementById("pinLock"), pinDots = document.getElementById("pinDots"), pinMsg = document.getElementById("pinMsg");
@@ -1348,12 +1348,13 @@ function setHero(h) {
   if (window.arcsReady) drawArcs();
   const be = document.getElementById("ballEdit"); if (be) be.hidden = h !== "floyd";
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
+  if (artReady) { tidyHeroes(); setTimeout(() => { if (hero === h) warmHero(switchTo(h)); }, 150); }
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
 // ☰ menu (upright phones): opens and closes the folded-away bar buttons; picking one closes it again
 document.getElementById("menuBtn").addEventListener("click", e => { e.stopPropagation(); const o = document.body.classList.toggle("menuOpen"); e.currentTarget.setAttribute("aria-expanded", o); sfx.pop && sfx.pop(); });
 ["heroBtn", "camBtn", "setBtn", "modeBtn", "gamesBtn"].forEach(id => document.getElementById(id).addEventListener("click", () => { document.body.classList.remove("menuOpen"); document.getElementById("menuBtn").setAttribute("aria-expanded", false); }));
-document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
+document.getElementById("heroBtn").addEventListener("click", () => { setHero(switchTo(hero)); initAudio(); sfx.pop(); });
 setHero(hero);
 const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
@@ -1389,7 +1390,7 @@ function ballPhase(now) {
   const u = Math.min(1, el / flipT()), a = Math.max(0, Math.min(1, (u - 0.1) / 0.8));
   return Object.assign({ el, u, a, turns: DOUBLE_FLIP[hero] ? 2 : 1, land: u >= 0.9 ? (u - 0.9) / 0.1 : -1, takeoff: u < 0.1 ? u / 0.1 : -1 }, ballCurve(a));
 }
-const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
+const state = { name: "idle", dir: 1, since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null, tornadoUntil = 0;
 // player score: tricks and powers give a few points, rescues, gems, gears, photos and wins give lots. Friends' scores show too.
 let score = 0, scoreShown = "";
@@ -1482,7 +1483,7 @@ const groundY = () => game.on && game.mode === "road" ? road.ground() : H * 0.7;
 const charX = () => game.on ? (game.x - game.cam) * S() : W * 0.4;
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360)) * (game.on && game.mode === "road" ? road.zoom() : 1);
 let worldX = 0, speed = 0, time = 0;
-const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
+const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null, superjump: null, air: null };   // how fast the free-play world scrolls in each state; null and anything not listed (crouch, ride) slow down to a stop
 
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
@@ -1997,7 +1998,8 @@ function pauldron(x, y, back) {
 const niaSets = {};   // one per outfit, loaded only when that Nia is first drawn, to save memory on tablets
 function niaSet(id) {
   let N = niaSets[id];
-  if (!N) { N = niaSets[id] = { img: new Image() }; N.img.src = NIA_ART[id === "niablack" ? 1 : 0]; }
+  if (!N) { N = niaSets[id] = { img: new Image(), t0: performance.now() }; N.img.src = NIA_ART[id === "niablack" ? 1 : 0]; }
+  N.used = performance.now();
   if (!N.img.complete || !N.img.naturalWidth) return null;
   if (!N.far) {   // far leg and arm: the same parts in shade
     N.far = {};
@@ -2139,11 +2141,42 @@ const REAL_PARTS = {
   /*ART ptero*/ ptero: {"hand":[2,2,88,186,-3.5,-3.5,12.5,26.5],"body":[93,2,348,174,-26,-17,58,29],"crest":[444,2,252,162,-37,-18,42,27],"arm":[699,2,63,154,-4,-4,9,22],"shin":[765,2,71,148,-5.76,-4.48,10.88,22.68],"thigh":[2,191,122,137,-9.32,-4.16,18.64,21],"skull":[127,191,434,136,-9,-11,51,16],"skullBlink":[2,331,434,136,-9,-11,51,16],"neck":[439,331,174,108,-7,-9,29,18],"jaw":[2,470,366,68,-5,-1,43,8],"foot":[371,470,154,60,-5,-3.5,22,8.5],"finger":[2,541,402,36,-3,-3,67,6]},
 };
 const artUrl = id => "art/" + id + ".webp";
-const realSets = {};
+const realSets = {}, artFiles = {}, artFailed = {};   // artFiles: the small packed files, fetched quietly in the background. Unpacking one takes far more memory, so only the heroes in use and the next one are unpacked
+// is this hero's realistic picture ready to draw? While it is on its way a puff of sparkles shows, never the old cartoon. The cartoon is only a last resort, with no signal
+function heroPicReady(h) {
+  if (h === "dino") return dinoReady() || !!dinoImg.complete;
+  const N = isNiaHero(h) ? niaSet(h) : REAL_PARTS[h] ? realSet(h) : 1; if (N || artFailed[h]) return true;
+  const w = (isNiaHero(h) ? niaSets : realSets)[h]; return !!w && !isNiaHero(h) && performance.now() - w.t0 > 6000;
+}
+function warmHero(h) {   // get a hero's picture unpacked before it is needed
+  if (h === "dino" || heroPicReady(h)) return;
+  const w = (isNiaHero(h) ? niaSets : realSets)[h]; if (w && w.img.decode) w.img.decode().then(() => heroPicReady(h)).catch(() => {});
+}
+function tidyHeroes() {   // let go of pictures nobody has used for a while
+  const now = performance.now(), n1 = switchTo(hero);
+  for (const all of [niaSets, realSets]) for (const id in all) if (id !== hero && id !== n1 && all[id].img.complete && now - all[id].used > 4000) delete all[id];
+}
+async function fetchArt() {
+  if (navigator.connection && navigator.connection.saveData) return;
+  for (const id of [switchTo(hero), ...HERO_ORDER]) {
+    if (!REAL_PARTS[id] || artFiles[id] || /^data:/.test(artUrl(id))) continue;
+    try { const q = await fetch(artUrl(id)); if (q.ok) artFiles[id] = URL.createObjectURL(await q.blob()); } catch (e) { return; }
+  }
+}
+artReady = true;
+setTimeout(() => { warmHero(switchTo(hero)); fetchArt(); }, 1200);
+function heroPuff(now) {   // the magic moment while a hero arrives
+  const s = S() * 1.15, x = charX(), y = groundY() - pose.y * S() - 62 * s; ctx.save();
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 62 * s); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(0.5, "rgba(255,240,180,.4)"); g.addColorStop(1, "rgba(255,240,180,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 62 * s, 0, 7); ctx.fill(); ctx.fillStyle = "#ffd23f";
+  for (let i = 0; i < 8; i++) { const a = now / 260 + i * Math.PI / 4, q = (30 + 14 * Math.sin(now / 180 + i * 2)) * s, z = (3 + 2 * Math.sin(now / 120 + i)) * s, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q * 1.3; ctx.beginPath(); ctx.moveTo(X, Y - z * 1.6); ctx.lineTo(X + z * 0.5, Y); ctx.lineTo(X, Y + z * 1.6); ctx.lineTo(X - z * 0.5, Y); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
 function realSet(id) {
   if (!REAL_PARTS[id]) return null;
   let N = realSets[id];
-  if (!N) { N = realSets[id] = { img: new Image() }; N.img.onerror = () => setTimeout(() => { delete realSets[id]; }, 8000); N.img.src = artUrl(id); }   // no signal: try again in a while
+  if (!N) { N = realSets[id] = { img: new Image(), t0: performance.now() }; N.img.onload = () => { delete artFailed[id]; }; N.img.onerror = () => { artFailed[id] = 1; delete artFiles[id]; setTimeout(() => { delete realSets[id]; }, 8000); }; N.img.src = artFiles[id] || artUrl(id); }   // no signal: try again in a while
+  N.used = performance.now();
   if (!N.img.complete || !N.img.naturalWidth) return null;
   if (!N.far) { N.far = {}; for (const n of REAL_FAR) if (REAL_PARTS[id][n]) N.far[n] = niaTint(N.img, REAL_PARTS[id][n], "rgba(26,22,36,.38)"); }   // far leg and arm: the same parts in shade
   return N;
@@ -2158,10 +2191,10 @@ function realPart(N, id, n, far) {
 // rest: where the points would hang if nothing moved, in the coordinates being drawn in now. They swing in the world, so running, jumping,
 // landing, turning round and riding all throw them about. Longer hair is looser at the tip. Kept per hero in state.flex, so friends' hair swings too.
 function springy(F, key, rest, o) {
-  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c, u = DPR * S(), cam = (game.on ? game.cam : worldX / S()) * u, n = rest.length; if (Math.abs(det) < 1e-6) return rest;
-  const R = rest.map(([x, y]) => [(m.a * x + m.c * y + m.e + cam) / u, (m.b * x + m.d * y + m.f) / u]), all = F.springs || (F.springs = {});
+  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c, u = DPR * S(), cam = (game.on ? game.cam : worldX / S()) * u, n = rest.length; if (!(Math.abs(det) > 1e-6)) return rest;
+  const R = rest.map(([x, y]) => [(m.a * x + m.c * y + m.e + cam) / u, (m.b * x + m.d * y + m.f) / u]), all = F.springs || (F.springs = {}); if (!R.every(q => Number.isFinite(q[0] + q[1]))) return rest;   // never let one bad number into the springs, it would stay there
   let H = all[key]; const moved = H ? Math.hypot(R[0][0] - H.R[0][0], R[0][1] - H.R[0][1]) : 0, gap = H ? time - H.at : 0;
-  if (!H || H.p.length !== n || gap > 0.25 || gap < 0 || moved > 90) H = all[key] = { at: time, R, p: R.map(q => q.slice()), v: R.map(() => [0, 0]) };   // just appeared, or jumped to somewhere else
+  if (!H || H.p.length !== n || !Number.isFinite(H.p[n - 1][0] + H.p[n - 1][1]) || gap > 0.25 || gap < 0 || moved > 90) H = all[key] = { at: time, R, p: R.map(q => q.slice()), v: R.map(() => [0, 0]) };   // just appeared, or jumped to somewhere else
   let P = H.p;
   if (gap > 0 && H.at !== time) {
     const k = Math.ceil(gap * 120), h = gap / k, vx = (R[0][0] - H.R[0][0]) / gap, vy = (R[0][1] - H.R[0][1]) / gap, len = R.map((q, i) => i ? Math.hypot(q[0] - R[i - 1][0], q[1] - R[i - 1][1]) : 0);
@@ -4314,6 +4347,7 @@ function spinWhoosh(now) {   // swirling streaks around a hero spinning in a bal
   ctx.restore();
 }
 function drawAnyHero(now) {
+  if (!heroPicReady(hero)) { heroPuff(now); return; }
   spinWhoosh(now);
   if (tornadoOn(now)) { drawTornado(now); return; }
   if (state.name === "run" && tornadoUntil > now) boostTrail(now);
@@ -13724,7 +13758,7 @@ function drawFrame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayUp(now); freePlayJoy(now);
-    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
+    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : state.name in SPEED ? SPEED[state.name] : 0) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * (iceGround.at(pete.heroU()) && pose.y < 4 ? 0.7 : 3)));   // slippery on Floyd's ice
     worldX += speed * dt * S();
   }
