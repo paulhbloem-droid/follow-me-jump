@@ -290,6 +290,9 @@ body.ss.net #ssPanel { bottom: calc(var(--base) + 84px); }
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 #parcR .pb { background: #e3d4ff; }
+.pb.o { width: 48px; height: 48px; margin: -24px 0 0 -24px; border-width: 2.5px; background: #fff3c4; }
+#parcR .pb.o { background: #f1eaff; }
+.pb.o .ic { font-size: 21px; } .pb.o .lb { font-size: 7.5px; max-width: 44px; }
 .pb .ic { font-size: 25px; line-height: 1; pointer-events: none; }
 .pb .lb { font-size: 8.5px; line-height: 1; font-weight: 800; max-width: 52px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 .pb.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
@@ -4239,21 +4242,24 @@ function freePlayUp(now) {
   upWas = up;
 }
 let freeLUp = false;
-// ---------- power buttons: 3 big buttons curling over each joystick, the hero's first 6 powers (main power first) ----------
+// ---------- power buttons: 3 big buttons curling over each joystick (the hero's first 6 powers, main power first),
+// and a second, outer arc of 4 smaller buttons each side for the rest (Paul, 2026-12-30: Max missed his other powers) ----------
 const ARC_L = [-118, -77, -36], ARC_R = [-62, -103, -144];   // degrees round each stick, starting from the outside edge
-const arcPowers = () => [...new Set([DEFAULT_POWER[hero], ...POWERS[hero].map(p => p[0])].filter(id => id && POWERS[hero].some(p => p[0] === id)))].slice(0, 6);
+const ARC2_L = [-111, -93, -75, -57], ARC2_R = [-69, -87, -105, -123];   // outer arc, kept clear of the screen edge and the middle
+const arcPowers = () => [...new Set([DEFAULT_POWER[hero], ...POWERS[hero].map(p => p[0])].filter(id => id && POWERS[hero].some(p => p[0] === id)))].slice(0, 14);
 const pwIcon = id => (FX[id] && FX[id].icon) || ICON[id] || "✨";
 const pwName = id => (POWERS[hero].find(p => p[0] === id) || [id, id])[1];
 function drawArcs() {
   const ids = arcPowers();
-  [["parcL", ARC_L, 0], ["parcR", ARC_R, 3]].forEach(([el, angs, o]) => {
-    const box = document.getElementById(el); box.textContent = "";
+  document.getElementById("parcL").textContent = ""; document.getElementById("parcR").textContent = "";
+  [["parcL", ARC_L, 0, 98, ""], ["parcR", ARC_R, 3, 98, ""], ["parcL", ARC2_L, 6, 160, " o"], ["parcR", ARC2_R, 10, 160, " o"]].forEach(([el, angs, o, R, cls]) => {
+    const box = document.getElementById(el);
     angs.forEach((a, k) => {
       const id = ids[o + k]; if (!id) return;
       const t = a * Math.PI / 180, b = document.createElement("button");
-      b.className = "pb"; b.dataset.power = id; b.setAttribute("aria-label", pwName(id));
+      b.className = "pb" + cls; b.dataset.power = id; b.setAttribute("aria-label", pwName(id));
       b.innerHTML = '<span class="ic">' + pwIcon(id) + '</span><span class="lb">' + pwName(id) + '</span>';
-      b.style.left = (66 + Math.cos(t) * 98) + "px"; b.style.top = (66 + Math.sin(t) * 98) + "px";
+      b.style.left = (66 + Math.cos(t) * R) + "px"; b.style.top = (66 + Math.sin(t) * R) + "px";
       b.addEventListener("pointerdown", e => { e.preventDefault(); initAudio(); b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); manualAct(null, id); });
       b.addEventListener("contextmenu", e => e.preventDefault());
       box.appendChild(b);
