@@ -630,7 +630,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
     </div>
     <div class="opt" data-for="road" hidden>
       <p class="sect">Pick a way to play</p>
-      <div class="pick" role="group" aria-label="Road trip or free cruise">
+      <div class="pick pets" role="group" aria-label="Road trip or free cruise">
         <button class="pchoice rchoice" data-cruise="0" aria-pressed="true"><i aria-hidden="true">🧸</i>Road trip</button>
         <button class="pchoice rchoice" data-cruise="1" aria-pressed="false"><i aria-hidden="true">🧭</i>Free cruise</button>
       </div>
@@ -10622,7 +10622,7 @@ const road = {
     const on = !off && this.on(), air = this.air0;
     const L = document.getElementById("joyL"); if (on && !L.querySelector(".jl-d")) { const e = document.createElement("span"); e.className = "jl jl-d"; L.appendChild(e); }
     const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (on && e.dataset.was == null) e.dataset.was = e.innerHTML; if (!on && e.dataset.was == null) return; const v = on ? t : e.dataset.was; if (!on) delete e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
-    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
+    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyL", "l", "Drive"); lab("joyL", "r", "Drive"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
   },
   horn(quiet) {
     const V = this.V(), now = performance.now(), g = game; if (now < this.hornAt) return; this.hornAt = now + (V.siren ? 2200 : 500);
@@ -11016,7 +11016,7 @@ const road = {
   netState() { const now = performance.now(); return { a: Math.max(0, this.area), an: this.animals ? 1 : 0, cr: this.cruise ? 1 : 0, e: this.items.filter(q => q.eased).map(q => q.id), x: this.critAll.filter(q => q.eased).map(q => q.i), b: this.items.filter(q => q.k === "bar" && !q.crate && q.gone && !q.eased).map(q => q.id), c: this.cross.filter(q => q.st === 1).map(q => [q.i, Math.round(now - q.t0)]), f: this.items.filter(q => q.find && q.gone).map(q => q.id), clr: this.cleared ? 1 : 0 }; },
   applyNet(k) {
     if (!!k.cr !== this.cruise) { const open = this.panelOpen; this.setMap(!!k.cr); this.start(game, k.a); if (open) this.openPanel(); }   // the friend who started the game switched between trip and free cruise
-    if (!this.synced) { this.synced = true; if (k.f && k.f.length) { k.f.forEach(i => { const q = this.items[i]; if (q && q.find) { q.gone = q.seen = 1; q.px = q.x; q.py = q.y; } }); RD_AREAS.forEach((A, a) => { if (this.found(a) >= A.n) this.open[a] = 1; }); } if (RD_AREAS[k.a] && k.a !== this.area) { if (!this.seen.includes(k.a)) this.seen.push(k.a); this.travel(k.a); } }
+    if (!this.synced) { this.synced = true; if (k.f && k.f.length) { k.f.forEach(i => { const q = this.items[i]; if (q && q.find) { q.gone = q.seen = 1; q.px = q.x; q.py = q.y; } }); RD_AREAS.forEach((A, a) => { if (this.found(a) >= A.n) this.open[a] = 1; }); } if (RD_AREAS[k.a] && k.a !== this.area) { if (!this.cruise && !this.seen.includes(k.a)) this.seen.push(k.a); this.travel(k.a); } }
     if (k.an != null && !!k.an !== this.animals && performance.now() - (this.askAt || -9999) > 1500) this.setAnimals(!!k.an);
     (k.e || []).forEach(i => { const q = this.items[i]; if (q && !q.find) this.easeOff(q); }); (k.x || []).forEach(i => { const q = this.critAll[i]; if (q) this.easeOff(q); });
     (k.f || []).forEach(i => { const q = this.items[i]; if (q && q.find && !q.gone) this.take(q, false); });
