@@ -434,6 +434,29 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
   body.net:not(.menu):not(.ss) #notice { bottom: calc(var(--base) + 10px); }
   body.net:not(.ss):not(.menu) #talk { bottom: calc(var(--base) + 200px); }
 }
+
+/* Paul (2026-12-30) picked "see-through" for upright phones, to give more room to play: no bottom bar (its buttons fold into a ☰ menu
+   in the top-left corner; buttons a game needs right now, like Ride, Photo or Horn, stay showing under it), faint see-through sticks
+   on the ground, and the powers as a row of round icons just above the sticks. */
+#menuBtn { display: none; }
+@media (max-width: 699px) and (orientation: portrait) {
+  :root { --foot: 0px; }
+  #menuBtn { display: flex; }
+  .side { top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: auto; left: max(10px, env(safe-area-inset-left, 0px)); right: auto; height: auto; width: auto;
+    flex-direction: column; align-items: flex-start; padding: 0; gap: 6px; background: none; border: 0; z-index: 8; }
+  .side .sbtn { flex: none; width: 44px; height: 44px; border-radius: 13px; } .side .sbtn .ic { font-size: 19px; } .side .sbtn .lb { font-size: 8px; }
+  .hud, .tray { padding-left: max(60px, env(safe-area-inset-left, 0px)); padding-right: max(60px, env(safe-area-inset-right, 0px)); }   /* clear of the menu column */
+  body:not(.menuOpen) #heroBtn, body:not(.menuOpen) #camBtn, body:not(.menuOpen) #setBtn, body:not(.menuOpen) #modeBtn, body:not(.menuOpen) #gamesBtn { display: none; }
+  body.menuOpen #menuBtn { background: var(--hero, #ffe08a); }
+  .joy { width: 120px; height: 120px; bottom: calc(env(safe-area-inset-bottom, 0px) * 0.6 + 10px); background: rgba(255,255,255,.12); border: 2.5px solid rgba(255,255,255,.6); }
+  .joy .knob { width: 52px; height: 52px; margin: -26px 0 0 -26px; opacity: .88; }
+  .joy .jl { font-size: 11px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .hotbar { bottom: calc(env(safe-area-inset-bottom, 0px) * 0.6 + 136px); padding: 3px 6px; gap: 7px; background: transparent; }
+  .pb { width: 52px; height: 52px; border-radius: 50%; } .pb .ic { font-size: 25px; } .pb .lb { display: none; }
+  .pb:nth-child(odd) { background: rgba(255,224,138,.92); } .pb:nth-child(even) { background: rgba(227,212,255,.92); }
+  #talk { bottom: calc(env(safe-area-inset-bottom, 0px) * 0.6 + 40px); }
+  body.ss #talk, #ssCamBox, #ssPanel { bottom: calc(env(safe-area-inset-bottom, 0px) * 0.6 + 10px); }
+}
 </style>
 
 </head><body>
@@ -468,6 +491,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 </div>
 
 <div id="side" class="side">
+  <button id="menuBtn" class="sbtn" aria-label="Menu" aria-expanded="false"><span class="ic">☰</span><span class="lb">Menu</span></button>
   <button id="powerBtn" class="sbtn powersToggle" aria-expanded="false" aria-label="Powers" hidden><span class="ic">⚡</span><span class="lb">Powers</span></button>
   <button id="heroBtn" class="sbtn" aria-label="Switch hero"><span class="ic">🔄</span><span class="lb">Switch</span></button>
   <button id="camBtn" class="sbtn" aria-label="Camera"><span class="ic">📷</span><span class="lb">Camera</span></button>
@@ -1325,6 +1349,9 @@ function setHero(h) {
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
 }
 document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
+// ☰ menu (upright phones): opens and closes the folded-away bar buttons; picking one closes it again
+document.getElementById("menuBtn").addEventListener("click", e => { e.stopPropagation(); const o = document.body.classList.toggle("menuOpen"); e.currentTarget.setAttribute("aria-expanded", o); sfx.pop && sfx.pop(); });
+["heroBtn", "camBtn", "setBtn", "modeBtn", "gamesBtn"].forEach(id => document.getElementById(id).addEventListener("click", () => { document.body.classList.remove("menuOpen"); document.getElementById("menuBtn").setAttribute("aria-expanded", false); }));
 document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
 setHero(hero);
 const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
@@ -9721,6 +9748,12 @@ const maze = {
       const row = document.querySelector(".hudrow"), r = row ? row.getBoundingClientRect() : null;
       const first = row && [...row.children].find(c => c.offsetWidth); const fl = first ? first.getBoundingClientRect().left : W / 2 - 60;
       ox = Math.max(12, fl - 10 - (gx * 4 + 6) + 8); oy = r ? r.top + r.height / 2 - (gy2 * 3 + 22) / 2 + 6 : 40;
+      const mb = document.getElementById("menuBtn"), mr = mb && mb.offsetWidth ? mb.getBoundingClientRect() : null;
+      if (mr && ox - 8 < mr.right + 6) {   // the ☰ menu is in the top-left corner: the map goes on the right of the name instead
+        const last = row && [...row.children].reverse().find(c => c.offsetWidth); const lr = last ? last.getBoundingClientRect().right : W / 2 + 60;
+        ox = Math.min(W - 12 - (gx * 4 + 6) + 8, lr + 18);
+        const act = document.getElementById("action"); if (act) oy = Math.max(oy, act.getBoundingClientRect().bottom + 12);
+      }
     }
     ctx.save();
     ctx.fillStyle = "rgba(20,14,10,.72)"; ctx.strokeStyle = "rgba(255,240,200,.6)"; ctx.lineWidth = 2;
