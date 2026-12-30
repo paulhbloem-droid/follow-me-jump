@@ -3781,13 +3781,13 @@ const FXK = {
     if (d.sp === "dig") { for (let i = 0; i < fxN(18); i++) { const q = fxRnd(i + 5), t = (time * (1.2 + q * 0.6) + q * 5) % 1, vx = 60 + 130 * fxRnd(i + 25), z = (5 + 10 * fxRnd(i + 45)) * s; stamp(FXT.stone(i % 2 ? "#7a5128" : "#96683a", i), o.x - (10 + vx * t) * s, base - (150 * (0.6 + q * 0.7) * t - 150 * t * t) * s, z, z * 0.85, t * 9 + i, 1.5 - t * 1.4); } mist(o.x - 60 * s, base - 20 * s, 60 * s, 22 * s, "#b79568", 8, 0.45, 1.5); }   // dirt flying out behind
   },
   cloud(o, d, s, el, k) {   // thick billows that roll and drift
-    const n = fxN(26), sand = d.label === "DUST CLOUD!", c = fxRgb(d.c), lo = mixRgb(c, [30, 26, 40], 0.3).map(Math.round), hi = mixRgb(c, [255, 255, 255], 0.28).map(Math.round), g = k * (2 - k);
-    if (d.label === "POISON CLOUD!") shine(d.c, o.x + 30 * s, o.y, 150 * s * g, 0.3);
+    const n = ANDROID ? 12 : 26, big = ANDROID ? 1.22 : 1, sand = d.label === "DUST CLOUD!", c = fxRgb(d.c), lo = mixRgb(c, [30, 26, 40], 0.3).map(Math.round), hi = mixRgb(c, [255, 255, 255], 0.28).map(Math.round), g = k * (2 - k);
+    if (d.label === "POISON CLOUD!" && !ANDROID) shine(d.c, o.x + 30 * s, o.y, 150 * s * g, 0.3);
     for (let i = 0; i < n; i++) {
-      const q = fxRnd(i + 1), a = i * 2.4 + time * (0.25 + 0.3 * q), r = Math.sqrt((i + 0.5) / n) * 130 * s * g, x = o.x + 34 * s * g + Math.cos(a) * r * 1.15, y = Math.min(o.base - 12 * s, o.y + 14 * s + Math.sin(a) * r * 0.62 - 8 * s * el), z = (56 + 44 * q) * s * (0.45 + 0.55 * g);
+      const q = fxRnd(i + 1), a = i * 2.4 + time * (0.25 + 0.3 * q), r = Math.sqrt((i + 0.5) / n) * 130 * s * g, x = o.x + 34 * s * g + Math.cos(a) * r * 1.15, y = Math.min(o.base - 12 * s, o.y + 14 * s + Math.sin(a) * r * 0.62 - 8 * s * el), z = (56 + 44 * q) * s * (0.45 + 0.55 * g) * big;
       stamp(FXT.puff(i % 3 ? c : i % 2 ? lo : hi, i), x, y, z * 1.15, z, a * 0.5, sand ? 0.5 : 0.56);
     }
-    for (let i = 0; i < 9; i++) { const t = (time * 0.4 + i * 0.111) % 1, a = i * 2.1; stamp(FXT.puff(hi, i), o.x + (20 + Math.cos(a) * 90) * s + Math.sin(t * 5 + i) * 9 * s, o.y - (20 + 95 * t) * s, (14 + 34 * t) * s, (14 + 30 * t) * s, a + t * 2, 0.42 * Math.sin(t * Math.PI)); }   // wisps curling off the top
+    for (let i = 0; i < 9; i += ANDROID ? 2 : 1) { const t = (time * 0.4 + i * 0.111) % 1, a = i * 2.1; stamp(FXT.puff(hi, i), o.x + (20 + Math.cos(a) * 90) * s + Math.sin(t * 5 + i) * 9 * s, o.y - (20 + 95 * t) * s, (14 + 34 * t) * s, (14 + 30 * t) * s, a + t * 2, 0.42 * Math.sin(t * Math.PI)); }   // wisps curling off the top
   },
   swirl(o, d, s, el, k) {
     const water = d.snd === "wave", tail = /^(tailwhip|tailspin)$/.test(o.id), wind = !water, y = o.base + 2 * s, out = clamp01((2.5 - el) / 0.4), g = k * (2 - k);
@@ -13739,7 +13739,7 @@ function drawFrame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayUp(now); freePlayJoy(now);
-    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
+    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name] || 0) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * (iceGround.at(pete.heroU()) && pose.y < 4 ? 0.7 : 3)));   // slippery on Floyd's ice
     worldX += speed * dt * S();
   }
