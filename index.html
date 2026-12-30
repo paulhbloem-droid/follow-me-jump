@@ -3993,7 +3993,7 @@ function stepBalls(dt, now) {
     const hit = game.on && game.ballHits(b);
     if (hit || b.t > 1.3) {
       boomAt(b.x, b.y, b.power, b.style);
-      if (game.on) game.blast(b.x, b.y, b.power, 70 + b.power * 40);
+      if (game.on) { game.blast(b.x, b.y, b.power, 70 + b.power * 40); impact.burst(b, 70 + b.power * 40); }
       balls.splice(i, 1); continue;
     }
     drawEnergyBall(toScreenX(b.x), groundY() - b.y * S(), b.r * S(), b.style, time + i, 1);
@@ -4400,7 +4400,7 @@ document.querySelectorAll(".pchoice").forEach(b => {
   b.addEventListener("click", () => { petMode = b.dataset.pets; try { localStorage.setItem("fmj-pets", petMode); } catch (e) {} document.querySelectorAll(".pchoice").forEach(c => c.setAttribute("aria-pressed", String(c === b))); });
 });
 const CAT_COLORS = [["#f2a65a", "#c46a1e"], ["#7d7d85", "#4a4a52"], ["#f4efe6", "#c9bfb0"], ["#2b2b2b", "#555"], ["#d9b38c", "#8a6a4a"]];
-const SNACK_LOOK = { dog: "bone", cat: "fish" };
+const SNACK_LOOK = { dog: "bone", cat: "cheese" };
 const PUP_COLORS = [["#c98a4b", "#8a5a2b"], ["#f2f2f2", "#9a9a9a"], ["#2b2b2b", "#555"], ["#e8c27a", "#b88a3a"], ["#a0522d", "#5e2f17"], ["#d9d0c7", "#7d6e62"]];
 const LAMB_COLORS = [["#fbf8f0", "#2b2b2b"], ["#f3ead8", "#3a2a20"], ["#fffdf8", "#5a4636"], ["#ece6da", "#1d1d1d"]];   // [wool, face and legs]
 const CHICK_COLORS = [["#fffaf0", "#e2d4bf"], ["#c8743a", "#8a4a1e"], ["#f2d27a", "#c99a3a"], ["#4a4a4a", "#262626"], ["#e8e2d6", "#9a8f80"]];
@@ -4411,7 +4411,7 @@ const BUNNY_COLORS = [["#f4f2ee", "#dcd3c8"], ["#b9895c", "#8a6038"], ["#8a8a92"
 // every animal you can rescue: what it's called, what it says, its sound, colours and favourite snack
 const PETS = {
   dog: { one: "puppy", many: "puppies", says: "Woof!", snd: "bark", cols: PUP_COLORS, snack: "bone" },
-  cat: { one: "kitten", many: "kittens", says: "Meow!", snd: "meow", cols: CAT_COLORS, snack: "fish" },
+  cat: { one: "kitten", many: "kittens", says: "Meow!", snd: "meow", cols: CAT_COLORS, snack: "cheese" },
   lamb: { one: "lamb", many: "lambs", says: "Baa!", snd: "baa", cols: LAMB_COLORS, snack: "clover", farm: 1 },
   chick: { one: "chicken", many: "chickens", says: "Cluck!", snd: "cluck", cols: CHICK_COLORS, snack: "corn", farm: 1 },
   bunny: { one: "bunny", many: "bunnies", says: "Squeak!", snd: "squeak", cols: BUNNY_COLORS, snack: "carrot", farm: 1 },
@@ -4429,7 +4429,7 @@ const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
-    ride.reset(); mvfx.reset(); fladder.reset(); iceGround.p = null; this.pens = []; this.fullHintAt = 0;
+    ride.reset(); mvfx.reset(); fladder.reset(); impact.reset(); iceGround.p = null; this.pens = []; this.fullHintAt = 0;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
     if (this.mode === "survivor") {
@@ -4527,9 +4527,10 @@ const game = {
   },
   label() { if (this.mode === "road") return road.label(); if (this.mode === "simon") return simon.label(); if (this.mode === "maze") return maze.label(); if (this.mode === "sky") return sky.label(); if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
   spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
-  inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
+  inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w && !(m.offUntil > Date.now())); },
   logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
   ballHits(b) {
+    if (impact.ballHits(b)) return true;
     if (this.mode === "parkour") return pk.ballHits(b);
     if (this.mode === "sky") return sky.ballHits(b);
     if (this.mode === "road") return road.ballHits(b);
@@ -4557,7 +4558,7 @@ const game = {
     if (broke) this.say("Boulder smashed!", 1600);
   },
   chomp(x, y) {
-    // Red Dino's CHOMP: gobble snacks, gulp up nearby pets to carry them home safely
+    // Red Dino's CHOMP: gobble snacks, lift nearby pets onto his back to carry them home safely
     this.snacks.forEach(sn => { if (!sn.eaten && Math.abs(sn.x - x) < 90 && Math.abs(sn.y - y) < 60) this.eatSnack(sn); });
     if (net.role === "guest") { net.send({ t: "chomp", x: Math.round(x), y: Math.round(y) }); return; }
     this.chompFor({ id: net.myId || "me", x, y, hero: "dino" });
@@ -4596,6 +4597,7 @@ const game = {
     return true;
   },
   afterAct(act) {
+    impact.begin(act, this);   // every power does something to the obstacles it reaches
     munch.act(act, this);   // Red Dino eats or stomps what's coming at him
     if (act === "slide") manualUntil = performance.now() + 650;
     if (this.mode === "parkour") { if (["fusion", "roar", "dance", "chomp"].includes(act)) pk.power(this.x, this.y, true); return; }
@@ -4711,7 +4713,7 @@ const game = {
   },
   blocked(prevX, nx, y) {
     // crates, boulders and (in Team parkour) cliffs, gates and push blocks stop you from walking through
-    for (const p of this.plats) if ((p.crate || ((p.rock || p.solid) && !p.broken)) && y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) return true;
+    for (const p of this.plats) if ((p.crate || p.rock || p.solid) && !p.broken && y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) return true;
     return false;
   },
   floorAt(x, prevY) {
@@ -4728,6 +4730,7 @@ const game = {
   },
   move(dt, now) {
     if (this.mode === "simon") { simon.step(dt, now, this); return; }   // the leader stands on the spot
+    impact.step(now, this);
     const busy = ["dance", "roar"].includes(state.name) && now < manualUntil;
     const ax = Math.abs(joyL.x) > 0.15 ? joyL.x : 0;
     if (ax) this.face = ax > 0 ? 1 : -1;
@@ -4777,7 +4780,7 @@ const game = {
     if (this.mode === "parkour") pk.afterMove(this, dt, now);
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
-      if (munch.gone(l)) continue;   // Red Dino ate it or squashed it flat
+      if (munch.gone(l)) { impact.touch(this, l); continue; }   // eaten, squashed, frozen or washed away
       const lx = this.logX(l);
       if (hero === "dino" && munch.landOn(this, l, lx, prevY)) continue;
       if (now > this.bumpUntil && this.y < 34 && Math.abs(this.x - lx) < 34) {
@@ -4791,7 +4794,7 @@ const game = {
       if (Math.abs(this.vx) > 40 && Math.random() < dt * 3) { sfx.squelch(); puff(charX(), groundY(), 2, "#7a5a3a"); }
     }
     for (const r of this.plats) if (r.rock && !r.broken && !this.hinted.rock && Math.abs(r.x - this.x) < 160) { this.hinted.rock = true; this.say("A boulder! Jump over it or smash it with a power.", 2800); }
-    // a full tummy: once Red Dino is carrying 3 pets he toots now and then
+    // all that carrying: once Red Dino has carried 3 pets he toots now and then
     if (hero === "dino" && this.carried >= 3) {
       if (!this.fartAt) this.fartAt = now + 1500;
       else if (now > this.fartAt) {
@@ -4803,7 +4806,7 @@ const game = {
           setTimeout(() => { if (this.on) actionEl.textContent = this.label(); }, 1600);
           this.say(["WHOPPER! The bushes are shaking!", "KA-BLAMMO! What a whopper!", "That one rattled the trees!"][Math.floor(Math.random() * 3)], 2000);
           this.blast(this.x - this.face * 60, this.y, 0, 150);   // so big it shakes nearby bushes (no harm to anyone)
-        } else if (this.farts === 1 || Math.random() < 0.3) this.say(["Pffffft!", "Oops! Too many pets in his tummy!", "Excuse me!", "Phew, stinky!"][Math.min(this.farts - 1, Math.floor(Math.random() * 4))], 1500);
+        } else if (this.farts === 1 || Math.random() < 0.3) this.say(["Pffffft!", "Oops! Excuse me!", "Pardon me!", "Phew, stinky!"][Math.min(this.farts - 1, Math.floor(Math.random() * 4))], 1500);
       }
     }
     if (hero === "dino") this.snacks.forEach(sn => { if (!sn.eaten && Math.abs(sn.x - this.x) < 75 && sn.y - this.y < 110 && sn.y - this.y > -50) this.eatSnack(sn); });
@@ -4891,6 +4894,7 @@ const game = {
       const x = (p.x - this.cam) * s, w = p.w * s, top = gy - p.h * s;
       if (x > W + 20 || x + w < -20 || p.nodraw) continue;
       if (p.rock) { if (!p.broken) drawBoulder(x, top, w, p.h * s, p.hp); continue; }
+      if (p.crate && p.broken) { impact.drawCrate(p, x, w, gy, s); continue; }
       if (p.crate) {
         ctx.fillStyle = "#c58a4a"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3;
         ctx.fillRect(x, top, w, p.h * s); ctx.strokeRect(x, top, w, p.h * s);
@@ -4902,7 +4906,7 @@ const game = {
       }
     }
     for (const m of this.mud) {
-      const x = (m.x - this.cam) * s, w = m.w * s; if (x > W || x + w < 0) continue;
+      const x = (m.x - this.cam) * s, w = m.w * s; if (x > W || x + w < 0 || impact.mud(m, x, w, gy, s)) continue;
       ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#8a6238"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 5 * s, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,.25)";
@@ -5105,6 +5109,7 @@ const munch = {
   },
   // drawing: a flattened pancake or a few crumbs where it was, for a moment
   drawGone(l, x, gy, s) {
+    if (l.how === "ice" || !["eat", "flat", "whack"].includes(l.how)) { impact.drawGone(l, x, gy, s, 17 * s, impact.paintRoll(this.kind(), s)); return; }
     const f = this.fresh(l); if (!f) return;
     const u = (Date.now() - l.goneAt) / 900, k = this.kind();
     const col = ROLL_COL[k];
@@ -5122,6 +5127,232 @@ const munch = {
       ctx.fillStyle = col[0];
       for (let j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(x + (j - 2) * 7 * s, gy - (3 + (j % 2) * 3) * s, 2.5 * s, 0, 7); ctx.fill(); }
     }
+    ctx.restore();
+  }
+};
+
+// ---------- Powers change the obstacles (Paul, 2026-12-30) ----------
+// Every hero's power does something to the obstacles it reaches, in step with how the power looks: water washes
+// them away, ice freezes them, fire burns them up, wind blows them off, plants turn them into flowers, and so on.
+// It all comes back after a while so the course stays a course. Team obstacles (gates, buttons, lifts, giant
+// blocks, rafts, drums, drawbridges) are never touched: those still need every teammate. Nobody gets hurt.
+const IMPACT_KIND = {   // what each kind of power does: [how, reach ahead, starts after (s), takes (s) to get there]
+  beam: ["burn", 430, 0.25, 0.45], shot: ["whack", 400, 0.25, 0.9], jet: ["wash", 480, 0.1, 0.45], rings: ["blow", 330, 0.05, 0.8], slash: ["whack", 210, 0.15, 0.2], quake: ["flat", 330, 0.1, 0.6],
+  cloud: ["blow", 200, 0.15, 0.4], swirl: ["blow", 190, 0.15, 0.3], rainfx: ["whack", 340, 0.35, 0.7], wind: ["blow", 520, 0.1, 0.7], skybeam: ["burn", 200, 0.2, 0.3], geyser: ["wash", 200, 0.15, 0.3],
+  freeze: ["ice", 900, 0.2, 1.2], vine: ["whack", 320, 0.1, 0.35], magnet: ["blow", 330, 0.1, 0.6], clones: ["whack", 330, 0.2, 0.9], bolt: ["zap", 440, 0.1, 0.3], heal: ["bloom", 220, 0.3, 0.5], shield: ["whack", 105, 0.15, 0.1, 1] };
+const IMPACT_ID = {   // powers that differ from the rest of their kind. A 1 at the end: works all round the hero for as long as it lasts
+  wave: ["wash", 700, 0.6, 1.9], ice: ["ice", 290, 0.6, 0.9], snow: ["ice", 320, 0.6, 0.8], rain: ["wash", 230, 0.7, 0.5], steam: ["blow", 180, 0.6, 0.5], self: ["wash", 90, 0.5, 0.1, 1], shield: ["wash", 105, 0.6, 0.1, 1], hail: ["ice", 340, 0.35, 0.7],
+  fire: ["burn", 240, 0.3, 0.4], lightning: ["zap", 260, 0.2, 0.3], earth: ["flat", 260, 0.3, 0.4], fusion: ["zap", 300, 0.3, 0.5], spikes: ["whack", 340, 0.2, 0.5], roar: ["blow", 420, 0.1, 0.6], dance: ["whack", 120, 0.4, 0.1, 1] };
+const IMPACT_WASH = ["whirlpool", "bubbles", "waterbomb", "sprinkler", "waterjet", "bubblenet", "finpool", "slobber"], IMPACT_BLOOM = ["petalstorm", "rootquake"];
+const IMPACT_BALL = { gold: "zap", fire: "burn", ice: "ice", lightning: "zap", earth: "flat", rainbow: "bloom" };
+const IMPACT_HOWS = ["wash", "ice", "burn", "blow", "zap", "flat", "whack", "bloom"];
+const IMPACT_VERB = { wash: "SPLASH! You washed away the ", ice: "FREEZE! You turned to ice the ", burn: "SIZZLE! You burned up the ", blow: "WHOOSH! You blew away the ", zap: "ZAP! You blasted the ",
+  flat: "BOOM! You squashed flat the ", whack: "WHACK! You knocked away the ", bloom: "BLOOM! You turned into flowers the " };
+const IMPACT_COL = { wash: "#8fdcff", ice: "#dff6ff", burn: "#ff8a2a", blow: "#ffffff", zap: "#ffe14d", flat: "#b5895a", whack: "#d9b26a", bloom: "#ff9ad1" };
+const impact = {
+  cast: null, dashAt: 0,
+  reset() { this.cast = null; this.dashAt = 0; },
+  spec(act) {   // which power was just used, and what it does
+    if (act === "roar" || act === "dance") return IMPACT_ID[act];
+    if (act !== "fusion") return null;
+    const id = state.power || (isNiaHero(hero) ? NIA_FORMS[Math.max(0, niaForm)].id : hero === "dino" ? "spikes" : "fusion");
+    if (id === "ball") return null;   // the energy ball works where it lands, see burst()
+    if (IMPACT_ID[id]) return IMPACT_ID[id];
+    const d = FX[id], k = d && IMPACT_KIND[d.kind]; if (!k) return null;   // finder powers (sniff, scan, night vision) only look
+    return IMPACT_WASH.includes(id) ? ["wash"].concat(k.slice(1)) : IMPACT_BLOOM.includes(id) ? ["bloom"].concat(k.slice(1)) : k;
+  },
+  begin(act, g) {
+    const sp = this.spec(act); if (!sp || g.mode === "simon") return;
+    const c = this.cast = { how: sp[0], reach: sp[1], t0: performance.now() + sp[2] * 1000, dur: sp[3] * 1000, hold: !!sp[4], done: new Set(), n: 0 };
+    // boulders and cages right next to you already get their usual hit in game.blast
+    g.plats.forEach(r => { if (r.rock && Math.abs(Math.max(r.x, Math.min(r.x + r.w, g.x)) - g.x) < 170) c.done.add(r); });
+  },
+  step(now, g) {
+    // crates come back once nobody is standing there
+    const wall = Date.now();
+    for (const p of g.plats) if (p.crate && p.broken && p.offUntil && wall > p.offUntil) {
+      if (this.bodies(g).some(b => b.x > p.x - 60 && b.x < p.x + p.w + 60)) p.offUntil = wall + 800; else { p.broken = false; p.offUntil = 0; }
+    }
+    const c = this.cast;
+    if (c && now >= c.t0) {
+      const u = Math.min(1, (now - c.t0) / c.dur), r = c.reach * u, f = g.face || 1;
+      if (g.y < 190) this.sweep(g, f > 0 ? g.x - (c.hold ? r : 50) : g.x - r, f > 0 ? g.x + r : g.x + (c.hold ? r : 50), c.how, c);
+      if (!c.far && u >= 0.5 && c.reach > 230) {   // far away birds, dangers, valves and road blocks notice it too
+        c.far = true;
+        if (["sky", "safari", "maze", "road"].includes(g.mode)) { const h = Math.min(200, (c.reach - 170) / 2); g.blast(g.x + f * (170 + h), g.y, 1, h); g.plats.forEach(q => { if (q.rock) c.done.add(q); }); }
+      }
+      if (now > c.t0 + (c.hold ? 2100 : c.dur + 80)) this.cast = null;
+    }
+    // speed powers (tornado, wave surf, dino charge, siren dash...) bowl over what they run into
+    if (tornadoUntil > now && boostId && boostId !== "sprint" && g.mode !== "road" && Math.abs(g.vx) > 150 && g.y < 90 && !ride.on) {
+      const d = this.dash && this.dash.until === tornadoUntil ? this.dash : (this.dash = { until: tornadoUntil, done: new Set(), n: 0 });
+      const how = ["surf", "swimsurge"].includes(boostId) ? "wash" : boostId === "tornado" ? "blow" : "whack", f = Math.sign(g.vx);
+      if (now > this.dashAt + 450) g.plats.forEach(r => { if (r.rock && !r.broken) d.done.delete(r); });   // a big boulder takes two bumps
+      const n = d.n; this.sweep(g, f > 0 ? g.x : g.x - 80, f > 0 ? g.x + 80 : g.x, how, d); if (d.n > n) this.dashAt = now;
+    }
+  },
+  bodies(g) { return [{ x: g.x }].concat(net.on ? net.friendList() : [], g.mode === "parkour" && pk.bot ? [pk.bot] : [], g.mode === "survivor" && surv.buddy ? [surv.buddy] : []); },
+  // every obstacle between x0 and x1 gets the power, once per cast
+  things(g) {
+    const l = [], add = (k, i, o, a, b, name, off) => l.push({ k, i, o, a, b, name, off }), E = g.mode === "parkour" && pk.els, T = Date.now();
+    g.logs.forEach((o, i) => { const x = g.logX(o); add("log", i, o, x - 17, x + 17, MUNCH_NAME[munch.kind()], munch.gone(o)); });
+    g.mud.forEach((o, i) => add("mud", i, o, o.x, o.x + o.w, "mud", o.offUntil > T));
+    if (["rescue", "survivor"].includes(g.mode)) g.plats.forEach((o, i) => { if (o.crate) add("crate", i, o, o.x, o.x + o.w, "crate", o.broken); });
+    if (g.mode === "safari") (saf.thickets || []).forEach((o, i) => add("thorn", i, o, o.x, o.x + o.w, "thorn bush", o.broken));
+    if (E) {
+      E.geysers.forEach((o, i) => add("gey", i, o, o.x - 20, o.x + 20, "geyser", o.offUntil > T));
+      E.stomps.forEach((o, i) => add("stomp", i, o, o.x - o.w / 2, o.x + o.w / 2, "stomper", o.offUntil > T));
+      E.winds.forEach((o, i) => add("wind", i, o, o.x, o.x + o.w, "wind", o.offUntil > T));
+      E.belts.forEach((o, i) => add("belt", i, o, o.x, o.x + o.w, "moving belt", o.offUntil > T));
+    }
+    return l;
+  },
+  sweep(g, x0, x1, how, c) {
+    const names = [];
+    for (const t of this.things(g)) if (!t.off && !c.done.has(t.o) && t.b > x0 && t.a < x1) {
+      c.done.add(t.o); if (t.k === "log") c.done.delete(t.o);   // a rolling thing is out of the way by itself until it comes back
+      const dir = Math.sign((t.a + t.b) / 2 - g.x) || g.face;
+      this.apply(t.k, t.i, how, dir); this.tell({ t: "obx", k: t.k, i: t.i, h: how, d: dir }); names.push(t.name);
+    }
+    // ice makes a frozen bridge over the plain gaps in a parkour course (never over the team ones)
+    if (how === "ice" && g.mode === "parkour" && pk.els) pk.els.pits.forEach((p, i) => { if (this.canFreeze(p) && !c.done.has(p) && !(p.iceUntil > Date.now()) && p.x < x1 && p.x + p.w > x0) { c.done.add(p); this.apply("pit", i, how, 1); this.tell({ t: "obx", k: "pit", i, h: how, d: 1 }); names.push("pit"); } });
+    // boulders further away crack too (the host decides), and far cages pop open
+    if (g.mode !== "road") g.plats.forEach(r => { if (r.rock && !r.broken && !c.done.has(r) && r.x + r.w > x0 && r.x < x1) { c.done.add(r); c.n++; g.blast(Math.max(r.x, Math.min(r.x + r.w, g.x)), 20, 1, 30); } });
+    if (g.mode === "rescue") g.pups.forEach(p => { if (p.caged && !p.hidden && !c.done.has(p) && p.x > x0 && p.x < x1 && Math.abs(p.y - g.y) < 120) { c.done.add(p); g.blast(p.x, p.y, 0, 40); } });
+    if (!names.length) return;
+    c.n += names.length; addScore(3 * names.length);
+    if (!c.said) { c.said = true; g.say(this.words(names[0], how), 2300); }
+  },
+  words(n, how) {
+    if (n === "pit") return "FREEZE! You made an ice bridge! Quick, run across before it melts!";
+    if (n === "mud") return { ice: "FREEZE! The mud is hard as a rock now. Run right over it!", burn: "SIZZLE! You baked the mud dry. Run right over it!", wash: "SPLASH! You washed the mud away!", bloom: "BLOOM! Flowers are growing where the mud was!" }[how] || "The mud is gone! Run right through!";
+    if (n === "wind") return how === "ice" ? "Brrr! The wind froze and stopped blowing. Go, go, go!" : "The wind stopped! Go, go, go!";
+    if (n === "geyser") return how === "ice" ? "FREEZE! The geyser is a big ice cube now. Hurry past!" : "PLUG! The geyser stopped. Hurry past!";
+    if (n === "stomper") return how === "ice" ? "FREEZE! The stomper is stuck in the ice. Hurry under it!" : "BONK! The stomper is seeing stars. Hurry under it!";
+    if (n === "moving belt") return "CLUNK! The moving belt stopped. Run across!";
+    if (n === "thorn bush") return { burn: "SIZZLE! The thorn bush burned away!", wash: "SPLASH! The thorn bush washed away!", bloom: "BLOOM! The thorn bush turned into flowers!" }[how] || "Your power cleared the thorn bush!";
+    if (how === "ice") return "FREEZE! The " + n + " is stuck in an ice cube. Bump it to smash it!";
+    if (how === "bloom") return "BLOOM! The " + n + " turned into flowers!";
+    if (how === "flat") return "BOOM! You squashed the " + n + " flat!";
+    return IMPACT_VERB[how] + n + "!";
+  },
+  canFreeze(p) { return !p.own && p.w <= 340 && !pk.els.movers.some(m => m.a > p.x - 20 && m.a < p.x + p.w); },
+  // do it on this phone (friends' phones get told and do the same)
+  apply(k, i, how, dir) {
+    const g = game, T = Date.now(), E = pk.els; let o = null, x = 0, y = 17;
+    if (k === "log") {
+      o = g.logs[i]; if (!o || munch.gone(o)) return;
+      x = g.logX(o); o.goneAt = T; o.goneUntil = T + (how === "ice" ? 8000 : MUNCH_BACK); o.how = how; o.fx = x; o.dir = dir; o.shat = 0;
+    } else if (k === "crate") {
+      o = g.plats[i]; if (!o || !o.crate || o.broken) return;
+      x = o.x + o.w / 2; y = o.h / 2; o.broken = true; o.goneAt = T; o.offUntil = T + 14000; o.how = how; o.dir = dir;
+    } else if (k === "thorn") {
+      o = g.mode === "safari" && saf.thickets[i]; if (!o || o.broken) return;
+      x = o.x + o.w / 2; saf.flatten(i, false);
+    } else if (k === "pit") { o = g.mode === "parkour" && E && E.pits[i]; if (!o || !this.canFreeze(o)) return; o.iceAt = T; o.iceUntil = T + 9000; x = o.x + o.w / 2; y = 0; }
+    else {
+      o = k === "mud" ? g.mud[i] : g.mode === "parkour" && E && { gey: E.geysers, stomp: E.stomps, wind: E.winds, belt: E.belts }[k][i]; if (!o) return;
+      if (k === "stomp") o.offY = pk.stompY(o).y;
+      o.offAt = T; o.offUntil = T + (k === "mud" ? 14000 : 9000); o.offHow = how; x = o.x + (k === "mud" || k === "wind" || k === "belt" ? o.w / 2 : 0); y = k === "stomp" ? o.offY + 30 : k === "wind" ? 90 : 6;
+    }
+    const sx = (x - g.cam) * S(), sy = groundY() - y * S(); if (sx < -80 || sx > W + 80) return;
+    const snd = { wash: sfx.wave, ice: sfx.ice, burn: sfx.fire, blow: sfx.whoosh, zap: sfx.lightning, flat: sfx.land, whack: sfx.oof, bloom: sfx.pop }[how]; if (snd) snd.call(sfx);
+    for (let j = 0; j < 12; j++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 190; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v + dir * 60, vy: Math.sin(a) * v - 90, life: 0.8, size: 3 + Math.random() * 4, kind: how === "zap" || how === "bloom" || how === "ice" ? "star" : "dust", color: j % 3 ? IMPACT_COL[how] : "#ffffff" }); }
+  },
+  tell(m, except) { if (!net.on) return; if (net.role === "host") net.broadcast(m, except); else if (!except) net.send(m); },
+  onNet(from, d) {
+    const i = +d.i, how = String(d.h), k = String(d.k); if (!(i >= 0 && i < 500) || !IMPACT_HOWS.includes(how) || !["log", "crate", "mud", "thorn", "pit", "gey", "stomp", "wind", "belt"].includes(k)) return;
+    const m = { t: "obx", k, i, h: how, d: +d.d < 0 ? -1 : 1 };
+    this.apply(k, i, how, m.d); if (net.role === "host") this.tell(m, from);
+  },
+  // Floyd's energy ball pops on obstacles, and does what its style says
+  ballHits(b) {
+    if (!["rescue", "survivor", "parkour", "safari"].includes(game.mode) || b.y - b.r > 110) return false;
+    return this.things(game).some(t => !t.off && ["log", "crate", "thorn", "stomp", "gey"].includes(t.k) && b.x + b.r > t.a - 6 && b.x - b.r < t.b + 6);
+  },
+  burst(b, range) { if (b.y < 190 && game.mode !== "simon") this.sweep(game, b.x - range * 0.7, b.x + range * 0.7, IMPACT_BALL[b.style] || "zap", { done: new Set(game.plats.filter(r => r.rock).concat(game.pups)), n: 0 }); },
+  // bumping into a frozen roller smashes the ice cube
+  touch(g, l) {
+    if (l.how !== "ice" || l.shat || g.y > 38 || Math.abs(g.x - l.fx) > 34) return;
+    l.shat = Date.now(); sfx.ice(); addScore(3);
+    const sx = (l.fx - g.cam) * S(), sy = groundY() - 17 * S();
+    for (let j = 0; j < 18; j++) { const a = Math.random() * Math.PI * 2, v = 100 + Math.random() * 240; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v + g.vx * 0.5, vy: Math.sin(a) * v - 120, life: 0.8, size: 3 + Math.random() * 5, kind: j % 2 ? "star" : "dust", color: j % 3 ? "#bfeaff" : "#ffffff" }); }
+  },
+  // ----- drawing -----
+  // a roller or crate leaving in the style of the power. paint draws it around 0,0; r: half its height
+  drawGone(o, x, gy, s, r, paint) {
+    const el = (Date.now() - o.goneAt) / 1000, how = o.how, d = o.dir || 1, ph = o.fx || o.x || 0;
+    if (how === "ice" && r < 20 * s) {   // stuck in an ice cube
+      if (o.shat) return;
+      const left = (o.goneUntil - Date.now()) / 1000, R = r * 1.45; if (left < 0) return;
+      ctx.save(); ctx.translate(x + (left < 1.2 ? Math.sin(time * 50) * 2 * s : 0), gy - R); ctx.save(); paint(); ctx.restore(); this.cube(R, s); ctx.restore(); return;
+    }
+    if (how === "bloom") { const k = Math.min(1, el / 0.35) * Math.max(0, Math.min(1, (6 - el) / 0.5)); if (k > 0) this.flowers(x, gy, s, k, 5, 14, ph); if (el < 0.3) { ctx.save(); ctx.globalAlpha = 1 - el / 0.3; ctx.translate(x, gy - r); ctx.scale(1 - el * 2, 1 - el * 2); paint(); ctx.restore(); } return; }
+    const T = how === "burn" ? 1.5 : 1.1, u = el / T; if (u >= 1) return;
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
+    if (how === "wash") {   // carried off on a little wave
+      const px = x + d * u * 380 * s, by = gy - r - Math.abs(Math.sin(u * 9)) * 9 * s;
+      ctx.save(); ctx.translate(px, by); ctx.rotate(d * u * (r > 20 * s ? 0.5 : 9)); paint(); ctx.restore();
+      ctx.fillStyle = "rgba(70,170,240,.8)"; ctx.beginPath(); ctx.moveTo(px - 70 * s, gy + 3 * s);
+      for (let k = -70; k <= 70; k += 10) ctx.lineTo(px + k * s, gy - (Math.cos(k / 70 * Math.PI / 2) * (r / s * 0.9) + Math.sin(k * 0.2 + time * 16) * 4) * s); ctx.lineTo(px + 70 * s, gy + 3 * s); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3 * s; ctx.beginPath(); for (let k = -60; k <= 60; k += 10) ctx.lineTo(px + k * s, gy - (Math.cos(k / 70 * Math.PI / 2) * (r / s * 0.9) + Math.sin(k * 0.2 + time * 16) * 4) * s); ctx.stroke();
+    } else if (how === "burn") {   // shrinks in the flames to a little heap of ash
+      const k = Math.max(0.05, 1 - u * 1.2);
+      ctx.fillStyle = "rgba(70,65,70,.85)"; ctx.beginPath(); ctx.ellipse(x, gy, r * 1.1, 5 * s, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(x, gy - r * k); ctx.scale(k, k); paint(); ctx.restore();
+      if (u < 0.8) for (const [w, c] of [[1.25, "#ff5a1a"], [0.85, "#ffb02e"], [0.45, "#fff3a0"]]) { ctx.fillStyle = c; for (let j = -1; j <= 1; j++) { const h = r * (1.9 - Math.abs(j) * 0.6) * w * (0.4 + k * 0.6) + Math.sin(time * 22 + j * 2) * 5 * s, fx = x + j * r * 0.6; ctx.beginPath(); ctx.moveTo(fx - r * 0.45 * w, gy); ctx.quadraticCurveTo(fx - r * 0.5 * w, gy - h * 0.6, fx + Math.sin(time * 15 + j) * 4 * s, gy - h); ctx.quadraticCurveTo(fx + r * 0.5 * w, gy - h * 0.6, fx + r * 0.45 * w, gy); ctx.fill(); } }
+    } else if (how === "zap" || how === "ice") {   // cracks into pieces (a frozen crate shatters into icy ones)
+      for (let j = 0; j < 6; j++) { const a = -0.3 - j * 0.5, v = (130 + (j % 3) * 60) * s; ctx.save(); ctx.translate(x + Math.cos(a) * v * u, gy - r + Math.sin(a) * v * u + 190 * s * u * u); ctx.rotate(u * 9 * (j % 2 ? 1 : -1)); ctx.scale(0.42, 0.42); paint(); if (how === "ice") this.cube(r * 1.1, s); ctx.restore(); }
+      if (u < 0.35 && how === "zap") { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 4 * s; for (let j = 0; j < 5; j++) { const a = j * 1.26 + time * 8; ctx.beginPath(); ctx.moveTo(x, gy - r); ctx.lineTo(x + Math.cos(a) * r * 0.9 + 5 * s, gy - r + Math.sin(a) * r * 0.9); ctx.lineTo(x + Math.cos(a + 0.25) * r * 1.9, gy - r + Math.sin(a + 0.25) * r * 1.9); ctx.stroke(); } }
+    } else if (how === "flat") { const k = Math.min(1, u * 6); ctx.translate(x, gy - r * (1 - k * 0.85)); ctx.scale(1 + k * 0.7, 1 - k * 0.85); paint(); }
+    else {   // whacked or blown away through the air
+      const far = how === "blow" ? 520 : 340, up = how === "blow" ? 420 : 280;
+      ctx.translate(x + d * u * far * s, gy - r - 4 * u * (1 - u * 0.75) * up * 0.5 * s); ctx.rotate(d * u * (how === "blow" ? 7 : 13)); paint();
+    }
+    ctx.restore();
+  },
+  paintRoll(kind, s) {
+    const r = 17 * s, col = ROLL_COL[kind];
+    return () => { ctx.fillStyle = col[0]; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = col[1]; ctx.beginPath(); ctx.arc(0, 0, r * (kind === "log" ? 0.7 : 0.35), 0, 7); ctx.fill(); pkRoll(kind, r, col[1]); };
+  },
+  paintCrate(w, h) { return () => { ctx.fillStyle = "#c58a4a"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h); ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, h / 2); ctx.moveTo(w / 2, -h / 2); ctx.lineTo(-w / 2, h / 2); ctx.stroke(); }; },
+  cube(R, s) {
+    ctx.fillStyle = "rgba(150,220,255,.5)"; ctx.strokeStyle = "#e9fbff"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-R, -R, R * 2, R * 2, 5 * s) : ctx.rect(-R, -R, R * 2, R * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(-R * 0.65, -R * 0.2); ctx.lineTo(-R * 0.2, -R * 0.65); ctx.moveTo(-R * 0.6, R * 0.2); ctx.lineTo(R * 0.05, -R * 0.45); ctx.stroke();
+  },
+  flowers(x, gy, s, k, n, gap, seed) {
+    for (let j = 0; j < n; j++) { const fx = x + (j - (n - 1) / 2) * gap * s, h = (16 + ((j * 7 + Math.floor(seed)) % 3) * 6) * s * k; ctx.strokeStyle = "#3f9a3a"; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.moveTo(fx, gy + 2); ctx.lineTo(fx, gy - h); ctx.stroke(); SPR.flower(fx, gy - h, s * k, time * 0.4 + j, ["#ff8fc8", "#ffd23f", "#ffffff", "#c9a6ff"][j % 4]); }
+  },
+  // mud that a power has dealt with. Says true when it drew the patch itself
+  mud(m, x, w, gy, s) {
+    if (!(m.offUntil > Date.now())) return false;
+    const how = m.offHow, k = Math.min(1, (Date.now() - m.offAt) / 350), left = (m.offUntil - Date.now()) / 1000, cx = x + w / 2, ell = (c, rx, ry, dy) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(cx, gy + dy, Math.max(1, rx), ry, 0, 0, 7); ctx.fill(); };
+    ctx.save(); ctx.globalAlpha = left < 1.5 ? 0.5 + 0.5 * Math.abs(Math.sin(time * 9)) : 1;
+    if (how === "ice") { ell("#8fd4f6", w / 2, 9 * s, 3); ell("#dff6ff", w / 2 - 8, 5 * s, 1); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2 * s; for (let j = 0; j < 3; j++) { const a = x + w * (0.25 + j * 0.22); ctx.beginPath(); ctx.moveTo(a, gy + 2 * s); ctx.lineTo(a + 14 * s, gy - 2 * s); ctx.stroke(); } }
+    else if (how === "wash") { ell("rgba(120,205,250,.75)", w / 2 * k, 6 * s, 3); ell("rgba(255,255,255,.5)", w / 2 * k * 0.6, 2 * s, 2); }
+    else if (how === "bloom") { ell("#6cc24a", w / 2, 7 * s, 3); this.flowers(cx, gy + 3 * s, s, k, Math.max(3, Math.floor(w / s / 22)), 19, m.x); }
+    else { ell("#c9a06a", w / 2, 7 * s, 3); ctx.strokeStyle = "#8a6238"; ctx.lineWidth = 1.5 * s; ctx.beginPath(); for (let j = 1; j < 6; j++) { const a = x + w * j / 6; ctx.moveTo(a - 6 * s, gy); ctx.lineTo(a, gy + 3 * s); ctx.lineTo(a - 3 * s, gy + 7 * s); } ctx.stroke(); }
+    ctx.restore(); return true;
+  },
+  drawCrate(p, x, w, gy, s) { if (p.goneAt && p.offUntil) this.drawGone(p, x + w / 2, gy, s, p.h * s / 2, this.paintCrate(w, p.h * s)); },
+  // parkour: ice bridges, plugged geysers, stuck stompers
+  drawBridges(X, vis) {
+    const T = Date.now(), s = S(), gy = groundY();
+    for (const p of pk.els.pits) if (p.iceUntil > T && vis(p.x, p.w)) {
+      const x = X(p.x) - 6 * s, w = (p.w + 12) * s * Math.min(1, (T - p.iceAt) / 350), left = (p.iceUntil - T) / 1000;
+      ctx.save(); ctx.globalAlpha = left < 2.5 ? 0.45 + 0.5 * Math.abs(Math.sin(time * (left < 1.2 ? 14 : 7))) : 0.95;
+      const g = ctx.createLinearGradient(0, gy - 4 * s, 0, gy + 22 * s); g.addColorStop(0, "#f2fcff"); g.addColorStop(0.5, "#a9defa"); g.addColorStop(1, "#6fbfea"); ctx.fillStyle = g; ctx.strokeStyle = "#4a9ccc"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, gy - 4 * s); ctx.lineTo(x + w, gy - 4 * s); for (let k = 10; k >= 0; k--) ctx.lineTo(x + w * k / 10, gy + (k % 2 ? 30 : 15) * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.5 * s; for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(x + w * k / 5, gy + 1 * s); ctx.lineTo(x + w * k / 5 + 16 * s, gy + 1 * s); ctx.stroke(); }
+      ctx.restore();
+    }
+  },
+  drawStuck(o, x, y, w, h, s) {   // an ice block over a stuck machine, or dizzy stars above it
+    const left = (o.offUntil - Date.now()) / 1000; if (!(left > 0)) return;
+    ctx.save(); if (left < 1.5) ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(time * 9));
+    if (o.offHow === "ice") { ctx.fillStyle = "rgba(150,220,255,.55)"; ctx.strokeStyle = "#e9fbff"; ctx.lineWidth = 3 * s; ctx.fillRect(x - w / 2, y - h, w, h); ctx.strokeRect(x - w / 2, y - h, w, h); ctx.fillStyle = "#e9fbff"; for (let k = 0; k < 5; k++) { const a = x - w / 2 + w * (k + 0.5) / 5; pkPoly("#e9fbff", [a - 5 * s, y, a + 5 * s, y, a, y + (10 + (k % 2) * 8) * s]); } }
+    else if (o.offHow === "bloom") this.flowers(x, y, s, 1, 4, 15, 1);
+    else for (let k = 0; k < 4; k++) { const a = time * 4 + k * 1.57; ctx.fillStyle = k % 2 ? "#ffd23f" : "#ffffff"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 1.5; starPath(x + Math.cos(a) * w * 0.5, y - h - 10 * s + Math.sin(a) * 6 * s, 8 * s, 3.5 * s, 5, a); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
 };
@@ -5411,7 +5642,7 @@ const surv = {
     if (far > 10) b.face = Math.sign(dx);
     b.vx += (want - b.vx) * (1 - Math.exp(-dt * 8));
     // jump (and jump again in mid-air) onto the target and over crates/boulders; hop post to post over the river
-    const ahead = g.plats.find(p => (p.crate || (p.rock && !p.broken)) && b.y < p.h - 3 && Math.abs(b.x + b.face * 30 - (p.x + p.w / 2)) < p.w / 2 + 14);
+    const ahead = g.plats.find(p => (p.crate || p.rock) && !p.broken && b.y < p.h - 3 && Math.abs(b.x + b.face * 30 - (p.x + p.w / 2)) < p.w / 2 + 14);
     const overWater = this.water && b.x > this.water.a - 30 && b.x < this.water.b + 10;
     const needUp = (tg.h > b.y + 5 && far < 120) || ahead;
     if (b.ground) { b.hop = null; b.dj = false; }
@@ -5778,9 +6009,10 @@ function drawSnack(x, y, seed, now) {
     ctx.fillStyle = "#4fbf52"; for (const a of [0, 2.1, 4.2]) { ctx.beginPath(); ctx.arc(Math.cos(a - 1.57) * 5, -2 + Math.sin(a - 1.57) * 5, 4.6, 0, 7); ctx.fill(); ctx.stroke(); }
     ctx.fillStyle = "#ff9ad1"; ctx.beginPath(); ctx.arc(0, -2, 2.4, 0, 7); ctx.fill();
   } else {
-    ctx.fillStyle = "#7fb7e8"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-16, -6); ctx.lineTo(-16, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#123"; ctx.beginPath(); ctx.arc(5, -1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    // a wedge of cheese (no fish: nobody gets eaten in this game)
+    ctx.fillStyle = "#ffe27a"; ctx.beginPath(); ctx.moveTo(-14, -1); ctx.lineTo(9, -9); ctx.lineTo(14, -1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffc93a"; ctx.fillRect(-14, -1, 28, 9); ctx.strokeRect(-14, -1, 28, 9);
+    ctx.fillStyle = "#e0a01e"; for (const [cx, cy, r] of [[-7, 4, 2.2], [1, 2.5, 1.6], [8, 4.5, 2.4]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); }
   }
   ctx.restore();
 }
@@ -6492,7 +6724,7 @@ const pk = {
   stop() { this.removeBot(); this.els = null; TH = null; this.ui(); },
   label() { return "Stage " + (this.stage + 1) + "/" + PK_STAGES.length; },
   fresh() { const E = this.els; return E && !E.gates.some(g => g.open) && !E.lifts.some(l => l.vine.down) && !E.blocks.some(b => b.moving || b.gone) && !E.rafts.some(r => r.moving); },
-  inPit(x) { const E = this.els; return !!E && E.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8); },
+  inPit(x) { const E = this.els; return !!E && E.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8 && !(p.iceUntil > Date.now())); },
   ballHits(b) { for (const g of this.els.gates) if (!g.open && Math.abs(b.x - g.plat.x - 22) < 26 + b.r) return true; for (const k of this.els.blocks) if (!k.gone && b.x + b.r > k.plat.x && b.x - b.r < k.plat.x + k.plat.w) return true; return false; },
   gapAt(x, y) { return this.inPit(x) && game.floorAt(x, y) < -1000; },   // a gap with nothing to land on
   // ---- moving clouds carry whoever stands on them ----
@@ -6535,7 +6767,7 @@ const pk = {
       if (isMe) game.say(["Splash!", "Whoops!", "Oh no!"][Math.floor(Math.random() * 3)] + " You fell in the " + this.T().pitName + ". Back to the last flag.", 2200);
     }
     for (const gz of E.geysers) {
-      const on = ((Date.now() / 1000 + gz.off) % gz.per) < 0.9;
+      const on = ((Date.now() / 1000 + gz.off) % gz.per) < 0.9 && !(gz.offUntil > Date.now());
       if (on && Math.abs(body.x - gz.x) < 34 && body.y < 170 && !(isMe && now < game.bumpUntil)) {
         body.vy = 560; body.ground = false; body.vx = (body.x < gz.x ? -1 : 1) * 320; if (isMe) { game.bumpUntil = now + 550; sfx.oof(); }
       }
@@ -6546,8 +6778,8 @@ const pk = {
         body.vy = 260; body.ground = false; body.vx = (body.x < t.x ? -1 : 1) * 360; if (isMe) { game.bumpUntil = now + 500; sfx.oof(); }
       }
     }
-    if (body.ground) for (const q of E.belts) if (body.x > q.x && body.x < q.x + q.w) { const nx = body.x + q.v * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
-    for (const w of E.winds) if (body.x > w.x && body.x < w.x + w.w) { const nx = body.x - (90 + 60 * Math.sin(time * 1.4)) * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
+    if (body.ground) for (const q of E.belts) if (!(q.offUntil > Date.now()) && body.x > q.x && body.x < q.x + q.w) { const nx = body.x + q.v * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
+    for (const w of E.winds) if (!(w.offUntil > Date.now()) && body.x > w.x && body.x < w.x + w.w) { const nx = body.x - (90 + 60 * Math.sin(time * 1.4)) * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
     if (isMe) this.update(dt, now);
   },
   // ---- zip lines, stompers and the newer team obstacles ----
@@ -6565,7 +6797,10 @@ const pk = {
     return true;
   },
   // a stomper hangs high up, shakes, drops, waits and goes back up. y: how high its foot is now
-  stompY(t) { const ph = (Date.now() / 1000 + t.off) % t.per; return { ph, y: ph < 0.12 ? 260 * (1 - ph / 0.12) : ph < 0.75 ? 0 : ph < 1.6 ? 260 * (ph - 0.75) / 0.85 : 260, warn: ph > t.per - 0.55 }; },
+  stompY(t) {
+    if (t.offUntil > Date.now()) return { ph: 1.7, y: t.offY + (165 - t.offY) * Math.min(1, (Date.now() - t.offAt) / 300), warn: false };   // a power stopped it: it hangs just above your head
+    const ph = (Date.now() / 1000 + t.off) % t.per; return { ph, y: ph < 0.12 ? 260 * (1 - ph / 0.12) : ph < 0.75 ? 0 : ph < 1.6 ? 260 * (ph - 0.75) / 0.85 : 260, warn: ph > t.per - 0.55 };
+  },
   updateNew(dt, now, need, boss) {
     const E = this.els, all = this.bodies(), open = g => { g.open = true; g.plat.broken = true; this.fx("gate", g); };
     // drum: everybody has to be in the air at (nearly) the same moment
@@ -6608,8 +6843,8 @@ const pk = {
     const E = this.els, s = S(), gy = groundY(), T = this.T(), ink = "#23304a", flat = gy < 300 * s;   // phone held sideways: signs go under the ground line, clear of the title
     for (const q of E.belts) {
       if (!vis(q.x, q.w)) continue;
-      const x = X(q.x), w = q.w * s, off = ((now / 1000 * q.v) % 40 + 40) % 40;
-      ctx.save(); ctx.beginPath(); ctx.rect(x, gy - 4 * s, w, 24 * s); ctx.clip(); ctx.fillStyle = "#3a4252"; ctx.fillRect(x, gy - 4 * s, w, 24 * s);
+      const x = X(q.x), w = q.w * s, still = q.offUntil > Date.now(), off = still ? 0 : ((now / 1000 * q.v) % 40 + 40) % 40;
+      ctx.save(); ctx.beginPath(); ctx.rect(x, gy - 4 * s, w, 24 * s); ctx.clip(); ctx.fillStyle = still ? q.offHow === "ice" ? "#a9defa" : "#6a7284" : "#3a4252"; ctx.fillRect(x, gy - 4 * s, w, 24 * s);
       ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 4 * s; const d = Math.sign(q.v) * 7;
       for (let k = -40; k < q.w + 40; k += 40) { const a = x + (k + off) * s; ctx.beginPath(); ctx.moveTo(a - d * s, gy); ctx.lineTo(a + d * s, gy + 8 * s); ctx.lineTo(a - d * s, gy + 16 * s); ctx.stroke(); }
       ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.strokeRect(x, gy - 4 * s, w, 24 * s);
@@ -6679,6 +6914,7 @@ const pk = {
       ctx.fillStyle = T.wall[0]; ctx.fillRect(x - w / 2, y - 66 * s, w, 60 * s); ctx.strokeRect(x - w / 2, y - 66 * s, w, 60 * s); ctx.fillStyle = "#ffd23f"; ctx.fillRect(x - w / 2, y - 12 * s, w, 12 * s); ctx.strokeRect(x - w / 2, y - 12 * s, w, 12 * s);
       ctx.fillStyle = "#fff"; for (const d of [-17, 17]) { ctx.beginPath(); ctx.arc(x + d * s, y - 42 * s, 10 * s, 0, 7); ctx.fill(); ctx.stroke(); } for (const d of [-15, 19]) pkCirc(x + d * s, y - 39 * s, 4 * s, ink);
       ctx.lineWidth = 3 * s; ctx.beginPath(); h.warn || h.ph < 0.75 ? ctx.arc(x, y - 22 * s, 6 * s, 0, 7) : ctx.arc(x, y - 27 * s, 8 * s, 0.2, Math.PI - 0.2); ctx.stroke();
+      impact.drawStuck(t, x, y, w + 14 * s, 72 * s, s);
     }
   },
   // ---- the team rules (the host, or your own phone when practising, is in charge) ----
@@ -6954,10 +7190,11 @@ const pk = {
       let a = 0; const seg = (x0, x1) => { x0 = Math.max(0, x0); x1 = Math.min(W, x1); if (x1 > x0) T.bands.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(x0, gy + k * 9 * s, x1 - x0, 9 * s + 1); }); };
       for (const p of E.pits) { seg(a, X(p.x) - 4 * s); a = X(p.x + p.w) + 4 * s; } seg(a, W);
     }
+    impact.drawBridges(X, vis);
     // checkpoint flags
     for (const c of E.cps) if (c > 100 && vis(c, 10)) { const x = X(c); ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 60 * s); ctx.stroke(); ctx.fillStyle = c <= this.meCp ? "#4cbf6b" : "#ffd23f"; ctx.beginPath(); ctx.moveTo(x, gy - 60 * s); ctx.lineTo(x + 24 * s, gy - 52 * s); ctx.lineTo(x, gy - 44 * s); ctx.fill(); }
     // mud / quicksand / snowdrift
-    for (const m of game.mud) { if (!vis(m.x, m.w)) continue; const x = X(m.x), w = m.w * s; ctx.fillStyle = shade(T.dirt, -20); ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 4 * s, 0, 0, 7); ctx.fill(); }
+    for (const m of game.mud) { if (!vis(m.x, m.w)) continue; const x = X(m.x), w = m.w * s; if (impact.mud(m, x, w, gy, s)) continue; ctx.fillStyle = shade(T.dirt, -20); ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 4 * s, 0, 0, 7); ctx.fill(); }
     this.drawFloor(now, X, vis);
     // platforms: pads, pillars, cliffs, lifts, clouds
     for (const p of game.plats) {
@@ -7045,8 +7282,9 @@ const pk = {
     // geysers and wind
     for (const gz of E.geysers) {
       if (!vis(gz.x - 40, 80)) continue;
-      const x = X(gz.x), ph = ((Date.now() / 1000 + gz.off) % gz.per), on = ph < 0.9, warn = ph > gz.per - 0.8;
+      const x = X(gz.x), ph = ((Date.now() / 1000 + gz.off) % gz.per), stuck = gz.offUntil > Date.now(), on = ph < 0.9 && !stuck, warn = ph > gz.per - 0.8 && !stuck;
       ctx.fillStyle = "#3a2c2c"; ctx.beginPath(); ctx.ellipse(x, gy, 30 * s, 9 * s, 0, 0, 7); ctx.fill();
+      if (stuck) { if (gz.offHow !== "ice") { ctx.fillStyle = "#8a7f78"; ctx.strokeStyle = "#3a2c2c"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, gy - 6 * s, 25 * s, 15 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); } impact.drawStuck(gz, x, gy + 2 * s, 56 * s, (gz.offHow === "ice" ? 44 : 22) * s, s); }
       if (on || warn) {
         const h = on ? (200 * Math.min(1, ph * 4)) * s : 18 * s, g = ctx.createLinearGradient(0, gy - h, 0, gy);
         const hot = /lava/.test(T.pitName); g.addColorStop(0, hot ? "rgba(255,200,80,.2)" : "rgba(255,255,255,.2)"); g.addColorStop(1, hot ? "rgba(255,90,20,.95)" : "rgba(220,240,255,.95)");
@@ -7054,7 +7292,7 @@ const pk = {
       }
     }
     for (const w of E.winds) {
-      if (!vis(w.x, w.w)) continue;
+      if (!vis(w.x, w.w) || w.offUntil > Date.now()) continue;
       ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
       for (let k = 0; k < 9; k++) { const x = X(w.x) + ((w.w * s) * (1 - ((now / 900 + k * 0.137) % 1))), y = gy - (20 + (k * 37) % 220) * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 34 * s, y); ctx.stroke(); }
     }
@@ -8677,7 +8915,7 @@ const maze = {
   },
   drawMud(m) {
     const s = S(), gy = groundY(), x = this.X(m.x), w = m.w * s;
-    if (x > W + 40 || x + w < -40) return;
+    if (x > W + 40 || x + w < -40 || impact.mud(m, x, w, gy, s)) return;
     ctx.fillStyle = "#5a3d22"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3 * s, w / 2 + 8 * s, 11 * s, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "#7a5432"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1 * s, w / 2, 7 * s, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w * 0.35, gy - 1 * s, w * 0.12, 2 * s, 0, 0, 7); ctx.fill();
@@ -8945,7 +9183,7 @@ const RD_AREAS = [
   { id: "beach", find: "🐚", finds: "sea shells", one: "sea shell", n: 4, crit: "crab", name: "Sandy Beach", icon: "🏖️", say: "Sandy Beach! Splash through the puddles and ride the long bridge over the sea!", sky: ["#45b3ff", "#e4faff"], hills: ["#5cc8e6", "#36a9d4"], field: "#3fb7de", verge: "#f2d48e", dirt: "#d9b06a", road: "#7a7468", amp: 12, bar: "castle", pets: "duck", many: "ducks",
     deco: ["palm", "umbrella", "palm", "boat", "hut", "palm", "surf"] },
   { id: "desert", find: "💎", finds: "desert gems", one: "desert gem", n: 5, crit: "snake", name: "Cactus Desert", icon: "🌵", say: "Cactus Desert! Hot sand and big dunes. Don't sit on a cactus!", sky: ["#ffb35c", "#ffeec2"], hills: ["#eaa663", "#d98947"], field: "#efc07a", verge: "#e3ad62", dirt: "#c07f42", road: "#6e625a", amp: 95, bar: "rock", pets: "goat", many: "goats",
-    deco: ["cactus", "mesa", "cactus", "bones", "rocks", "cactus", "mesa"] },
+    deco: ["cactus", "mesa", "cactus", "rocks", "cactus", "rocks", "mesa"] },
   { id: "mountain", find: "🔮", finds: "mountain crystals", one: "mountain crystal", n: 5, crit: "ram", name: "Rocky Mountains", icon: "⛰️", say: "Rocky Mountains! Up, up, up we go, and right through the mountain tunnel. Lights on!", sky: ["#6aa3e8", "#dbeaff"], hills: ["#8ea3bd", "#6d8a7c"], field: "#7fa06f", verge: "#6d8f5a", dirt: "#76685c", road: "#565b66", amp: 240, bar: "rock", pets: "goat", many: "goats",
     deco: ["pine", "rocks", "pine", "crag", "pine", "rocks", "sign"] },
   { id: "snow", find: "🧤", finds: "lost mittens", one: "lost mitten", n: 6, crit: "polar", name: "Snowy Pass", icon: "❄️", say: "Snowy Pass! Brrr! Snowmen, frosty trees and the biggest hills of all.", sky: ["#8fb6de", "#f3f8ff"], hills: ["#d5e3f3", "#bcd0e6"], field: "#e3edf8", verge: "#ffffff", dirt: "#9fb4cc", road: "#69717f", amp: 215, bar: "snowball", pets: "cat", many: "kittens",
@@ -9469,7 +9707,7 @@ const road = {
     if (q.crate) { q.gone = 0; this.take(q, mine); q.dir = dir || 1; return; }
     if (mine) { addScore(5); if (net.role === "guest") net.send({ t: "rdb", i: q.id }); }
   },
-  applyPower(x, y, r) { this.items.forEach(q => { if (q.k === "bar" && !q.gone && Math.abs(q.x - x) < r) this.smash(q, true, q.x < x ? -1 : 1); else if (q.k === "cone" && !q.gone && Math.abs(q.x - x) < r) this.flick(q, q.x < x ? -1 : 1); else if (q.k === "find" && q.h === "hide" && !q.seen && Math.abs(q.x - x) < Math.min(r, 170)) this.peek(q); }); this.crit.forEach(q => { if (Math.abs(q.x - x) < r + 60) this.shoo(q, game.x); }); },
+  applyPower(x, y, r) { this.items.forEach(q => { if (q.k === "bar" && !q.gone && Math.abs(q.x - x) < r) this.smash(q, true, q.x < x ? -1 : 1); else if (q.k === "cone" && !q.gone && Math.abs(q.x - x) < r) this.flick(q, q.x < x ? -1 : 1); else if (q.k === "hole" && Math.abs(q.x - x) < r) q.fixed = true; else if (q.k === "find" && q.h === "hide" && !q.seen && Math.abs(q.x - x) < Math.min(r, 170)) this.peek(q); }); this.crit.forEach(q => { if (Math.abs(q.x - x) < r + 60) this.shoo(q, game.x); }); },
   ballHits(b) { return this.items.some(q => q.k === "bar" && !q.gone && Math.abs(q.x - b.x) < 34 + b.r && b.y < 90); },
   flick(q, dir) { q.gone = performance.now(); q.dir = dir; this.sfx.bonk(); },
   startCross(q, el) { if (q.st) return; q.st = 1; q.t0 = performance.now() - (el || 0); q.polite = false; q.hurry = false; if (Math.abs(q.x - game.x) < 900) { const A = RD_AREAS[q.i]; sfx[PETS[A.pets].snd](); if (!this.hinted.cross) { this.hinted.cross = 1; game.say("Stop! Let the " + A.many + " cross the road. Let go of the stick to wait for them.", 3600); } else game.say("Stop for the " + A.many + "!", 1800); } },
@@ -9503,7 +9741,7 @@ const road = {
         const p = this.posOf(q); if (Math.abs(p.x - g.x) < 36 + fr && Math.abs(p.y - cy) < 84) this.take(q, true);
       }
       else if (q.k === "cone") { if (!q.gone && g.y < 30 && Math.abs(dx) < fr + 12) { this.flick(q, Math.sign(g.vx) || 1); } }
-      else if (q.k === "hole") { if (grounded && Math.abs(dx) < 26 && !(q.at > now - 1200) && Math.abs(g.vx) > 60) { q.at = now; if (V.r >= 50) continue; this.bumpyUntil = now + 500; this.sfx.clunk(); g.vy = 150; g.ground = false; puff((q.x - g.cam) * S(), this.scrY(q.x), 5, "#9a8f84"); if (!this.hinted.hole) { this.hinted.hole = 1; game.say("Ka-clunk! A pothole. Hop over the next one.", 2200); } } }
+      else if (q.k === "hole") { if (!q.fixed && grounded && Math.abs(dx) < 26 && !(q.at > now - 1200) && Math.abs(g.vx) > 60) { q.at = now; if (V.r >= 50) continue; this.bumpyUntil = now + 500; this.sfx.clunk(); g.vy = 150; g.ground = false; puff((q.x - g.cam) * S(), this.scrY(q.x), 5, "#9a8f84"); if (!this.hinted.hole) { this.hinted.hole = 1; game.say("Ka-clunk! A pothole. Hop over the next one.", 2200); } } }
       else if (q.k === "puddle") { if (grounded && Math.abs(dx) < 50 && !(q.at > now - 900) && Math.abs(g.vx) > 80) { q.at = now; this.sfx.splash(); for (let k = 0; k < 16; k++) particles.push({ x: (q.x - g.cam) * S(), y: this.scrY(q.x), vx: (Math.random() - 0.5) * 360, vy: -120 - Math.random() * 220, life: 0.8, size: 3 + Math.random() * 5, kind: "dust", color: k % 2 ? "#8fd4ff" : "#d8f2ff" }); } }
       else if (q.k === "boost") { if (grounded && Math.abs(dx) < 50 && now > (q.at || 0)) { q.at = now + 1500; this.boostUntil = now + 1100; sfx.whoosh(); } }
     }
@@ -9717,7 +9955,7 @@ const road = {
       if (q.k === "find" || q.crate) { this.drawFind(q, now, el); continue; }
       if (q.k === "bar") { if (!q.gone) this.put(q.x, 6, 1.05, () => RD_BAR[RD_AREAS[this.areaAt(q.x)].bar](ctx)); }
       else if (q.k === "cone") { if (el > 1.1) continue; this.put(q.x + q.dir * el * 330 || q.x, 6, 1, () => { if (q.gone) { ctx.translate(0, -(330 * el - 420 * el * el)); ctx.rotate(q.dir * el * 11); } rdBox(ctx, "#ff7a2e", -15, -5, 30, 6, 2, 2.5); rdShape(ctx, "#ff7a2e", [[-10, -5], [-3, -34], [3, -34], [10, -5]], 2.5); ctx.fillStyle = "#fff"; ctx.fillRect(-6.5, -21, 13, 6); }); }
-      else if (q.k === "hole") this.put(q.x, 6, 1, () => { ctx.fillStyle = "#23262f"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a8f9a"; ctx.lineWidth = 3; ctx.stroke(); });
+      else if (q.k === "hole") this.put(q.x, 6, 1, () => { if (q.fixed) { ctx.fillStyle = "#5a606c"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 8, 0, 0, 7); ctx.fill(); return; } ctx.fillStyle = "#23262f"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a8f9a"; ctx.lineWidth = 3; ctx.stroke(); });
       else if (q.k === "puddle") this.put(q.x, 6, 1, () => { ctx.fillStyle = "#6fc3f2"; ctx.beginPath(); ctx.ellipse(0, 0, 58, 11, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-8, -1, 28, 4, 0, 0, 7); ctx.stroke(); });
       else if (q.k === "boost") { const sl = -Math.atan(this.slope(q.x)); this.put(q.x, 6, 1, () => { ctx.rotate(sl); rdBox(ctx, "#2b3a78", -46, -13, 92, 27, 6, 2.5); for (let k = 0; k < 3; k++) { ctx.fillStyle = Math.floor(time * 8) % 3 === k ? "#fff" : "#4af0ff"; ctx.beginPath(); ctx.moveTo(-34 + k * 26, -9); ctx.lineTo(-20 + k * 26, 0.5); ctx.lineTo(-34 + k * 26, 10); ctx.lineTo(-27 + k * 26, 0.5); ctx.fill(); } }); }
       else if (q.k === "ramp") { const y0 = this.scrY(q.x), y1 = this.scrY(q.x + 150), xa = X(q.x), xb = X(q.x + 150), top = y1 - 58 * s; ctx.lineJoin = "round"; ctx.fillStyle = "#c98a3e"; ctx.strokeStyle = RD_LINE; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xa, y0 + 20 * s); ctx.lineTo(xb, top + 20 * s); ctx.lineTo(xb, y1 + 20 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffb84a"; ctx.beginPath(); ctx.moveTo(xa, y0 + 20 * s); ctx.lineTo(xa + 6 * s, y0 - 8 * s); ctx.lineTo(xb, top - 8 * s); ctx.lineTo(xb, top + 20 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -10209,7 +10447,8 @@ const sky = {
   applyScare(x, y, r) {
     let n = 0, plane = false;
     for (const d of this.D) {
-      if (d.st === "flee" || d.k === "poop") continue;
+      if (d.st === "flee") continue;
+      if (d.k === "poop") { if (!d.landed && Math.abs(d.x - x) < r && Math.abs(d.y - y) < r + 160) { d.y = -200; d.t = 99; n++; } continue; }   // a power knocks falling poop out of the sky
       if (Math.abs(d.x - x) > r || Math.abs(d.y - y) > r + 120) continue;
       if (d.k === "plane") { plane = true; continue; }
       d.st = "flee"; d.fleeDir = d.x < x ? -1 : 1; n++;
@@ -11042,6 +11281,7 @@ const net = {
     else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); if (game.mode === "simon") simon.begin(); }
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
+    else if (d.t === "obx" && game.on) impact.onNet(from, d);
     else if (d.t === "mch" && this.role === "host") munch.onNet(from, d);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
@@ -12470,7 +12710,7 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { road, setHero, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { scout.stop(); lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
