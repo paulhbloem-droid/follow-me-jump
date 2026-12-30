@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Follow Me Jump">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -756,18 +756,10 @@ const crash = {
 };
 crash.init();
 const MAX_PIXELS = !ANDROID ? Infinity : crash.recent ? 1.3e6 : 2.4e6;
-// iPhone home-screen apps can leave the bottom of the screen outside the page; measure it so the bar reaches the real bottom
-function fitScreen() {
-  let gap = 0;
-  const solo = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-  if (solo && screen.width && screen.height) {
-    const tall = window.innerHeight >= window.innerWidth;
-    const sh = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    gap = Math.round(sh - window.innerHeight);
-    if (gap < 0 || gap > 140) gap = 0;
-  }
-  document.documentElement.style.setProperty("--gap", gap + "px");
-}
+// iPhone home-screen apps (iOS 26+, WebKit bug 313800): with a see-through status bar the page is drawn one status-bar
+// height short of the screen bottom and nothing can paint below it. So the page no longer asks for a see-through status bar,
+// and nothing is pushed below the page edge (pushing the bar down only cut its buttons off). --gap stays 0.
+function fitScreen() { document.documentElement.style.setProperty("--gap", "0px"); }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 3);
   fitScreen();
@@ -2065,6 +2057,189 @@ function drawNia(now, gx, gy, s, elp) {
   ctx.restore();
   if (st === "fly" || st === "slide") speedLines(gx, gy - pose.y * S());
 }
+// ---------- realistic heroes (Paul, 2026-12-30): the makeover Nia got, for the other two-legged heroes ----------
+// Each hero's parts are sculpted and lit in 3D by tools/heroes (node tools/heroes/bake.js 3 all --install), baked into art/<hero>.webp and
+// jointed here like Nia's. A picture is fetched only when its hero is picked or first seen, to save memory on tablets; until it arrives
+// (or if it can't be fetched) the hero is drawn the old way.
+const REAL_PARTS = {
+  /*ART floyd*/ floyd: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,264,289,-17,-21,31,34],"headBlink":[512,2,264,289,-17,-21,31,34],"thigh":[2,335,108,264,-9,-8,18,44],"farm":[113,335,91,238,-6,-6,13,34],"shin":[207,335,96,222,-8,-6,16,37],"uarm":[306,335,108,204,-9,-9,18,34],"pelvis":[417,335,204,138,-17,-7,34,23],"foot":[624,335,137,72,-7,-5,21,11],"item":[2,602,576,60,-48,-5,96,10]},
+  /*ART kenji*/ kenji: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,221,238,-13,-15,26,28],"headBlink":[580,2,221,238,-13,-15,26,28],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"item":[2,576,438,90,-21,-6,73,15],"foot":[443,576,137,72,-7,-5,21,11]},
+  /*ART juniper*/ juniper: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,238,255,-13,-17,28,30],"headBlink":[597,2,238,255,-13,-17,28,30],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"item":[2,576,588,120,-49,-11,98,20],"bend":[2,699,414,84,-64,-7,69,14],"foot":[419,699,137,72,-7,-5,21,11]},
+  /*ART rover*/ rover: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,281,255,-12,-16,33,30],"headBlink":[2,335,281,255,-12,-16,33,30],"headOpen":[286,335,281,255,-12,-16,33,30],"farm":[570,335,91,238,-6,-6,13,34],"shin":[664,335,96,222,-8,-6,16,37],"uarm":[2,593,108,204,-9,-9,18,34],"item":[113,593,90,150,-9,-5,15,25],"pelvis":[206,593,204,138,-17,-7,34,23],"foot":[413,593,137,72,-7,-5,21,11],"bend":[553,593,222,60,-32,-5,37,10]},
+  /*ART kit*/ kit: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,264,272,-15,-19,31,32],"headBlink":[512,2,264,272,-15,-19,31,32],"headOpen":[2,335,264,272,-15,-19,31,32],"thigh":[269,335,108,264,-9,-8,18,44],"farm":[380,335,91,238,-6,-6,13,34],"shin":[474,335,96,222,-8,-6,16,37],"uarm":[573,335,108,204,-9,-9,18,34],"pelvis":[2,610,204,138,-17,-7,34,23],"foot":[209,610,137,72,-7,-5,21,11],"bend":[349,610,462,72,-71,-6,77,12]},
+  /*ART fireman*/ fireman: {"item":[2,2,126,336,-10,-32,21,56],"torso":[131,2,240,330,-20,-48,40,55],"head":[374,2,298,272,-20,-19,35,32],"headBlink":[2,341,298,272,-20,-19,35,32],"headOpen":[303,341,298,272,-20,-19,35,32],"thigh":[604,341,108,264,-9,-8,18,44],"farm":[715,341,91,238,-6,-6,13,34],"shin":[2,616,96,222,-8,-6,16,37],"uarm":[101,616,108,204,-9,-9,18,34],"bend":[212,616,102,174,-6,-4,17,29],"pelvis":[317,616,204,138,-17,-7,34,23],"foot":[524,616,137,72,-7,-5,21,11]},
+  /*ART sprocket*/ sprocket: {"torso":[2,2,240,330,-20,-48,40,55],"item":[245,2,156,282,-13,-23,26,47],"thigh":[404,2,108,264,-9,-8,18,44],"head":[515,2,221,255,-13,-20,26,30],"headBlink":[2,335,221,255,-13,-20,26,30],"headOpen":[226,335,221,255,-13,-20,26,30],"farm":[450,335,91,238,-6,-6,13,34],"shin":[544,335,96,222,-8,-6,16,37],"uarm":[643,335,108,204,-9,-9,18,34],"pelvis":[2,593,204,138,-17,-7,34,23],"foot":[209,593,137,72,-7,-5,21,11]},
+  /*ART owlivia*/ owlivia: {"torso":[2,2,240,330,-20,-48,40,55],"item":[245,2,156,330,-17,-5,26,55],"head":[404,2,238,264,-14,-19,28,31],"headBlink":[2,335,238,264,-14,-19,28,31],"thigh":[243,335,108,264,-9,-8,18,44],"headOpen":[354,335,238,264,-14,-19,28,31],"farm":[595,335,91,238,-6,-6,13,34],"shin":[689,335,96,222,-8,-6,16,37],"uarm":[2,602,108,204,-9,-9,18,34],"pelvis":[113,602,204,138,-17,-7,34,23],"foot":[320,602,137,72,-7,-5,21,11]},
+  /*ART galli*/ galli: {"thigh":[2,2,182,297,-14,-9.6,28,45.6],"shin":[187,2,111,273,-9,-7,17,42],"body":[301,2,462,222,-26,-22,77,37],"ankle":[766,2,78,215,-6,-5,12,33],"skull":[2,302,332,179,-8,-14,39,21],"skullBlink":[337,302,332,179,-8,-14,39,21],"tail":[2,484,476,152,-78,-14,88,28],"neck":[2,639,378,132,-8,-11,63,22],"arm":[383,639,84,126,-4.5,-4.5,12,18],"hand":[470,639,147,87,-3.5,-5.5,19.5,11.5],"jaw":[2,774,289,85,-6,-1,34,10],"plume0":[294,774,169,65,-3,-5,26,10],"foot":[466,774,154,60,-5,-3.5,22,8.5]},
+  /*ART raptor*/ raptor: {"shin":[2,2,100,214,-8.1,-6.3,15.3,32.8],"thigh":[105,2,166,207,-12.7,-6.4,25.4,31.8],"body":[274,2,414,198,-24,-20,69,33],"skull":[2,219,357,170,-10,-13,42,20],"skullBlink":[362,219,357,170,-10,-13,42,20],"ankle":[722,219,71,157,-5.4,-4.5,10.8,24.1],"tail":[2,392,487,135,-80,-12,90,25],"neck":[492,392,240,126,-8,-10,40,21],"arm":[735,392,84,126,-4.5,-4.5,12,18],"jaw":[2,530,315,111,-8,-2,37,13],"foot":[320,530,154,105,-5,-10,22,15],"hand":[477,530,147,87,-3.5,-5.5,19.5,11.5],"plume0":[627,530,169,65,-3,-5,26,10],"plume1":[2,644,169,65,-3,-5,26,10],"plume2":[174,644,169,65,-3,-5,26,10]},
+  /*ART spino*/ spino: {"sail":[2,2,335,319,-12,-51,62,59],"body":[2,324,558,264,-30,-26,93,44],"thigh":[563,324,216,253,-16.6,-7.68,33.2,38.88],"shin":[2,591,133,237,-10.8,-8.4,20.4,36.4],"tail":[138,591,573,216,-94,-20,106,40],"skull":[2,831,510,204,-11,-16,60,24],"skullBlink":[2,1038,510,204,-11,-16,60,24],"neck":[515,1038,288,168,-8,-14,48,28],"ankle":[2,1245,94,168,-7.2,-6,14.4,25.8],"arm":[99,1245,84,126,-4.5,-4.5,12,18],"jaw":[186,1245,459,102,-9,-1,54,12],"hand":[648,1245,147,87,-3.5,-5.5,19.5,11.5],"foot":[2,1416,154,60,-5,-3.5,22,8.5]},
+  /*ART ptero*/ ptero: {"hand":[2,2,88,186,-3.5,-3.5,12.5,26.5],"body":[93,2,348,174,-26,-17,58,29],"crest":[444,2,252,162,-37,-18,42,27],"arm":[699,2,63,154,-4,-4,9,22],"shin":[765,2,71,148,-5.76,-4.48,10.88,22.68],"thigh":[2,191,122,137,-9.32,-4.16,18.64,21],"skull":[127,191,434,136,-9,-11,51,16],"skullBlink":[2,331,434,136,-9,-11,51,16],"neck":[439,331,174,108,-7,-9,29,18],"jaw":[2,470,366,68,-5,-1,43,8],"foot":[371,470,154,60,-5,-3.5,22,8.5],"finger":[2,541,402,36,-3,-3,67,6]},
+};
+const artUrl = id => "art/" + id + ".webp";
+const realSets = {};
+function realSet(id) {
+  if (!REAL_PARTS[id]) return null;
+  let N = realSets[id];
+  if (!N) { N = realSets[id] = { img: new Image() }; N.img.onerror = () => setTimeout(() => { delete realSets[id]; }, 8000); N.img.src = artUrl(id); }   // no signal: try again in a while
+  if (!N.img.complete || !N.img.naturalWidth) return null;
+  if (!N.far) { N.far = {}; for (const n of REAL_FAR) if (REAL_PARTS[id][n]) N.far[n] = niaTint(N.img, REAL_PARTS[id][n], "rgba(26,22,36,.38)"); }   // far leg and arm: the same parts in shade
+  return N;
+}
+const REAL_FAR = ["uarm", "farm", "thigh", "shin", "foot", "ear", "wing", "ankle", "arm", "hand"];
+const isTall = h => isNiaHero(h) || !!RIG[h];   // the realistic people have longer legs: seats, hands and mouths sit higher
+function realPart(N, id, n, far) {
+  const q = REAL_PARTS[id][n];
+  if (far && N.far[n]) ctx.drawImage(N.far[n], q[4], q[5], q[6], q[7]); else ctx.drawImage(N.img, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]);
+}
+function realBend(N, id, n, x, y, angs, step, x0) {
+  // a straight tail or braid (lying along -x in the picture) bent along a chain of angles, drawn in thin strips from the tip up
+  const q = REAL_PARTS[id][n], k = q[2] / q[6], pts = [[x, y]];
+  angs.forEach((a, i) => pts.push([pts[i][0] + Math.cos(a) * step, pts[i][1] + Math.sin(a) * step]));
+  for (let j = angs.length * 2 - 1; j >= 0; j--) {
+    const i = j >> 1, f = (j & 1) * 0.5, p = pts[i], r = pts[i + 1], nx = angs[Math.min(angs.length - 1, i + 1)], h = step / 2;
+    const a = Math.max(q[4], x0 - (j + 1) * h - 0.9), b = Math.min(q[4] + q[6], x0 - j * h + (j ? 0.5 : 6)); if (b <= a) continue;
+    ctx.save(); ctx.translate(p[0] + (r[0] - p[0]) * f, p[1] + (r[1] - p[1]) * f); ctx.rotate(angs[i] + (nx - angs[i]) * f - Math.PI); ctx.translate(-(x0 - j * h), 0);
+    ctx.drawImage(N.img, q[0] + (a - q[4]) * k, q[1], (b - a) * k, q[3], a, q[5], b - a, q[7]); ctx.restore();
+  }
+  return pts;
+}
+function realCloth(p, w0, w1, dark, mid, light) {
+  // a soft strip of cloth along a curve [from, bend, to], shaded so it looks rounded
+  const [a, b, c] = p, d = Math.atan2(c[1] - a[1], c[0] - a[0]), nx = -Math.sin(d), ny = Math.cos(d);
+  const g = ctx.createLinearGradient(b[0] - nx * w1, b[1] - ny * w1, b[0] + nx * w1, b[1] + ny * w1); g.addColorStop(0, dark); g.addColorStop(0.45, mid); g.addColorStop(0.7, light); g.addColorStop(1, dark);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0] - nx * w0, a[1] - ny * w0); ctx.quadraticCurveTo(b[0] - nx * w1, b[1] - ny * w1, c[0] - nx * w1, c[1] - ny * w1);
+  ctx.lineTo(c[0] + nx * w1 * 0.8 + Math.cos(d) * 3, c[1] + ny * w1 * 0.8 + Math.sin(d) * 3); ctx.quadraticCurveTo(b[0] + nx * w1, b[1] + ny * w1, a[0] + nx * w0, a[1] + ny * w0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0] + nx, b[1] + ny, c[0], c[1]); ctx.stroke();
+}
+const realTails = (o, x, y, n, L, col) => { for (let i = 0; i < n; i++) {   // scarf or hood tails streaming out behind
+  const f = o.flowH, w = Math.sin(time * (6 + 6 * f) - i * 1.5) * (2 + 6 * f) + o.gust + o.HB * (7 + i * 3), dn = (1 - Math.min(1, f)) * 26;
+  realCloth([[x, y + i * 2], [x - L * 0.5 - 8 * f, y + 2 + dn * 0.35 + w * 0.6 + i * 5], [x - L * 0.8 - 22 * f, y + 4 + dn + w * 1.4 + i * 8]], 2.6, 3.8, col[0], col[1], col[2]); } };
+const realSash = (o, x, y, L, col) => { const bw = Math.sin(time * (6 + 6 * o.flowH)) * (1.5 + 3 * o.flowH) + o.HB * 3;   // the hanging ends of a belt
+  for (const [dx, k, z] of [[0, 1, 1], [2.6, 0.78, -0.7]]) realCloth([[x + dx, y], [x + dx - 4 * o.flow, y + L * k * 0.5], [x + dx - 2 - 10 * o.flow + bw * z, y + L * k]], 1.5, 1.9, col[0], col[1], col[2]); };
+const eyeGlow = (xs, y, r, rgb, a) => { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const x of xs) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(" + rgb + "," + a + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } ctx.restore(); };
+// hs: head size, ax: how far apart the shoulders are; back, hips, headBack and face draw what is special about each hero
+const RIG = {
+  floyd: { hs: 1.12, ax: 10, back(o) {
+      const k = 1 - 0.35 * o.bc;   // two staffs crossed on his back, a white scarf streaming
+      for (const a of [-0.92, Math.PI + 0.92]) { ctx.save(); ctx.translate(-3, -90); ctx.scale(k, k); ctx.rotate(a); o.part("item"); ctx.restore(); }
+      realTails(o, -6, -111, 2, 42, ["#b9bcc9", "#eef0f5", "#ffffff"]); },
+    hips(o) { realSash(o, 6, -58, 19, ["#7a5208", "#d6a02c", "#ffe08a"]); } },
+  kenji: { hs: 1.12, ax: 10, back(o) {
+      ctx.save(); ctx.translate(5 - 4 * o.bc, -108 + 8 * o.bc); ctx.scale(1 - 0.3 * o.bc, 1 - 0.3 * o.bc); ctx.rotate(2.18); ctx.scale(1, -1); o.part("item"); ctx.restore(); },
+    headBack(o) { realTails(o, -7.5, -3, 2, 50, ["#1a0e3c", "#3d2585", "#6a4cc4"]); },
+    hips(o) { realSash(o, -9, -58, 24, ["#24124e", "#5636a8", "#8a68dc"]); },
+    face(o) { if (o.fusing) eyeGlow([2.6, 7.2], 0, 4.5, "180,130,255", 0.6); } },
+  juniper: { hs: 1.14, ax: 8.5, back(o) { ctx.save(); ctx.translate(-3, -88); ctx.scale(1 - 0.3 * o.bc, 1 - 0.3 * o.bc); ctx.rotate(-1.02); ctx.translate(-8, 0); o.part("item"); ctx.restore(); },
+    headBack(o) {   // a long braid with flowers woven in
+      const f = Math.min(1.2, o.flowH), a = []; for (let i = 0; i < 14; i++) { const u = i / 13; a.push(Math.PI - (0.25 + 1.35 * Math.min(1, u * 2.6)) * (1 - 0.72 * Math.min(1, f)) + Math.sin(time * (4 + 6 * f) - i * 0.45) * (0.05 + 0.16 * f) * (0.3 + u) - o.HB * 0.35 * u + o.WD * 0.1 * Math.sin(time * 9 - i * 0.5)); }
+      realBend(o.N, "juniper", "bend", -8, -2, a, 4.3, 2); },
+    hips(o) { realSash(o, -8, -58, 22, ["#7a5208", "#cf9a2c", "#ffe08a"]); SPR.leaf(-10 - 10 * o.flow, -35, 0.6, 1.4); } },
+  rover: { hs: 1.22, ax: 10, back(o) {
+      const dA = state.name === "dog" ? state.power : "", stiff = dA === "p_growl" || dA === "p_creep", wild = /^p_(bark|beg|lick|bow|proud|run|pick|startle)$/.test(dA);   // wags like mad when happy, goes stiff and up when unsure
+      const wag = stiff ? Math.sin(time * 40) * 0.02 - 0.3 : Math.sin(time * (wild ? 26 : state.name === "idle" ? 10 : 15)) * (wild ? 0.4 : 0.28), a = [];
+      for (let i = 0; i < 9; i++) a.push(Math.PI + 0.35 + i * 0.09 + wag * (0.4 + i * 0.1));
+      ctx.save(); ctx.translate(0, -70); ctx.rotate(-o.F.tb * 0.6); ctx.translate(0, 70); realBend(o.N, "rover", "bend", -6, -63, a, 3.3, 0); ctx.restore();
+      // his big blue cape, with soft folds
+      const f = o.flowH, w = Math.sin(time * (5 + 6 * f)) * (2 + 6 * f) + o.gust * 1.5 + o.HB * 9, w2 = Math.sin(time * (5 + 6 * f) - 1.3) * (2 + 7 * f) + o.gust, k = 1 - 0.6 * o.bc;
+      const P = [[-24 - 48 * f, -40 + w - f * 34], [-13 - 34 * f, -34 + w2 - f * 27], [-2 - 18 * f, -40 + w * 0.5 - f * 16]].map(([x, y]) => [x * k, -104 + (y + 104) * k]);
+      const cape = () => { ctx.beginPath(); ctx.moveTo(-9, -104); ctx.quadraticCurveTo(-18 - 16 * f, -82 + w * 0.3, P[0][0], P[0][1]); ctx.quadraticCurveTo((P[0][0] + P[1][0]) / 2, P[1][1] + 4, P[1][0], P[1][1]); ctx.quadraticCurveTo((P[1][0] + P[2][0]) / 2, P[2][1] + 5, P[2][0], P[2][1]); ctx.quadraticCurveTo(2, -80, 9, -104); ctx.closePath(); };
+      const g = ctx.createLinearGradient(P[0][0], -60, 6, -84); g.addColorStop(0, "#143a96"); g.addColorStop(0.25, "#2f6fe0"); g.addColorStop(0.42, "#1a4bb0"); g.addColorStop(0.6, "#3b7bec"); g.addColorStop(0.8, "#1746a6"); g.addColorStop(1, "#0f2f78");
+      ctx.fillStyle = g; cape(); ctx.fill(); ctx.save(); ctx.clip();
+      const v = ctx.createLinearGradient(0, -106, 0, -40); v.addColorStop(0, "rgba(4,12,44,.55)"); v.addColorStop(0.4, "rgba(4,12,44,0)"); v.addColorStop(1, "rgba(4,12,44,.25)"); ctx.fillStyle = v; ctx.fillRect(-110, -140, 130, 150);
+      for (const [u, c, l] of [[0.25, "rgba(6,18,60,.35)", 4], [0.5, "rgba(170,205,255,.22)", 3], [0.72, "rgba(6,18,60,.35)", 4]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(-8 + 14 * u, -104); ctx.quadraticCurveTo(-14 - 12 * f + 16 * u, -80 + w * 0.3, P[0][0] + (P[2][0] - P[0][0]) * u, P[0][1] + (P[2][1] - P[0][1]) * u + 4); ctx.stroke(); }
+      ctx.restore(); },
+    ear(o) { const f = o.flowH, dA = state.name === "dog" ? state.power : "";
+      return dA === "p_growl" || dA === "p_creep" ? 0.6 + Math.sin(time * 40) * 0.03 : Math.sin(time * (5 + 6 * f)) * (0.06 + 0.12 * f) + o.HB * 0.3 + Math.sin(time * 11) * o.WD * 0.06 + f * 0.35 + (/^p_(bark|beg|lick)$/.test(dA) ? Math.sin(time * 18) * 0.25 : 0); },
+    headBack(o) { ctx.save(); ctx.translate(3.6, -7.6); ctx.rotate(-0.25 + this.ear(o) * 0.8); o.part("item", true); ctx.restore(); },
+    face(o) {
+      const dA = state.name === "dog" ? state.power : "";
+      if (dA === "p_lick" || dA === "p_beg" || dA === "p_bow") {   // big slobbery tongue
+        const ang = dA === "p_lick" ? -0.45 + Math.sin(time * 14) * 0.25 : dA === "p_bow" ? 0.25 + Math.sin(time * 12) * 0.2 : 1.25, L = dA === "p_beg" ? 8 : 7 + Math.abs(Math.sin(time * 14)) * 8;
+        ctx.save(); ctx.translate(10, 5); ctx.rotate(ang); const g = ctx.createLinearGradient(0, -3, 0, 3); g.addColorStop(0, "#f58a98"); g.addColorStop(1, "#c2475c"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(L / 2, 0, L / 2 + 2, 2.6, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "rgba(130,30,50,.5)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.8, 0); ctx.stroke(); ctx.restore(); }
+      if (dA === "p_growl" || dA === "p_creep") { ctx.fillStyle = "#f4efe2"; ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = 5.5 + i * 1.7; ctx.moveTo(x, 4.1); ctx.lineTo(x + 0.8, 5.9); ctx.lineTo(x + 1.6, 4.2); } ctx.fill(); }   // a little snarl
+      ctx.save(); ctx.translate(-4.6, -7.4); ctx.rotate(0.1 + this.ear(o)); o.part("item"); ctx.restore();   // floppy ear
+      const held = pete.heldNow(performance.now()); if (held) { ctx.save(); ctx.translate(9.5, 6.5); ctx.scale(0.8, 0.8); ctx.translate(-21, -9); pete.drawHeld(held); ctx.restore(); } } },
+  kit: { hs: 1.22, ax: 8.5, back(o) {
+      const f = Math.min(1.2, o.flowH), a = []; for (let i = 0; i < 17; i++) { const u = i / 16; a.push(Math.PI - 0.15 + (0.2 + 1.7 * u * u) * (1 - 0.6 * Math.min(1, f)) + 0.3 * (1 - Math.min(1, f)) + Math.sin(time * (2.2 + 4 * f) - i * 0.28) * (0.12 + 0.14 * f) * (0.3 + u) + o.HB * 0.2 * u + (u > 0.75 ? (u - 0.75) * 3 : 0) + 3.2 * o.bc * u); }
+      ctx.save(); ctx.translate(0, -70); ctx.rotate(-o.F.tb * 0.6); ctx.translate(0, 70); realBend(o.N, "kit", "bend", -5, -62, a, 4, 1); ctx.restore(); },
+    pelvis(o) { ctx.rotate(Math.sin(time * (4 + 5 * o.flow)) * (0.015 + 0.05 * o.flow)); ctx.scale(1 + 0.08 * o.flow, 1 - 0.05 * o.flow); },
+    hand(o, hx, hy) { HX.kit.hand(o, hx, hy); },
+    face() { const q = Math.sin(time * 3) * 0.5; ctx.lineWidth = 0.35; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.beginPath();   // whiskers
+      for (const [x, y, x2, y2] of [[8.6, 3.2, 17.5, 1.4], [8.7, 4, 18, 3.9], [8.4, 4.8, 17, 6.6], [1.6, 3.4, -6.4, 2], [1.4, 4.2, -7, 4.6], [1.6, 5, -5.8, 7.2]]) { ctx.moveTo(x, y); ctx.quadraticCurveTo((x + x2) / 2, (y + y2) / 2 - 0.8, x2, y2 + q); } ctx.stroke(); } },
+  fireman: { hs: 1.12, ax: 10.5, back(o) { ctx.save(); ctx.translate(-13 + 3 * o.bc, -88); ctx.rotate(-0.04); o.part("item"); ctx.restore(); },
+    hips(o) { ctx.save(); ctx.translate(-8.5, -59); ctx.rotate(0.14 + Math.sin(time * 7) * 0.05 * o.flow - pose.legF * 0.25); ctx.scale(0.85, 0.85); o.part("bend"); ctx.restore(); },
+    hand(o, hx, hy) { HX.fireman.hand(o, hx, hy); } },
+  sprocket: { hs: 1.16, ax: 11, back(o) {
+      const now = performance.now(), flame = state.name === "fly" || (state.name === "run" && tornadoUntil > now) || (o.fusing && state.power === "rocketfist");
+      ctx.save(); ctx.translate(-15 + 4 * o.bc, -88);
+      if (flame) for (const x of [-5.6, 5.6]) { const L = 26 + Math.sin(time * 50 + x) * 7, g = ctx.createLinearGradient(0, 20, 0, 22 + L); g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, "#ffe27a"); g.addColorStop(0.6, "#ff8a2a"); g.addColorStop(1, "rgba(255,60,20,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 3.6, 20); ctx.quadraticCurveTo(x - 4.5, 26 + L * 0.4, x, 22 + L); ctx.quadraticCurveTo(x + 4.5, 26 + L * 0.4, x + 3.6, 20); ctx.fill(); }
+      o.part("item"); ctx.restore(); },
+    face(o) { if (!o.blink) eyeGlow([2.9, 7.2], -1.5, o.fusing ? 7 : 4.5, "110,230,255", o.fusing ? 0.6 : 0.3); } },
+  owlivia: { hs: 1.2, ax: 8.5, back(o) {
+      // feathered wings: folded on her back, they spread when she jumps or uses a power
+      const st = state.name, F = o.F, open = st === "fly" ? 1 : (st === "jump" || st === "air") ? 0.75 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > performance.now()) ? 0.9 : 0;
+      F.wing = (F.wing || 0) + (open - (F.wing || 0)) * 0.14;
+      const spread = st === "fly" ? 1.25 : 1.95; F.wa = (F.wa == null ? spread : F.wa) + (spread - (F.wa == null ? spread : F.wa)) * 0.12;
+      const flap = Math.sin(time * (st === "fly" ? 10 : 6)) * 0.4 * F.wing + Math.sin(time * 1.3) * 0.02 + o.HB * 0.06;
+      for (const [dx, extra, far] of [[5, 0.3, 1], [0, 0, 0]]) { ctx.save(); ctx.translate(-5 + dx, -100); ctx.rotate(0.13 + F.wing * (F.wa - 0.13) + flap + extra * (1 - F.wing * 0.4)); const z = 1 + 0.25 * F.wing; ctx.scale(z, z); for (const k of F.wing > 0.05 ? [-0.62, -0.3, 0] : [0]) { ctx.save(); ctx.rotate(k * F.wing); const l = 1 + k * 0.35 * F.wing; ctx.scale(l, l); o.part("item", far); ctx.restore(); } ctx.restore(); } },   // the feathers fan out as they open
+    face(o) { if (o.fusing && state.power === "hypno" && !o.blink) { ctx.strokeStyle = "#5a2a8a"; ctx.lineWidth = 0.7; for (const x of [0.9, 7.4]) { ctx.beginPath(); for (let a = 0; a < 11; a += 0.4) { const r = a * 0.25, b = a - time * 8; ctx.lineTo(x + Math.cos(b) * r, -0.7 + Math.sin(b) * r); } ctx.stroke(); } } } }
+};
+function drawReal(now, N, gx, gy, s, elp) {
+  const id = hero, R = RIG[id], st = state.name, fusing = st === "fusion", part = (n, far) => realPart(N, id, n, far);
+  const at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
+  const HIP = -60, WAIST = -70, F = bodyFlex(now, false), bc = F.bc || 0, tw = F.tw * 2.2, snug = 1 - 0.9 * bc;
+  const airborne = st === "jump" || st === "air" || st === "flip" || st === "superjump" || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
+  const leg = (x, a, knee) => {   // joints of a leg, and how far below the hip its foot reaches
+    const kx = x + Math.sin(a) * 30, ky = Math.cos(a) * 30, b = a - knee, fx = kx + Math.sin(b) * 26.5, fy = ky + Math.cos(b) * 26.5;
+    const fa = -b * (airborne ? 1 : 0.7), c = Math.cos(fa + pose.rot), sn = Math.sin(fa + pose.rot), c0 = Math.cos(pose.rot), s0 = Math.sin(pose.rot), Y = (px, py) => fx * s0 + fy * c0 + px * sn + py * c;
+    return { x, a, b, kx, ky, fx, fy, fa, low: Math.max(Y(-3, 4), Y(9, 4), kx * s0 + ky * c0 + 4) };
+  };
+  const sat = game.on && game.mode === "road" && !standRide ? 0.3 : 0;   // long legs tuck up more on a seat
+  const lF = leg(-3.4, pose.legF + sat, pose.kneeF + F.kn + sat * 1.2), lB = leg(3.8, pose.legB + sat, pose.kneeB + F.kn + sat * 1.2);
+  const sink = airborne ? 0 : Math.max(0, -HIP + Math.min(0, pose.y) - Math.max(lF.low, lB.low));   // on the ground, sink the hips so a foot always touches it
+  F.gd = F.gd >= 0 && sink >= 0 ? F.gd + (sink - F.gd) * 0.6 : sink || 0;
+  ctx.save();
+  ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s); ctx.translate(0, HIP + F.gd + 14 * bc + (onDinoBack ? 18 : 0));
+  ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -HIP);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const flow = Math.min(1, Math.abs(speed) / 200) + (st === "fly" ? 0.6 : 0), WD = breeze(time) * snug, HB = F.hb * snug, flowH = Math.min(1.5, flow + WD * 0.35) * snug, blink = blinkNow();
+  const o = { N, F, bc, flow, flowH, WD, HB, tw, fusing, blink, part, el: elp, gust: Math.sin(time * 11) * WD * 2.5 };
+  const bend = a => { ctx.save(); ctx.translate(0, WAIST); ctx.rotate(a); ctx.translate(0, -WAIST); };
+  const headAt = () => { ctx.translate(0.5 + 5 * bc, -108 + 6 * bc); ctx.rotate(F.hd * 0.9); ctx.translate(1.8, -10.4); ctx.scale(R.hs, R.hs); };
+  const arm = (x, y, a, elbow, far) => {
+    const ex = x + Math.sin(a) * 19.5, ey = y + Math.cos(a) * 19.5, b = a + (elbow == null ? 0.45 : elbow), hx = ex + Math.sin(b) * 20, hy = ey + Math.cos(b) * 20;
+    at(ex, ey, -b, "farm", far); at(x, y, -a, "uarm", far);
+    if (R.hand && !far) R.hand(o, hx, hy);
+    if (glowAmt > 0) {   // hands glow while generating a power
+      const r = (10 + 10 * glowAmt + Math.sin(time * 18) * 2) * (far ? 0.8 : 1), g = ctx.createRadialGradient(hx, hy, 1, hx, hy, r);
+      g.addColorStop(0, "rgba(255,255,255," + 0.95 * glowAmt + ")"); g.addColorStop(0.4, "rgba(" + HF.glow + "," + 0.8 * glowAmt + ")"); g.addColorStop(1, "rgba(" + HF.glow + ",0)");
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.fill(); ctx.restore();
+    }
+  };
+  const legDraw = (l, far) => { at(l.fx, HIP + l.fy, l.fa, "foot", far); at(l.kx, HIP + l.ky, -l.b, "shin", far); at(l.x, HIP, -l.a, "thigh", far); };
+
+  bend(F.tb);
+  R.back(o);
+  if (R.headBack) { ctx.save(); headAt(); R.headBack(o); ctx.restore(); }
+  arm(R.ax + tw, -102.5, pose.armB, F.eB, true);
+  ctx.restore();
+  legDraw(lB, true);
+  bend(F.tb); ctx.translate(0, WAIST); part("torso"); ctx.restore();
+  if (R.pelvis) legDraw(lF, false);   // a skirt hangs over the near leg
+  ctx.save(); ctx.translate(0, HIP - 2); ctx.rotate(F.tb * 0.35); if (R.pelvis) R.pelvis(o); part("pelvis"); ctx.restore();
+  if (!R.pelvis) legDraw(lF, false);
+  if (R.hips) R.hips(o);
+  bend(F.tb);
+  ctx.save(); headAt(); part(blink ? "headBlink" : REAL_PARTS[id].headOpen && (pose.mouth === 2 || pose.mouth === 1 && net.talking) ? "headOpen" : "head"); if (R.face) R.face(o); ctx.restore();
+  arm(-R.ax - tw, -102, pose.armF, F.eF, false);
+  if (fusing && state.power === "ball" && !state.thrown && state.ball) {   // energy ball growing between his hands
+    const B = state.ball; drawEnergyBall(40, -96, (6 + B.power * 5) * (0.3 + 0.7 * Math.min(1, elp / ballCharge(B.power))), B.style, time, 1);
+  }
+  ctx.restore();
+  ctx.restore();
+  if (st === "fly" || st === "slide") speedLines(gx, gy - pose.y * S());
+}
 let standRide = false, moveLook = null, onDinoBack = false;   // the climb/crawl pose being drawn, whether this hero sits on a Dino, or stands on a skateboard or scooter
 // ---------- body flex: bend at the waist, shoulder twist, head and neck movement ----------
 // Kept on the state object so each player (yours and your friends') has its own smoothed values.
@@ -2195,6 +2370,7 @@ function drawHero(now) {
   const fxId = fusing && X && !FX[state.power] ? DEFAULT_FX[hero] : state.power;
   if (fusing && !balling) { if (FX[fxId]) powerFx(heroFxPts(fxId, gx, gy - pose.y * S(), s, elp)); else (isNia ? waterPower : fusionAura)(gx, gy - pose.y * S() - 70 * s, elp); }
   if (isNia) { drawNia(now, gx, gy, s, elp); sh3d = 0; return; }
+  const real = RIG[hero] && realSet(hero); if (real) { drawReal(now, real, gx, gy, s, elp); sh3d = 0; return; }
 
   ctx.save();
   ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
@@ -3476,8 +3652,8 @@ function powerFx(o) {
   ctx.restore();
 }
 function heroFxPts(id, gx, gyl, s, el) {
-  if (isNiaHero(hero)) return { id, el, s, x: gx, y: gyl - 74 * s, mx: gx + 14 * s, my: gyl - 115 * s, ex: gx + 9 * s, ey: gyl - 122 * s,   // her shoulders and hands sit higher
-    hx: gx + (FX[id] && FX[id].arms ? 50 : 42) * s, hy: gyl - 101 * s, base: groundY() };
+  if (isTall(hero)) return { id, el, s, x: gx, y: gyl - 74 * s, mx: gx + (hero === "rover" ? 24 : 14) * s, my: gyl - 115 * s, ex: gx + 9 * s, ey: gyl - 122 * s,   // her shoulders and hands sit higher
+    hx: gx + (FX[id] && FX[id].arms ? (FX[id].nozzle ? 62 : 50) : 42) * s, hy: gyl - 101 * s, base: groundY() };
     // where powers come from on a two-legged hero (gyl: the ground line, lifted by jumps)
   return { id, el, s, x: gx, y: gyl - 70 * s, mx: gx + (hero === "rover" ? 32 : 22) * s, my: gyl - 106 * s, ex: gx + 12 * s, ey: gyl - 116 * s,
     hx: gx + (FX[id] && FX[id].arms ? (FX[id].nozzle ? 62 : 50) : 44) * s, hy: gyl - (FX[id] && FX[id].arms ? 84 : 82) * s, base: groundY() };
@@ -3750,6 +3926,125 @@ function drawPtero(now) {
   if (st === "fly" && Math.random() < 0.3) particles.push({ x: gx - 30 * s, y: gy - pose.y * S() - 40 * s, vx: -160, vy: 10, life: 0.5, size: 2.5, kind: "star", color: "#e2b8ff" });
   if (st === "run" || st === "fly" || st === "slide") speedLines(gx - 30 * s, gy - pose.y * S());
 }
+// ---------- realistic Dash, Boing, Finn and Skyla: sculpted by tools/beasts, jointed on the same skeletons as drawBeast and drawPtero ----------
+function realNeck(N, id, p0, p1, p2) {
+  // the neck lies along +x in its picture; bend it along the curve p0, p1, p2 in thin strips
+  const q = REAL_PARTS[id].neck, k = q[2] / q[6], L = q[4] + q[6] - 1.5, n = Math.ceil(L / 2.4), w = L / n;
+  const at = u => [(1 - u) * (1 - u) * p0[0] + 2 * u * (1 - u) * p1[0] + u * u * p2[0], (1 - u) * (1 - u) * p0[1] + 2 * u * (1 - u) * p1[1] + u * u * p2[1]];
+  let len = 0, prev = p0; for (let i = 1; i <= 8; i++) { const a = at(i / 8); len += Math.hypot(a[0] - prev[0], a[1] - prev[1]); prev = a; }
+  for (let i = -2; i < n; i++) {
+    const x = i * w, u = Math.max(0, i / n), a = at(u), b = at(Math.min(1, u + 0.03)), c = at(Math.max(0, u - 0.03)), x0 = Math.max(q[4], x), x1 = Math.min(q[4] + q[6], x + w + 1.2); if (x1 <= x0) continue;
+    ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(Math.atan2(b[1] - c[1], b[0] - c[0])); ctx.scale(len / L, 1); ctx.translate(-Math.max(0, x), 0);
+    ctx.drawImage(N.img, q[0] + (x0 - q[4]) * k, q[1], (x1 - x0) * k, q[3], x0, q[5], x1 - x0, q[7]); ctx.restore();
+  }
+}
+function realShadow(x, y, r, lift) {
+  const a = 0.42 * Math.max(0.25, 1 - lift / 200); r *= Math.max(0.4, 1 - lift / 250);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.16); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, "rgba(22,28,40," + a + ")"); g.addColorStop(0.55, "rgba(22,28,40," + a * 0.6 + ")"); g.addColorStop(1, "rgba(22,28,40,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.restore();
+}
+function drawRealBeast(now, N) {
+  const id = hero, P = BEASTS[id], s = S() * 0.95, gx = charX(), gy = groundY(), st = state.name, el = (now - state.since) / 1000, hipY = P.hip, m0 = ctx.getTransform();
+  const part = (n, far) => realPart(N, id, n, far), at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
+  realShadow(gx - 4 * s, gy + 4, (P.bodyL + 26) * s, Math.max(0, pose.y));
+  const swimming = P.fin && game.on && game.swimming;
+  ctx.save(); ctx.translate(gx, gy - pose.y * S() + (swimming && pose.y > -5 ? 22 * s : 0)); ctx.scale(s, s);
+  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.6 : 1)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  const F = bodyFlex(now, true), db = F.tb, nA = F.nA, blink = blinkNow(), bc = F.bc || 0, fl = Math.min(1, Math.abs(speed) / 200) + (st === "fly" ? 0.5 : 0);
+  const pitch = () => { ctx.save(); ctx.translate(0, hipY); ctx.rotate(db); ctx.translate(0, -hipY); };
+  const rot = (x, y, cx, cy, a) => { const c = Math.cos(a), sn = Math.sin(a); return [cx + (x - cx) * c - (y - cy) * sn, cy + (x - cx) * sn + (y - cy) * c]; };
+  const plume = (x, y, r, z, i) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(z, z); part("plume" + i); ctx.restore(); };
+  const leg = (x, y, a, knee, far) => {
+    const [L1, L2, L3] = P.leg, t1 = a + 0.35, t2 = a - 0.65 - knee * 0.5, t3 = a + 0.3 + knee * 0.2;
+    const kx = x + Math.sin(t1) * L1, ky = y + Math.cos(t1) * L1, ax = kx + Math.sin(t2) * L2, ay = ky + Math.cos(t2) * L2;
+    at(ax + Math.sin(t3) * L3, ay + Math.cos(t3) * L3, 0, "foot", far); at(ax, ay, -t3, "ankle", far); at(kx, ky, -t2, "shin", far); at(x, y, -t1, "thigh", far);
+  };
+  const arm = (x, y, swing, elbow, far) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(0.4 - swing * 0.35);
+    if (P.feathers) for (let i = 0; i < 4; i++) plume(1 + i, 3 + i * 2.6, 2.2 - i * 0.16 + Math.sin(time * 5 + i) * 0.04, 0.62 + i * 0.05, i === 3 ? 0 : 1);
+    ctx.save(); ctx.translate(4, 10); ctx.rotate(1.1 - elbow * 0.9 + Math.sin(time * 3.1 + x) * 0.05); part("hand", far); ctx.restore(); part("arm", far); ctx.restore();
+  };
+  // tail: linked segments with a wave running to the tip; tail powers whip it hard, and it curls up in a ball spin
+  const tb = rot(-11, hipY - 3, 0, hipY, db), moving = st === "walk" || st === "run", n = 16, step = (P.tail + 16) / n, angs = [];
+  F.wp = ((F.wp || 0) + (moving ? Math.PI * (state.stepRate || 2) * 1.1 : 2.6 + F.tA * 9) * Math.min(0.05, Math.max(0, time - (F.wt || time)))) % (Math.PI * 200); F.wt = time;
+  for (let i = 0; i < n; i++) { const u = i / (n - 1); angs.push(Math.PI + 0.06 - 0.1 * u + db + F.tL * u + bc * 4 * u + F.hb * 0.3 * u * u + fl * 0.08 * u + F.tA * (0.05 + 0.95 * u) * Math.sin(F.wp - i * 0.38)); }
+  leg(-4, hipY, pose.legB, pose.kneeB + F.kn * 0.5, true);
+  pitch(); arm(P.bodyL * 0.76, hipY + 1, F.aB || pose.armB, F.eB, true); ctx.restore();
+  const tip = realBend(N, id, "tail", tb[0], tb[1], angs, step, 0);
+  if (P.feathers) [[-0.42, 0], [0.42, 2], [0, 1]].forEach(([a, i]) => plume(tip[n - 1][0], tip[n - 1][1], angs[n - 1] + a, 1.15, i));
+  pitch();
+  if (P.sail) {   // Finn's big sail
+    ctx.save(); ctx.translate(0, hipY - 13); ctx.scale(1, 1 + F.hb * 0.03); part("sail");
+    if (st === "fusion" && state.power === "sailflash") { ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(18, -20, 0, 18, -20, 46); g.addColorStop(0, "rgba(255,220,120," + (0.6 + 0.3 * Math.sin(time * 20)) + ")"); g.addColorStop(1, "rgba(255,190,60,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(18, -20, 46, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  if (P.feathers) for (let i = 0; i < 7; i++) plume(-12 + i * 7.2, hipY - P.bodyH - 1.4 - i * 0.35, -2.62 + i * 0.05 + Math.sin(time * 5 + i) * 0.05, 0.62, i % 2);   // feathery back ridge
+  // neck swings about its base; the head follows
+  const nb = [P.bodyL * 0.75, hipY - P.bodyH * 0.4], n1 = rot(P.neck[0][0], P.neck[0][1], nb[0], nb[1], nA * 0.6), n2 = rot(P.neck[1][0], P.neck[1][1], nb[0], nb[1], nA);
+  realNeck(N, id, nb, n1, n2);
+  ctx.save(); ctx.translate(0, hipY); ctx.scale(1, 1 + Math.sin(time * 2.2) * 0.008); part("body"); ctx.restore();
+  const d = st === "fusion" ? FX[state.power] : null, jaw = st === "chomp" ? (el < 0.22 ? 0.7 : 0.02) : (d && (d.kind === "beam" || d.kind === "rings")) ? 0.5 + Math.sin(time * 26) * 0.04 : pose.mouth === 2 ? 0.3 : pose.mouth === 1 ? 0.14 : 0.02;
+  ctx.save(); ctx.translate(n2[0], n2[1]); ctx.rotate(F.hd + nA * 0.5 + (P.head === "beak" ? 0.05 : 0));
+  const crest = (c) => c.forEach(([x, y, a, z, i]) => plume(x, y, a - F.hb * 0.15 + Math.sin(time * 6 + i) * 0.05, z, i));
+  if (P.head === "beak") crest([[1, -9, -2.75, 0.75, 0], [3, -10, -2.45, 0.85, 0]]);
+  else if (P.head === "raptor") crest([[-4, -7, -2.75, 0.8, 2], [-1, -9, -2.4, 0.95, 1], [3, -10.4, -2.05, 1, 0]]);
+  if (jaw > 0.05) { ctx.fillStyle = "#3a1014"; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(12, 1); ctx.lineTo(Math.cos(jaw) * 12 - Math.sin(jaw) * 4, Math.sin(jaw) * 12 + Math.cos(jaw) * 4); ctx.lineTo(-2, 6); ctx.fill(); }
+  ctx.save(); ctx.rotate(jaw); part("jaw"); ctx.restore(); part(blink ? "skullBlink" : "skull");
+  markMouth(m0, P.head === "croc" ? 44 : 28, 4);
+  ctx.restore();
+  ctx.restore();   // pitch
+  leg(8, hipY + 2, pose.legF, pose.kneeF + F.kn * 0.5, false);
+  pitch(); arm(P.bodyL * 0.72, hipY + 2, F.aF || pose.armF, F.eF, false); ctx.restore();
+  ctx.restore();
+  if (swimming) {   // water line while swimming
+    ctx.fillStyle = "rgba(90,180,255,.6)"; ctx.fillRect(gx - 110 * s, gy - 8 * s, 220 * s, 16 * s);
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.beginPath(); for (let x = -110; x <= 110; x += 6) ctx.lineTo(gx + x * s, gy - 8 * s + Math.sin(x * 0.2 + time * 8) * 2 * s); ctx.stroke();
+  }
+  if (st === "run" || st === "fly" || st === "slide") speedLines(gx - P.bodyL * s, gy - pose.y * S());
+}
+function drawRealPtero(now, N) {
+  const s = S() * 1.2, gx = charX(), gy = groundY(), st = state.name, hipY = -34, m0 = ctx.getTransform();
+  const part = (n, far) => realPart(N, "ptero", n, far), at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
+  realShadow(gx, gy + 4, 50 * s, Math.max(0, pose.y));
+  const F = bodyFlex(now, true), blink = blinkNow(), air = st === "fly" || st === "air" || st === "jump" || st === "flip" || st === "superjump";
+  F.wk = (F.wk || 0) + ((st === "fly" ? 1 : air ? 0.8 : st === "fusion" ? 0.9 : st === "run" && tornadoUntil > now ? 1 : 0) - (F.wk || 0)) * 0.12;
+  const k = F.wk, flap = Math.sin(time * (st === "fly" ? 9 : 12)) * (st === "fly" ? 0.55 : air ? 0.7 : 0.25) * k;
+  ctx.save(); ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
+  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  const lean = -0.5 * (1 - k) + F.tb * 0.5, tilt = () => { ctx.save(); ctx.translate(0, hipY); ctx.rotate(lean); ctx.translate(0, -hipY); };   // upright on the ground, level in the air
+  const wing = (sx, sy, fp, far) => {   // two arm bones, one very long finger, and a thin skin stretched back to the hips
+    const mix = (a, b) => a + (b - a) * k, a1 = mix(1.85, -1.35 + fp * 0.7), a2 = mix(1.25, -1.85 + fp * 0.9), a3 = mix(-2.5, -2.8 + fp * 0.9), L3 = mix(30, 62);
+    const e = [sx + Math.cos(a1) * 15, sy + Math.sin(a1) * 15], w = [e[0] + Math.cos(a2) * 18, e[1] + Math.sin(a2) * 18], t = [w[0] + Math.cos(a3) * L3, w[1] + Math.sin(a3) * L3], h = [-10, -36];
+    const g = ctx.createLinearGradient(w[0], w[1], (t[0] + h[0]) / 2, (t[1] + h[1]) / 2 + 6);
+    (far ? [[0, "#3f3580"], [0.5, "#6a5aae"], [1, "#a186b8"]] : [[0, "#5446a6"], [0.45, "#8f7bd6"], [0.8, "#c9a2d8"], [1, "#e6bfcf"]]).forEach(([p, c]) => g.addColorStop(p, c));
+    const skin = () => { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(e[0], e[1]); ctx.lineTo(w[0], w[1]); ctx.lineTo(t[0], t[1]); ctx.quadraticCurveTo((t[0] + h[0]) / 2 + 6 * k, (t[1] + h[1]) / 2 + 10 * k, h[0], h[1]); ctx.closePath(); };
+    ctx.save(); ctx.globalAlpha *= 0.96; ctx.fillStyle = g; skin(); ctx.fill(); ctx.clip();
+    for (let i = 1; i < 12; i++) { const u = i / 12; ctx.strokeStyle = i % 3 ? "rgba(50,30,90,.16)" : "rgba(255,235,250,.22)"; ctx.lineWidth = i % 3 ? 0.6 : 1.1; ctx.beginPath(); ctx.moveTo(w[0] + (t[0] - w[0]) * u * 0.5, w[1] + (t[1] - w[1]) * u * 0.5); ctx.quadraticCurveTo(w[0] + (h[0] - w[0]) * 0.4, w[1] + (h[1] - w[1]) * 0.4 + u * 6, t[0] + (h[0] - t[0]) * u, t[1] + (h[1] - t[1]) * u + 10 * k); ctx.stroke(); }
+    ctx.restore();
+    ctx.save(); ctx.translate(w[0], w[1]); ctx.rotate(a3); ctx.scale(L3 / 62, 1); part("finger"); ctx.restore();
+    at(e[0], e[1], a2 - Math.PI / 2, "hand", far); at(sx, sy, a1 - Math.PI / 2, "arm", far);
+  };
+  const leg = (far) => { const a = far ? pose.legB : pose.legF, kn = far ? pose.kneeB : pose.kneeF, x = far ? -6 : -1;
+    const aa = (air ? a * 0.4 - 0.9 * k : a * 0.7) + 0.3, kx = x + Math.sin(aa) * 13, ky = hipY + Math.cos(aa) * 13, a2 = aa - 0.7 - kn * 0.4;
+    at(kx + Math.sin(a2) * 15, ky + Math.cos(a2) * 15, air ? 0.9 * k : 0, "foot", far); at(kx, ky, -a2, "shin", far); at(x, hipY, -aa, "thigh", far); };
+  tilt(); wing(12, -49, flap + 0.18, true); ctx.restore();
+  leg(true);
+  tilt(); wing(16, -50, flap, false);
+  const nA = F.nA * 0.6, hx = 26 + Math.cos(-1 + nA) * 14, hy = -50 + Math.sin(-1 + nA) * 14;
+  realNeck(N, "ptero", [17, -44], [24, -49], [hx, hy]);
+  ctx.save(); ctx.translate(2, -40.5); part("body"); ctx.restore();
+  const open = (st === "fusion" && FX[state.power] && (FX[state.power].kind === "rings" || FX[state.power].kind === "beam")) ? 0.45 : pose.mouth === 2 ? 0.25 : 0.02;
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-lean * 0.8 + F.hd * 0.7 + nA * 0.5);
+  ctx.save(); ctx.translate(0, -4); ctx.rotate(Math.sin(time * 3) * 0.03 + F.hb * 0.06); part("crest"); ctx.restore();
+  ctx.save(); ctx.rotate(open); part("jaw"); ctx.restore(); part(blink ? "skullBlink" : "skull");
+  markMouth(m0, 30, 2);
+  ctx.restore();
+  ctx.restore();
+  leg(false);
+  ctx.restore();
+  if (st === "fly" && Math.random() < 0.3) particles.push({ x: gx - 30 * s, y: gy - pose.y * S() - 40 * s, vx: -160, vy: 10, life: 0.5, size: 2.5, kind: "star", color: "#e2b8ff" });
+  if (st === "run" || st === "fly" || st === "slide") speedLines(gx - 30 * s, gy - pose.y * S());
+}
 function spinWhoosh(now) {   // swirling streaks around a hero spinning in a ball
   if (state.name !== "flip" && state.name !== "superjump") return;
   const B = ballPhase(now); if (B.tuck < 0.3) return;
@@ -3768,7 +4063,7 @@ function drawAnyHero(now) {
   if (tornadoOn(now)) { drawTornado(now); return; }
   if (state.name === "run" && tornadoUntil > now) boostTrail(now);
   if (hero === "ptero" || BEASTS[hero]) {
-    fxFrom = null; (hero === "ptero" ? drawPtero : drawBeast)(now);
+    fxFrom = null; const real = realSet(hero); if (real) (hero === "ptero" ? drawRealPtero : drawRealBeast)(now, real); else (hero === "ptero" ? drawPtero : drawBeast)(now);
     if (state.name === "fusion") {
       const id = FX[state.power] ? state.power : DEFAULT_FX[hero], s = S() * 0.95, gx = charX(), gyl = groundY() - pose.y * S(), m = fxFrom || { x: gx + 60 * s, y: gyl - 90 * s };
       const kick = FX[id] && FX[id].sp === "rock" && FX[id].kind === "shot";   // Dash kicks rocks with his feet
@@ -4761,7 +5056,7 @@ const game = {
   holdPos(o) {
     // where a carried animal sits: in a hero's arms, or riding on Red Dino's back
     const h = o.hero, big = h === "dino" || h === "spino" || h === "galli" || h === "raptor";
-    return { x: o.x + o.face * (h === "dino" ? -8 : big ? 36 : 16), y: o.y + (h === "dino" ? 152 : big ? 52 : h === "rover" || h === "kit" ? 26 : 44) };
+    return { x: o.x + o.face * (h === "dino" ? -8 : big ? 36 : 16), y: o.y + (h === "dino" ? 152 : big ? 52 : RIG[h] ? (h === "rover" || h === "kit" ? 42 : 52) : 44) };
   },
   blocked(prevX, nx, y) {
     // crates, boulders and (in Team parkour) cliffs, gates and push blocks stop you from walking through
@@ -7827,7 +8122,7 @@ const saf = {
   mountIdx() { return this.owns(ride.on) ? +ride.on.slice(2) : -1; },
   mount() { const i = this.mountIdx(); return i >= 0 ? this.an[i] || null : null; },
   K() { const m = this.mount(); return m ? SA_KINDS[m.kind] : null; },
-  seatY(kind, h) { return SA_KINDS[kind].back - (BEASTS[h] ? BEASTS[h].seat : h === "ptero" ? 18 : h === "dino" ? 30 : isNiaHero(h) ? 68 : 47); },
+  seatY(kind, h) { return SA_KINDS[kind].back - (BEASTS[h] ? BEASTS[h].seat : h === "ptero" ? 18 : h === "dino" ? 30 : isTall(h) ? 68 : 47); },
   seat() { const m = this.mount(); return m ? this.seatY(m.kind, hero) : 0; },
   seatFor(rd, h) {
     const a = this.an[+String(rd).slice(2)]; if (!a || !game.on || game.mode !== "safari") return null;
@@ -9875,7 +10170,7 @@ const road = {
     if (V.id === "kart" || V.id === "rocket") return Object.assign(P, { rot: -0.02, legF: 1.78, kneeF: 0.12, legB: 1.72, kneeB: 0.12, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });   // low cars: legs straight out in front, inside the nose
     return Object.assign(P, { rot: -0.02, legF: 1.5, kneeF: 0.5, legB: 1.4, kneeB: 0.5, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });
   },
-  seatY(V, h) { return V.stand ? V.seat + 4 : V.seat - (BEASTS[h] ? BEASTS[h].seat : h === "ptero" ? 18 : h === "dino" ? 30 : isNiaHero(h) ? 72 : 50); },
+  seatY(V, h) { return V.stand ? V.seat + 4 : V.seat - (BEASTS[h] ? BEASTS[h].seat : h === "ptero" ? 18 : h === "dino" ? 30 : isTall(h) ? 72 : 50); },
   spinA(now) { if (!this.spin) return 0; const u = Math.min(1, (now - this.spin.t0) / this.spin.dur); return this.spin.dir * Math.PI * 2 * (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); },
   packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0), Math.round(this.trickU("twist", now) * 100), Math.round(this.trickU("pose", now) * 100), Math.round(this.wh * 100)] : 0; },
   drawRider(now, drawHero, p, face) {
@@ -9889,14 +10184,15 @@ const road = {
     if (p[6] > 1) { const rx = -V.len * 0.33 * s, ry = -V.r * s; ctx.translate(rx, ry); ctx.rotate(-p[6] / 100 * (V.wheelie || Math.min(0.5, 66 / V.len))); ctx.translate(-rx, -ry); }   // wheelie: up on the back wheels
     if (p[1]) { ctx.translate(0, -62 * s); ctx.rotate(p[1] / 50); ctx.translate(0, 62 * s); }
     if (p[4]) { const c = Math.cos(rdEase(p[4] / 100) * Math.PI * 2); ctx.scale(Math.sign(c || 1) * Math.max(0.16, Math.abs(c)), 1); }   // twist: all the way round
-    const TR = RD_TRICKS[V.id], pu = (p[5] || 0) / 100, up = Math.sin(pu * Math.PI) * (TR[2] + (isNiaHero(hero) && TR[2] > 50 ? 22 : 0)), pc = Math.cos(rdEase(pu) * Math.PI * 2), pk0 = Math.sign(pc || 1) * Math.max(0.12, Math.abs(pc));
+    const TR = RD_TRICKS[V.id], pu = (p[5] || 0) / 100, up = Math.sin(pu * Math.PI) * (TR[2] + (isTall(hero) && TR[2] > 50 ? 22 : 0)), pc = Math.cos(rdEase(pu) * Math.PI * 2), pk0 = Math.sign(pc || 1) * Math.max(0.12, Math.abs(pc));
     const mir = (face < 0) !== (p[4] > 0 && Math.cos(rdEase(p[4] / 100) * Math.PI * 2) < 0);
     const deck = () => { if (!pu) return; if (TR[1] === "roll") { ctx.translate(0, -15); ctx.scale(1, pk0); ctx.translate(0, 15); } else if (TR[1] === "whip") { ctx.translate(30, 0); ctx.scale(pk0, 1); ctx.translate(-30, 0); } };   // the board flips, or the deck swings round, under the rider
     if (V.light && this.night > 0.35) { ctx.save(); ctx.scale(s, s); ctx.globalAlpha = 0.3 * this.night; const x = V.len * 0.45, y = -Math.min(100, V.r + 24), g = ctx.createLinearGradient(x, 0, x + 330, 0); g.addColorStop(0, "#fff3b0"); g.addColorStop(1, "rgba(255,243,176,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 330, y - 60); ctx.lineTo(x + 330, 6); ctx.lineTo(x, y + 6); ctx.fill(); ctx.restore(); }
     ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; D.back(ctx, inf); rdMirror = false; ctx.restore();
     // the hero: drawn by the usual code, lifted onto the seat. Their own ground shadow is sent far below the screen.
     const far = state.name === "fusion" ? 0 : 6000, lift = Math.max(-400, seat) + up;
-    ctx.save(); ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + (y0 - (y0 - 5 + jig)) * 0);
+    ctx.save(); if (D.front && V.seat !== 70 && !V.wheelie && !V.stand && far) { ctx.beginPath(); ctx.rect(-900 * s, -1500 * s, 1800 * s, 1488 * s); ctx.clip(); }   // capes and sashes stay inside a car
+    ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + (y0 - (y0 - 5 + jig)) * 0);
     try { standRide = !!V.stand || (pu > 0 && (TR[1] === "stand" || TR[1] === "star")); this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { standRide = false; this.hang -= far; pose.y = y0; ctx.restore(); }
     if (D.front) { ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; D.front(ctx, inf); rdMirror = false; ctx.restore(); }
     ctx.restore();
