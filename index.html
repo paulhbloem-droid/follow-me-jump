@@ -405,6 +405,20 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
   body.net:not(.menu):not(.ss) #notice { bottom: calc(var(--base) + 10px); transform: none; left: 220px; max-width: calc(100vw - 440px - 76px); }
   body.net:not(.ss) #talk { left: auto; margin-left: 0; right: 224px; }
 }
+
+/* Paul (2026-12-30) picked this layout. Phone: the power names sit in a small tag under each round button, so they never get cut off.
+   Tablet: the sticks and power buttons are 35% bigger, lifted up and in from the edges, and the bar buttons are tucked to the right. */
+.pb { overflow: visible; }
+.pb .lb, .pb.o .lb { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; max-width: none; overflow: visible;
+  background: rgba(255,250,240,.94); border: 1.5px solid var(--ink); border-radius: 8px; padding: 1px 4px; font-size: 8px; line-height: 1.1; white-space: nowrap; }
+.pb .ic { font-size: 27px; } .pb.o .ic { font-size: 23px; }
+#joyL, #parcL { transform-origin: 0 100%; } #joyR, #parcR { transform-origin: 100% 100%; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .joy, .parc { transform: scale(1.35); bottom: calc(var(--base) + 40px); }
+  #joyL, #parcL { left: max(40px, env(safe-area-inset-left, 0px)); } #joyR, #parcR { right: max(40px, env(safe-area-inset-right, 0px)); }
+  .side { justify-content: flex-end; padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+  body:not(.menu):not(.ss) #notice { max-width: min(calc(100vw - 600px), 460px); }   /* the message bubble stays clear of the bigger buttons */
+}
 </style>
 
 </head><body>
