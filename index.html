@@ -594,7 +594,7 @@ body.ss .parc { display: none !important; }
       <section id="infoParkour">
         <h2>🧗 Team parkour</h2>
         <p>Five obstacle courses, each a little harder. Nobody gets through alone: every hero in the team has to help, on buttons, weights, giant blocks and power crystals.</p>
-        <p>Playing on your own? A practice buddy joins you. Tap <b>Wait</b> to leave them on a button or weight, and <b>Come</b> to call them back.</p>
+        <p>Playing on your own? A practice buddy joins you. They take one button, weight or crystal and stay there, so you take the other. Stop on their spot and they swap with you. Tap <b>Wait</b> to make them stay put anywhere, and <b>Come</b> to let them help again.</p>
       </section>
       <section id="infoSurv">
         <h2>🏕️ Team Survivor</h2>
@@ -6016,7 +6016,8 @@ const ride = {
 // ---------- Team parkour: themed obstacle courses that only a whole team can finish ----------
 // Every co-op obstacle needs ALL the heroes in the game (2 to 4): team switches, a team lift, a giant
 // block that only moves when everyone pushes, and power crystals that must all be hit at once.
-// Playing alone? A practice buddy joins you, and you tell it when to wait and when to follow.
+// Playing alone? A practice buddy joins you. It follows you between obstacles, then takes a button, weight
+// or crystal by itself and stays there until the job is done. Wait and Come overrule it.
 function pkPar(par) { return worldX * par; }
 function pkTrees(gy, par, col, leaf) {
   const sp = 230 * S(), off = (pkPar(par) % sp + sp) % sp;
@@ -6090,6 +6091,12 @@ const PK_HINTS = {
   mover: () => "Ride the moving cloud across the gap.",
   pit: () => "Jump over the gap! If you fall you go back to the last flag."
 };
+const PK_BUDDY_HINTS = {
+  switch: "Team switches! Your buddy goes to one button and stays there. You stand on the other one!",
+  lift: "Team lift! Your buddy stays on the low weight. You step on the lift, ride up and pull the lever to drop the vine.",
+  push: "Giant stone block! Your buddy is ready to push. Squeeze up close and push too!",
+  crystal: "Power crystals! Your buddy runs to the far crystal and stays there. You stay at this one, then tap the right joystick to use your power together."
+};
 const pk = {
   stage: 0, nb: 2, nbForce: null, els: null, bot: null, cleared: false, dt: 0.016, meCp: 0, hinted: {}, last: {},
   best() { try { return +localStorage.getItem("fmj-pk-best") || 0; } catch (e) { return 0; } },
@@ -6152,7 +6159,7 @@ const pk = {
     if (!net.on) this.addBot(); else this.removeBot();
     this.ui();
     const intro = st.name + "! Stage " + (this.stage + 1) + " of " + PK_STAGES.length + ". Nobody gets through alone: work as a team of " + (net.on ? this.teamSize() : 2) + ".";
-    g.say(net.on && this.teamSize() < 2 ? "Team parkour needs at least 2 heroes. Share your game code so a friend can join!" : intro + (this.bot ? " Your practice buddy follows you. Tap Wait to leave it on a button or weight." : ""), 6500);
+    g.say(net.on && this.teamSize() < 2 ? "Team parkour needs at least 2 heroes. Share your game code so a friend can join!" : intro + (this.bot ? " Your practice buddy helps by itself: it takes one spot and you take the other." : ""), 6500);
   },
   stop() { this.removeBot(); this.els = null; TH = null; this.ui(); },
   label() { return "Stage " + (this.stage + 1) + "/" + PK_STAGES.length; },
@@ -6204,6 +6211,8 @@ const pk = {
     if (isMe) this.update(dt, now);
   },
   // ---- the team rules (the host, or your own phone when practising, is in charge) ----
+  // someone has to be on top to start it, and once it moves a friend may look a little lower because of lag
+  onLift(l) { const L = l.L, slack = l.up ? 80 : 3; return this.bodies().some(b => b.x > L.x - 10 && b.x < L.x + L.w + 10 && b.y >= L.h - slack && b.y < L.h + 130); },
   onCount(test) { return this.bodies().filter(test).length; },
   update(dt, now) {
     const E = this.els, need = this.need(), boss = net.role !== "guest";
@@ -6212,7 +6221,7 @@ const pk = {
     for (const l of E.lifts) {
       const cnt = this.onCount(b => b.x > l.R.x - 8 && b.x < l.R.x + l.R.w + 8 && Math.abs(b.y - l.R.h) < 14);
       const full = cnt >= need - 1;
-      const rT = full ? 0 : 60 - 35 * Math.min(1, cnt / Math.max(1, need - 1)), lT = full ? l.cliff.h : 0;
+      const rT = full ? 0 : 60 - 35 * Math.min(1, cnt / Math.max(1, need - 1)), lT = (l.up = full && this.onLift(l)) ? l.cliff.h : 0;   // the lift waits at the bottom until someone is on it
       l.R.h += Math.sign(rT - l.R.h) * Math.min(Math.abs(rT - l.R.h), 120 * dt);
       const was = l.L.h; l.L.h += Math.sign(lT - l.L.h) * Math.min(Math.abs(lT - l.L.h), 110 * dt);
       if (Math.abs(game.y - was) < 3 && game.x > l.L.x - 10 && game.x < l.L.x + l.L.w + 10 && game.ground) game.y = l.L.h;   // ride the lift
@@ -6242,13 +6251,15 @@ const pk = {
     } else for (const k of E.blocks) { const p = k.plat; k.count = this.onCount(b => b.x > p.x - 120 && b.x < p.x + 4 && b.y < 12); }
     // first-time tips as you reach each obstacle
     const near = (x, d) => x > game.x - 60 && x - game.x < (d || 330);
-    const tip = (k, x) => { if (!this.hinted[k] && near(x, k === "pit" ? 200 : 330) && now > this.startAt + 6500) { this.hinted[k] = true; game.say(PK_HINTS[k](need), 6500); } };
+    const tip = (k, x) => { if (!this.hinted[k] && near(x, k === "pit" ? 200 : 330) && now > this.startAt + 6500) { this.hinted[k] = true; game.say(this.bot && PK_BUDDY_HINTS[k] || PK_HINTS[k](need), 6500); } };
     E.plates.forEach(p => tip("switch", p.x)); E.lifts.forEach(l => tip("lift", l.R.x)); E.blocks.forEach(k => { if (!k.gone) tip("push", k.plat.x); });
     E.crystals.forEach(c => tip("crystal", c.x)); E.geysers.forEach(g => tip("geyser", g.x)); E.winds.forEach(w => tip("wind", w.x)); E.movers.forEach(m => tip("mover", m.a)); E.pits.forEach(p => tip("pit", p.x));
   },
   power(x, y, mine) {
     if (!this.els) return;
     if (net.role === "guest") net.send({ t: "pkp", x: Math.round(x), y: Math.round(y) }); else this.hitCrystal(x, y);
+    const j = mine && this.bot && this.bot.mode === "follow" && this.bot.job;
+    if (j && j.kind === "crystal" && !j.there && j.spots.some(c => Math.abs(x - c.x) < 110)) game.say("Nearly! Wait until your buddy is at the other crystal.", 2400);
     if (mine && this.bot) { const b = this.bot; setTimeout(() => { if (this.bot === b && this.els) { b.powUntil = performance.now() + 1800; this.hitCrystal(b.x, b.y); } }, 180); }   // your buddy copies your power
   },
   hitCrystal(x, y) {
@@ -6293,43 +6304,75 @@ const pk = {
   },
   // ---- practice buddy (only when you play on your own) ----
   addBot() {
-    if (this.bot) { Object.assign(this.bot, { x: 30, y: 0, vx: 0, vy: 0, cp: 80, mode: "follow" }); this.ui(); return; }
+    if (this.bot) { Object.assign(this.bot, { x: 30, y: 0, vx: 0, vy: 0, cp: 80, mode: "follow", job: null, spot: null, riding: false }); this.ui(); return; }
     const h = nextHero(hero);
-    this.bot = { hero: h, x: 30, y: 0, vx: 0, vy: 0, face: 1, ground: true, jumps: 0, mode: "follow", cp: 80, nf: Math.floor(Math.random() * 7), powUntil: 0,
+    this.bot = { hero: h, x: 30, y: 0, vx: 0, vy: 0, face: 1, ground: true, jumps: 0, mode: "follow", job: null, spot: null, cp: 80, nf: Math.floor(Math.random() * 7), powUntil: 0,
       st: { name: "idle", since: performance.now(), lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 }, pose: Object.assign({}, pose, { rot: 0, y: 0 }), si: 0, bestD: 1e9, progAt: performance.now() };
   },
   removeBot() { this.bot = null; },
   toggleBot() {
     const b = this.bot; if (!b) return;
-    b.mode = b.mode === "follow" ? "wait" : "follow"; b.progAt = performance.now(); b.bestD = 1e9; sfx.pop(); b.spot = null;
+    b.mode = b.mode === "follow" ? "wait" : "follow"; b.progAt = performance.now(); b.bestD = 1e9; sfx.pop(); b.spot = null; b.job = null;
     if (b.mode === "wait") {
       // wait on the nearest button, weight or crystal that you are not using yourself
       const E = this.els, spots = [];
-      E.plates.forEach(p => { if (!p.gate.open) spots.push({ x: p.x + p.w / 2, y: p.y, what: "button" }); });
-      E.lifts.forEach(l => spots.push({ x: l.R.x + l.R.w / 2, y: 0, what: "weight" }));
-      E.crystals.forEach(c => { if (!c.gate.open) spots.push({ x: c.x, y: 0, what: "crystal" }); });
+      E.plates.forEach(p => { if (!p.gate.open) spots.push({ x: p.x + p.w / 2, y: p.y, what: "button", done: () => p.gate.open }); });
+      E.lifts.forEach(l => { if (!l.vine.down) spots.push({ x: l.R.x + l.R.w / 2, y: 0, what: "weight", done: () => l.vine.down }); });
+      E.crystals.forEach(c => { if (!c.gate.open) spots.push({ x: c.x, y: 0, what: "crystal", done: () => c.gate.open }); });
       let best = null, bd = 280;
       for (const sp of spots) { const d = Math.abs(sp.x - b.x); if (d < bd && Math.abs(sp.x - game.x) > 45) { bd = d; best = sp; } }
       b.spot = best;
     }
-    game.say(b.mode === "wait" ? (b.spot ? "Your buddy will wait on the " + b.spot.what + ". Tap Come when you need them." : "Your buddy will wait right here. Tap Come when you need them.") : "Your buddy is coming!", 2400); this.ui();
+    game.say(b.mode === "wait" ? (b.spot ? "Your buddy will wait on the " + b.spot.what + ". Tap Come when you need them." : "Your buddy will wait right here. Tap Come when you need them.") : "Your buddy is back to helping you!", 2400); this.ui();
   },
   ui() {
     const btn = document.getElementById("buddyBtn"); if (!btn) return;
     btn.hidden = !(this.bot && game.on && game.mode === "parkour");
     if (this.bot) this.bot.mode === "follow" ? sideBtn("buddyBtn", "✋", "Wait") : sideBtn("buddyBtn", "👋", "Come");
   },
+  // the obstacle you have reached that still needs the team, and where its spots are
+  findJob() {
+    const E = this.els, x = game.x, old = this.bot.job, l = [];
+    for (const g of E.gates) if (!g.open) {
+      const spots = g.kind === "switch" ? E.plates.filter(p => p.gate === g).map(p => ({ x: p.x + p.w / 2, y: p.y })) : E.crystals.filter(c => c.gate === g).map(c => ({ x: c.x, y: 0 }));
+      l.push({ o: g, kind: g.kind, spots, from: spots[0].x, to: g.plat.x });
+    }
+    for (const q of E.lifts) if (!q.vine.down) l.push({ o: q, kind: "lift", from: q.R.x, to: q.cliff.x + q.cliff.w });
+    for (const k of E.blocks) if (!k.gone) l.push({ o: k, kind: "push", from: k.plat.x, to: k.plat.x + k.plat.w });
+    const j = l.sort((p, q) => p.from - q.from).find(q => x < q.to && x > q.from - (old && old.o === q.o ? 600 : 260));
+    return !j ? null : old && old.o === j.o ? old : j;
+  },
+  // where your buddy should stand for this job. It keeps its spot, unless you stop on that spot yourself: then it takes the other one
+  jobSpot(j, dt) {
+    const me = game, b = this.bot, still = me.ground && Math.abs(me.vx) < 40;
+    if (j.kind === "push") return { x: j.o.plat.x - 45, y: 0 };
+    if (j.kind === "lift") {
+      const { R, L, cliff, lever } = j.o, mid = R.x + R.w / 2, onR = Math.abs(me.x - mid) < R.w / 2 + 8 && Math.abs(me.y - R.h) < 14;
+      if (b.y > cliff.h - 12) return { x: lever.x, y: cliff.h };   // your buddy rode up: on to the lever
+      j.t = onR !== !!j.swap && (still || !onR) ? (j.t || 0) + dt : 0;
+      if (j.t > 0.7) { j.swap = onR; j.t = 0; }
+      return j.swap ? { x: L.x + L.w / 2, y: L.h } : { x: mid, y: R.h };
+    }
+    const far = () => j.spots.reduce((p, q) => Math.abs(q.x - me.x) > Math.abs(p.x - me.x) ? q : p);
+    if (!j.spot) j.spot = far();
+    const taken = j.kind === "switch" ? Math.abs(me.x - j.spot.x) < 43 && Math.abs(me.y - j.spot.y) < 10 : Math.abs(me.x - j.spot.x) < 110;
+    j.t = taken && still ? (j.t || 0) + dt : 0;
+    if (j.t > 0.7) { j.spot = far(); j.t = 0; j.there = false; }
+    return j.spot;
+  },
   botStep(dt, now) {
     const b = this.bot, me = game, E = this.els;
+    if (b.mode === "wait" && b.spot && b.spot.done()) { b.mode = "follow"; b.spot = null; this.ui(); }   // that job is done: come along again
+    const job = b.job = b.mode === "follow" && ride.on !== "bot" ? this.findJob() : null;
     // riding: when you are Red Dino, your buddy hops on your back while following you (Wait lets them off)
     if (b.riding) {
-      if (hero !== "dino" || b.mode !== "follow") { b.riding = false; b.offAt = now; b.vy = 420; b.ground = false; }
+      if (hero !== "dino" || b.mode !== "follow" || job) { b.riding = false; b.offAt = now; b.vy = 420; b.ground = false; }
       else {
         b.x = me.x - me.face * 6; b.y = me.y + RIDE_SEAT; b.face = me.face; b.vx = me.vx; b.vy = 0; b.ground = true;
         if (b.st.name !== "ride") b.st = Object.assign({}, b.st, { name: "ride", since: now });
         return;
       }
-    } else if (b.mode === "follow" && hero === "dino" && !isDino(b.hero) && now - (b.offAt || 0) > 2500 && Math.abs(me.x - b.x) < 60 && me.ground && b.ground && Math.abs(me.y - b.y) < 10) {
+    } else if (b.mode === "follow" && !job && hero === "dino" && !isDino(b.hero) && now - (b.offAt || 0) > 2500 && Math.abs(me.x - b.x) < 60 && me.ground && b.ground && Math.abs(me.y - b.y) < 10) {
       b.riding = true; sfx.pop();
       if (!this.hinted.ride) { this.hinted.ride = true; game.say("Your buddy hopped on your back! Tap Wait to let them off.", 3000); }
       return;
@@ -6338,23 +6381,28 @@ const pk = {
     if (b.mode === "wait" && b.spot) { tx = b.spot.x; ty = b.spot.what === "weight" ? (Math.abs(b.x - tx) < 50 ? b.y : 60) : b.spot.y; }
     if (ride.on === "bot") { tx = Math.abs(joyL.x) > 0.15 ? b.x + joyL.x * 400 : b.x; ty = b.y; }   // you are riding your buddy Dino: you steer
     else if (b.mode === "follow") {
-      ty = me.y;
-      tx = me.x - (me.x >= b.x ? 1 : -1) * 60;
-      const blk = E.blocks.find(k => !k.gone && me.x < k.plat.x + 4 && me.x > k.plat.x - 70);
-      if (blk) tx = blk.plat.x - 45;   // squeeze in and push too
-      const vl = E.lifts.find(l => l.vine.down && me.y > b.y + 80 && me.x > l.vine.x && b.x < l.vine.x + 30 && b.y < l.vine.top);
-      if (vl) { tx = vl.vine.x; wantUp = Math.abs(b.x - vl.vine.x) < 24; }
+      if (job) { const sp = this.jobSpot(job, dt); tx = sp.x; ty = sp.y; }
+      else {
+        ty = me.y;
+        tx = me.x - (me.x >= b.x ? 1 : -1) * 60;
+        if (me.x >= game.end - 140) tx = Math.max(tx, game.end - 100);   // all the way to the flag
+        const up = E.lifts.find(l => l.vine.down && b.y > l.cliff.h - 12 && b.x > l.cliff.x - 10 && b.x < l.cliff.x + l.cliff.w + 10 && me.x < l.cliff.x && me.y < l.cliff.h - 12);
+        if (up) { tx = up.lever.x; ty = b.y; }   // already up on the cliff: wait there while you climb the vine
+      }
+      const vl = E.lifts.find(l => l.vine.down && tx > l.vine.x && me.x > l.vine.x && b.x < l.vine.x + 30 && b.y < l.vine.top);
+      if (vl) { tx = vl.vine.x; ty = b.y; wantUp = Math.abs(b.x - vl.vine.x) < 24; }
     }
-    const dx = tx - b.x, dir = Math.abs(dx) > (b.mode === "wait" ? 6 : 14) ? Math.sign(dx) : 0;
+    const post = !!job || (b.mode === "wait" && !!b.spot);
+    const dx = tx - b.x, dir = Math.abs(dx) > (b.mode === "wait" || job ? 6 : 14) ? Math.sign(dx) : 0;
     if (dir) b.face = dir;
     this.carry(b, now);
     const climbing = this.climb(b, wantUp, dt);
-    const want = dir * (Math.abs(dx) > 220 ? 285 : 190);
-    b.vx += (want - b.vx) * (1 - Math.exp(-dt * (b.ground && this.icy() ? 1.6 : 8)));
-    if (!climbing && b.ground && dir) {
+    const want = post && Math.abs(dx) < 60 ? dx * 3.2 : dir * (Math.abs(dx) > 220 ? 285 : 190);   // slow down to stop right on the spot
+    b.vx += (want - b.vx) * (1 - Math.exp(-dt * (b.ground && this.icy() && !(post && Math.abs(dx) < 120) ? 1.6 : 8)));
+    if (!climbing && b.ground && (dir || (post && ty > b.y + 30))) {
       const wall = game.blocked(b.x, b.x + dir * 26, b.y), gap = this.inPit(b.x + dir * 55) && !this.inPit(b.x);
       if (wall || gap || (ty > b.y + 30 && Math.abs(dx) < 140)) { b.vy = 520; b.ground = false; b.jumps = 1; }
-    } else if (!climbing && !b.ground && b.jumps === 1 && b.vy < 60 && dir && (this.inPit(b.x + dir * 60) || game.blocked(b.x, b.x + dir * 26, b.y) || ty > b.y + 60)) { b.vy = 470; b.jumps = 2; }
+    } else if (!climbing && !b.ground && b.jumps === 1 && b.vy < 60 && (dir || post) && (this.inPit(b.x + dir * 60) || game.blocked(b.x, b.x + dir * 26, b.y) || ty > b.y + 60)) { b.vy = 470; b.jumps = 2; }
     const prevY = b.y, prevX = b.x;
     if (!climbing) b.vy -= 1150 * dt;
     b.y += b.vy * dt;
@@ -6364,9 +6412,11 @@ const pk = {
     const floor = game.floorAt(b.x, prevY);
     if (b.y <= floor) { b.y = floor; b.vy = 0; b.ground = true; b.jumps = 0; } else if (!climbing) b.ground = false;
     this.afterMove(b, dt, now);
-    // if your buddy gets stuck far behind, it catches up to you
-    const d = Math.abs(me.x - b.x) + Math.abs(me.y - b.y);
-    if (b.mode === "follow" && d > 260) {
+    if (job && job.kind === "crystal" && !job.there && Math.abs(b.x - tx) < 40) { job.there = true; game.say("Your buddy is at the other crystal. Stand at yours and use your power!", 3500); }
+    // if your buddy gets stuck on the way to you or to its spot, it catches up to you
+    const d = job ? Math.abs(tx - b.x) + Math.abs(ty - b.y) : Math.abs(me.x - b.x) + Math.abs(me.y - b.y);
+    if (b.goal !== (job && job.o)) { b.goal = job && job.o; b.bestD = 1e9; b.progAt = now; }
+    if (b.mode === "follow" && ride.on !== "bot" && d > (job ? 90 : 260)) {
       if (d < b.bestD - 30) { b.bestD = d; b.progAt = now; }
       else if (now - b.progAt > 3500 && me.ground && !this.inPit(me.x)) { b.x = me.x - me.face * 50; b.y = me.y; b.vy = 0; b.vx = 0; b.bestD = 1e9; b.progAt = now; puff((b.x - game.cam) * S(), groundY() - b.y * S(), 10); sfx.pop(); }
     } else { b.bestD = 1e9; b.progAt = now; }
@@ -6387,7 +6437,7 @@ const pk = {
       drawAnyHero(now);
       ctx.restore();
       b.st = Object.assign({}, state); b.pose = Object.assign({}, pose); b.si = stepIdx;
-      nameTag(charX(), groundY() - b.y * S() - tagH(hero) * S() + 18 * S(), "Buddy " + HEROES[hero].name + (b.mode === "wait" ? " · waiting" : ""));
+      nameTag(charX(), groundY() - b.y * S() - tagH(hero) * S() + 18 * S(), "Buddy " + HEROES[hero].name + (b.mode === "wait" ? " · waiting" : b.job ? " · helping" : ""));
     } finally {
       netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; game.x = keep.gx; speed = keep.speed; soundOn = keep.snd; stepIdx = keep.si; manualUntil = keep.mu;
       swapState(state, keep.st); Object.assign(pose, keep.po);
