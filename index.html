@@ -9682,16 +9682,21 @@ const RD_WHEELS = [
   { id: "moto", name: "Motorcycle", icon: "🏍️", need: 1500, wheelie: 0.62, spd: 545, acc: 4, jump: 570, seat: 62, sx: -14, len: 176, r: 29, motor: 2, light: 1, horn: "VROOM!", good: "Big jumps" },
   { id: "kart", name: "Go-kart", icon: "🏎️", need: 2300, spd: 570, acc: 7, jump: 470, seat: 32, sx: -14, len: 172, r: 19, motor: 2, horn: "Honk honk!", good: "Super grip" },
   { id: "mx", name: "Volt dirt bike", icon: "🔋", need: 2800, wheelie: 0.82, spd: 610, acc: 7, jump: 690, seat: 86, sx: -14, len: 190, r: 31, motor: 1, light: 1, climb: 1, horn: "Zzzzip!", good: "Electric motocross: huge jumps, no noise" },
-  { id: "police", name: "Police car", icon: "🚓", need: 3300, spd: 620, acc: 4.5, jump: 470, seat: 52, sx: -8, len: 256, r: 26, motor: 2, light: 1, siren: 1, horn: "WEE-OO WEE-OO!", good: "Siren clears the road" },
-  { id: "fire", name: "Fire engine", icon: "🚒", need: 4500, spd: 560, acc: 3.6, jump: 450, seat: 88, sx: 58, len: 330, r: 31, motor: 3, light: 1, siren: 1, hose: 1, smash: 1, horn: "NEE-NAW! SPLOOSH!", good: "Big water hose" },
-  { id: "monster", name: "Monster truck", icon: "🛻", need: 6000, spd: 590, acc: 5, jump: 620, seat: 126, sx: -4, len: 270, r: 54, motor: 3, light: 1, smash: 1, horn: "HOOOONK!", good: "Crushes everything" },
+  { id: "police", name: "Police car", icon: "🚓", need: 3300, spd: 620, acc: 4.5, jump: 470, seat: 62, sx: -6, cab: 1, len: 290, r: 26, motor: 2, light: 1, siren: 1, horn: "WEE-OO WEE-OO!", good: "Siren clears the road" },
+  { id: "fire", name: "Fire engine", icon: "🚒", need: 4500, spd: 560, acc: 3.6, jump: 450, seat: 86, sx: 104, cab: 1, len: 330, r: 31, motor: 3, light: 1, siren: 1, hose: 1, smash: 1, horn: "NEE-NAW! SPLOOSH!", good: "Big water hose" },
+  { id: "monster", name: "Monster truck", icon: "🛻", need: 6000, spd: 590, acc: 5, jump: 620, seat: 124, sx: -8, cab: 0.98, len: 270, r: 54, motor: 3, light: 1, smash: 1, horn: "HOOOONK!", good: "Crushes everything" },
   { id: "rocket", name: "Rocket racer", icon: "🚀", need: 8000, spd: 780, acc: 5, jump: 520, seat: 36, sx: -22, len: 300, r: 27, motor: 3, light: 1, smash: 1, horn: "WHOOOSH!", good: "The fastest of all" }
 ];
 // Tricks (Paul, 2026-12-30: bonus points for tricks on vehicles). No extra buttons: in the air the right stick does a flip (left), a
 // twist (right) or this vehicle's own trick (down); on the road, left stick down is a wheelie. [name, how it looks, how high the rider lifts]
+// how each hero fits inside a closed cab: [size, forwards, up]. New heroes get the default
+const RD_FIT = { dino: [0.6, -40, 8], raptor: [0.55, -34, 2], galli: [0.5, -26, 0], spino: [0.44, -28, 8], ptero: [0.58, -6, 0] }, rdFit = h => RD_FIT[h] || [0.66, 0, 0];
+const RD_CAB = {   // the inside of each cab, going round from the bottom at the back
+  police: [[-108, -50], [-100, -80], [-66, -124], [15, -124], [62, -80], [74, -50]], fire: [[70, -60], [70, -90], [74, -146], [137, -146], [152, -92], [156, -60]], monster: [[-38, -104], [-37, -138], [-34, -188], [18, -188], [48, -136], [52, -104]]
+};
 const RD_TRICKS = {
   skate: ["Kickflip", "roll", 30], scooter: ["Tailwhip", "whip", 34], bike: ["Superman", "super", 34], ebike: ["No hands", "hands", 16], moto: ["Superman", "super", 36],
-  kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Roof wave", "stand", 104], fire: ["Fire wave", "stand", 84], monster: ["Roof wave", "stand", 60], rocket: ["Star jump", "star", 112]
+  kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Barrel roll", "barrel", 0], fire: ["Fire roll", "barrel", 0], monster: ["Monster roll", "barrel", 0], rocket: ["Star jump", "star", 112]
 };
 // How each vehicle sounds (Paul, 2026-12-30: realistic sounds that fit the vehicle). Nothing is downloaded: a short loop is worked out once
 // for each engine by adding up its real firing pulses (when each cylinder fires in a turn, and how its exhaust rings), then played faster or
@@ -9783,6 +9788,83 @@ function rdBikeFrame(c, i, col, o) {
   rdRod(c, "#c9d2df", 3.5, [[31, -90], [40, -96], [47, -92]]); rdDot(c, "#3a3440", 47, -92, 4, 2);
   rdBox(c, "#fff", -px - 7, -32 - py, 14, 4, 2, 1.5); rdBox(c, "#fff", px - 7, -32 + py, 14, 4, 2, 1.5);
 }
+// The realistic look (Paul, 2026-12-30): each vehicle is sculpted and lit in 3D by tools/wheels (node tools/wheels/bake.js 3 all --install),
+// baked into art/wheels/<vehicle>.webp and put together here, so that wheels turn, springs squash and lights flash. A picture is fetched only when
+// someone rides that vehicle; until it arrives (or without a signal) the simpler drawing in RD_DRAW is used.
+const RD_ART = {
+  /*WHEELS skate*/ skate: {"back":[2,2,300,70,-50,-28,100,23.33],"w0":[2,75,63,63,-9,-9.26,18.26,18.26]},
+  /*WHEELS scooter*/ scooter: {"back":[2,2,318,331,-59.67,-117.33,106,110.33],"w0":[2,336,90,90,-13,-13.09,26.09,26.09]},
+  /*WHEELS bike*/ bike: {"back":[2,2,483,222,-82.33,-94.33,161,74],"w0":[2,227,214,214,-31,-31.03,62.03,62.03]},
+  /*WHEELS ebike*/ ebike: {"back":[2,2,346,233,-59.67,-97.67,115.33,77.67],"w0":[2,238,221,221,-32,-32.06,64.06,64.06]},
+  /*WHEELS moto*/ moto: {"back":[2,2,461,337,-89.33,-114.67,153.67,112.33],"low":[2,342,454,111,-61,-62.33,151.33,37],"w0":[2,456,214,214,-31,-31.03,62.03,62.03]},
+  /*WHEELS kart*/ kart: {"back":[2,2,581,199,-96.67,-75.33,193.67,66.33],"front":[2,204,599,203,-102.67,-75.33,199.67,67.67],"w0":[2,410,159,159,-23,-23.09,46.09,46.09],"w1":[164,410,138,138,-20,-20,40,40]},
+  /*WHEELS mx*/ mx: {"back":[2,2,688,309,-109,-125.33,229.33,103],"low":[2,314,433,135,-69,-67.67,144.33,45],"w0":[438,314,228,228,-33,-33.09,66.09,66.09],"w1":[2,545,235,235,-34,-34.12,68.12,68.12]},
+  /*WHEELS police*/ police: {"back":[2,2,902,367,-148,-142.33,300.67,122.33],"front":[2,372,902,369,-148,-140.33,300.67,123],"w0":[2,744,194,194,-28,-28.23,56.23,56.23]},
+  /*WHEELS fire*/ fire: {"back":[2,2,1029,416,-171,-163,343,138.67],"front":[2,421,1029,432,-171,-164.67,343,144],"w0":[2,856,228,228,-33,-33.09,66.09,66.09]},
+  /*WHEELS monster*/ monster: {"back":[2,2,845,428,-137,-216,281.67,142.67],"front":[2,433,845,431,-137,-213.67,281.67,143.67],"low":[2,867,588,216,-96,-118,196,72],"w0":[2,1086,387,387,-56,-56.17,112.17,112.17]},
+  /*WHEELS rocket*/ rocket: {"back":[2,2,936,280,-152,-115.67,312,93.33],"front":[2,285,936,281,-152,-115.67,312,93.67],"w0":[2,569,214,214,-31,-31.03,62.03,62.03],"w1":[219,569,180,180,-26,-26.17,52.17,52.17]},
+};
+// where the wheels stand: [back x, front x, back size, front size, tyre depth, how far apart the near and far wheels look]
+const RD_WH = { skate: [-28, 28, 7, 7, 2, 0], scooter: [-46, 46, 11, 11, 2, 0], bike: [-50, 54, 29, 29, 5, 0], ebike: [-50, 54, 30, 30, 5, 0], moto: [-58, 64, 29, 29, 9, 0], kart: [-56, 60, 21, 18, 8, 5], mx: [-62, 72, 31, 32, 10, 0], police: [-90, 96, 26, 26, 7, 6], fire: [-106, 106, 31, 31, 9, 7], monster: [-84, 88, 54, 54, 26, 10], rocket: [-84, 88, 29, 24, 6, 5] };
+const rdPics = {}, rdPicUrl = id => "art/wheels/" + id + ".webp";
+function rdPic(id) {
+  let N = rdPics[id]; if (id !== "thumbs" && !RD_ART[id]) return null;
+  if (!N) {
+    N = rdPics[id] = { img: new Image(), used: 0 }; N.img.onload = () => { if (id === "thumbs") road.thumbsIn(); }; N.img.onerror = () => setTimeout(() => { delete rdPics[id]; }, 8000); N.img.src = rdPicUrl(id);
+    const old = Object.keys(rdPics).filter(k => k !== "thumbs" && k !== id && time - rdPics[k].used > 10).sort((a, b) => rdPics[a].used - rdPics[b].used); while (old.length > 3) delete rdPics[old.shift()];   // keep only a few, to save memory on tablets
+  }
+  N.used = time; if (!N.img.complete || !N.img.naturalWidth) return null;
+  if (id !== "thumbs" && RD_WH[id][5] && !N.far) N.far = ["w0", "w1"].map(n => RD_ART[id][n] && niaTint(N.img, RD_ART[id][n], "rgba(12,14,22,.72)"));
+  return N;
+}
+function rdPut(c, N, id, n, dy) { const q = RD_ART[id][n]; if (q) c.drawImage(N.img, q[0], q[1], q[2], q[3], q[4], q[5] + (dy || 0), q[6], q[7]); }
+function rdRealWheels(c, N, id, i, far) {
+  const W = RD_WH[id], m = RD_ART[id];
+  for (let k = 0; k < 2; k++) {
+    const q = m["w" + k] || m.w0, r = W[2 + k]; c.save(); c.translate(W[k], -r - (far ? W[5] : 0)); c.save(); c.rotate(i.roll / r);
+    if (far) c.drawImage(N.far[m["w" + k] ? k : 0], q[4], q[5], q[6], q[7]); else c.drawImage(N.img, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]); c.restore();
+    if (!far) { const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, "rgba(225,235,255,.30)"); g.addColorStop(0.3, "rgba(225,235,255,.04)"); g.addColorStop(0.62, "rgba(0,0,8,0)"); g.addColorStop(1, "rgba(0,0,8,.45)"); c.strokeStyle = g; c.lineWidth = W[4]; c.beginPath(); c.arc(0, 0, r - W[4] / 2, 0, 7); c.stroke(); }   // the light stays put while the wheel turns
+    c.restore();
+  }
+}
+const rdGlow = (c, x, y, r, col, a) => { c.save(); c.globalAlpha *= a; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); };
+function rdBar(c, x, y, w, i) {   // siren lights in a clear bar: LED flashes when the siren is on
+  const f = Math.floor(i.t * 12) % 4, red = i.siren && f < 2 && Math.floor(i.t * 24) % 2 === 0, blu = i.siren && f > 1 && Math.floor(i.t * 24) % 2 === 0;
+  for (const [s, on, a, b, hot] of [[-1, red, "#7d1016", "#c4242c", "#ff8f8a"], [1, blu, "#0f2f86", "#1f5bd0", "#9fd2ff"]]) {
+    const x0 = s < 0 ? x - w : x + 1, g = c.createLinearGradient(0, y - 8, 0, y); g.addColorStop(0, on ? "#fff" : b); g.addColorStop(0.35, on ? hot : b); g.addColorStop(1, on ? b : a); c.fillStyle = g; c.beginPath(); c.roundRect ? c.roundRect(x0, y - 8, w - 1, 8, 2.5) : c.rect(x0, y - 8, w - 1, 8); c.fill();
+    c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(x0 + 2, y - 6.8, w - 5, 1.2); if (on) { rdGlow(c, x0 + w / 2, y - 4, 58, s < 0 ? "rgba(255,40,40,.9)" : "rgba(60,140,255,.9)", 0.75); rdGlow(c, x0 + w / 2, y - 4, 14, "#fff", 0.9); }
+  }
+}
+function rdSign(c, txt, x, y, size, col, rot, ital) { c.save(); c.translate(x, y); if (rot) c.rotate(rot); if (rdMirror) c.scale(-1, 1); c.font = (ital ? "italic " : "") + "900 " + size + "px Arial, Helvetica, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(txt, 0, 0); c.restore(); }
+const RD_REAL = {   // things that move or light up, drawn over the pictures. sus: how far the springs are squashed just now
+  bike: { over(c, i) { rdCrank(c, i, 2, 30, "#c9ced8"); } }, ebike: { over(c, i) { rdCrank(c, i, 2, 30, "#2a2d36"); const n = 1 + Math.floor(i.t * 2) % 4; c.save(); c.translate(16, -45); c.rotate(-0.61); c.fillStyle = "#54ffc8"; for (let k = 0; k < n; k++) c.fillRect(-8 + k * 5, -0.8, 3.4, 1.7); c.restore(); } },
+  moto: { over(c, i) { if (Math.abs(i.v) > 120) for (let k = 0; k < 3; k++) { const u = (i.t * 2.4 + k / 3) % 1; rdGlow(c, -94 - u * 50, -31 - u * 12, 5 + u * 13, "#c9ced8", 0.35 * (1 - u)); } } },
+  mx: { over(c, i) { rdSign(c, "VOLT", -46, -77, 9.5, "#3bb4ff", 0.12, 1); rdSign(c, "1", 43, -81, 15, "#3bb4ff", 0, 1); } },
+  kart: { over(c, i) { rdSign(c, "7", 62, -26, 11, "#0f1a4a", 0, 1); } },
+  police: { over(c, i) { rdSign(c, "POLICE", 8, -52, 17, "#14235f"); const y = -51, x = -49; c.fillStyle = "#e7b416"; c.strokeStyle = "#7a5a06"; c.lineWidth = 0.8; c.beginPath(); for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 6, r = k % 2 ? 5.2 : 9.5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#14235f"; c.beginPath(); c.arc(x, y, 3.4, 0, 7); c.fill(); rdBar(c, -24, -132, 17, i); } },
+  fire: { over(c, i) {
+    rdSign(c, "FIRE", 111, -77, 15, "#fff"); rdBar(c, 110, -154, 20, i);
+    if (i.spray) { c.save(); c.lineCap = "round"; const y1 = Math.sin(i.t * 22) * 5; for (let k = 0; k < 9; k++) { const o = (k - 4) * 2.2, w = Math.sin(i.t * 31 + k * 2.1) * 4; c.strokeStyle = k % 3 ? "rgba(205,234,255,.34)" : "rgba(255,255,255,.62)"; c.lineWidth = k % 3 ? 7 : 2.4; c.beginPath(); c.moveTo(167, -158); c.quadraticCurveTo(295, -208 + y1 + o * 2 + w, 420 + o * 5, -8); c.stroke(); }
+      for (let k = 0; k < 16; k++) { const u = (i.t * 1.9 + k / 16) % 1; rdGlow(c, 420 + (k % 8 - 3.5) * 13 * (0.4 + u), -10 - Math.sin(u * Math.PI) * 46, 5 + u * 11, "#e4f4ff", 0.6 * (1 - u)); } c.restore(); }
+  } },
+  rocket: { under(c, i) { if (i.turbo || Math.abs(i.v) > 200) { const L = (i.turbo ? 190 : 80) * (0.88 + Math.sin(i.t * 47) * 0.12), y = -42; c.save(); for (const [k, h, a, b] of [[1, 15, "rgba(255,150,50,.85)", "rgba(255,70,20,0)"], [0.7, 10, "rgba(255,225,140,.95)", "rgba(255,150,40,0)"], [0.42, 6, "rgba(225,240,255,1)", "rgba(120,170,255,0)"]]) { const g = c.createLinearGradient(-146, 0, -146 - L * k, 0); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.beginPath(); c.moveTo(-144, y - h); c.quadraticCurveTo(-146 - L * k * 0.5, y - h * 0.9, -146 - L * k, y); c.quadraticCurveTo(-146 - L * k * 0.5, y + h * 0.9, -144, y + h); c.fill(); } rdGlow(c, -150, y, 46, "rgba(255,190,110,.9)", 0.5); c.restore(); } },
+    over(c, i) { c.fillStyle = "#f4f5f8"; c.beginPath(); c.arc(44, -38, 9, 0, 7); c.fill(); rdSign(c, "1", 44, -37.4, 14, "#8d0f45", 0, 1); } }
+};
+function rdCrank(c, i, x, y, col) {
+  const a = i.roll / 40, px = Math.cos(a) * 11, py = Math.sin(a) * 11; c.lineCap = "round"; c.strokeStyle = "#1b1d24"; c.lineWidth = 3.2; c.beginPath(); c.moveTo(x - px, -y - py); c.lineTo(x + px, -y + py); c.stroke(); c.strokeStyle = col; c.lineWidth = 1.8; c.stroke(); c.lineCap = "butt";
+  for (const s of [-1, 1]) { c.fillStyle = "#191b22"; c.fillRect(x + s * px - 6, -y + s * py - 1.8, 12, 3.6); c.fillStyle = "#ff9d2e"; c.fillRect(x + s * px - 5.4, -y + s * py - 0.8, 1.6, 1.6); }
+}
+function rdBack(c, id, i) {
+  const N = rdPic(id), m = RD_ART[id], O = RD_REAL[id]; if (!N) { RD_DRAW[id].back(c, i); return false; }
+  if (O && O.under) O.under(c, i);
+  if (m.front) { rdRealWheels(c, N, id, i, true); rdPut(c, N, id, "back", i.sus); rdPut(c, N, id, "low"); }
+  else { rdRealWheels(c, N, id, i); rdPut(c, N, id, "low"); rdPut(c, N, id, "back", m.low ? i.sus : 0); if (O && O.over) { c.save(); if (m.low) c.translate(0, i.sus); O.over(c, i); c.restore(); } }
+  return true;
+}
+function rdFront(c, id, i) {
+  const N = rdPic(id), m = RD_ART[id], O = RD_REAL[id]; if (!N) { if (RD_DRAW[id].front) RD_DRAW[id].front(c, i); return; }
+  if (!m.front) return; rdPut(c, N, id, "front", i.sus); if (O && O.over) { c.save(); c.translate(0, i.sus); O.over(c, i); c.restore(); } rdRealWheels(c, N, id, i);
+}
 // each set of wheels faces right, wheels standing on y = 0. back is drawn behind the hero, front over their legs.
 const RD_DRAW = {
   skate: { back(c, i) {
@@ -9862,16 +9944,29 @@ const RD_DRAW = {
     c.save(); c.translate(7, -64); c.rotate(-0.35); c.scale(0.45, 1); rdDot(c, null, 0, 0, 13, 5); c.restore();
     rdWheel(c, -56, 21, i.roll, "hub"); rdWheel(c, 60, 18, i.roll, "hub");
   } },
+  // a closed car (Paul, 2026-12-30): roof, doors and windows all round, with the driver seen inside through the glass
   police: { back(c, i) {
-    rdShape(c, "#1d2a4d", [[-62, -56], [-70, -106, -52, -108], [-42, -106, -34, -60]]); rdRod(c, "#dfe5ee", 6, [[-78, -72], [-66, -132], [-40, -132], [-34, -76]]); rdSirens(c, -52, -136, i);
-    c.strokeStyle = "#9aa6ba"; c.lineWidth = 2; c.beginPath(); c.moveTo(-104, -76); c.lineTo(-114, -128); c.stroke();
+    rdShape(c, "#2b3550", [[-104, -58], [-96, -80], [-62, -131], [14, -131], [56, -80], [66, -58]], 0);   // inside: far windows, seats, steering wheel
+    rdShape(c, "#a9d3ee", [[-84, -84], [-57, -124], [-33, -124], [-33, -84]], 0); rdShape(c, "#a9d3ee", [[-25, -84], [-25, -124], [9, -124], [44, -84]], 0);
+    rdShape(c, "#1b2338", [[-84, -58], [-88, -100, -76, -104], [-66, -104, -62, -58]], 2); rdShape(c, "#1b2338", [[-32, -58], [-40, -116, -28, -119], [-15, -118, -12, -58]], 2);
   }, front(c, i) {
-    rdShape(c, "rgba(190,232,255,.75)", [[36, -76], [58, -76], [38, -112], [30, -112]]);
-    rdShape(c, "#f7f9fd", [[-128, -22], [-132, -66, -112, -76], [-36, -78], [-28, -70, -8, -70], [24, -70], [34, -78], [56, -78], [104, -70, 124, -56], [130, -40, 128, -22]]);
-    rdShape(c, "#22346e", [[-128, -22], [-131, -60, -114, -75], [-60, -77], [-46, -22]], 0); rdShape(c, "#22346e", [[76, -22], [84, -73], [108, -68, 124, -56], [130, -40, 128, -22]], 0);
-    rdShape(c, null, [[-128, -22], [-132, -66, -112, -76], [-36, -78], [-28, -70, -8, -70], [24, -70], [34, -78], [56, -78], [104, -70, 124, -56], [130, -40, 128, -22]]);
-    rdText(c, "POLICE", 14, -54, 20, "#22346e"); c.fillStyle = "#ffd23f"; c.strokeStyle = RD_LINE; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 4 : 9; c.lineTo(14 + Math.cos(a) * r, -35 + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke();
-    rdLamp(c, 118, -48, 1); rdBox(c, "#ff6a6a", -132, -58, 9, 14, 3, 2.5); rdBox(c, "#4a5266", -134, -26, 268, 9, 4);
+    const G = (y0, y1, ...s) => { const g = c.createLinearGradient(0, y0, 0, y1); s.forEach((k, n) => g.addColorStop(n / (s.length - 1), k)); return g; };
+    const body = () => { c.moveTo(-129, -22); c.lineTo(-133, -58); c.quadraticCurveTo(-132, -78, -118, -80); c.lineTo(-97, -82); c.lineTo(-69, -127); c.quadraticCurveTo(-64, -135, -52, -136); c.lineTo(4, -136); c.quadraticCurveTo(15, -136, 22, -128); c.lineTo(60, -82); c.quadraticCurveTo(108, -78, 125, -60); c.quadraticCurveTo(132, -44, 129, -22); c.closePath(); };
+    const rear = () => { c.moveTo(-88, -83); c.lineTo(-62, -124); c.quadraticCurveTo(-59, -127, -54, -127); c.lineTo(-37, -127); c.lineTo(-37, -83); c.closePath(); }, frnt = () => { c.moveTo(-29, -83); c.lineTo(-29, -127); c.lineTo(5, -127); c.quadraticCurveTo(11, -127, 15, -122); c.lineTo(47, -83); c.closePath(); };
+    rdRod(c, "#dfe5ee", 5, [[44, -88], [34, -99]]);   // steering wheel, seen edge-on
+    c.fillStyle = "rgba(190,228,255,.17)"; c.beginPath(); rear(); frnt(); c.fill();   // glass
+    c.save(); c.beginPath(); rear(); frnt(); c.clip(); c.fillStyle = "rgba(255,255,255,.3)"; for (const [x, w] of [[-60, 9], [-47, 4], [16, 9], [29, 4]]) { c.beginPath(); c.moveTo(x, -83); c.lineTo(x + 24, -128); c.lineTo(x + 24 + w, -128); c.lineTo(x + w, -83); c.fill(); } c.restore();
+    c.save(); c.beginPath(); body(); rear(); frnt(); c.clip("evenodd");
+    c.fillStyle = G(-136, -22, "#ffffff", "#f7f9fd", "#cfd8e8"); c.fillRect(-140, -140, 280, 120);
+    c.fillStyle = G(-84, -22, "#33509e", "#1c2c60"); c.fillRect(-140, -84, 72, 64); c.beginPath(); c.moveTo(62, -84); c.lineTo(140, -84); c.lineTo(140, -20); c.lineTo(54, -20); c.fill();
+    c.fillStyle = "#ffd23f"; c.fillRect(-68, -33, 124, 3.5); c.fillStyle = "rgba(20,28,56,.22)"; c.fillRect(-140, -29, 280, 9); c.restore();
+    c.strokeStyle = RD_LINE; c.lineJoin = "round"; c.lineWidth = 3; c.beginPath(); body(); c.stroke(); c.lineWidth = 2.4; c.beginPath(); rear(); frnt(); c.stroke();
+    c.strokeStyle = "rgba(35,48,74,.65)"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-33, -127); c.lineTo(-33, -28); c.moveTo(51, -82); c.quadraticCurveTo(56, -56, 48, -28); c.moveTo(-88, -82); c.quadraticCurveTo(-82, -66, -66, -54); c.stroke();   // doors
+    rdBox(c, "#dfe5ee", -52, -76, 13, 4.5, 2, 1.4); rdBox(c, "#dfe5ee", -26, -76, 13, 4.5, 2, 1.4); rdShape(c, "#22346e", [[42, -84], [44, -94, 53, -93], [58, -91, 56, -84]], 1.8);   // handles, mirror
+    rdText(c, "POLICE", 9, -57, 17, "#22346e"); c.fillStyle = "#ffd23f"; c.strokeStyle = RD_LINE; c.lineWidth = 1.8; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 4 : 9; c.lineTo(-50 + Math.cos(a) * r, -52 + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = "#5c6780"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-104, -82); c.lineTo(-114, -128); c.stroke();
+    rdBox(c, "#39435c", -43, -141, 38, 6, 2, 2); rdSirens(c, -24, -141, i);
+    rdLamp(c, 118, -52, 1); rdBox(c, "#ff6a6a", -134, -66, 9, 14, 3, 2.5); rdBox(c, "#4a5266", -135, -26, 270, 9, 4); rdRod(c, "#39435c", 5, [[132, -24], [135, -48]]);
     rdWheel(c, -82, 26, i.roll, "hub"); rdWheel(c, 84, 26, i.roll, "hub");
   } },
   fire: { back(c, i) {
@@ -10130,7 +10225,7 @@ const road = {
     if (this.spin && now - this.spin.t0 >= this.spin.dur) { this.spin = null; this.done.push("flip"); }
     for (const k of ["twist", "pose"]) if (this[k]) { const u = this.trickU(k, now); if (u >= 1 || (g.ground && u > 0.6)) { this[k] = null; this.done.push(k); } else if (g.ground) this[k] = null; }   // landed too early: no points, no tumble
     if (!g.ground && this.onRampAir) this.big = true;
-    if (!g.ground) this.fall = Math.max(120, -g.vy); else if (this.fall) { this.sfx.down(this.V().id, this.fall); this.fall = 0; }
+    if (!g.ground) this.fall = Math.max(120, -g.vy); else if (this.fall) { this.sfx.down(this.V().id, this.fall); this.landAt = performance.now(); this.landK = Math.min(1, this.fall / 600); this.fall = 0; }
     if (g.ground) {
       this.onRampAir = false;
       if (this.done.length && !this.spin) this.landTricks(now);
@@ -10286,7 +10381,7 @@ const road = {
     const P = this.sitPose(t, v), u = this.trickU("pose", performance.now()); if (!u) return P;
     const k = Math.min(1, Math.sin(u * Math.PI) * 1.5), w = Math.sin(u * 22) * 0.35, to = {
       roll: { rot: 0.05, legF: 0.7, kneeF: 1.1, legB: -0.5, kneeB: 1.2, armF: 1.7, armB: -1.7 }, whip: { rot: 0.1, legF: 0.7, kneeF: 1.3, legB: 0.3, kneeB: 1.4, armF: 1.2, armB: 1.1 },
-      super: { rot: 1.05, legF: -0.15, kneeF: 0.15, legB: -0.4, kneeB: 0.2, armF: 1.9, armB: 1.7 }, hands: { armF: 2.9 + w * 0.5, armB: 2.7 - w * 0.5 },
+      barrel: { armF: 1.5, armB: 1.4 }, super: { rot: 1.05, legF: -0.15, kneeF: 0.15, legB: -0.4, kneeB: 0.2, armF: 1.9, armB: 1.7 }, hands: { armF: 2.9 + w * 0.5, armB: 2.7 - w * 0.5 },
       click: { rot: -0.1, legF: 2.0, kneeF: 0.25, legB: 1.8, kneeB: 0.25, armF: 1.0, armB: 0.9 },
       stand: { rot: 0, legF: 0.12, kneeF: 0.05, legB: -0.12, kneeB: 0.05, armF: 2.7 + w, armB: 0.4 }, star: { rot: 0, legF: 0.7, kneeF: 0, legB: -0.7, kneeB: 0, armF: 2.3, armB: -2.3 }
     }[RD_TRICKS[this.V().id][1]];
@@ -10307,8 +10402,9 @@ const road = {
   packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0), Math.round(this.trickU("twist", now) * 100), Math.round(this.trickU("pose", now) * 100), Math.round(this.wh * 100)] : 0; },
   drawRider(now, drawHero, p, face) {
     if (!p) p = this.packet(now);
-    const V = RD_WHEELS[p[0]] || RD_WHEELS[0], D = RD_DRAW[V.id], s = S(), cx = charX(), gy = groundY(), y0 = pose.y, seat = this.seatY(V, hero);
-    const inf = { V, roll: netDrawing ? game.x : this.roll * (face || 1), t: time, v: speed, siren: p[3] & 1, spray: p[3] & 2, turbo: p[3] & 4 };
+    const V = RD_WHEELS[p[0]] || RD_WHEELS[0], D = RD_DRAW[V.id], split = !!(RD_ART[V.id] || {}).front, s = S(), cx = charX(), gy = groundY(), y0 = pose.y, seat = this.seatY(V, hero);
+    const inf = { V, roll: netDrawing ? game.x : this.roll * (face || 1), t: time, v: speed, siren: p[3] & 1, spray: p[3] & 2, turbo: p[3] & 4, sus: 0 };
+    if (split || (RD_ART[V.id] || {}).low) { const u = (now - (netDrawing ? -1e6 : this.landAt || -1e6)) / 1000; inf.sus = Math.sin(time * 27) * 0.55 * Math.min(1, Math.abs(speed) / 250) + (u < 1 ? this.landK * Math.exp(-u * 6) * Math.cos(u * 17 - 0.6) * (V.id === "monster" ? 9 : V.len > 200 ? 5 : 6) : 0); }   // springs: a shiver at speed, a squash on landing
     const jig = Math.abs(speed) > 60 && y0 < 5 ? Math.sin(time * 34) * 0.7 : 0;
     ctx.save(); ctx.translate(cx, gy + 5 * s); ctx.rotate(-Math.atan(this.slope(game.x)) * face);
     ctx.fillStyle = "rgba(20,26,44," + 0.3 * Math.max(0.25, 1 - y0 / 260) + ")"; ctx.beginPath(); ctx.ellipse(0, 2 * s, V.len * 0.5 * s * Math.max(0.5, 1 - y0 / 500), 8 * s, 0, 0, 7); ctx.fill(); ctx.restore();
@@ -10317,23 +10413,34 @@ const road = {
     if (p[1]) { ctx.translate(0, -62 * s); ctx.rotate(p[1] / 50); ctx.translate(0, 62 * s); }
     if (p[4]) { const c = Math.cos(rdEase(p[4] / 100) * Math.PI * 2); ctx.scale(Math.sign(c || 1) * Math.max(0.16, Math.abs(c)), 1); }   // twist: all the way round
     const TR = RD_TRICKS[V.id], pu = (p[5] || 0) / 100, up = Math.sin(pu * Math.PI) * (TR[2] + (isTall(hero) && TR[2] > 50 ? 22 : 0)), pc = Math.cos(rdEase(pu) * Math.PI * 2), pk0 = Math.sign(pc || 1) * Math.max(0.12, Math.abs(pc));
+    if (TR[1] === "barrel" && pu) { const m = V.id === "monster" ? 104 : 76; ctx.translate(0, -m * s); ctx.scale(1, pk0); ctx.translate(0, m * s); }   // a closed car rolls right over, driver and all
     const mir = (face < 0) !== (p[4] > 0 && Math.cos(rdEase(p[4] / 100) * Math.PI * 2) < 0);
     const deck = () => { if (!pu) return; if (TR[1] === "roll") { ctx.translate(0, -15); ctx.scale(1, pk0); ctx.translate(0, 15); } else if (TR[1] === "whip") { ctx.translate(30, 0); ctx.scale(pk0, 1); ctx.translate(-30, 0); } };   // the board flips, or the deck swings round, under the rider
     if (V.light && this.night > 0.35) { ctx.save(); ctx.scale(s, s); ctx.globalAlpha = 0.3 * this.night; const x = V.len * 0.45, y = -Math.min(100, V.r + 24), g = ctx.createLinearGradient(x, 0, x + 330, 0); g.addColorStop(0, "#fff3b0"); g.addColorStop(1, "rgba(255,243,176,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 330, y - 60); ctx.lineTo(x + 330, 6); ctx.lineTo(x, y + 6); ctx.fill(); ctx.restore(); }
-    ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; D.back(ctx, inf); rdMirror = false; ctx.restore();
+    ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; rdBack(ctx, V.id, inf); rdMirror = false; ctx.restore();
     // the hero: drawn by the usual code, lifted onto the seat. Their own ground shadow is sent far below the screen.
     const far = state.name === "fusion" ? 0 : 6000, lift = Math.max(-400, seat) + up;
-    ctx.save(); if (D.front && V.seat !== 70 && !V.wheelie && !V.stand && far) { ctx.beginPath(); ctx.rect(-900 * s, -1500 * s, 1800 * s, 1488 * s); ctx.clip(); }   // capes and sashes stay inside a car
-    ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + (y0 - (y0 - 5 + jig)) * 0);
-    try { standRide = !!V.stand || (pu > 0 && (TR[1] === "stand" || TR[1] === "star")); this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { standRide = false; this.hang -= far; pose.y = y0; ctx.restore(); }
-    if (D.front) { ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; D.front(ctx, inf); rdMirror = false; ctx.restore(); }
+    const ride = part => {
+      ctx.save();
+      if (V.cab) {   // inside a closed cab: everyone is drawn smaller, by the same amount each way, so that their head clears the roof, and nothing pokes out
+        const C = RD_CAB[V.id], k0 = rdFit(hero), k = k0[0] * V.cab, hx = V.sx * s, hy = -V.seat * s; ctx.beginPath();
+        if (part) [[-900, -1500], [900, -1500], [900, 60], [C[4][0], 60], C[4], C[3], C[2], C[1], [-900, C[1][1]]].forEach(q => ctx.lineTo(q[0] * s, (q[1] + (q[1] > -300 && q[1] < 0 ? -5 : 0)) * s)); else C.forEach(q => ctx.lineTo(q[0] * s, q[1] * s));
+        ctx.clip(); ctx.translate(hx + k0[1] * s, hy - k0[2] * s); ctx.scale(k, k); ctx.translate(-hx, -hy);
+      } else if (split && far) { ctx.beginPath(); ctx.rect(-900 * s, -1500 * s, 1800 * s, (V.id === "rocket" ? 1472 : 1488) * s); ctx.clip(); }   // capes and sashes stay inside a car
+      else if (split) { const y = V.id === "rocket" ? -28 : -14, x = V.len * 0.3; ctx.beginPath(); [[-900, -1500], [900, -1500], [900, 60], [x, 60], [x, y], [-900, y]].forEach(q => ctx.lineTo(q[0] * s, q[1] * s)); ctx.clip(); }
+      ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + inf.sus * s);
+      try { standRide = !!V.stand || (pu > 0 && (TR[1] === "stand" || TR[1] === "star")); this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { standRide = false; this.hang -= far; pose.y = y0; ctx.restore(); }
+    };
+    ride(0); if (V.cab && !far) ride(1);   // a power reaches out in front of the car, while the driver stays in
+    if (split || D.front) { ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; rdFront(ctx, V.id, inf); rdMirror = false; ctx.restore(); }
     ctx.restore();
   },
+  thumbsIn() { if (this.panelOpen) this.openPanel(); const e = document.getElementById("rdTrade"); if (!e.hidden) this.thumb(document.getElementById("rdTradePic"), +e.dataset.v); },   // the garage pictures have arrived
   thumb(cvs, i, dim) {
     const c = cvs.getContext("2d"), V = RD_WHEELS[i], w = cvs.width, h = cvs.height, tall = { skate: 40, scooter: 104, bike: 104, ebike: 104, moto: 108, mx: 126, kart: 80, police: 158, fire: 160, monster: 214, rocket: 116 }[V.id];
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); const k = Math.min(w * 0.9 / (V.len + 16), h * 0.9 / tall);
-    c.translate(w / 2, h * 0.95); c.scale(k, k); const inf = { V, roll: 0, t: 0.4, v: 0 };
-    RD_DRAW[V.id].back(c, inf); if (RD_DRAW[V.id].front) RD_DRAW[V.id].front(c, inf);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); const N = rdPic("thumbs"), k = Math.min(w * 0.9 / (V.len + 16), h * 0.9 / tall);
+    if (N) { const f = Math.min(w / 212, h / 136); c.imageSmoothingQuality = "high"; c.drawImage(N.img, i % 4 * 212, (i >> 2) * 136, 212, 136, (w - 212 * f) / 2, h - 136 * f, 212 * f, 136 * f); } else {
+    c.translate(w / 2, h * 0.95); c.scale(k, k); const inf = { V, roll: 0, t: 0.4, v: 0 }; RD_DRAW[V.id].back(c, inf); if (RD_DRAW[V.id].front) RD_DRAW[V.id].front(c, inf); }
     if (dim) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#8b93a8"; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "source-over"; }
   },
   // ----- the world -----
