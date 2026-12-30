@@ -1594,7 +1594,7 @@ function bodyOf(h) {
   return { z: 1.15, H: 60, bones: [30, 26.5, 0], toe: 9, heel: 3, sole: 4 };
 }
 function moveMem(st, v, y, dt, now, h) {   // once a frame: speed, rise and fall, leaning and landing
-  const M = st.mo || (st.mo = { ph: 0, on: 0, y, vy: 0, v, acc: 0, was: st.name, landAt: -1e9, hard: 0, sink: 0 }), air = AIRY[st.name], B = bodyOf(h);
+  const M = st.mo || (st.mo = { ph: 0, on: 0, arms: 0, y, vy: 0, v, acc: 0, was: st.name, landAt: -1e9, hard: 0, sink: 0 }), air = AIRY[st.name], B = bodyOf(h);
   if (dt > 0) {
     const vy = Math.abs(y - M.y) > 120 ? 0 : (y - M.y) / dt, a = clampN((Math.abs(v) - Math.abs(M.v)) / dt, -4000, 4000);
     M.vy += (vy - M.vy) * (1 - Math.exp(-dt * 40)); M.acc += (a - M.acc) * (1 - Math.exp(-dt * 9)); M.v = v; M.y = y;
@@ -1602,7 +1602,7 @@ function moveMem(st, v, y, dt, now, h) {   // once a frame: speed, rise and fall
   if (AIRY[M.was] && !air) { const f = st.landAt && now - st.landAt < 60 ? 0.7 : clampN((-(M.fall || 0) - 120) / 440, 0, 1); if (f > 0.05) { M.landAt = now; M.hard = f; } M.vy = 0; }
   if (air) M.fall = M.vy;
   M.was = st.name;
-  M.on = GROUNDED[st.name] || st.name === "dog" ? M.on + dt : 0;
+  M.on = GROUNDED[st.name] || st.name === "dog" || (M.move && !air) ? M.on + dt : 0; M.arms = GROUNDED[st.name] || st.name === "dog" ? M.arms + dt : 0; M.move = 0;
   const t = (now - M.landAt) / 1000 / Math.sqrt(B.z * B.H / 69);
   M.sink = t < 0 || t > 0.5 ? 0 : M.hard * (t < 0.07 ? Math.sin(t / 0.07 * Math.PI / 2) : 1 - smoothN(0.07, 0.5, t));   // knees give fast, then push back up
   M.lean = clampN(M.acc / 5200, -0.2, 0.2);
@@ -1637,8 +1637,9 @@ function legTo(p, side, B, hip, f, jx) {   // bend a leg so its foot gets to f, 
 }
 const restY = B => B.dino ? B.H - (B.bones[2] ? B.bones[0] * 0.94 + B.bones[1] * 0.796 + B.bones[2] * 0.955 : 26.2) : 0;   // how high a dino's foot joint sits when it stands
 function gaitInto(p, h, st, v, dt, low) {   // walking and running; low = crouch down by this much (sneaking)
-  const M = st.mo, B = bodyOf(h), G = gaitFor(B, v), k = G.k;
-  M.ph = (M.ph + dt * Math.PI * 2 / G.T) % (Math.PI * 200); st.phase = M.ph; M.move = 1; M.r = G.r; M.amp = G.amp; M.steps = 2 / G.T;
+  const M = st.mo, B = bodyOf(h); v = Math.abs(v); M.gv = v = M.kind === 1 && dt > 0 ? M.gv + clampN(v - M.gv, -3000 * dt, 3000 * dt) : v;   // bumping into a wall stops the legs in a few quick steps, not in one frame
+  const G = gaitFor(B, v), k = G.k;
+  M.ph = (M.ph + dt * Math.PI * 2 / G.T) % (Math.PI * 200); st.phase = M.ph; M.move = 1; if (M.kind !== 1) { M.kind = 1; M.on = M.arms = 0; } M.r = G.r; M.amp = G.amp; M.steps = 2 / G.T;
   const c = M.ph / (Math.PI * 2), mid = G.d * G.xf / (G.trav || 1), b = Math.cos((c - mid) * Math.PI * 4), R = (B.bones[0] + B.bones[1]) * 0.995;   // b: 1 when a leg is right under the body
   let hip;
   if (B.dino) hip = B.H - k * (mixN(2, 4, G.r) * G.amp - mixN(1.2, -1.8, G.r) * b * G.amp);
@@ -1653,7 +1654,7 @@ function gaitInto(p, h, st, v, dt, low) {   // walking and running; low = crouch
     armF: -C * mixN(0.4, 0.72, G.r) * G.amp + mixN(0.04, -0.1, G.r), armB: C * mixN(0.4, 0.72, G.r) * G.amp + mixN(0.04, -0.1, G.r), mouth: G.r > 0.6 ? 1 : 0 });   // arms swing against the legs
 }
 function standInto(p, h, st, drop) {   // standing: feet stay put, breathing, weight going slowly from one leg to the other
-  const M = st.mo, B = bodyOf(h), k = B.H / 60, br = Math.sin(time * 1.9), ws = Math.sin(time * 0.42) + 0.35 * Math.sin(time * 0.97 + 1), ry = restY(B), sink = (drop || 0) + M.sink * 19; M.move = 0;
+  const M = st.mo, B = bodyOf(h), k = B.H / 60, br = Math.sin(time * 1.9), ws = Math.sin(time * 0.42) + 0.35 * Math.sin(time * 0.97 + 1), ry = restY(B), sink = (drop || 0) + M.sink * 19; if (M.kind !== 0) { M.kind = 0; M.on = M.arms = 0; }
   const hip = B.H - k * ((B.dino ? 1.2 : 0.55) - br * 0.25 + sink), rest = s => smoothN(0.35, 1, s) * (1 - Math.min(1, sink / 4));
   for (const [side, x, jx, s] of [["F", -5, -1.7, ws], ["B", 6, 1.9, -ws]]) {
     const e = rest(s), fa = 0.3 * e;   // the resting leg lifts its heel a little
@@ -1681,7 +1682,7 @@ function slideInto(p, h, st) {   // people slide on one hip, front leg out, the 
 }
 // powers, roars and bites on the move: the legs keep running underneath
 const legsOnly = (p, q) => { for (const k of ["y", "rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB", "faF", "faB", "t3F", "t3B", "gw", "hd"]) if (q[k] != null) p[k] = q[k]; };
-function moveK(k, st) { const M = st.mo; return M && M.on > 0 && pose.gw > 0 ? 1 - (1 - k) * (1 - smoothN(0.06, 0.32, M.on)) : k; }   // ease in at first, then follow the feet exactly so they never slip
+function moveK(k, on) { return on > 0 && pose.gw > 0 ? 1 - (1 - k) * (1 - smoothN(0.06, 0.32, on)) : k; }   // ease in at first, then follow the feet exactly so they never slip
 function targetPose(now, dt) {
   const st = state.name, t = time, p = { gw: 0, hd: 0 }, M = moveMem(state, speed, pose.y, dt, now, hero);
   const el = (now - state.since) / 1000;
@@ -1789,8 +1790,8 @@ function targetPose(now, dt) {
 }
 
 function lerpPose(p, dt) {
-  const k = moveK(1 - Math.exp(-dt * (state.name === "jump" ? 30 : state.name === "flip" || state.name === "superjump" ? 26 : state.name === "air" ? 18 : 14)), state);
-  for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * k;
+  const k0 = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : state.name === "flip" || state.name === "superjump" ? 26 : state.name === "air" ? 18 : 14)), M = state.mo || { on: 0, arms: 0 }, k = moveK(k0, M.on), arms = moveK(k0, M.arms);
+  for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * (key === "armF" || key === "armB" ? arms : k);
   pose.mouth = p.mouth; pose.eyes = p.eyes;
 }
 
@@ -7082,7 +7083,7 @@ const mvfx = {
   bend(L) {
     moveLook = L && L.pose || null;
     if (!L || !L.pose) return;
-    pose.gw = 0;
+    pose.gw = 0; if (state.mo) state.mo.on = 0;   // ease back to standing afterwards
     const s = Math.sin(L.cyc), c = Math.cos(L.cyc);
     if (L.pose === "climb") Object.assign(pose, { rot: 0, armF: 2.7 + 0.45 * s, armB: 2.7 - 0.45 * s, legF: 0.55 + 0.45 * s, legB: 0.55 - 0.45 * s, kneeF: 1.1 - 0.5 * s, kneeB: 1.1 + 0.5 * s, sx: 1, sy: 1, eyes: 1, mouth: 1 });
     else if (L.pose === "crawl") Object.assign(pose, { rot: 1.0, armF: 1.5 + 0.5 * s, armB: 1.5 - 0.5 * s, legF: 0.9 + 0.35 * c, legB: 0.9 - 0.35 * c, kneeF: 1.6, kneeB: 1.6, sx: 1, sy: 0.92, eyes: 0 });
@@ -12874,7 +12875,7 @@ const net = {
         f.sv = f.sv == null || !dt ? f.vx : f.sv + (f.vx - f.sv) * (1 - Math.exp(-dt * 14)); { const M = moveMem(state, f.sv, f.y, dt, now, hero), q = { gw: 0, hd: 0 }, n = state.name;   // friends walk, run and jump naturally too, worked out here so it stays smooth
           if (seat || saf.owns(f.rd) || game.mode === "road") {} else if (n === "walk" || n === "run") gaitInto(q, hero, state, f.sv, dt); else if (n === "idle") standInto(q, hero, state); else if (n === "air") airInto(q, hero, f.sv, M.vy); else if (n === "slide") slideInto(q, hero, state);
           else if ((n === "fusion" || n === "roar" || n === "chomp") && state.power !== "clawstrike" && Math.abs(f.sv) > 25 && Math.abs(M.vy) < 5) { const g = {}; gaitInto(g, hero, state, f.sv, dt); legsOnly(q, g); }
-          const mk = moveK(1 - Math.exp(-dt * 16), state); for (const key in q) if (key !== "y" && key !== "mouth" && key !== "eyes") pose[key] += (q[key] - pose[key]) * mk; f.pose = Object.assign({}, pose); }
+          const mk = moveK(1 - Math.exp(-dt * 16), M.on); for (const key in q) if (key !== "y" && key !== "mouth" && key !== "eyes") pose[key] += (q[key] - pose[key]) * mk; f.pose = Object.assign({}, pose); }
         onDinoBack = !!seat && !saf.owns(f.rd);
         const fm = f.mv ? mvfx.look(f.mv, now, f.hero) : null; mvfx.bend(fm);   // climbing in or on, like on their phone
         mvfx.draw(fm, f.hero, f.face, () => {
