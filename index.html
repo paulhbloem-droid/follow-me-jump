@@ -281,18 +281,21 @@ body.ss.net #ssPanel { bottom: calc(var(--base) + 84px); }
 .ssRow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .ssRow.outRow { opacity: .5; }
 /* power buttons: 3 big buttons curling over each joystick (the hero's first 6 powers) */
-.parc { position: fixed; bottom: calc(var(--base) + 12px); width: 132px; height: 132px; pointer-events: none; z-index: 5; }
-#parcL { left: max(18px, env(safe-area-inset-left, 0px)); }
-#parcR { right: max(18px, env(safe-area-inset-right, 0px)); }
-.pb {
-  position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0; border-radius: 50%; border-width: 3px; pointer-events: auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #ffe08a;
-  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-}
-#parcR .pb { background: #e3d4ff; }
-.pb .ic { font-size: 25px; line-height: 1; pointer-events: none; }
-.pb .lb { font-size: 8.5px; line-height: 1; font-weight: 800; max-width: 52px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+/* Paul (2026-12-30) picked a swipe row ("hotbar") for the powers: every power the hero has, in one row of big square buttons
+   just above the sticks. Swipe sideways for more, tap one to use it. Sideways phones: the row sits between the sticks. */
+.hotbar { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--base) + 152px);
+  display: flex; gap: 8px; padding: 6px 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  background: rgba(35,48,74,.45); border-radius: 20px; z-index: 5; touch-action: pan-x; scrollbar-width: none; overscroll-behavior: contain; }
+.hotbar::-webkit-scrollbar { display: none; }
+.pb { flex: 0 0 auto; width: 64px; height: 64px; padding: 0; border-radius: 16px; border-width: 3px; scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #ffe08a;
+  touch-action: pan-x; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pb:nth-child(even) { background: #e3d4ff; }
+.pb .ic { font-size: 28px; line-height: 1; pointer-events: none; }
+.pb .lb { font-size: 9px; line-height: 1.05; font-weight: 800; max-width: 60px; white-space: normal; text-align: center; overflow: hidden; pointer-events: none;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pb.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
+.hotbar.more::after { content: "›"; position: sticky; right: -10px; flex: 0 0 auto; align-self: center; font: 900 30px/1 var(--display); color: #fff; text-shadow: 0 1px 3px #000; margin-left: -4px; }
 body.ss .parc { display: none !important; }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 /* Road Trip: next-wheels bar, trade-up pop-up, map and garage */
@@ -402,6 +405,31 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
   body.net:not(.menu):not(.ss) #notice { bottom: calc(var(--base) + 10px); transform: none; left: 220px; max-width: calc(100vw - 440px - 76px); }
   body.net:not(.ss) #talk { left: auto; margin-left: 0; right: 224px; }
 }
+
+#joyL { transform-origin: 0 100%; } #joyR { transform-origin: 100% 100%; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .joy { transform: scale(1.35); bottom: calc(var(--base) + 40px); }
+  #joyL { left: max(40px, env(safe-area-inset-left, 0px)); } #joyR { right: max(40px, env(safe-area-inset-right, 0px)); }
+  .hotbar { left: max(40px, env(safe-area-inset-left, 0px)); right: max(40px, env(safe-area-inset-right, 0px)); bottom: calc(var(--base) + 232px); gap: 10px; }
+  .pb { width: 76px; height: 76px; border-radius: 18px; } .pb .ic { font-size: 34px; } .pb .lb { font-size: 10px; max-width: 70px; }
+  .side { justify-content: flex-end; padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+  body:not(.menu):not(.ss) #notice { max-width: min(calc(100vw - 600px), 460px); }   /* the message bubble stays clear of the bigger buttons */
+}
+@media (min-width: 640px) and (max-height: 520px) {   /* sideways phone: the row sits low between the sticks, messages and Hold to talk go above it */
+  .hotbar { left: 166px; right: 166px; bottom: calc(var(--base) + 6px); padding: 5px 8px; gap: 6px; }
+  .pb { width: 52px; height: 52px; border-radius: 13px; } .pb .ic { font-size: 22px; } .pb .lb { font-size: 7.5px; max-width: 48px; }
+  /* the message stays on the ground too (Paul: it must not block the view): a small bubble under the row, and the row steps up while it shows */
+  body:not(.menu):not(.ss) #notice, body.net:not(.menu):not(.ss) #notice { left: 50%; transform: translateX(-50%); right: auto; bottom: calc(var(--base) + 4px);
+    font-size: 11px; line-height: 1.2; padding: 2px 10px; max-width: calc(100vw - 340px); }
+  body:not(.menu):not(.ss):has(#notice:not([hidden])) .hotbar { bottom: calc(var(--base) + 46px); }
+  body.net:not(.ss):not(.menu) #talk { bottom: calc(var(--base) + 76px); }
+  body.net:not(.ss):not(.menu):has(#notice:not([hidden])) #talk { bottom: calc(var(--base) + 116px); }
+}
+@media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {   /* sideways tablet: the row sits on the ground between the sticks */
+  .hotbar { left: max(250px, calc(env(safe-area-inset-left, 0px) + 210px)); right: max(250px, calc(env(safe-area-inset-right, 0px) + 210px)); bottom: calc(var(--base) + 100px); }
+  body.net:not(.menu):not(.ss) #notice { bottom: calc(var(--base) + 10px); }
+  body.net:not(.ss):not(.menu) #talk { bottom: calc(var(--base) + 200px); }
+}
 </style>
 
 </head><body>
@@ -458,8 +486,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 
 </div>
 
-<div id="parcL" class="parc" hidden></div>
-<div id="parcR" class="parc" hidden></div>
+<div id="hotbar" class="parc hotbar" hidden></div>
 
 <button id="talk" hidden aria-label="Hold to talk to your friends">Hold<br>to talk</button>
 
@@ -653,7 +680,8 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
         <h2>🚗 Road Trip</h2>
         <p>Drive through 8 places, from Sunny Town over the mountains to the Big City. In each place, find all the hidden things to open the gate to the next one. Look up high, slow down next to hiding places, bump open crates and catch the birds. Every place is harder to search than the last.</p>
         <p>Jump over anything in the way, honk at animals on the road, and always stop at a paw crossing.</p>
-        <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
+        <p>Do tricks for bonus points! In the air, push the right stick <b>left to flip</b>, <b>right to twist</b> or <b>down for your vehicle's own trick</b>. On the road, hold the left stick <b>down for a wheelie</b>. Do more than one trick in a jump for a combo, use the ramps for big air, and mix them up: the same jump twice in a row is worth half.</p>
+        <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, electric dirt bike, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
       </section>
       <section id="infoMaze">
         <h2>⚙️ Underground Maze</h2>
@@ -1609,6 +1637,8 @@ function targetPose(now, dt) {
     Object.assign(p, { y: 0, rot: 0.05 + b * 0.03, legF: 1.55, legB: 1.35, kneeF: 1.65, kneeB: 1.55, armF: 1.1, armB: 0.9, mouth: Math.abs(speed) > 150 ? 2 : 1, eyes: 0, sy: 1 - Math.abs(b) * 0.03 });
   } else if (st === "simon") Object.assign(p, ssHeroPose(simon.act, el, t)[0]);   // Simon Says leader
   if (st === "dog") peteDogPose(p, now, dt, el);
+  // on wheels in Road Trip: powers and jumps move the arms and face, but the hero stays seated with feet inside or on the pedals (Paul, 2026-12-30)
+  if (st !== "ride" && game.on && game.mode === "road") { const q = road.riderPose(t, speed); for (const k of ["y", "rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB"]) p[k] = q[k]; }
   if (kitYoyo()) { const Y = yoyoPhase(); p.armF = Y.trick === 3 ? 1.3 : Y.trick === 2 ? 0.55 + (Y.u > 0.78 ? 0.3 : 0) : 0.62 + 0.28 * Math.max(0, Math.sin((Y.u - 0.25) * Math.PI * 2)); }
   return p;
 }
@@ -1953,7 +1983,7 @@ function drawNia(now, gx, gy, s, elp) {
     else ctx.drawImage(N.img, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]); };
   const at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
   const HIP = -60, WAIST = -70, F = bodyFlex(now, false), bc = F.bc || 0, tw = F.tw * 2.2, snug = 1 - 0.9 * bc;
-  const airborne = st === "jump" || st === "air" || st === "flip" || st === "superjump" || st === "fly" || (st === "ride" && !standRide) || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
+  const airborne = st === "jump" || st === "air" || st === "flip" || st === "superjump" || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
   // joints of a leg, and how far below the hip its foot reaches
   const leg = (x, a, knee) => {
     const kx = x + Math.sin(a) * 30, ky = Math.cos(a) * 30, b = a - knee, fx = kx + Math.sin(b) * 26.5, fy = ky + Math.cos(b) * 26.5;
@@ -1961,7 +1991,7 @@ function drawNia(now, gx, gy, s, elp) {
     const Y = (px, py) => fx * s0 + fy * c0 + px * sn + py * c;
     return { x, a, b, kx, ky, fx, fy, fa, low: Math.max(Y(-3, 4), Y(9, 4), kx * s0 + ky * c0 + 4) };
   };
-  const sat = st === "ride" && game.on && game.mode === "road" && !standRide ? 0.3 : 0;   // long legs tuck up more on a seat
+  const sat = game.on && game.mode === "road" && !standRide ? 0.3 : 0;   // long legs tuck up more on a seat
   const lF = leg(-3, pose.legF + sat, pose.kneeF + F.kn + sat * 1.2), lB = leg(3.5, pose.legB + sat, pose.kneeB + F.kn + sat * 1.2);
   // long human legs: on the ground, sink the hips so a foot always touches it (knees bend, crouches go low)
   const sink = airborne ? 0 : Math.max(0, -HIP + Math.min(0, pose.y) - Math.max(lF.low, lB.low));
@@ -3054,7 +3084,7 @@ function fxSpark(x, y, vx, vy, life, size, kind, color) {
 function fxWord(x, y, text, col, k) {
   ctx.save(); ctx.translate(x, y); const sc = 0.6 + 0.4 * Math.min(1, k * 3); ctx.scale(sc, sc); ctx.rotate(-0.12);
   ctx.font = "900 " + Math.round(20 * S()) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round";
-  ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 5 * S(); ctx.strokeText(text, 0, 0); ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 5 * S(); if (ctx.getTransform().a < 0) ctx.scale(-1, 1);   /* facing left: keep the word readable */ ctx.strokeText(text, 0, 0); ctx.fillStyle = col; ctx.fillText(text, 0, 0);
   ctx.restore();
 }
 const SPR = {
@@ -3991,7 +4021,7 @@ function stepBalls(dt, now) {
     const hit = game.on && game.ballHits(b);
     if (hit || b.t > 1.3) {
       boomAt(b.x, b.y, b.power, b.style);
-      if (game.on) game.blast(b.x, b.y, b.power, 70 + b.power * 40);
+      if (game.on) { game.blast(b.x, b.y, b.power, 70 + b.power * 40); impact.burst(b, 70 + b.power * 40); }
       balls.splice(i, 1); continue;
     }
     drawEnergyBall(toScreenX(b.x), groundY() - b.y * S(), b.r * S(), b.style, time + i, 1);
@@ -4342,26 +4372,31 @@ function freePlayUp() {
   freeLUp = lUp;
 }
 let freeLUp = false;
-// ---------- power buttons: 3 big buttons curling over each joystick, the hero's first 6 powers (main power first) ----------
-const ARC_L = [-118, -77, -36], ARC_R = [-62, -103, -144];   // degrees round each stick, starting from the outside edge
-const arcPowers = () => [...new Set([DEFAULT_POWER[hero], ...POWERS[hero].map(p => p[0])].filter(id => id && POWERS[hero].some(p => p[0] === id)))].slice(0, 6);
+// ---------- power buttons: one swipe row ("hotbar") of every power the hero has, main power first (Paul, 2026-12-30) ----------
+const arcPowers = () => [...new Set([DEFAULT_POWER[hero], ...POWERS[hero].map(p => p[0])].filter(id => id && POWERS[hero].some(p => p[0] === id)))];
 const pwIcon = id => (FX[id] && FX[id].icon) || ICON[id] || "✨";
 const pwName = id => (POWERS[hero].find(p => p[0] === id) || [id, id])[1];
+const hotbar = document.getElementById("hotbar");
+function hotbarMore() { hotbar.classList.toggle("more", hotbar.scrollLeft + hotbar.clientWidth < hotbar.scrollWidth - 8); }
+hotbar.addEventListener("scroll", hotbarMore, { passive: true });
 function drawArcs() {
-  const ids = arcPowers();
-  [["parcL", ARC_L, 0], ["parcR", ARC_R, 3]].forEach(([el, angs, o]) => {
-    const box = document.getElementById(el); box.textContent = "";
-    angs.forEach((a, k) => {
-      const id = ids[o + k]; if (!id) return;
-      const t = a * Math.PI / 180, b = document.createElement("button");
-      b.className = "pb"; b.dataset.power = id; b.setAttribute("aria-label", pwName(id));
-      b.innerHTML = '<span class="ic">' + pwIcon(id) + '</span><span class="lb">' + pwName(id) + '</span>';
-      b.style.left = (66 + Math.cos(t) * 98) + "px"; b.style.top = (66 + Math.sin(t) * 98) + "px";
-      b.addEventListener("pointerdown", e => { e.preventDefault(); initAudio(); b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); manualAct(null, id); });
-      b.addEventListener("contextmenu", e => e.preventDefault());
-      box.appendChild(b);
+  hotbar.textContent = ""; hotbar.scrollLeft = 0;
+  arcPowers().forEach(id => {
+    const b = document.createElement("button");
+    b.className = "pb"; b.dataset.power = id; b.setAttribute("aria-label", pwName(id));
+    b.innerHTML = '<span class="ic">' + pwIcon(id) + '</span><span class="lb">' + pwName(id) + '</span>';
+    // a tap uses the power; a swipe that starts on a button just scrolls the row
+    let sx = 0, sy = 0, st = 0;
+    b.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = hotbar.scrollLeft; initAudio(); });
+    b.addEventListener("pointerup", e => {
+      if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12 || Math.abs(hotbar.scrollLeft - st) > 6) return;
+      b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); manualAct(null, id);
     });
+    b.addEventListener("click", e => e.preventDefault());
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    hotbar.appendChild(b);
   });
+  requestAnimationFrame(hotbarMore);
 }
 document.getElementById("ballEdit").addEventListener("click", () => { document.getElementById("settings").hidden = true; buildBallOpts(); ballOpts.hidden = false; powersEl.hidden = true; });
 window.arcsReady = true; drawArcs();
@@ -4398,7 +4433,7 @@ document.querySelectorAll(".pchoice").forEach(b => {
   b.addEventListener("click", () => { petMode = b.dataset.pets; try { localStorage.setItem("fmj-pets", petMode); } catch (e) {} document.querySelectorAll(".pchoice").forEach(c => c.setAttribute("aria-pressed", String(c === b))); });
 });
 const CAT_COLORS = [["#f2a65a", "#c46a1e"], ["#7d7d85", "#4a4a52"], ["#f4efe6", "#c9bfb0"], ["#2b2b2b", "#555"], ["#d9b38c", "#8a6a4a"]];
-const SNACK_LOOK = { dog: "bone", cat: "fish" };
+const SNACK_LOOK = { dog: "bone", cat: "cheese" };
 const PUP_COLORS = [["#c98a4b", "#8a5a2b"], ["#f2f2f2", "#9a9a9a"], ["#2b2b2b", "#555"], ["#e8c27a", "#b88a3a"], ["#a0522d", "#5e2f17"], ["#d9d0c7", "#7d6e62"]];
 const LAMB_COLORS = [["#fbf8f0", "#2b2b2b"], ["#f3ead8", "#3a2a20"], ["#fffdf8", "#5a4636"], ["#ece6da", "#1d1d1d"]];   // [wool, face and legs]
 const CHICK_COLORS = [["#fffaf0", "#e2d4bf"], ["#c8743a", "#8a4a1e"], ["#f2d27a", "#c99a3a"], ["#4a4a4a", "#262626"], ["#e8e2d6", "#9a8f80"]];
@@ -4409,7 +4444,7 @@ const BUNNY_COLORS = [["#f4f2ee", "#dcd3c8"], ["#b9895c", "#8a6038"], ["#8a8a92"
 // every animal you can rescue: what it's called, what it says, its sound, colours and favourite snack
 const PETS = {
   dog: { one: "puppy", many: "puppies", says: "Woof!", snd: "bark", cols: PUP_COLORS, snack: "bone" },
-  cat: { one: "kitten", many: "kittens", says: "Meow!", snd: "meow", cols: CAT_COLORS, snack: "fish" },
+  cat: { one: "kitten", many: "kittens", says: "Meow!", snd: "meow", cols: CAT_COLORS, snack: "cheese" },
   lamb: { one: "lamb", many: "lambs", says: "Baa!", snd: "baa", cols: LAMB_COLORS, snack: "clover", farm: 1 },
   chick: { one: "chicken", many: "chickens", says: "Cluck!", snd: "cluck", cols: CHICK_COLORS, snack: "corn", farm: 1 },
   bunny: { one: "bunny", many: "bunnies", says: "Squeak!", snd: "squeak", cols: BUNNY_COLORS, snack: "carrot", farm: 1 },
@@ -4427,7 +4462,7 @@ const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
-    ride.reset(); mvfx.reset(); fladder.reset(); iceGround.p = null; this.pens = []; this.fullHintAt = 0;
+    ride.reset(); mvfx.reset(); fladder.reset(); impact.reset(); iceGround.p = null; this.pens = []; this.fullHintAt = 0;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
     if (this.mode === "survivor") {
@@ -4525,9 +4560,10 @@ const game = {
   },
   label() { if (this.mode === "road") return road.label(); if (this.mode === "simon") return simon.label(); if (this.mode === "maze") return maze.label(); if (this.mode === "sky") return sky.label(); if (this.mode === "safari") return saf.label(); if (this.mode === "parkour") return pk.label(); if (this.mode === "survivor") return surv.label(); return this.noun() + " " + this.saved + " / " + this.pups.length + (this.eaten ? " · Snacks " + this.eaten : ""); },
   spotAt(p) { return this.spots.find(sp => Math.abs(p.x - sp.x) < 5 && p.y === sp.y); },
-  inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w); },
+  inMud(x) { return this.mud.some(m => x > m.x && x < m.x + m.w && !(m.offUntil > Date.now())); },
   logX(l) { return l.a + (l.b - l.a) * (0.5 - 0.5 * Math.cos(Date.now() / 1000 * l.sp)); },
   ballHits(b) {
+    if (impact.ballHits(b)) return true;
     if (this.mode === "parkour") return pk.ballHits(b);
     if (this.mode === "sky") return sky.ballHits(b);
     if (this.mode === "road") return road.ballHits(b);
@@ -4555,7 +4591,7 @@ const game = {
     if (broke) this.say("Boulder smashed!", 1600);
   },
   chomp(x, y) {
-    // Red Dino's CHOMP: gobble snacks, gulp up nearby pets to carry them home safely
+    // Red Dino's CHOMP: gobble snacks, lift nearby pets onto his back to carry them home safely
     this.snacks.forEach(sn => { if (!sn.eaten && Math.abs(sn.x - x) < 90 && Math.abs(sn.y - y) < 60) this.eatSnack(sn); });
     if (net.role === "guest") { net.send({ t: "chomp", x: Math.round(x), y: Math.round(y) }); return; }
     this.chompFor({ id: net.myId || "me", x, y, hero: "dino" });
@@ -4594,6 +4630,7 @@ const game = {
     return true;
   },
   afterAct(act) {
+    impact.begin(act, this);   // every power does something to the obstacles it reaches
     munch.act(act, this);   // Red Dino eats or stomps what's coming at him
     if (act === "slide") manualUntil = performance.now() + 650;
     if (this.mode === "parkour") { if (["fusion", "roar", "dance", "chomp"].includes(act)) pk.power(this.x, this.y, true); return; }
@@ -4709,7 +4746,7 @@ const game = {
   },
   blocked(prevX, nx, y) {
     // crates, boulders and (in Team parkour) cliffs, gates and push blocks stop you from walking through
-    for (const p of this.plats) if ((p.crate || ((p.rock || p.solid) && !p.broken)) && y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) return true;
+    for (const p of this.plats) if ((p.crate || p.rock || p.solid) && !p.broken && y < p.h - 3 && nx > p.x - 12 && nx < p.x + p.w + 12 && !(prevX > p.x - 12 && prevX < p.x + p.w + 12)) return true;
     return false;
   },
   floorAt(x, prevY) {
@@ -4726,6 +4763,7 @@ const game = {
   },
   move(dt, now) {
     if (this.mode === "simon") { simon.step(dt, now, this); return; }   // the leader stands on the spot
+    impact.step(now, this);
     const busy = ["dance", "roar"].includes(state.name) && now < manualUntil;
     const ax = Math.abs(joyL.x) > 0.15 ? joyL.x : 0;
     if (ax) this.face = ax > 0 ? 1 : -1;
@@ -4775,7 +4813,7 @@ const game = {
     if (this.mode === "parkour") pk.afterMove(this, dt, now);
     // rolling logs bump you back (no harm), mud slows you down
     for (const l of this.logs) {
-      if (munch.gone(l)) continue;   // Red Dino ate it or squashed it flat
+      if (munch.gone(l)) { impact.touch(this, l); continue; }   // eaten, squashed, frozen or washed away
       const lx = this.logX(l);
       if (hero === "dino" && munch.landOn(this, l, lx, prevY)) continue;
       if (now > this.bumpUntil && this.y < 34 && Math.abs(this.x - lx) < 34) {
@@ -4789,7 +4827,7 @@ const game = {
       if (Math.abs(this.vx) > 40 && Math.random() < dt * 3) { sfx.squelch(); puff(charX(), groundY(), 2, "#7a5a3a"); }
     }
     for (const r of this.plats) if (r.rock && !r.broken && !this.hinted.rock && Math.abs(r.x - this.x) < 160) { this.hinted.rock = true; this.say("A boulder! Jump over it or smash it with a power.", 2800); }
-    // a full tummy: once Red Dino is carrying 3 pets he toots now and then
+    // all that carrying: once Red Dino has carried 3 pets he toots now and then
     if (hero === "dino" && this.carried >= 3) {
       if (!this.fartAt) this.fartAt = now + 1500;
       else if (now > this.fartAt) {
@@ -4801,7 +4839,7 @@ const game = {
           setTimeout(() => { if (this.on) actionEl.textContent = this.label(); }, 1600);
           this.say(["WHOPPER! The bushes are shaking!", "KA-BLAMMO! What a whopper!", "That one rattled the trees!"][Math.floor(Math.random() * 3)], 2000);
           this.blast(this.x - this.face * 60, this.y, 0, 150);   // so big it shakes nearby bushes (no harm to anyone)
-        } else if (this.farts === 1 || Math.random() < 0.3) this.say(["Pffffft!", "Oops! Too many pets in his tummy!", "Excuse me!", "Phew, stinky!"][Math.min(this.farts - 1, Math.floor(Math.random() * 4))], 1500);
+        } else if (this.farts === 1 || Math.random() < 0.3) this.say(["Pffffft!", "Oops! Excuse me!", "Pardon me!", "Phew, stinky!"][Math.min(this.farts - 1, Math.floor(Math.random() * 4))], 1500);
       }
     }
     if (hero === "dino") this.snacks.forEach(sn => { if (!sn.eaten && Math.abs(sn.x - this.x) < 75 && sn.y - this.y < 110 && sn.y - this.y > -50) this.eatSnack(sn); });
@@ -4889,6 +4927,7 @@ const game = {
       const x = (p.x - this.cam) * s, w = p.w * s, top = gy - p.h * s;
       if (x > W + 20 || x + w < -20 || p.nodraw) continue;
       if (p.rock) { if (!p.broken) drawBoulder(x, top, w, p.h * s, p.hp); continue; }
+      if (p.crate && p.broken) { impact.drawCrate(p, x, w, gy, s); continue; }
       if (p.crate) {
         ctx.fillStyle = "#c58a4a"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3;
         ctx.fillRect(x, top, w, p.h * s); ctx.strokeRect(x, top, w, p.h * s);
@@ -4900,7 +4939,7 @@ const game = {
       }
     }
     for (const m of this.mud) {
-      const x = (m.x - this.cam) * s, w = m.w * s; if (x > W || x + w < 0) continue;
+      const x = (m.x - this.cam) * s, w = m.w * s; if (x > W || x + w < 0 || impact.mud(m, x, w, gy, s)) continue;
       ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#8a6238"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 5 * s, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,.25)";
@@ -5103,6 +5142,7 @@ const munch = {
   },
   // drawing: a flattened pancake or a few crumbs where it was, for a moment
   drawGone(l, x, gy, s) {
+    if (l.how === "ice" || !["eat", "flat", "whack"].includes(l.how)) { impact.drawGone(l, x, gy, s, 17 * s, impact.paintRoll(this.kind(), s)); return; }
     const f = this.fresh(l); if (!f) return;
     const u = (Date.now() - l.goneAt) / 900, k = this.kind();
     const col = ROLL_COL[k];
@@ -5120,6 +5160,232 @@ const munch = {
       ctx.fillStyle = col[0];
       for (let j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(x + (j - 2) * 7 * s, gy - (3 + (j % 2) * 3) * s, 2.5 * s, 0, 7); ctx.fill(); }
     }
+    ctx.restore();
+  }
+};
+
+// ---------- Powers change the obstacles (Paul, 2026-12-30) ----------
+// Every hero's power does something to the obstacles it reaches, in step with how the power looks: water washes
+// them away, ice freezes them, fire burns them up, wind blows them off, plants turn them into flowers, and so on.
+// It all comes back after a while so the course stays a course. Team obstacles (gates, buttons, lifts, giant
+// blocks, rafts, drums, drawbridges) are never touched: those still need every teammate. Nobody gets hurt.
+const IMPACT_KIND = {   // what each kind of power does: [how, reach ahead, starts after (s), takes (s) to get there]
+  beam: ["burn", 430, 0.25, 0.45], shot: ["whack", 400, 0.25, 0.9], jet: ["wash", 480, 0.1, 0.45], rings: ["blow", 330, 0.05, 0.8], slash: ["whack", 210, 0.15, 0.2], quake: ["flat", 330, 0.1, 0.6],
+  cloud: ["blow", 200, 0.15, 0.4], swirl: ["blow", 190, 0.15, 0.3], rainfx: ["whack", 340, 0.35, 0.7], wind: ["blow", 520, 0.1, 0.7], skybeam: ["burn", 200, 0.2, 0.3], geyser: ["wash", 200, 0.15, 0.3],
+  freeze: ["ice", 900, 0.2, 1.2], vine: ["whack", 320, 0.1, 0.35], magnet: ["blow", 330, 0.1, 0.6], clones: ["whack", 330, 0.2, 0.9], bolt: ["zap", 440, 0.1, 0.3], heal: ["bloom", 220, 0.3, 0.5], shield: ["whack", 105, 0.15, 0.1, 1] };
+const IMPACT_ID = {   // powers that differ from the rest of their kind. A 1 at the end: works all round the hero for as long as it lasts
+  wave: ["wash", 700, 0.6, 1.9], ice: ["ice", 290, 0.6, 0.9], snow: ["ice", 320, 0.6, 0.8], rain: ["wash", 230, 0.7, 0.5], steam: ["blow", 180, 0.6, 0.5], self: ["wash", 90, 0.5, 0.1, 1], shield: ["wash", 105, 0.6, 0.1, 1], hail: ["ice", 340, 0.35, 0.7],
+  fire: ["burn", 240, 0.3, 0.4], lightning: ["zap", 260, 0.2, 0.3], earth: ["flat", 260, 0.3, 0.4], fusion: ["zap", 300, 0.3, 0.5], spikes: ["whack", 340, 0.2, 0.5], roar: ["blow", 420, 0.1, 0.6], dance: ["whack", 120, 0.4, 0.1, 1] };
+const IMPACT_WASH = ["whirlpool", "bubbles", "waterbomb", "sprinkler", "waterjet", "bubblenet", "finpool", "slobber"], IMPACT_BLOOM = ["petalstorm", "rootquake"];
+const IMPACT_BALL = { gold: "zap", fire: "burn", ice: "ice", lightning: "zap", earth: "flat", rainbow: "bloom" };
+const IMPACT_HOWS = ["wash", "ice", "burn", "blow", "zap", "flat", "whack", "bloom"];
+const IMPACT_VERB = { wash: "SPLASH! You washed away the ", ice: "FREEZE! You turned to ice the ", burn: "SIZZLE! You burned up the ", blow: "WHOOSH! You blew away the ", zap: "ZAP! You blasted the ",
+  flat: "BOOM! You squashed flat the ", whack: "WHACK! You knocked away the ", bloom: "BLOOM! You turned into flowers the " };
+const IMPACT_COL = { wash: "#8fdcff", ice: "#dff6ff", burn: "#ff8a2a", blow: "#ffffff", zap: "#ffe14d", flat: "#b5895a", whack: "#d9b26a", bloom: "#ff9ad1" };
+const impact = {
+  cast: null, dashAt: 0,
+  reset() { this.cast = null; this.dashAt = 0; },
+  spec(act) {   // which power was just used, and what it does
+    if (act === "roar" || act === "dance") return IMPACT_ID[act];
+    if (act !== "fusion") return null;
+    const id = state.power || (isNiaHero(hero) ? NIA_FORMS[Math.max(0, niaForm)].id : hero === "dino" ? "spikes" : "fusion");
+    if (id === "ball") return null;   // the energy ball works where it lands, see burst()
+    if (IMPACT_ID[id]) return IMPACT_ID[id];
+    const d = FX[id], k = d && IMPACT_KIND[d.kind]; if (!k) return null;   // finder powers (sniff, scan, night vision) only look
+    return IMPACT_WASH.includes(id) ? ["wash"].concat(k.slice(1)) : IMPACT_BLOOM.includes(id) ? ["bloom"].concat(k.slice(1)) : k;
+  },
+  begin(act, g) {
+    const sp = this.spec(act); if (!sp || g.mode === "simon") return;
+    const c = this.cast = { how: sp[0], reach: sp[1], t0: performance.now() + sp[2] * 1000, dur: sp[3] * 1000, hold: !!sp[4], done: new Set(), n: 0 };
+    // boulders and cages right next to you already get their usual hit in game.blast
+    g.plats.forEach(r => { if (r.rock && Math.abs(Math.max(r.x, Math.min(r.x + r.w, g.x)) - g.x) < 170) c.done.add(r); });
+  },
+  step(now, g) {
+    // crates come back once nobody is standing there
+    const wall = Date.now();
+    for (const p of g.plats) if (p.crate && p.broken && p.offUntil && wall > p.offUntil) {
+      if (this.bodies(g).some(b => b.x > p.x - 60 && b.x < p.x + p.w + 60)) p.offUntil = wall + 800; else { p.broken = false; p.offUntil = 0; }
+    }
+    const c = this.cast;
+    if (c && now >= c.t0) {
+      const u = Math.min(1, (now - c.t0) / c.dur), r = c.reach * u, f = g.face || 1;
+      if (g.y < 190) this.sweep(g, f > 0 ? g.x - (c.hold ? r : 50) : g.x - r, f > 0 ? g.x + r : g.x + (c.hold ? r : 50), c.how, c);
+      if (!c.far && u >= 0.5 && c.reach > 230) {   // far away birds, dangers, valves and road blocks notice it too
+        c.far = true;
+        if (["sky", "safari", "maze", "road"].includes(g.mode)) { const h = Math.min(200, (c.reach - 170) / 2); g.blast(g.x + f * (170 + h), g.y, 1, h); g.plats.forEach(q => { if (q.rock) c.done.add(q); }); }
+      }
+      if (now > c.t0 + (c.hold ? 2100 : c.dur + 80)) this.cast = null;
+    }
+    // speed powers (tornado, wave surf, dino charge, siren dash...) bowl over what they run into
+    if (tornadoUntil > now && boostId && boostId !== "sprint" && g.mode !== "road" && Math.abs(g.vx) > 150 && g.y < 90 && !ride.on) {
+      const d = this.dash && this.dash.until === tornadoUntil ? this.dash : (this.dash = { until: tornadoUntil, done: new Set(), n: 0 });
+      const how = ["surf", "swimsurge"].includes(boostId) ? "wash" : boostId === "tornado" ? "blow" : "whack", f = Math.sign(g.vx);
+      if (now > this.dashAt + 450) g.plats.forEach(r => { if (r.rock && !r.broken) d.done.delete(r); });   // a big boulder takes two bumps
+      const n = d.n; this.sweep(g, f > 0 ? g.x : g.x - 80, f > 0 ? g.x + 80 : g.x, how, d); if (d.n > n) this.dashAt = now;
+    }
+  },
+  bodies(g) { return [{ x: g.x }].concat(net.on ? net.friendList() : [], g.mode === "parkour" && pk.bot ? [pk.bot] : [], g.mode === "survivor" && surv.buddy ? [surv.buddy] : []); },
+  // every obstacle between x0 and x1 gets the power, once per cast
+  things(g) {
+    const l = [], add = (k, i, o, a, b, name, off) => l.push({ k, i, o, a, b, name, off }), E = g.mode === "parkour" && pk.els, T = Date.now();
+    g.logs.forEach((o, i) => { const x = g.logX(o); add("log", i, o, x - 17, x + 17, MUNCH_NAME[munch.kind()], munch.gone(o)); });
+    g.mud.forEach((o, i) => add("mud", i, o, o.x, o.x + o.w, "mud", o.offUntil > T));
+    if (["rescue", "survivor"].includes(g.mode)) g.plats.forEach((o, i) => { if (o.crate) add("crate", i, o, o.x, o.x + o.w, "crate", o.broken); });
+    if (g.mode === "safari") (saf.thickets || []).forEach((o, i) => add("thorn", i, o, o.x, o.x + o.w, "thorn bush", o.broken));
+    if (E) {
+      E.geysers.forEach((o, i) => add("gey", i, o, o.x - 20, o.x + 20, "geyser", o.offUntil > T));
+      E.stomps.forEach((o, i) => add("stomp", i, o, o.x - o.w / 2, o.x + o.w / 2, "stomper", o.offUntil > T));
+      E.winds.forEach((o, i) => add("wind", i, o, o.x, o.x + o.w, "wind", o.offUntil > T));
+      E.belts.forEach((o, i) => add("belt", i, o, o.x, o.x + o.w, "moving belt", o.offUntil > T));
+    }
+    return l;
+  },
+  sweep(g, x0, x1, how, c) {
+    const names = [];
+    for (const t of this.things(g)) if (!t.off && !c.done.has(t.o) && t.b > x0 && t.a < x1) {
+      c.done.add(t.o); if (t.k === "log") c.done.delete(t.o);   // a rolling thing is out of the way by itself until it comes back
+      const dir = Math.sign((t.a + t.b) / 2 - g.x) || g.face;
+      this.apply(t.k, t.i, how, dir); this.tell({ t: "obx", k: t.k, i: t.i, h: how, d: dir }); names.push(t.name);
+    }
+    // ice makes a frozen bridge over the plain gaps in a parkour course (never over the team ones)
+    if (how === "ice" && g.mode === "parkour" && pk.els) pk.els.pits.forEach((p, i) => { if (this.canFreeze(p) && !c.done.has(p) && !(p.iceUntil > Date.now()) && p.x < x1 && p.x + p.w > x0) { c.done.add(p); this.apply("pit", i, how, 1); this.tell({ t: "obx", k: "pit", i, h: how, d: 1 }); names.push("pit"); } });
+    // boulders further away crack too (the host decides), and far cages pop open
+    if (g.mode !== "road") g.plats.forEach(r => { if (r.rock && !r.broken && !c.done.has(r) && r.x + r.w > x0 && r.x < x1) { c.done.add(r); c.n++; g.blast(Math.max(r.x, Math.min(r.x + r.w, g.x)), 20, 1, 30); } });
+    if (g.mode === "rescue") g.pups.forEach(p => { if (p.caged && !p.hidden && !c.done.has(p) && p.x > x0 && p.x < x1 && Math.abs(p.y - g.y) < 120) { c.done.add(p); g.blast(p.x, p.y, 0, 40); } });
+    if (!names.length) return;
+    c.n += names.length; addScore(3 * names.length);
+    if (!c.said) { c.said = true; g.say(this.words(names[0], how), 2300); }
+  },
+  words(n, how) {
+    if (n === "pit") return "FREEZE! You made an ice bridge! Quick, run across before it melts!";
+    if (n === "mud") return { ice: "FREEZE! The mud is hard as a rock now. Run right over it!", burn: "SIZZLE! You baked the mud dry. Run right over it!", wash: "SPLASH! You washed the mud away!", bloom: "BLOOM! Flowers are growing where the mud was!" }[how] || "The mud is gone! Run right through!";
+    if (n === "wind") return how === "ice" ? "Brrr! The wind froze and stopped blowing. Go, go, go!" : "The wind stopped! Go, go, go!";
+    if (n === "geyser") return how === "ice" ? "FREEZE! The geyser is a big ice cube now. Hurry past!" : "PLUG! The geyser stopped. Hurry past!";
+    if (n === "stomper") return how === "ice" ? "FREEZE! The stomper is stuck in the ice. Hurry under it!" : "BONK! The stomper is seeing stars. Hurry under it!";
+    if (n === "moving belt") return "CLUNK! The moving belt stopped. Run across!";
+    if (n === "thorn bush") return { burn: "SIZZLE! The thorn bush burned away!", wash: "SPLASH! The thorn bush washed away!", bloom: "BLOOM! The thorn bush turned into flowers!" }[how] || "Your power cleared the thorn bush!";
+    if (how === "ice") return "FREEZE! The " + n + " is stuck in an ice cube. Bump it to smash it!";
+    if (how === "bloom") return "BLOOM! The " + n + " turned into flowers!";
+    if (how === "flat") return "BOOM! You squashed the " + n + " flat!";
+    return IMPACT_VERB[how] + n + "!";
+  },
+  canFreeze(p) { return !p.own && p.w <= 340 && !pk.els.movers.some(m => m.a > p.x - 20 && m.a < p.x + p.w); },
+  // do it on this phone (friends' phones get told and do the same)
+  apply(k, i, how, dir) {
+    const g = game, T = Date.now(), E = pk.els; let o = null, x = 0, y = 17;
+    if (k === "log") {
+      o = g.logs[i]; if (!o || munch.gone(o)) return;
+      x = g.logX(o); o.goneAt = T; o.goneUntil = T + (how === "ice" ? 8000 : MUNCH_BACK); o.how = how; o.fx = x; o.dir = dir; o.shat = 0;
+    } else if (k === "crate") {
+      o = g.plats[i]; if (!o || !o.crate || o.broken) return;
+      x = o.x + o.w / 2; y = o.h / 2; o.broken = true; o.goneAt = T; o.offUntil = T + 14000; o.how = how; o.dir = dir;
+    } else if (k === "thorn") {
+      o = g.mode === "safari" && saf.thickets[i]; if (!o || o.broken) return;
+      x = o.x + o.w / 2; saf.flatten(i, false);
+    } else if (k === "pit") { o = g.mode === "parkour" && E && E.pits[i]; if (!o || !this.canFreeze(o)) return; o.iceAt = T; o.iceUntil = T + 9000; x = o.x + o.w / 2; y = 0; }
+    else {
+      o = k === "mud" ? g.mud[i] : g.mode === "parkour" && E && { gey: E.geysers, stomp: E.stomps, wind: E.winds, belt: E.belts }[k][i]; if (!o) return;
+      if (k === "stomp") o.offY = pk.stompY(o).y;
+      o.offAt = T; o.offUntil = T + (k === "mud" ? 14000 : 9000); o.offHow = how; x = o.x + (k === "mud" || k === "wind" || k === "belt" ? o.w / 2 : 0); y = k === "stomp" ? o.offY + 30 : k === "wind" ? 90 : 6;
+    }
+    const sx = (x - g.cam) * S(), sy = groundY() - y * S(); if (sx < -80 || sx > W + 80) return;
+    const snd = { wash: sfx.wave, ice: sfx.ice, burn: sfx.fire, blow: sfx.whoosh, zap: sfx.lightning, flat: sfx.land, whack: sfx.oof, bloom: sfx.pop }[how]; if (snd) snd.call(sfx);
+    for (let j = 0; j < 12; j++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 190; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v + dir * 60, vy: Math.sin(a) * v - 90, life: 0.8, size: 3 + Math.random() * 4, kind: how === "zap" || how === "bloom" || how === "ice" ? "star" : "dust", color: j % 3 ? IMPACT_COL[how] : "#ffffff" }); }
+  },
+  tell(m, except) { if (!net.on) return; if (net.role === "host") net.broadcast(m, except); else if (!except) net.send(m); },
+  onNet(from, d) {
+    const i = +d.i, how = String(d.h), k = String(d.k); if (!(i >= 0 && i < 500) || !IMPACT_HOWS.includes(how) || !["log", "crate", "mud", "thorn", "pit", "gey", "stomp", "wind", "belt"].includes(k)) return;
+    const m = { t: "obx", k, i, h: how, d: +d.d < 0 ? -1 : 1 };
+    this.apply(k, i, how, m.d); if (net.role === "host") this.tell(m, from);
+  },
+  // Floyd's energy ball pops on obstacles, and does what its style says
+  ballHits(b) {
+    if (!["rescue", "survivor", "parkour", "safari"].includes(game.mode) || b.y - b.r > 110) return false;
+    return this.things(game).some(t => !t.off && ["log", "crate", "thorn", "stomp", "gey"].includes(t.k) && b.x + b.r > t.a - 6 && b.x - b.r < t.b + 6);
+  },
+  burst(b, range) { if (b.y < 190 && game.mode !== "simon") this.sweep(game, b.x - range * 0.7, b.x + range * 0.7, IMPACT_BALL[b.style] || "zap", { done: new Set(game.plats.filter(r => r.rock).concat(game.pups)), n: 0 }); },
+  // bumping into a frozen roller smashes the ice cube
+  touch(g, l) {
+    if (l.how !== "ice" || l.shat || g.y > 38 || Math.abs(g.x - l.fx) > 34) return;
+    l.shat = Date.now(); sfx.ice(); addScore(3);
+    const sx = (l.fx - g.cam) * S(), sy = groundY() - 17 * S();
+    for (let j = 0; j < 18; j++) { const a = Math.random() * Math.PI * 2, v = 100 + Math.random() * 240; particles.push({ x: sx, y: sy, vx: Math.cos(a) * v + g.vx * 0.5, vy: Math.sin(a) * v - 120, life: 0.8, size: 3 + Math.random() * 5, kind: j % 2 ? "star" : "dust", color: j % 3 ? "#bfeaff" : "#ffffff" }); }
+  },
+  // ----- drawing -----
+  // a roller or crate leaving in the style of the power. paint draws it around 0,0; r: half its height
+  drawGone(o, x, gy, s, r, paint) {
+    const el = (Date.now() - o.goneAt) / 1000, how = o.how, d = o.dir || 1, ph = o.fx || o.x || 0;
+    if (how === "ice" && r < 20 * s) {   // stuck in an ice cube
+      if (o.shat) return;
+      const left = (o.goneUntil - Date.now()) / 1000, R = r * 1.45; if (left < 0) return;
+      ctx.save(); ctx.translate(x + (left < 1.2 ? Math.sin(time * 50) * 2 * s : 0), gy - R); ctx.save(); paint(); ctx.restore(); this.cube(R, s); ctx.restore(); return;
+    }
+    if (how === "bloom") { const k = Math.min(1, el / 0.35) * Math.max(0, Math.min(1, (6 - el) / 0.5)); if (k > 0) this.flowers(x, gy, s, k, 5, 14, ph); if (el < 0.3) { ctx.save(); ctx.globalAlpha = 1 - el / 0.3; ctx.translate(x, gy - r); ctx.scale(1 - el * 2, 1 - el * 2); paint(); ctx.restore(); } return; }
+    const T = how === "burn" ? 1.5 : 1.1, u = el / T; if (u >= 1) return;
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
+    if (how === "wash") {   // carried off on a little wave
+      const px = x + d * u * 380 * s, by = gy - r - Math.abs(Math.sin(u * 9)) * 9 * s;
+      ctx.save(); ctx.translate(px, by); ctx.rotate(d * u * (r > 20 * s ? 0.5 : 9)); paint(); ctx.restore();
+      ctx.fillStyle = "rgba(70,170,240,.8)"; ctx.beginPath(); ctx.moveTo(px - 70 * s, gy + 3 * s);
+      for (let k = -70; k <= 70; k += 10) ctx.lineTo(px + k * s, gy - (Math.cos(k / 70 * Math.PI / 2) * (r / s * 0.9) + Math.sin(k * 0.2 + time * 16) * 4) * s); ctx.lineTo(px + 70 * s, gy + 3 * s); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3 * s; ctx.beginPath(); for (let k = -60; k <= 60; k += 10) ctx.lineTo(px + k * s, gy - (Math.cos(k / 70 * Math.PI / 2) * (r / s * 0.9) + Math.sin(k * 0.2 + time * 16) * 4) * s); ctx.stroke();
+    } else if (how === "burn") {   // shrinks in the flames to a little heap of ash
+      const k = Math.max(0.05, 1 - u * 1.2);
+      ctx.fillStyle = "rgba(70,65,70,.85)"; ctx.beginPath(); ctx.ellipse(x, gy, r * 1.1, 5 * s, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(x, gy - r * k); ctx.scale(k, k); paint(); ctx.restore();
+      if (u < 0.8) for (const [w, c] of [[1.25, "#ff5a1a"], [0.85, "#ffb02e"], [0.45, "#fff3a0"]]) { ctx.fillStyle = c; for (let j = -1; j <= 1; j++) { const h = r * (1.9 - Math.abs(j) * 0.6) * w * (0.4 + k * 0.6) + Math.sin(time * 22 + j * 2) * 5 * s, fx = x + j * r * 0.6; ctx.beginPath(); ctx.moveTo(fx - r * 0.45 * w, gy); ctx.quadraticCurveTo(fx - r * 0.5 * w, gy - h * 0.6, fx + Math.sin(time * 15 + j) * 4 * s, gy - h); ctx.quadraticCurveTo(fx + r * 0.5 * w, gy - h * 0.6, fx + r * 0.45 * w, gy); ctx.fill(); } }
+    } else if (how === "zap" || how === "ice") {   // cracks into pieces (a frozen crate shatters into icy ones)
+      for (let j = 0; j < 6; j++) { const a = -0.3 - j * 0.5, v = (130 + (j % 3) * 60) * s; ctx.save(); ctx.translate(x + Math.cos(a) * v * u, gy - r + Math.sin(a) * v * u + 190 * s * u * u); ctx.rotate(u * 9 * (j % 2 ? 1 : -1)); ctx.scale(0.42, 0.42); paint(); if (how === "ice") this.cube(r * 1.1, s); ctx.restore(); }
+      if (u < 0.35 && how === "zap") { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 4 * s; for (let j = 0; j < 5; j++) { const a = j * 1.26 + time * 8; ctx.beginPath(); ctx.moveTo(x, gy - r); ctx.lineTo(x + Math.cos(a) * r * 0.9 + 5 * s, gy - r + Math.sin(a) * r * 0.9); ctx.lineTo(x + Math.cos(a + 0.25) * r * 1.9, gy - r + Math.sin(a + 0.25) * r * 1.9); ctx.stroke(); } }
+    } else if (how === "flat") { const k = Math.min(1, u * 6); ctx.translate(x, gy - r * (1 - k * 0.85)); ctx.scale(1 + k * 0.7, 1 - k * 0.85); paint(); }
+    else {   // whacked or blown away through the air
+      const far = how === "blow" ? 520 : 340, up = how === "blow" ? 420 : 280;
+      ctx.translate(x + d * u * far * s, gy - r - 4 * u * (1 - u * 0.75) * up * 0.5 * s); ctx.rotate(d * u * (how === "blow" ? 7 : 13)); paint();
+    }
+    ctx.restore();
+  },
+  paintRoll(kind, s) {
+    const r = 17 * s, col = ROLL_COL[kind];
+    return () => { ctx.fillStyle = col[0]; ctx.strokeStyle = "#4a2c12"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = col[1]; ctx.beginPath(); ctx.arc(0, 0, r * (kind === "log" ? 0.7 : 0.35), 0, 7); ctx.fill(); pkRoll(kind, r, col[1]); };
+  },
+  paintCrate(w, h) { return () => { ctx.fillStyle = "#c58a4a"; ctx.strokeStyle = "#5e3b1a"; ctx.lineWidth = 3; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h); ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, h / 2); ctx.moveTo(w / 2, -h / 2); ctx.lineTo(-w / 2, h / 2); ctx.stroke(); }; },
+  cube(R, s) {
+    ctx.fillStyle = "rgba(150,220,255,.5)"; ctx.strokeStyle = "#e9fbff"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-R, -R, R * 2, R * 2, 5 * s) : ctx.rect(-R, -R, R * 2, R * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(-R * 0.65, -R * 0.2); ctx.lineTo(-R * 0.2, -R * 0.65); ctx.moveTo(-R * 0.6, R * 0.2); ctx.lineTo(R * 0.05, -R * 0.45); ctx.stroke();
+  },
+  flowers(x, gy, s, k, n, gap, seed) {
+    for (let j = 0; j < n; j++) { const fx = x + (j - (n - 1) / 2) * gap * s, h = (16 + ((j * 7 + Math.floor(seed)) % 3) * 6) * s * k; ctx.strokeStyle = "#3f9a3a"; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.moveTo(fx, gy + 2); ctx.lineTo(fx, gy - h); ctx.stroke(); SPR.flower(fx, gy - h, s * k, time * 0.4 + j, ["#ff8fc8", "#ffd23f", "#ffffff", "#c9a6ff"][j % 4]); }
+  },
+  // mud that a power has dealt with. Says true when it drew the patch itself
+  mud(m, x, w, gy, s) {
+    if (!(m.offUntil > Date.now())) return false;
+    const how = m.offHow, k = Math.min(1, (Date.now() - m.offAt) / 350), left = (m.offUntil - Date.now()) / 1000, cx = x + w / 2, ell = (c, rx, ry, dy) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(cx, gy + dy, Math.max(1, rx), ry, 0, 0, 7); ctx.fill(); };
+    ctx.save(); ctx.globalAlpha = left < 1.5 ? 0.5 + 0.5 * Math.abs(Math.sin(time * 9)) : 1;
+    if (how === "ice") { ell("#8fd4f6", w / 2, 9 * s, 3); ell("#dff6ff", w / 2 - 8, 5 * s, 1); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2 * s; for (let j = 0; j < 3; j++) { const a = x + w * (0.25 + j * 0.22); ctx.beginPath(); ctx.moveTo(a, gy + 2 * s); ctx.lineTo(a + 14 * s, gy - 2 * s); ctx.stroke(); } }
+    else if (how === "wash") { ell("rgba(120,205,250,.75)", w / 2 * k, 6 * s, 3); ell("rgba(255,255,255,.5)", w / 2 * k * 0.6, 2 * s, 2); }
+    else if (how === "bloom") { ell("#6cc24a", w / 2, 7 * s, 3); this.flowers(cx, gy + 3 * s, s, k, Math.max(3, Math.floor(w / s / 22)), 19, m.x); }
+    else { ell("#c9a06a", w / 2, 7 * s, 3); ctx.strokeStyle = "#8a6238"; ctx.lineWidth = 1.5 * s; ctx.beginPath(); for (let j = 1; j < 6; j++) { const a = x + w * j / 6; ctx.moveTo(a - 6 * s, gy); ctx.lineTo(a, gy + 3 * s); ctx.lineTo(a - 3 * s, gy + 7 * s); } ctx.stroke(); }
+    ctx.restore(); return true;
+  },
+  drawCrate(p, x, w, gy, s) { if (p.goneAt && p.offUntil) this.drawGone(p, x + w / 2, gy, s, p.h * s / 2, this.paintCrate(w, p.h * s)); },
+  // parkour: ice bridges, plugged geysers, stuck stompers
+  drawBridges(X, vis) {
+    const T = Date.now(), s = S(), gy = groundY();
+    for (const p of pk.els.pits) if (p.iceUntil > T && vis(p.x, p.w)) {
+      const x = X(p.x) - 6 * s, w = (p.w + 12) * s * Math.min(1, (T - p.iceAt) / 350), left = (p.iceUntil - T) / 1000;
+      ctx.save(); ctx.globalAlpha = left < 2.5 ? 0.45 + 0.5 * Math.abs(Math.sin(time * (left < 1.2 ? 14 : 7))) : 0.95;
+      const g = ctx.createLinearGradient(0, gy - 4 * s, 0, gy + 22 * s); g.addColorStop(0, "#f2fcff"); g.addColorStop(0.5, "#a9defa"); g.addColorStop(1, "#6fbfea"); ctx.fillStyle = g; ctx.strokeStyle = "#4a9ccc"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, gy - 4 * s); ctx.lineTo(x + w, gy - 4 * s); for (let k = 10; k >= 0; k--) ctx.lineTo(x + w * k / 10, gy + (k % 2 ? 30 : 15) * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.5 * s; for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(x + w * k / 5, gy + 1 * s); ctx.lineTo(x + w * k / 5 + 16 * s, gy + 1 * s); ctx.stroke(); }
+      ctx.restore();
+    }
+  },
+  drawStuck(o, x, y, w, h, s) {   // an ice block over a stuck machine, or dizzy stars above it
+    const left = (o.offUntil - Date.now()) / 1000; if (!(left > 0)) return;
+    ctx.save(); if (left < 1.5) ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(time * 9));
+    if (o.offHow === "ice") { ctx.fillStyle = "rgba(150,220,255,.55)"; ctx.strokeStyle = "#e9fbff"; ctx.lineWidth = 3 * s; ctx.fillRect(x - w / 2, y - h, w, h); ctx.strokeRect(x - w / 2, y - h, w, h); ctx.fillStyle = "#e9fbff"; for (let k = 0; k < 5; k++) { const a = x - w / 2 + w * (k + 0.5) / 5; pkPoly("#e9fbff", [a - 5 * s, y, a + 5 * s, y, a, y + (10 + (k % 2) * 8) * s]); } }
+    else if (o.offHow === "bloom") this.flowers(x, y, s, 1, 4, 15, 1);
+    else for (let k = 0; k < 4; k++) { const a = time * 4 + k * 1.57; ctx.fillStyle = k % 2 ? "#ffd23f" : "#ffffff"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 1.5; starPath(x + Math.cos(a) * w * 0.5, y - h - 10 * s + Math.sin(a) * 6 * s, 8 * s, 3.5 * s, 5, a); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
 };
@@ -5409,7 +5675,7 @@ const surv = {
     if (far > 10) b.face = Math.sign(dx);
     b.vx += (want - b.vx) * (1 - Math.exp(-dt * 8));
     // jump (and jump again in mid-air) onto the target and over crates/boulders; hop post to post over the river
-    const ahead = g.plats.find(p => (p.crate || (p.rock && !p.broken)) && b.y < p.h - 3 && Math.abs(b.x + b.face * 30 - (p.x + p.w / 2)) < p.w / 2 + 14);
+    const ahead = g.plats.find(p => (p.crate || p.rock) && !p.broken && b.y < p.h - 3 && Math.abs(b.x + b.face * 30 - (p.x + p.w / 2)) < p.w / 2 + 14);
     const overWater = this.water && b.x > this.water.a - 30 && b.x < this.water.b + 10;
     const needUp = (tg.h > b.y + 5 && far < 120) || ahead;
     if (b.ground) { b.hop = null; b.dj = false; }
@@ -5776,9 +6042,10 @@ function drawSnack(x, y, seed, now) {
     ctx.fillStyle = "#4fbf52"; for (const a of [0, 2.1, 4.2]) { ctx.beginPath(); ctx.arc(Math.cos(a - 1.57) * 5, -2 + Math.sin(a - 1.57) * 5, 4.6, 0, 7); ctx.fill(); ctx.stroke(); }
     ctx.fillStyle = "#ff9ad1"; ctx.beginPath(); ctx.arc(0, -2, 2.4, 0, 7); ctx.fill();
   } else {
-    ctx.fillStyle = "#7fb7e8"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-16, -6); ctx.lineTo(-16, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#123"; ctx.beginPath(); ctx.arc(5, -1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    // a wedge of cheese (no fish: nobody gets eaten in this game)
+    ctx.fillStyle = "#ffe27a"; ctx.beginPath(); ctx.moveTo(-14, -1); ctx.lineTo(9, -9); ctx.lineTo(14, -1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffc93a"; ctx.fillRect(-14, -1, 28, 9); ctx.strokeRect(-14, -1, 28, 9);
+    ctx.fillStyle = "#e0a01e"; for (const [cx, cy, r] of [[-7, 4, 2.2], [1, 2.5, 1.6], [8, 4.5, 2.4]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); }
   }
   ctx.restore();
 }
@@ -6490,7 +6757,7 @@ const pk = {
   stop() { this.removeBot(); this.els = null; TH = null; this.ui(); },
   label() { return "Stage " + (this.stage + 1) + "/" + PK_STAGES.length; },
   fresh() { const E = this.els; return E && !E.gates.some(g => g.open) && !E.lifts.some(l => l.vine.down) && !E.blocks.some(b => b.moving || b.gone) && !E.rafts.some(r => r.moving); },
-  inPit(x) { const E = this.els; return !!E && E.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8); },
+  inPit(x) { const E = this.els; return !!E && E.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8 && !(p.iceUntil > Date.now())); },
   ballHits(b) { for (const g of this.els.gates) if (!g.open && Math.abs(b.x - g.plat.x - 22) < 26 + b.r) return true; for (const k of this.els.blocks) if (!k.gone && b.x + b.r > k.plat.x && b.x - b.r < k.plat.x + k.plat.w) return true; return false; },
   gapAt(x, y) { return this.inPit(x) && game.floorAt(x, y) < -1000; },   // a gap with nothing to land on
   // ---- moving clouds carry whoever stands on them ----
@@ -6533,7 +6800,7 @@ const pk = {
       if (isMe) game.say(["Splash!", "Whoops!", "Oh no!"][Math.floor(Math.random() * 3)] + " You fell in the " + this.T().pitName + ". Back to the last flag.", 2200);
     }
     for (const gz of E.geysers) {
-      const on = ((Date.now() / 1000 + gz.off) % gz.per) < 0.9;
+      const on = ((Date.now() / 1000 + gz.off) % gz.per) < 0.9 && !(gz.offUntil > Date.now());
       if (on && Math.abs(body.x - gz.x) < 34 && body.y < 170 && !(isMe && now < game.bumpUntil)) {
         body.vy = 560; body.ground = false; body.vx = (body.x < gz.x ? -1 : 1) * 320; if (isMe) { game.bumpUntil = now + 550; sfx.oof(); }
       }
@@ -6544,8 +6811,8 @@ const pk = {
         body.vy = 260; body.ground = false; body.vx = (body.x < t.x ? -1 : 1) * 360; if (isMe) { game.bumpUntil = now + 500; sfx.oof(); }
       }
     }
-    if (body.ground) for (const q of E.belts) if (body.x > q.x && body.x < q.x + q.w) { const nx = body.x + q.v * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
-    for (const w of E.winds) if (body.x > w.x && body.x < w.x + w.w) { const nx = body.x - (90 + 60 * Math.sin(time * 1.4)) * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
+    if (body.ground) for (const q of E.belts) if (!(q.offUntil > Date.now()) && body.x > q.x && body.x < q.x + q.w) { const nx = body.x + q.v * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
+    for (const w of E.winds) if (!(w.offUntil > Date.now()) && body.x > w.x && body.x < w.x + w.w) { const nx = body.x - (90 + 60 * Math.sin(time * 1.4)) * dt; if (!game.blocked(body.x, nx, body.y)) body.x = nx; }
     if (isMe) this.update(dt, now);
   },
   // ---- zip lines, stompers and the newer team obstacles ----
@@ -6563,7 +6830,10 @@ const pk = {
     return true;
   },
   // a stomper hangs high up, shakes, drops, waits and goes back up. y: how high its foot is now
-  stompY(t) { const ph = (Date.now() / 1000 + t.off) % t.per; return { ph, y: ph < 0.12 ? 260 * (1 - ph / 0.12) : ph < 0.75 ? 0 : ph < 1.6 ? 260 * (ph - 0.75) / 0.85 : 260, warn: ph > t.per - 0.55 }; },
+  stompY(t) {
+    if (t.offUntil > Date.now()) return { ph: 1.7, y: t.offY + (165 - t.offY) * Math.min(1, (Date.now() - t.offAt) / 300), warn: false };   // a power stopped it: it hangs just above your head
+    const ph = (Date.now() / 1000 + t.off) % t.per; return { ph, y: ph < 0.12 ? 260 * (1 - ph / 0.12) : ph < 0.75 ? 0 : ph < 1.6 ? 260 * (ph - 0.75) / 0.85 : 260, warn: ph > t.per - 0.55 };
+  },
   updateNew(dt, now, need, boss) {
     const E = this.els, all = this.bodies(), open = g => { g.open = true; g.plat.broken = true; this.fx("gate", g); };
     // drum: everybody has to be in the air at (nearly) the same moment
@@ -6606,8 +6876,8 @@ const pk = {
     const E = this.els, s = S(), gy = groundY(), T = this.T(), ink = "#23304a", flat = gy < 300 * s;   // phone held sideways: signs go under the ground line, clear of the title
     for (const q of E.belts) {
       if (!vis(q.x, q.w)) continue;
-      const x = X(q.x), w = q.w * s, off = ((now / 1000 * q.v) % 40 + 40) % 40;
-      ctx.save(); ctx.beginPath(); ctx.rect(x, gy - 4 * s, w, 24 * s); ctx.clip(); ctx.fillStyle = "#3a4252"; ctx.fillRect(x, gy - 4 * s, w, 24 * s);
+      const x = X(q.x), w = q.w * s, still = q.offUntil > Date.now(), off = still ? 0 : ((now / 1000 * q.v) % 40 + 40) % 40;
+      ctx.save(); ctx.beginPath(); ctx.rect(x, gy - 4 * s, w, 24 * s); ctx.clip(); ctx.fillStyle = still ? q.offHow === "ice" ? "#a9defa" : "#6a7284" : "#3a4252"; ctx.fillRect(x, gy - 4 * s, w, 24 * s);
       ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 4 * s; const d = Math.sign(q.v) * 7;
       for (let k = -40; k < q.w + 40; k += 40) { const a = x + (k + off) * s; ctx.beginPath(); ctx.moveTo(a - d * s, gy); ctx.lineTo(a + d * s, gy + 8 * s); ctx.lineTo(a - d * s, gy + 16 * s); ctx.stroke(); }
       ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.strokeRect(x, gy - 4 * s, w, 24 * s);
@@ -6677,6 +6947,7 @@ const pk = {
       ctx.fillStyle = T.wall[0]; ctx.fillRect(x - w / 2, y - 66 * s, w, 60 * s); ctx.strokeRect(x - w / 2, y - 66 * s, w, 60 * s); ctx.fillStyle = "#ffd23f"; ctx.fillRect(x - w / 2, y - 12 * s, w, 12 * s); ctx.strokeRect(x - w / 2, y - 12 * s, w, 12 * s);
       ctx.fillStyle = "#fff"; for (const d of [-17, 17]) { ctx.beginPath(); ctx.arc(x + d * s, y - 42 * s, 10 * s, 0, 7); ctx.fill(); ctx.stroke(); } for (const d of [-15, 19]) pkCirc(x + d * s, y - 39 * s, 4 * s, ink);
       ctx.lineWidth = 3 * s; ctx.beginPath(); h.warn || h.ph < 0.75 ? ctx.arc(x, y - 22 * s, 6 * s, 0, 7) : ctx.arc(x, y - 27 * s, 8 * s, 0.2, Math.PI - 0.2); ctx.stroke();
+      impact.drawStuck(t, x, y, w + 14 * s, 72 * s, s);
     }
   },
   // ---- the team rules (the host, or your own phone when practising, is in charge) ----
@@ -6952,10 +7223,11 @@ const pk = {
       let a = 0; const seg = (x0, x1) => { x0 = Math.max(0, x0); x1 = Math.min(W, x1); if (x1 > x0) T.bands.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(x0, gy + k * 9 * s, x1 - x0, 9 * s + 1); }); };
       for (const p of E.pits) { seg(a, X(p.x) - 4 * s); a = X(p.x + p.w) + 4 * s; } seg(a, W);
     }
+    impact.drawBridges(X, vis);
     // checkpoint flags
     for (const c of E.cps) if (c > 100 && vis(c, 10)) { const x = X(c); ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 60 * s); ctx.stroke(); ctx.fillStyle = c <= this.meCp ? "#4cbf6b" : "#ffd23f"; ctx.beginPath(); ctx.moveTo(x, gy - 60 * s); ctx.lineTo(x + 24 * s, gy - 52 * s); ctx.lineTo(x, gy - 44 * s); ctx.fill(); }
     // mud / quicksand / snowdrift
-    for (const m of game.mud) { if (!vis(m.x, m.w)) continue; const x = X(m.x), w = m.w * s; ctx.fillStyle = shade(T.dirt, -20); ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 4 * s, 0, 0, 7); ctx.fill(); }
+    for (const m of game.mud) { if (!vis(m.x, m.w)) continue; const x = X(m.x), w = m.w * s; if (impact.mud(m, x, w, gy, s)) continue; ctx.fillStyle = shade(T.dirt, -20); ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3, w / 2, 9 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1, w / 2 - 8, 4 * s, 0, 0, 7); ctx.fill(); }
     this.drawFloor(now, X, vis);
     // platforms: pads, pillars, cliffs, lifts, clouds
     for (const p of game.plats) {
@@ -7043,8 +7315,9 @@ const pk = {
     // geysers and wind
     for (const gz of E.geysers) {
       if (!vis(gz.x - 40, 80)) continue;
-      const x = X(gz.x), ph = ((Date.now() / 1000 + gz.off) % gz.per), on = ph < 0.9, warn = ph > gz.per - 0.8;
+      const x = X(gz.x), ph = ((Date.now() / 1000 + gz.off) % gz.per), stuck = gz.offUntil > Date.now(), on = ph < 0.9 && !stuck, warn = ph > gz.per - 0.8 && !stuck;
       ctx.fillStyle = "#3a2c2c"; ctx.beginPath(); ctx.ellipse(x, gy, 30 * s, 9 * s, 0, 0, 7); ctx.fill();
+      if (stuck) { if (gz.offHow !== "ice") { ctx.fillStyle = "#8a7f78"; ctx.strokeStyle = "#3a2c2c"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, gy - 6 * s, 25 * s, 15 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); } impact.drawStuck(gz, x, gy + 2 * s, 56 * s, (gz.offHow === "ice" ? 44 : 22) * s, s); }
       if (on || warn) {
         const h = on ? (200 * Math.min(1, ph * 4)) * s : 18 * s, g = ctx.createLinearGradient(0, gy - h, 0, gy);
         const hot = /lava/.test(T.pitName); g.addColorStop(0, hot ? "rgba(255,200,80,.2)" : "rgba(255,255,255,.2)"); g.addColorStop(1, hot ? "rgba(255,90,20,.95)" : "rgba(220,240,255,.95)");
@@ -7052,7 +7325,7 @@ const pk = {
       }
     }
     for (const w of E.winds) {
-      if (!vis(w.x, w.w)) continue;
+      if (!vis(w.x, w.w) || w.offUntil > Date.now()) continue;
       ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
       for (let k = 0; k < 9; k++) { const x = X(w.x) + ((w.w * s) * (1 - ((now / 900 + k * 0.137) % 1))), y = gy - (20 + (k * 37) % 220) * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 34 * s, y); ctx.stroke(); }
     }
@@ -8675,7 +8948,7 @@ const maze = {
   },
   drawMud(m) {
     const s = S(), gy = groundY(), x = this.X(m.x), w = m.w * s;
-    if (x > W + 40 || x + w < -40) return;
+    if (x > W + 40 || x + w < -40 || impact.mud(m, x, w, gy, s)) return;
     ctx.fillStyle = "#5a3d22"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 3 * s, w / 2 + 8 * s, 11 * s, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "#7a5432"; ctx.beginPath(); ctx.ellipse(x + w / 2, gy + 1 * s, w / 2, 7 * s, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(x + w * 0.35, gy - 1 * s, w * 0.12, 2 * s, 0, 0, 7); ctx.fill();
@@ -8943,7 +9216,7 @@ const RD_AREAS = [
   { id: "beach", find: "🐚", finds: "sea shells", one: "sea shell", n: 4, crit: "crab", name: "Sandy Beach", icon: "🏖️", say: "Sandy Beach! Splash through the puddles and ride the long bridge over the sea!", sky: ["#45b3ff", "#e4faff"], hills: ["#5cc8e6", "#36a9d4"], field: "#3fb7de", verge: "#f2d48e", dirt: "#d9b06a", road: "#7a7468", amp: 12, bar: "castle", pets: "duck", many: "ducks",
     deco: ["palm", "umbrella", "palm", "boat", "hut", "palm", "surf"] },
   { id: "desert", find: "💎", finds: "desert gems", one: "desert gem", n: 5, crit: "snake", name: "Cactus Desert", icon: "🌵", say: "Cactus Desert! Hot sand and big dunes. Don't sit on a cactus!", sky: ["#ffb35c", "#ffeec2"], hills: ["#eaa663", "#d98947"], field: "#efc07a", verge: "#e3ad62", dirt: "#c07f42", road: "#6e625a", amp: 95, bar: "rock", pets: "goat", many: "goats",
-    deco: ["cactus", "mesa", "cactus", "bones", "rocks", "cactus", "mesa"] },
+    deco: ["cactus", "mesa", "cactus", "rocks", "cactus", "rocks", "mesa"] },
   { id: "mountain", find: "🔮", finds: "mountain crystals", one: "mountain crystal", n: 5, crit: "ram", name: "Rocky Mountains", icon: "⛰️", say: "Rocky Mountains! Up, up, up we go, and right through the mountain tunnel. Lights on!", sky: ["#6aa3e8", "#dbeaff"], hills: ["#8ea3bd", "#6d8a7c"], field: "#7fa06f", verge: "#6d8f5a", dirt: "#76685c", road: "#565b66", amp: 240, bar: "rock", pets: "goat", many: "goats",
     deco: ["pine", "rocks", "pine", "crag", "pine", "rocks", "sign"] },
   { id: "snow", find: "🧤", finds: "lost mittens", one: "lost mitten", n: 6, crit: "polar", name: "Snowy Pass", icon: "❄️", say: "Snowy Pass! Brrr! Snowmen, frosty trees and the biggest hills of all.", sky: ["#8fb6de", "#f3f8ff"], hills: ["#d5e3f3", "#bcd0e6"], field: "#e3edf8", verge: "#ffffff", dirt: "#9fb4cc", road: "#69717f", amp: 215, bar: "snowball", pets: "cat", many: "kittens",
@@ -8958,15 +9231,63 @@ const RD_BRIDGE = [RD_W * 3 + 1150, RD_W * 3 + 2050], RD_TUNNEL = [RD_W * 5 + 21
 const RD_WHEELS = [
   { id: "skate", name: "Skateboard", icon: "🛹", need: 0, spd: 300, acc: 4, jump: 560, stand: 1, seat: 15, len: 92, r: 7, horn: "WOOHOO!", good: "Jumps high" },
   { id: "scooter", name: "Scooter", icon: "🛴", need: 150, spd: 335, acc: 5, jump: 540, stand: 1, seat: 15, len: 112, r: 11, horn: "Ding ding!", good: "Quick to start" },
-  { id: "bike", name: "Bicycle", icon: "🚲", need: 450, spd: 380, acc: 4, jump: 540, seat: 70, sx: -12, len: 150, r: 29, horn: "Ring ring!", good: "Speedy pedals" },
-  { id: "ebike", name: "Electric bike", icon: "⚡", need: 900, spd: 440, acc: 5, jump: 550, seat: 70, sx: -12, len: 156, r: 30, motor: 1, light: 1, climb: 1, horn: "Bzzip!", good: "Zooms up hills" },
-  { id: "moto", name: "Motorcycle", icon: "🏍️", need: 1500, spd: 545, acc: 4, jump: 570, seat: 62, sx: -14, len: 176, r: 29, motor: 2, light: 1, horn: "VROOM!", good: "Big jumps" },
+  { id: "bike", name: "Bicycle", icon: "🚲", need: 450, wheelie: 0.55, spd: 380, acc: 4, jump: 540, seat: 70, sx: -12, len: 150, r: 29, horn: "Ring ring!", good: "Speedy pedals" },
+  { id: "ebike", name: "Electric bike", icon: "⚡", need: 900, wheelie: 0.55, spd: 440, acc: 5, jump: 550, seat: 70, sx: -12, len: 156, r: 30, motor: 1, light: 1, climb: 1, horn: "Bzzip!", good: "Zooms up hills" },
+  { id: "moto", name: "Motorcycle", icon: "🏍️", need: 1500, wheelie: 0.62, spd: 545, acc: 4, jump: 570, seat: 62, sx: -14, len: 176, r: 29, motor: 2, light: 1, horn: "VROOM!", good: "Big jumps" },
   { id: "kart", name: "Go-kart", icon: "🏎️", need: 2300, spd: 570, acc: 7, jump: 470, seat: 32, sx: -14, len: 172, r: 19, motor: 2, horn: "Honk honk!", good: "Super grip" },
+  { id: "mx", name: "Volt dirt bike", icon: "🔋", need: 2800, wheelie: 0.82, spd: 610, acc: 7, jump: 690, seat: 86, sx: -14, len: 190, r: 31, motor: 1, light: 1, climb: 1, horn: "Zzzzip!", good: "Electric motocross: huge jumps, no noise" },
   { id: "police", name: "Police car", icon: "🚓", need: 3300, spd: 620, acc: 4.5, jump: 470, seat: 52, sx: -8, len: 256, r: 26, motor: 2, light: 1, siren: 1, horn: "WEE-OO WEE-OO!", good: "Siren clears the road" },
   { id: "fire", name: "Fire engine", icon: "🚒", need: 4500, spd: 560, acc: 3.6, jump: 450, seat: 88, sx: 58, len: 330, r: 31, motor: 3, light: 1, siren: 1, hose: 1, smash: 1, horn: "NEE-NAW! SPLOOSH!", good: "Big water hose" },
   { id: "monster", name: "Monster truck", icon: "🛻", need: 6000, spd: 590, acc: 5, jump: 620, seat: 126, sx: -4, len: 270, r: 54, motor: 3, light: 1, smash: 1, horn: "HOOOONK!", good: "Crushes everything" },
   { id: "rocket", name: "Rocket racer", icon: "🚀", need: 8000, spd: 780, acc: 5, jump: 520, seat: 36, sx: -22, len: 300, r: 27, motor: 3, light: 1, smash: 1, horn: "WHOOOSH!", good: "The fastest of all" }
 ];
+// Tricks (Paul, 2026-12-30: bonus points for tricks on vehicles). No extra buttons: in the air the right stick does a flip (left), a
+// twist (right) or this vehicle's own trick (down); on the road, left stick down is a wheelie. [name, how it looks, how high the rider lifts]
+const RD_TRICKS = {
+  skate: ["Kickflip", "roll", 30], scooter: ["Tailwhip", "whip", 34], bike: ["Superman", "super", 34], ebike: ["No hands", "hands", 16], moto: ["Superman", "super", 36],
+  kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Roof wave", "stand", 104], fire: ["Fire wave", "stand", 84], monster: ["Roof wave", "stand", 60], rocket: ["Star jump", "star", 112]
+};
+// How each vehicle sounds (Paul, 2026-12-30: realistic sounds that fit the vehicle). Nothing is downloaded: a short loop is worked out once
+// for each engine by adding up its real firing pulses (when each cylinder fires in a turn, and how its exhaust rings), then played faster or
+// slower with the revs. hz = engine cycles a second in the loop, fire = when each cylinder fires (0..1), amp = how hard, ring = the exhaust's
+// own notes, tau = how fast they die away, pull = seconds of acceleration you hear (the game itself reaches top speed in half a second), idle/top = slowest and fastest playing speed. air = tyre and wind noise.
+const RD_SOUND = {
+  skate: { roll: { ring: [170, 390, 850], tick: 2, tickHz: 1500, dull: 0.35 }, vol: 0.34, air: 0.1, airHz: 900 },
+  scooter: { roll: { ring: [420, 1150, 2300], tick: 5, tickHz: 3200, dull: 0.6 }, vol: 0.2, air: 0.08, airHz: 1500 },
+  bike: { roll: { ring: [240, 620, 1500], tick: 14, tickHz: 2600, dull: 0.25 }, vol: 0.1, click: 0.11, air: 0.09, airHz: 1200 },
+  ebike: { pull: 2.2, whine: { hz: 210, parts: [[1, 1], [2, 0.5], [6, 0.32], [7, 0.12]] }, idle: 0.25, top: 2.0, vol: 0.085, click: 0.06, air: 0.1, airHz: 1100, silent: 1 },
+  moto: { pull: 3.2, hz: 25, fire: [0, 0.4375], amp: [1, 0.86], ring: [92, 205, 470, 940], tau: 0.013, noise: 0.3, drive: 2.2, gears: 5, idle: 0.42, top: 2.3, vol: 0.32, lp: [900, 2500], air: 0.09, airHz: 1000 },
+  kart: { pull: 2.2, hz: 50, fire: [0, 0.5], amp: [1, 0.93], ring: [310, 760, 1480], tau: 0.0045, noise: 0.22, drive: 1.8, gears: 1, idle: 0.42, top: 2.4, vol: 0.17, lp: [1200, 3400], air: 0.09, airHz: 1300 },
+  mx: { pull: 2.6, whine: { hz: 330, parts: [[1, 1], [2, 0.62], [3, 0.3], [6, 0.42], [8, 0.25], [11, 0.12]] }, chain: 1, idle: 0.2, top: 2.5, vol: 0.19, air: 0.15, airHz: 700, silent: 1 },
+  police: { pull: 3.4, hz: 25, fire: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875], amp: [1, 0.78, 0.94, 0.7, 1, 0.74, 0.9, 0.84], ring: [78, 165, 330, 700], tau: 0.011, noise: 0.16, drive: 1.6, gears: 5, idle: 0.28, top: 1.75, vol: 0.24, lp: [750, 1700], air: 0.13, airHz: 800 },
+  fire: { pull: 4.4, hz: 12.5, fire: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], amp: [1, 0.9, 0.97, 0.88, 1, 0.92], ring: [56, 118, 240], tau: 0.02, noise: 0.2, clatter: 0.55, drive: 1.9, gears: 6, idle: 0.46, top: 1.45, vol: 0.32, lp: [1100, 2100], hum: [500, 2300, 0.012], air: 0.12, airHz: 500, brake: 1 },
+  monster: { pull: 3.2, hz: 20, fire: [0, 0.11, 0.25, 0.39, 0.5, 0.61, 0.76, 0.875], amp: [1, 0.5, 0.92, 0.34, 1, 0.68, 0.45, 0.88], ring: [62, 138, 300, 610], tau: 0.015, noise: 0.28, drive: 3, gears: 3, idle: 0.36, top: 2.0, vol: 0.36, lp: [900, 2400], hum: [420, 1700, 0.016], air: 0.12, airHz: 420, brake: 1 },
+  rocket: { pull: 2.6, jet: 1, idle: 0.6, top: 1.7, vol: 0.34, lp: [480, 2500], hum: [900, 3900, 0.014], air: 0.12, airHz: 1500 }
+};
+const RD_LOOPS = {};
+function rdLoop(id, click) {
+  const key = id + (click ? "c" : ""), D = RD_SOUND[id]; if (RD_LOOPS[key] && RD_LOOPS[key].sampleRate) return RD_LOOPS[key];
+  const sr = 22050, cycles = D.hz ? Math.round(D.hz * 1.1) : 1, n = D.hz ? Math.round(sr * cycles / D.hz) : sr, d = new Float32Array(n), rnd = () => Math.random() * 2 - 1;
+  // one bang: the exhaust rings at its own notes and dies away. It wraps round the end, so the loop has no join.
+  const bang = (at, vol, ring, tau, noise) => { const s0 = Math.floor(at * n), len = Math.min(n, Math.floor(sr * tau * 6)); let lp = 0; for (let i = 0; i < len; i++) { const s = i / sr, e = Math.exp(-s / tau) * Math.min(1, i / 9); let v = 0; for (let k = 0; k < ring.length; k++) v += Math.sin(6.2832 * ring[k] * s) / (1 + k * 0.75); lp += (rnd() - lp) * 0.45; d[(s0 + i) % n] += vol * e * (v * (1 - noise) + lp * noise * 2.4); } };
+  if (click) for (let k = 0; k < 24; k++) bang(k / 24, k % 3 ? 0.8 : 1, [2700, 4300], 0.0016, 0.35);   // a freewheel ticking
+  else if (D.whine) {
+    for (let i = 0; i < n; i++) { const s = i / sr; let v = 0; for (const [m, a] of D.whine.parts) v += a * Math.sin(6.2832 * D.whine.hz * m * s + 0.35 * Math.sin(6.2832 * 7 * s) + m); d[i] = v * (0.92 + 0.08 * Math.sin(6.2832 * 23 * s)); }
+    if (D.chain) for (let k = 0; k < 46; k++) bang(k / 46, 0.8 + 0.4 * Math.random(), [1900, 3100], 0.002, 0.6);
+  } else if (D.roll || D.jet) {
+    const ring = D.jet ? [70, 150, 420] : D.roll.ring, y = ring.map(() => [0, 0]), out = new Float32Array(n + 2000);
+    for (let i = 0; i < n + 2000; i++) { const x = rnd(); let v = 0; for (let k = 0; k < ring.length; k++) { const r = D.jet ? 0.985 : 0.965, c = 2 * r * Math.cos(6.2832 * ring[k] / sr), q = x * (1 - r) + c * y[k][0] - r * r * y[k][1]; y[k][1] = y[k][0]; y[k][0] = q; v += q / (1 + k * 0.5); } out[i] = v; }
+    for (let i = 0; i < n; i++) d[i] = i < 2000 ? out[i] * Math.sqrt(i / 2000) + out[n + i] * Math.sqrt(1 - i / 2000) : out[i];   // blend the end into the start
+    let m = 0; for (let i = 0; i < n; i++) m += d[i] * d[i]; m = Math.sqrt(m / n) || 1; for (let i = 0; i < n; i++) d[i] /= m * 3;
+    if (D.roll) for (let k = 0; k < D.roll.tick; k++) { const at = (k + Math.random() * 0.2) / D.roll.tick; bang(at, D.roll.dull, [D.roll.tickHz, D.roll.ring[1]], 0.004, 0.5); if (id === "skate") bang(at + 0.07, D.roll.dull * 0.8, [D.roll.tickHz * 0.9, D.roll.ring[1]], 0.004, 0.5); }   // cracks in the road: front wheels, then back
+  } else for (let c = 0; c < cycles; c++) D.fire.forEach((f, k) => {
+    const at = (c + f) / cycles, v = D.amp[k] * (0.9 + Math.random() * 0.2); bang(at, v, D.ring, D.tau, D.noise);
+    if (D.clatter) bang(at, v * D.clatter, [1250, 2300], 0.0028, 0.5);   // the knock of a diesel
+  });
+  let mean = 0, pow = 0; for (let i = 0; i < n; i++) mean += d[i] / n; for (let i = 0; i < n; i++) { d[i] -= mean; pow += d[i] * d[i] / n; } pow = Math.sqrt(pow) || 1;
+  const dr = D.drive || 1; for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] / pow * 0.42 * dr) / Math.sqrt(dr);
+  const b = ac.createBuffer(1, n, sr); b.getChannelData(0).set(d); return RD_LOOPS[key] = b;
+}
 const RD_LINE = "#23304a";
 const rdLerp = (a, b, u) => a + (b - a) * u, rdEase = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 function rdRand(n) { let t = (n * 374761393 + 668265263) | 0; t = Math.imul(t ^ (t >>> 13), 1274126177); t ^= t >>> 16; return (t >>> 0) / 4294967296; }   // the same "random" on every phone
@@ -8979,7 +9300,9 @@ function rdShape(c, fill, pts, lw) {   // a filled, outlined shape from points; 
 function rdBox(c, fill, x, y, w, h, r, lw) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r || 0) : c.rect(x, y, w, h); if (fill) { c.fillStyle = fill; c.fill(); } if (lw !== 0) { c.strokeStyle = RD_LINE; c.lineWidth = lw || 3; c.stroke(); } }
 function rdDot(c, fill, x, y, r, lw) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); if (fill) { c.fillStyle = fill; c.fill(); } if (lw) { c.strokeStyle = RD_LINE; c.lineWidth = lw; c.stroke(); } }
 function rdRod(c, col, w, pts) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = RD_LINE; c.lineWidth = w + 3.5; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.lineCap = "butt"; }
-function rdText(c, txt, x, y, size, col) { c.font = "800 " + size + "px 'Baloo 2', Nunito, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(txt, x, y); }
+let rdMirror = false;   // set while a vehicle is drawn facing left, so POLICE, FIRE and the numbers still read the right way round
+function rdText(c, txt, x, y, size, col) { c.font = "800 " + size + "px 'Baloo 2', Nunito, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col;
+  if (rdMirror) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.fillText(txt, 0, y); c.restore(); } else c.fillText(txt, x, y); }
 function rdWheel(c, x, r, roll, kind, y) {   // kind: spoke (bikes), hub (cars), big (monster), small
   c.save(); c.translate(x, (y || 0) - r); c.rotate(roll / r);
   if (kind === "spoke") {
@@ -9043,6 +9366,48 @@ const RD_DRAW = {
     c.restore();
     if (Math.abs(i.v) > 120) for (let k = 0; k < 3; k++) { const u = (i.t * 2.4 + k / 3) % 1; c.globalAlpha = 0.4 * (1 - u); rdDot(c, "#e8edf5", -98 - u * 44, -26 - u * 12, 4 + u * 9, 0); c.globalAlpha = 1; }
   }, front(c) { rdRod(c, "#23262f", 5, [[36, -98], [27, -97]]); } },
+  // Volt, an electric dirt bike in all black, after Paul's photos (our own name and markings): fat smooth tyres on fine spokes, gold forks, an
+  // orange back spring, grey swingarm, a big battery with cooling fins, slim mudguards, blue lettering. Pale edges keep it readable at night.
+  mx: { back(c, i) {
+    const E = "#6d7690", wh = Math.sin(i.t * 30) * 0.7 * Math.min(1, Math.abs(i.v) / 200), G = (x0, y0, x1, y1, ...s) => { const g = c.createLinearGradient(x0, y0, x1, y1); s.forEach((k, n) => g.addColorStop(n / (s.length - 1), k)); return g; };
+    const line = (w, k, ...pts) => { c.strokeStyle = k; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); pts.forEach((q, n) => n ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); };
+    const wheel = (x, r, disc) => {
+      c.save(); c.translate(x, -r); c.lineCap = "butt";
+      c.strokeStyle = "#8f98ad"; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r + 0.3, 0, 7); c.stroke();
+      c.strokeStyle = G(-r, -r, r, r, "#4b5060", "#1b1d24", "#0d0e12"); c.lineWidth = 11; c.beginPath(); c.arc(0, 0, r - 5.6, 0, 7); c.stroke();   // fat tyre, lit from above
+      c.strokeStyle = "rgba(190,200,220,.5)"; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, r - 3.6, 3.6, 5.3); c.stroke();
+      c.strokeStyle = "#0b0c10"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, r - 12, 0, 7); c.stroke(); c.strokeStyle = "#7c869c"; c.lineWidth = 0.9; c.beginPath(); c.arc(0, 0, r - 11, 0, 7); c.stroke();
+      c.rotate(i.roll / r); c.strokeStyle = "#e3e8f0"; c.lineWidth = 0.8; c.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, b = a + (k % 2 ? 0.7 : -0.7); c.moveTo(Math.cos(b) * 4.5, Math.sin(b) * 4.5); c.lineTo(Math.cos(a) * (r - 13), Math.sin(a) * (r - 13)); } c.stroke();
+      c.strokeStyle = "#9aa3b5"; c.lineWidth = 3.2; c.setLineDash([4.2, 1.3]); c.beginPath(); c.arc(0, 0, disc, 0, 7); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#15171d"; c.beginPath(); c.arc(0, 0, 4.4, 0, 7); c.fill(); c.fillStyle = "#c9d2df"; c.beginPath(); c.arc(0, 0, 1.9, 0, 7); c.fill(); c.restore();
+    };
+    wheel(-62, 31, 9.5); wheel(72, 32, 10.5);
+    rdShape(c, G(0, -46, 0, -26, "#8d96aa", "#50586c"), [[-70, -34], [-40, -40, -8, -49], [2, -38], [-34, -31, -58, -26], [-70, -27]], 1.6); rdDot(c, "#dfe5ee", -62, -31, 3, 1.4);   // grey swingarm
+    line(1.6, "#2a2e3a", [-58, -24], [-4, -33]);
+    c.save(); c.translate(0, wh);
+    // back spring in orange
+    line(3, "#7f89a0", [-27, -42], [-17, -74]); line(2.8, "#ff8a1f", ...Array.from({ length: 13 }, (_, k) => [-25.6 + k * 0.7 + (k % 2 ? 5.4 : -5.4), -46 - k * 2.2]));
+    // forks: gold on top, black below down to the axle, with clamps
+    line(7.4, "#0d0e12", [72, -32], [62, -62]); line(5.4, "#2c303b", [72, -33], [62, -62]); line(1.2, E, [69.5, -36], [60.5, -62]);
+    line(8.4, "#5d3f06", [62, -63], [46, -110]); line(6.4, "#e59a12", [62, -63], [46, -110]); line(1.8, "#ffd67a", [60.6, -66], [45.6, -108]);
+    line(6, "#0f1015", [53, -103], [41, -99]); line(6, "#0f1015", [59.5, -84], [46, -81]); line(1, E, [54, -106], [42, -102]);
+    // body: one black shape from the tail, along the seat, to the steering, and down round the battery
+    const dark = G(0, -104, 0, -24, "#3a3e4b", "#20232c", "#121419");
+    rdShape(c, dark, [[-14, -72], [38, -78], [52, -70], [50, -40], [40, -25], [-8, -25], [-20, -38]], 1);
+    line(1.3, E, [-19, -40], [-8, -25.5], [40, -25.5], [50, -40], [51, -62]);
+    c.strokeStyle = "#05060a"; c.lineWidth = 1.5; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(20, -34 - k * 5); c.lineTo(48.5 - (k < 1 ? 4 : 0), -34 - k * 5); c.stroke(); } c.strokeStyle = "rgba(150,160,185,.5)"; c.lineWidth = 0.8; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(20, -32.8 - k * 5); c.lineTo(48.5 - (k < 1 ? 4 : 0), -32.8 - k * 5); c.stroke(); }   // cooling fins
+    rdShape(c, G(-12, -56, 12, -30, "#9aa3b6", "#5a6276"), [[-6, -57], [6, -57], [13, -48], [12, -37], [4, -31], [-6, -32], [-12, -40], [-12, -50]], 1.6); line(0.9, "#c9d2e2", [-5, -54], [5, -54], [10, -47]);   // motor cover
+    rdShape(c, dark, [[-108, -106], [-90, -103, -70, -93], [-46, -87, -20, -87], [8, -89, 38, -101], [48, -94], [56, -76, 46, -58], [34, -72, 18, -73], [4, -72, -14, -58], [-34, -58, -50, -74], [-70, -86, -90, -97]], 1);
+    line(1.5, "#8a93ab", [-107, -106], [-88, -101], [-68, -92.5], [-46, -88], [-20, -87.4], [6, -89.5], [38, -101]);   // light along the seat
+    line(1.1, E, [-50, -74], [-34, -59], [-14, -59], [4, -71], [18, -73], [34, -71], [46, -59]);
+    line(2.2, "#aeb7c8", [-66, -84], [-50, -75], [-36, -60]);   // bare frame rail at the back
+    rdShape(c, dark, [[46, -84], [84, -96, 121, -61], [116, -57], [88, -80, 56, -73]], 1); c.strokeStyle = "#8a93ab"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(47, -84); c.quadraticCurveTo(84, -95, 120, -61); c.stroke();   // slim front mudguard
+    line(2.4, "#1c1f28", [-6, -27], [8, -27]); line(4, "#aeb8c8", [-9, -26], [3, -26]);   // foot peg
+    rdShape(c, "#14161c", [[50, -110], [58, -106], [58, -96], [50, -98]], 1); c.fillStyle = "#e8f6ff"; c.fillRect(56.4, -105, 3.2, 8);   // slim light
+    c.save(); c.translate(-47, -79.5); c.rotate(0.14); rdText(c, "VOLT", 0, 0, 12.5, "#39b6ff"); c.restore(); rdText(c, "1", 31, -45, 19, "#e9f4ff"); rdText(c, "1", 31.8, -45, 18, "#2f6bff");
+    line(4, "#0f1015", [46, -110], [42, -120], [33, -121]); line(1, E, [44.4, -112], [41, -119]);
+    c.restore();
+  }, front(c) { rdRod(c, "#15171d", 5.4, [[40, -121], [28, -120]]); c.strokeStyle = "#aeb8c8"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(39, -118); c.lineTo(49, -113); c.stroke(); } },
   kart: { back(c, i) {
     rdBox(c, "#23262f", -86, -34, 12, 24, 4); rdShape(c, "#2f7be0", [[-60, -20], [-66, -66], [-50, -72, -42, -62], [-36, -22]]); rdRod(c, "#c9d2df", 4, [[-78, -30], [-78, -52], [-62, -56]]);
   }, front(c, i) {
@@ -9161,14 +9526,14 @@ function rdEye(c, x, y) { rdDot(c, "#fff", x, y, 4.4, 1.5); rdDot(c, RD_LINE, x 
 const RD_HIDE = { town: ["#4c9e5e", "#6fc07a"], farm: ["#e0b84a", "#f4d676"], forest: ["#2f7d42", "#4a9e58"], beach: ["#e3c07a", "#f6dda0"], desert: ["#c98a4e", "#e3ab6c"], mountain: ["#7d8794", "#a4aebb"], snow: ["#cfe0f2", "#ffffff"], city: ["#6a4a9a", "#8f6cc4"] };
 const road = {
   pts: 0, veh: 0, cur: 0, seen: [0], offered: 0,   // saved on this phone
-  items: [], cross: [], crit: [], open: [], lastFind: 0, area: -1, camY: 0, roll: 0, spin: null, spinDone: 0, sirenUntil: 0, sprayUntil: 0, boostUntil: 0, hornAt: 0, stops: {}, cleared: false, hinted: {}, coins: 0, tricks: 0, night: 0,
+  items: [], cross: [], crit: [], open: [], lastFind: 0, area: -1, camY: 0, roll: 0, spin: null, twist: null, pose: null, done: [], wh: 0, whT: 0, big: false, onRampAir: false, air0: false, bestJump: 0, lastKey: "", sirenUntil: 0, sprayUntil: 0, boostUntil: 0, hornAt: 0, stops: {}, cleared: false, hinted: {}, coins: 0, tricks: 0, night: 0,
   at: null, hang: 0, tilt: 0, onRamp: null, eng: null, panelOpen: false, brakeAt: 0, lastTone: 0,
   load() {
-    try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"); this.pts = Math.max(0, +d.p || 0); this.veh = RD_WHEELS[d.v] && RD_WHEELS[d.v].need <= this.pts ? +d.v : 0; this.seen = Array.isArray(d.s) && d.s.length ? d.s.filter(i => RD_AREAS[i]) : [0]; } catch (e) {}
+    try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"); this.pts = Math.max(0, +d.p || 0); const vi = d.w ? RD_WHEELS.findIndex(q => q.id === d.w) : (+d.v || 0) + (+d.v >= 6 ? 1 : 0);   /* saves from before the dirt bike have no w */ this.veh = RD_WHEELS[vi] && RD_WHEELS[vi].need <= this.pts ? vi : 0; this.seen = Array.isArray(d.s) && d.s.length ? d.s.filter(i => RD_AREAS[i]) : [0]; } catch (e) {}
     if (!this.seen.includes(0)) this.seen.unshift(0);
     this.offered = this.best(); try { const c = +JSON.parse(localStorage.getItem("fmj-road") || "{}").c || 0; this.cur = this.seen.includes(c) ? c : 0; } catch (e) {}
   },
-  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.veh, s: this.seen, c: this.cur })); } catch (e) {} },
+  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.veh, w: this.V().id, s: this.seen, c: this.cur })); } catch (e) {} },
   on() { return game.on && game.mode === "road"; },
   me() { return net.myId || "me"; },
   best() { let b = 0; RD_WHEELS.forEach((v, i) => { if (v.need <= this.pts) b = i; }); return b; },
@@ -9192,8 +9557,8 @@ const road = {
     const V = RD_WHEELS[i]; if (!V || V.need > this.pts) return;
     document.getElementById("rdTrade").hidden = true;
     if (i === this.veh && this.on()) return;
-    this.veh = i; this.save(); this.spin = null; this.spinDone = 0; sfx.pop(); this.ui();
-    if (this.on()) { mvfx.start("mount", -70, -30); setTimeout(() => { if (this.on()) this.horn(true); }, 700); game.say(V.icon + " " + V.name + "! " + V.good + ".", 2600); }
+    this.veh = i; this.save(); this.noTricks(); sfx.pop(); this.ui();
+    if (this.on()) { this.sfx.start(V.id); mvfx.start("mount", -70, -30); setTimeout(() => { if (this.on()) this.horn(true); }, 700); game.say(V.icon + " " + V.name + "! " + V.good + ".", 2600); }
   },
   // ----- the shape of the road -----
   areaAt(x) { return Math.max(0, Math.min(RD_AREAS.length - 1, Math.floor(x / RD_W))); },
@@ -9246,11 +9611,11 @@ const road = {
   },
   start(g) {
     TH = null; this.build(); g.end = RD_END + 520; g.x = this.cur * RD_W + 130; g.y = 0; this.cx = null; this.synced = false; g.ground = true;
-    this.area = -1; this.camY = this.Y(g.x); this.spin = null; this.spinDone = 0; this.sirenUntil = this.sprayUntil = this.boostUntil = 0; this.stops = {}; this.cleared = false; this.hinted = {}; this.coins = 0; this.tricks = 0; this.tilt = 0; this.onRamp = null; this.finSaid = 0; this.lastFind = performance.now(); this.gateSaid = 0; this.stinkUntil = 0;
+    this.area = -1; this.camY = this.Y(g.x); this.noTricks(); this.sirenUntil = this.sprayUntil = this.boostUntil = 0; this.stops = {}; this.cleared = false; this.hinted = {}; this.coins = 0; this.tricks = 0; this.bestJump = 0; this.lastKey = ""; this.tilt = 0; this.onRamp = null; this.finSaid = 0; this.lastFind = performance.now(); this.gateSaid = 0; this.stinkUntil = 0;
     this.startAt = performance.now(); this.ui();
     this.cur ? g.say("Welcome back to " + RD_AREAS[this.cur].name + "! Find the " + RD_AREAS[this.cur].n + " " + RD_AREAS[this.cur].finds + " to open the gate. Tap Map to visit places you have been.", 6000) : g.say("Road Trip! Find all 3 lost teddy bears to open the gate to the next town. Push the left stick to drive.", 6500);
   },
-  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(0); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.ui(true); },
+  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(null); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.ui(true); },
   label() { const a = Math.max(0, this.area), A = RD_AREAS[a]; return A.find + " " + this.found(a) + "/" + A.n + (this.open[a] ? " ✓" : ""); },
   // ----- things to find -----
   finds(a) { return this.items.filter(q => q.find && q.a === a); },
@@ -9273,8 +9638,7 @@ const road = {
   ui(off) {
     const on = !off && this.on(), m = document.getElementById("rdMapBtn"), h = document.getElementById("rdHornBtn"), p = document.getElementById("rdNext"); if (!m) return;
     m.hidden = h.hidden = p.hidden = !on; document.body.classList.toggle("road", on);
-    const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (e.dataset.was == null) e.dataset.was = e.innerHTML; const v = on ? t : e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
-    lab("joyL", "u", "Jump"); lab("joyR", "d", "Horn"); lab("joyR", "l", "Air<br>flip"); lab("joyR", "r", "Turbo");
+    this.labels(off);
     if (!on) return;
     m.classList.toggle("ready", this.best() > this.veh);
     const b = this.best(), nx = RD_WHEELS[b + 1], cur = RD_WHEELS[b], u = nx ? (this.pts - cur.need) / (nx.need - cur.need) : 1;
@@ -9297,17 +9661,63 @@ const road = {
   },
   grip() { return performance.now() < this.boostUntil ? 7 : this.V().acc; },
   stick(g, busy) { if (upHeld() && !busy && g.ground) this.hop(g, 1); },
-  hop(g, k) { g.vy = this.V().jump * k; g.ground = false; g.jumps = 1; sfx.jump(); },
+  hop(g, k) { g.vy = this.V().jump * k; g.ground = false; g.jumps = 1; this.sfx.hop(this.V().id); },
   canAct(a, g) {
     const now = performance.now();
     if (a === "jump") { if (g.ground) this.hop(g, 1); return false; }
-    if (a === "slide") { this.horn(); return false; }
+    const air = !g.ground && g.y > 12;
+    if (a === "slide") { if (air) this.startTrick("pose", now); else this.horn(); return false; }
+    if (a === "sprint" && air) { this.startTrick("twist", now); return false; }
     if (a === "somersault" || a === "backflip") {
       if (this.spin) return false;
       if (g.ground) this.hop(g, 1.08);
-      this.spin = { t0: now, dir: a === "backflip" || (g.vx * g.face < -40) ? -1 : 1, dur: 720 }; sfx.whirl(); return false;
+      this.spin = { t0: now, dir: a === "backflip" || (g.vx * g.face < -40) ? -1 : 1, dur: 720 }; this.shout(this.spin.dir > 0 ? "Flip!" : "Backflip!"); sfx.whirl(); return false;
     }
     return true;
+  },
+  // ----- tricks -----
+  shout(txt) { actionEl.textContent = txt; actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop"); clearTimeout(this.labT); this.labT = setTimeout(() => { if (this.on()) actionEl.textContent = game.label(); }, 1100); },
+  startTrick(k, now) { if (this[k]) return; this[k] = { t0: now, dur: k === "twist" ? 560 : 600 }; this.shout(k === "twist" ? "Twist!" : RD_TRICKS[this.V().id][0] + "!"); sfx.whirl(); },
+  trickU(k, now) { return this[k] ? Math.max(0, Math.min(1, (now - this[k].t0) / this[k].dur)) : 0; },
+  noTricks() { this.spin = this.twist = this.pose = null; this.done = []; this.wh = 0; this.whT = 0; this.air0 = false; },
+  trickStep(g, dt, now) {
+    if (this.spin && now - this.spin.t0 >= this.spin.dur) { this.spin = null; this.done.push("flip"); }
+    for (const k of ["twist", "pose"]) if (this[k]) { const u = this.trickU(k, now); if (u >= 1 || (g.ground && u > 0.6)) { this[k] = null; this.done.push(k); } else if (g.ground) this[k] = null; }   // landed too early: no points, no tumble
+    if (!g.ground && this.onRampAir) this.big = true;
+    if (!g.ground) this.fall = Math.max(120, -g.vy); else if (this.fall) { this.sfx.down(this.V().id, this.fall); this.fall = 0; }
+    if (g.ground) {
+      this.onRampAir = false;
+      if (this.done.length && !this.spin) this.landTricks(now);
+      if (!this.spin) this.big = false;
+    }
+    // wheelie: left stick down while rolling along
+    const want = g.ground && joyL.active && joyL.y > 0.5 && Math.abs(g.vx) > 90 && now > g.bumpUntil && !this.spin;
+    this.wh += ((want ? 1 : 0) - this.wh) * (1 - Math.exp(-dt * (want ? 9 : 14)));
+    if (want) { if (!this.whT) this.shout("Wheelie!"); this.whT += dt; if (this.whT > 0.5) { clearTimeout(this.labT); const w = "Wheelie " + this.whT.toFixed(1) + "s  +" + Math.min(20, Math.floor(this.whT / 0.5) * 2); if (actionEl.textContent !== w) actionEl.textContent = w; } }
+    else if (this.whT) {
+      const n = Math.min(20, Math.floor(this.whT / 0.5) * 2), bump = now < g.bumpUntil; this.whT = 0; clearTimeout(this.labT); this.labT = setTimeout(() => { if (this.on()) actionEl.textContent = game.label(); }, 900);
+      if (n >= 2 && !bump) { this.tricks++; addScore(n); this.sfx.trick(); game.say("Wheelie! +" + n, 1300); }
+    }
+    const air = !g.ground && g.y > 12; if (air !== this.air0) { this.air0 = air; this.labels(); }
+  },
+  // each trick has its points, doing more than one in a jump adds a combo bonus, and doing exactly the same jump again is worth half
+  landTricks(now) {
+    const d = this.done, pts = { flip: 10, twist: 10, pose: 15 }, names = { flip: "Flip", twist: "Twist", pose: RD_TRICKS[this.V().id][0] }, key = d.slice().sort().join();
+    let n = d.reduce((a, k) => a + pts[k], 0) + 10 * (d.length - 1) + (this.big ? 10 : 0); const same = key === this.lastKey; if (same) n = Math.ceil(n / 2);
+    this.lastKey = key; this.done = []; this.tricks += d.length; this.bestJump = Math.max(this.bestJump, d.length);
+    addScore(n); this.sfx.trick(); const g = game;
+    for (let k = 0; k < 6 + d.length * 6; k++) sparkle((g.x - g.cam) * S() + (Math.random() - 0.5) * 160 * S(), groundY() - Math.random() * 160 * S());
+    const list = [...new Set(d)].map(k => { const c = d.filter(q => q === k).length; return c > 1 ? c + " x " + names[k] : names[k]; }).join(" + ");
+    let s = (this.big ? "BIG AIR! " : d.length > 1 ? "Combo! " : "") + list + " +" + n;
+    if (same && !this.hinted.mix) { this.hinted.mix = 1; s += ". Try a different trick for more points!"; }
+    else if (d.length === 1 && !this.hinted.combo) { this.hinted.combo = 1; s += ". Do two tricks in one jump for a combo!"; }
+    game.say(s, s.length > 40 ? 3200 : 1700);
+  },
+  labels(off) {
+    const on = !off && this.on(), air = this.air0;
+    const L = document.getElementById("joyL"); if (on && !L.querySelector(".jl-d")) { const e = document.createElement("span"); e.className = "jl jl-d"; L.appendChild(e); }
+    const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (on && e.dataset.was == null) e.dataset.was = e.innerHTML; if (!on && e.dataset.was == null) return; const v = on ? t : e.dataset.was; if (!on) delete e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
+    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
   },
   horn(quiet) {
     const V = this.V(), now = performance.now(), g = game; if (now < this.hornAt) return; this.hornAt = now + (V.siren ? 2200 : 500);
@@ -9317,7 +9727,7 @@ const road = {
     if (V.hose) { this.sprayUntil = now + 1900; sfx.water(); setTimeout(() => { if (this.on()) this.applyPower(g.x + g.face * 300, 0, 260); }, 500); }
     else if (V.id === "police") this.applyPower(g.x + g.face * 330, 0, 270);
     if (V.id === "rocket") this.boostUntil = now + 1300;
-    actionEl.textContent = V.horn; actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop"); clearTimeout(this.labT); this.labT = setTimeout(() => { if (this.on()) actionEl.textContent = game.label(); }, 1100);
+    this.shout(V.horn);
     this.cross.forEach(q => { if (q.st === 1 && Math.abs(q.x - g.x) < 700) q.hurry = true; });
     this.crit.forEach(q => { if (Math.abs(q.x - g.x) < (V.siren ? 620 : 430)) this.shoo(q, g.x); });
     this.items.forEach(q => { if (q.k === "find" && q.h === "hide" && !q.seen && Math.abs(q.x - g.x) < 150) this.peek(q); });
@@ -9330,7 +9740,7 @@ const road = {
     if (q.crate) { q.gone = 0; this.take(q, mine); q.dir = dir || 1; return; }
     if (mine) { addScore(5); if (net.role === "guest") net.send({ t: "rdb", i: q.id }); }
   },
-  applyPower(x, y, r) { this.items.forEach(q => { if (q.k === "bar" && !q.gone && Math.abs(q.x - x) < r) this.smash(q, true, q.x < x ? -1 : 1); else if (q.k === "cone" && !q.gone && Math.abs(q.x - x) < r) this.flick(q, q.x < x ? -1 : 1); else if (q.k === "find" && q.h === "hide" && !q.seen && Math.abs(q.x - x) < Math.min(r, 170)) this.peek(q); }); this.crit.forEach(q => { if (Math.abs(q.x - x) < r + 60) this.shoo(q, game.x); }); },
+  applyPower(x, y, r) { this.items.forEach(q => { if (q.k === "bar" && !q.gone && Math.abs(q.x - x) < r) this.smash(q, true, q.x < x ? -1 : 1); else if (q.k === "cone" && !q.gone && Math.abs(q.x - x) < r) this.flick(q, q.x < x ? -1 : 1); else if (q.k === "hole" && Math.abs(q.x - x) < r) q.fixed = true; else if (q.k === "find" && q.h === "hide" && !q.seen && Math.abs(q.x - x) < Math.min(r, 170)) this.peek(q); }); this.crit.forEach(q => { if (Math.abs(q.x - x) < r + 60) this.shoo(q, game.x); }); },
   ballHits(b) { return this.items.some(q => q.k === "bar" && !q.gone && Math.abs(q.x - b.x) < 34 + b.r && b.y < 90); },
   flick(q, dir) { q.gone = performance.now(); q.dir = dir; this.sfx.bonk(); },
   startCross(q, el) { if (q.st) return; q.st = 1; q.t0 = performance.now() - (el || 0); q.polite = false; q.hurry = false; if (Math.abs(q.x - game.x) < 900) { const A = RD_AREAS[q.i]; sfx[PETS[A.pets].snd](); if (!this.hinted.cross) { this.hinted.cross = 1; game.say("Stop! Let the " + A.many + " cross the road. Let go of the stick to wait for them.", 3600); } else game.say("Stop for the " + A.many + "!", 1800); } },
@@ -9340,13 +9750,8 @@ const road = {
     // off the end of a ramp: whee!
     const r = g.ground && this.rampAt(g.x);
     if (r && g.y > 8) this.onRamp = r;
-    else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp) { this.hinted.ramp = 1; game.say("BIG AIR! Push the right stick left for a flip!", 2600); } } }
-    // flips in the air: the whole vehicle goes round
-    if (this.spin) {
-      const u = (now - this.spin.t0) / this.spin.dur;
-      if (u >= 1) { this.spin = null; this.spinDone++; }
-    }
-    if (g.ground && this.spinDone && !this.spin) { const n = this.spinDone; this.spinDone = 0; this.tricks += n; addScore(10 * n); this.sfx.trick(); game.say(n > 1 ? n + " flips in one jump! +" + 10 * n : ["Super flip! +10", "Loop the loop! +10", "Radical! +10"][this.tricks % 3], 1500); }
+    else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; this.onRampAir = true; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp) { this.hinted.ramp = 1; game.say("BIG AIR! Right stick: left to flip, right to twist, down for a trick!", 3000); } } }
+    this.trickStep(g, dt, now);
     const tl = -Math.atan(this.slope(g.x) + (r && g.y > 0 ? 58 / 150 : 0)); this.tilt += (tl * (g.ground ? 1 : 0.4) - this.tilt) * (1 - Math.exp(-dt * 14));
     const grounded = g.y < 5, turbo = tornadoUntil > now || now < this.boostUntil, cy = g.y + (V.stand ? 70 : 60);
     for (const q of this.items) {
@@ -9369,7 +9774,7 @@ const road = {
         const p = this.posOf(q); if (Math.abs(p.x - g.x) < 36 + fr && Math.abs(p.y - cy) < 84) this.take(q, true);
       }
       else if (q.k === "cone") { if (!q.gone && g.y < 30 && Math.abs(dx) < fr + 12) { this.flick(q, Math.sign(g.vx) || 1); } }
-      else if (q.k === "hole") { if (grounded && Math.abs(dx) < 26 && !(q.at > now - 1200) && Math.abs(g.vx) > 60) { q.at = now; if (V.r >= 50) continue; this.bumpyUntil = now + 500; this.sfx.clunk(); g.vy = 150; g.ground = false; puff((q.x - g.cam) * S(), this.scrY(q.x), 5, "#9a8f84"); if (!this.hinted.hole) { this.hinted.hole = 1; game.say("Ka-clunk! A pothole. Hop over the next one.", 2200); } } }
+      else if (q.k === "hole") { if (!q.fixed && grounded && Math.abs(dx) < 26 && !(q.at > now - 1200) && Math.abs(g.vx) > 60) { q.at = now; if (V.r >= 50) continue; this.bumpyUntil = now + 500; this.sfx.clunk(); g.vy = 150; g.ground = false; puff((q.x - g.cam) * S(), this.scrY(q.x), 5, "#9a8f84"); if (!this.hinted.hole) { this.hinted.hole = 1; game.say("Ka-clunk! A pothole. Hop over the next one.", 2200); } } }
       else if (q.k === "puddle") { if (grounded && Math.abs(dx) < 50 && !(q.at > now - 900) && Math.abs(g.vx) > 80) { q.at = now; this.sfx.splash(); for (let k = 0; k < 16; k++) particles.push({ x: (q.x - g.cam) * S(), y: this.scrY(q.x), vx: (Math.random() - 0.5) * 360, vy: -120 - Math.random() * 220, life: 0.8, size: 3 + Math.random() * 5, kind: "dust", color: k % 2 ? "#8fd4ff" : "#d8f2ff" }); } }
       else if (q.k === "boost") { if (grounded && Math.abs(dx) < 50 && now > (q.at || 0)) { q.at = now + 1500; this.boostUntil = now + 1100; sfx.whoosh(); } }
     }
@@ -9412,8 +9817,7 @@ const road = {
     g.cam = Math.max(0, this.cx); worldX = g.cam * S();
     this.camY += (this.Y(g.x + g.vx * 0.12) + (W < H ? Math.max(0, g.y - 150) * 0.55 : Math.max(0, g.y - 40) * 0.85) - this.camY) * (1 - Math.exp(-dt * 6));
     const A = this.blend(g.x); this.night = A.night;
-    this.engine(this.panelOpen ? 0 : Math.abs(g.vx));
-    if (!this.V().motor && g.ground && Math.abs(g.vx) > 40 && now > this.lastTone) { this.lastTone = now + 30000 / (Math.abs(g.vx) + 60); this.sfx.roll(this.V().id); }
+    this.engine(Math.abs(g.vx), dt, now);
     if (net.role !== "guest" && !this.cleared) {
       const me = g.x > RD_END + 60, all = !net.on || net.friendList().every(f => f.tx == null || f.tx > RD_END + 60);
       if (me && all) this.clear(); else if (me && now > this.finSaid) { this.finSaid = now + 7000; game.say("You made it! Wait at the finish for your whole team.", 3500); }
@@ -9427,22 +9831,34 @@ const road = {
       if (!this.on()) return;
       const nx = RD_WHEELS[this.best() + 1];
       document.getElementById("winTitle").textContent = "What a road trip!";
-      document.getElementById("winText").textContent = (net.on ? "Your team" : HEROES[hero].name) + " made it to the end of the road! You visited " + n + " of " + RD_AREAS.length + " places, grabbed " + this.coins + " coins" + (this.tricks ? " and landed " + this.tricks + (this.tricks === 1 ? " flip" : " flips") : "") + ". Trip bonus: +" + bonus + "." + (nx ? " Next wheels: " + nx.name + ", " + (nx.need - this.pts) + " points to go." : " You own every set of wheels!");
+      document.getElementById("winText").textContent = (net.on ? "Your team" : HEROES[hero].name) + " made it to the end of the road! You visited " + n + " of " + RD_AREAS.length + " places, grabbed " + this.coins + " coins" + (this.tricks ? " and landed " + this.tricks + (this.tricks === 1 ? " trick" : " tricks") + (this.bestJump > 1 ? ", with " + this.bestJump + " in one jump" : "") : "") + ". Trip bonus: +" + bonus + "." + (nx ? " Next wheels: " + nx.name + ", " + (nx.need - this.pts) + " points to go." : " You own every set of wheels!");
       document.getElementById("again").textContent = "Drive again"; document.getElementById("win").hidden = false;
     }, 1200);
   },
   // ----- the hero on their wheels -----
   riderPose(t, v) {
+    const P = this.sitPose(t, v), u = this.trickU("pose", performance.now()); if (!u) return P;
+    const k = Math.min(1, Math.sin(u * Math.PI) * 1.5), w = Math.sin(u * 22) * 0.35, to = {
+      roll: { rot: 0.05, legF: 0.7, kneeF: 1.1, legB: -0.5, kneeB: 1.2, armF: 1.7, armB: -1.7 }, whip: { rot: 0.1, legF: 0.7, kneeF: 1.3, legB: 0.3, kneeB: 1.4, armF: 1.2, armB: 1.1 },
+      super: { rot: 1.05, legF: -0.15, kneeF: 0.15, legB: -0.4, kneeB: 0.2, armF: 1.9, armB: 1.7 }, hands: { armF: 2.9 + w * 0.5, armB: 2.7 - w * 0.5 },
+      click: { rot: -0.1, legF: 2.0, kneeF: 0.25, legB: 1.8, kneeB: 0.25, armF: 1.0, armB: 0.9 },
+      stand: { rot: 0, legF: 0.12, kneeF: 0.05, legB: -0.12, kneeB: 0.05, armF: 2.7 + w, armB: 0.4 }, star: { rot: 0, legF: 0.7, kneeF: 0, legB: -0.7, kneeB: 0, armF: 2.3, armB: -2.3 }
+    }[RD_TRICKS[this.V().id][1]];
+    for (const q in to) P[q] = (P[q] || 0) + (to[q] - (P[q] || 0)) * k;
+    P.mouth = 2; return P;
+  },
+  sitPose(t, v) {
     const V = this.V(), b = Math.sin(t * 9) * Math.min(1, Math.abs(v) / 200), P = { y: 0, rot: 0.04, mouth: Math.abs(v) > V.spd * 0.8 ? 2 : 1, eyes: 0, sx: 1, sy: 1 };
     if (V.id === "skate") { const push = Math.abs(v) > 40 && Math.abs(v) < 230 ? Math.max(0, Math.sin(t * 7)) : 0; return Object.assign(P, { rot: 0.1, legF: 0.38, kneeF: 0.55, legB: -0.38 - push * 0.7, kneeB: 0.5 + push * 0.4, armF: 1.2 + b * 0.2, armB: -1.1 + b * 0.2, sy: 1 - Math.abs(b) * 0.02 }); }
     if (V.id === "scooter") { const push = Math.abs(v) > 40 ? Math.max(0, Math.sin(t * 6)) : 0; return Object.assign(P, { rot: 0.08, legF: 0.15, kneeF: 0.25, legB: -0.2 - push * 0.9, kneeB: 0.3 + push * 0.5, armF: 1.05, armB: 1.0 }); }
     if (V.id === "bike" || V.id === "ebike") { const a = this.roll / 40; return Object.assign(P, { rot: 0.16, legF: 1.0 + Math.sin(a) * 0.36, kneeF: 1.15 + Math.cos(a) * 0.42, legB: 1.0 - Math.sin(a) * 0.36, kneeB: 1.15 - Math.cos(a) * 0.42, armF: 1.12, armB: 1.02 }); }
-    if (V.id === "moto") return Object.assign(P, { rot: 0.22, legF: 1.12, kneeF: 1.5, legB: 1.0, kneeB: 1.4, armF: 1.18, armB: 1.08, y: b * 0.6 });
+    if (V.id === "moto" || V.id === "mx") return Object.assign(P, { rot: 0.22, legF: 1.12, kneeF: 1.5, legB: 1.0, kneeB: 1.4, armF: 1.18, armB: 1.08, y: b * 0.6 });
+    if (V.id === "kart" || V.id === "rocket") return Object.assign(P, { rot: -0.02, legF: 1.78, kneeF: 0.12, legB: 1.72, kneeB: 0.12, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });   // low cars: legs straight out in front, inside the nose
     return Object.assign(P, { rot: -0.02, legF: 1.5, kneeF: 0.5, legB: 1.4, kneeB: 0.5, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });
   },
   seatY(V, h) { return V.stand ? V.seat + 4 : V.seat - (BEASTS[h] ? BEASTS[h].seat : h === "ptero" ? 18 : h === "dino" ? 30 : isNiaHero(h) ? 72 : 50); },
   spinA(now) { if (!this.spin) return 0; const u = Math.min(1, (now - this.spin.t0) / this.spin.dur); return this.spin.dir * Math.PI * 2 * (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); },
-  packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0)] : 0; },
+  packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0), Math.round(this.trickU("twist", now) * 100), Math.round(this.trickU("pose", now) * 100), Math.round(this.wh * 100)] : 0; },
   drawRider(now, drawHero, p, face) {
     if (!p) p = this.packet(now);
     const V = RD_WHEELS[p[0]] || RD_WHEELS[0], D = RD_DRAW[V.id], s = S(), cx = charX(), gy = groundY(), y0 = pose.y, seat = this.seatY(V, hero);
@@ -9451,18 +9867,23 @@ const road = {
     ctx.save(); ctx.translate(cx, gy + 5 * s); ctx.rotate(-Math.atan(this.slope(game.x)) * face);
     ctx.fillStyle = "rgba(20,26,44," + 0.3 * Math.max(0.25, 1 - y0 / 260) + ")"; ctx.beginPath(); ctx.ellipse(0, 2 * s, V.len * 0.5 * s * Math.max(0.5, 1 - y0 / 500), 8 * s, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(cx, gy - (y0 - 5 + jig) * s); ctx.rotate(p[2] / 100 * face);
+    if (p[6] > 1) { const rx = -V.len * 0.33 * s, ry = -V.r * s; ctx.translate(rx, ry); ctx.rotate(-p[6] / 100 * (V.wheelie || Math.min(0.5, 66 / V.len))); ctx.translate(-rx, -ry); }   // wheelie: up on the back wheels
     if (p[1]) { ctx.translate(0, -62 * s); ctx.rotate(p[1] / 50); ctx.translate(0, 62 * s); }
+    if (p[4]) { const c = Math.cos(rdEase(p[4] / 100) * Math.PI * 2); ctx.scale(Math.sign(c || 1) * Math.max(0.16, Math.abs(c)), 1); }   // twist: all the way round
+    const TR = RD_TRICKS[V.id], pu = (p[5] || 0) / 100, up = Math.sin(pu * Math.PI) * (TR[2] + (isNiaHero(hero) && TR[2] > 50 ? 22 : 0)), pc = Math.cos(rdEase(pu) * Math.PI * 2), pk0 = Math.sign(pc || 1) * Math.max(0.12, Math.abs(pc));
+    const mir = (face < 0) !== (p[4] > 0 && Math.cos(rdEase(p[4] / 100) * Math.PI * 2) < 0);
+    const deck = () => { if (!pu) return; if (TR[1] === "roll") { ctx.translate(0, -15); ctx.scale(1, pk0); ctx.translate(0, 15); } else if (TR[1] === "whip") { ctx.translate(30, 0); ctx.scale(pk0, 1); ctx.translate(-30, 0); } };   // the board flips, or the deck swings round, under the rider
     if (V.light && this.night > 0.35) { ctx.save(); ctx.scale(s, s); ctx.globalAlpha = 0.3 * this.night; const x = V.len * 0.45, y = -Math.min(100, V.r + 24), g = ctx.createLinearGradient(x, 0, x + 330, 0); g.addColorStop(0, "#fff3b0"); g.addColorStop(1, "rgba(255,243,176,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 330, y - 60); ctx.lineTo(x + 330, 6); ctx.lineTo(x, y + 6); ctx.fill(); ctx.restore(); }
-    ctx.save(); ctx.scale(s, s); D.back(ctx, inf); ctx.restore();
+    ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; D.back(ctx, inf); rdMirror = false; ctx.restore();
     // the hero: drawn by the usual code, lifted onto the seat. Their own ground shadow is sent far below the screen.
-    const far = state.name === "fusion" ? 0 : 6000, lift = Math.max(-400, seat);
+    const far = state.name === "fusion" ? 0 : 6000, lift = Math.max(-400, seat) + up;
     ctx.save(); ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + (y0 - (y0 - 5 + jig)) * 0);
-    try { standRide = !!V.stand; this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { standRide = false; this.hang -= far; pose.y = y0; ctx.restore(); }
-    if (D.front) { ctx.save(); ctx.scale(s, s); D.front(ctx, inf); ctx.restore(); }
+    try { standRide = !!V.stand || (pu > 0 && (TR[1] === "stand" || TR[1] === "star")); this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { standRide = false; this.hang -= far; pose.y = y0; ctx.restore(); }
+    if (D.front) { ctx.save(); ctx.scale(s, s); deck(); rdMirror = mir; D.front(ctx, inf); rdMirror = false; ctx.restore(); }
     ctx.restore();
   },
   thumb(cvs, i, dim) {
-    const c = cvs.getContext("2d"), V = RD_WHEELS[i], w = cvs.width, h = cvs.height, tall = { skate: 40, scooter: 104, bike: 104, ebike: 104, moto: 108, kart: 80, police: 158, fire: 160, monster: 214, rocket: 116 }[V.id];
+    const c = cvs.getContext("2d"), V = RD_WHEELS[i], w = cvs.width, h = cvs.height, tall = { skate: 40, scooter: 104, bike: 104, ebike: 104, moto: 108, mx: 126, kart: 80, police: 158, fire: 160, monster: 214, rocket: 116 }[V.id];
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); const k = Math.min(w * 0.9 / (V.len + 16), h * 0.9 / tall);
     c.translate(w / 2, h * 0.95); c.scale(k, k); const inf = { V, roll: 0, t: 0.4, v: 0 };
     RD_DRAW[V.id].back(c, inf); if (RD_DRAW[V.id].front) RD_DRAW[V.id].front(c, inf);
@@ -9567,7 +9988,7 @@ const road = {
       if (q.k === "find" || q.crate) { this.drawFind(q, now, el); continue; }
       if (q.k === "bar") { if (!q.gone) this.put(q.x, 6, 1.05, () => RD_BAR[RD_AREAS[this.areaAt(q.x)].bar](ctx)); }
       else if (q.k === "cone") { if (el > 1.1) continue; this.put(q.x + q.dir * el * 330 || q.x, 6, 1, () => { if (q.gone) { ctx.translate(0, -(330 * el - 420 * el * el)); ctx.rotate(q.dir * el * 11); } rdBox(ctx, "#ff7a2e", -15, -5, 30, 6, 2, 2.5); rdShape(ctx, "#ff7a2e", [[-10, -5], [-3, -34], [3, -34], [10, -5]], 2.5); ctx.fillStyle = "#fff"; ctx.fillRect(-6.5, -21, 13, 6); }); }
-      else if (q.k === "hole") this.put(q.x, 6, 1, () => { ctx.fillStyle = "#23262f"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a8f9a"; ctx.lineWidth = 3; ctx.stroke(); });
+      else if (q.k === "hole") this.put(q.x, 6, 1, () => { if (q.fixed) { ctx.fillStyle = "#5a606c"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 8, 0, 0, 7); ctx.fill(); return; } ctx.fillStyle = "#23262f"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a8f9a"; ctx.lineWidth = 3; ctx.stroke(); });
       else if (q.k === "puddle") this.put(q.x, 6, 1, () => { ctx.fillStyle = "#6fc3f2"; ctx.beginPath(); ctx.ellipse(0, 0, 58, 11, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-8, -1, 28, 4, 0, 0, 7); ctx.stroke(); });
       else if (q.k === "boost") { const sl = -Math.atan(this.slope(q.x)); this.put(q.x, 6, 1, () => { ctx.rotate(sl); rdBox(ctx, "#2b3a78", -46, -13, 92, 27, 6, 2.5); for (let k = 0; k < 3; k++) { ctx.fillStyle = Math.floor(time * 8) % 3 === k ? "#fff" : "#4af0ff"; ctx.beginPath(); ctx.moveTo(-34 + k * 26, -9); ctx.lineTo(-20 + k * 26, 0.5); ctx.lineTo(-34 + k * 26, 10); ctx.lineTo(-27 + k * 26, 0.5); ctx.fill(); } }); }
       else if (q.k === "ramp") { const y0 = this.scrY(q.x), y1 = this.scrY(q.x + 150), xa = X(q.x), xb = X(q.x + 150), top = y1 - 58 * s; ctx.lineJoin = "round"; ctx.fillStyle = "#c98a3e"; ctx.strokeStyle = RD_LINE; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xa, y0 + 20 * s); ctx.lineTo(xb, top + 20 * s); ctx.lineTo(xb, y1 + 20 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffb84a"; ctx.beginPath(); ctx.moveTo(xa, y0 + 20 * s); ctx.lineTo(xa + 6 * s, y0 - 8 * s); ctx.lineTo(xb, top - 8 * s); ctx.lineTo(xb, top + 20 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -9643,7 +10064,7 @@ const road = {
   },
   closePanel() { this.panelOpen = false; const el = document.getElementById("rdPanel"); if (el) el.hidden = true; },
   travel(i) {
-    if (!this.on() || !this.seen.includes(i)) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.spin = null; this.spinDone = 0; this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
+    if (!this.on() || !this.seen.includes(i)) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.noTricks(); this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
     this.cross.forEach(q => { if (q.i >= i) q.st = 0; }); sfx.whirl(); for (let k = 0; k < 16; k++) sparkle(W * 0.3 + Math.random() * 60, H * 0.5 + Math.random() * 80); actionEl.textContent = game.label(); game.say(RD_AREAS[i].say, 3600);
   },
   // ----- sharing with friends' phones: broken things, crossings and the finish. Everyone collects their own coins. -----
@@ -9662,12 +10083,47 @@ const road = {
     else if (d.t === "rdc") { const q = this.cross[+d.i]; if (q) this.startCross(q); }
   },
   // ----- sounds -----
-  engine(v) {   // one quiet motor hum that rises with speed
-    const m = this.on() && soundOn && ac ? this.V().motor || 0 : 0;
-    if (!m || !v && !this.eng) { if (this.eng) this.eng.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.08); return; }
-    if (!this.eng || this.eng.ac !== ac) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = "lowpass"; f.frequency.value = 420; g.gain.value = 0.0001; o.connect(f).connect(g).connect(master); o.start(); this.eng = { o, g, f, ac }; }
-    const E = this.eng, t = ac.currentTime; E.o.type = m === 1 ? "triangle" : "sawtooth"; E.o.frequency.setTargetAtTime((m === 1 ? 150 : m === 2 ? 58 : 42) + v * (m === 1 ? 0.6 : 0.16), t, 0.06); E.g.gain.setTargetAtTime(this.panelOpen ? 0.0001 : (m === 1 ? 0.02 : 0.05) * (0.35 + Math.min(1, v / 400) * 0.65), t, 0.08);
+  // the sound of this vehicle: engine or wheels (follows revs, gears and how hard you push), tyres and wind, and a turbo or turbine whistle
+  engine(v, dt, now) {
+    const V = this.V(), D = RD_SOUND[V.id], on = this.on() && soundOn && ac && v != null;
+    if (!on) { if (this.eng) { const E = this.eng; this.eng = null; this.hush(E, 0.12); } return; }
+    if (this.eng && (this.eng.ac !== ac || this.eng.id !== V.id)) { this.hush(this.eng, 0.1); this.eng = null; }
+    if (!this.eng) {
+      const src = b => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s; }, gain = () => { const q = ac.createGain(); q.gain.value = 0.0001; return q; }, flt = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+      const E = this.eng = { ac, id: V.id, all: [], rpm: 0, gear: 0, shiftAt: 0 };
+      E.s = src(rdLoop(V.id)); E.f = flt("lowpass", 1200, 0.8); E.g = gain(); E.s.connect(E.f).connect(E.g).connect(master); E.all.push(E.s);
+      E.n = src(noiseBuf); E.nf = flt("bandpass", D.airHz, 0.7); E.ng = gain(); E.n.connect(E.nf).connect(E.ng).connect(master); E.all.push(E.n);
+      if (D.click) { E.c = src(rdLoop(V.id, true)); E.cg = gain(); E.c.connect(E.cg).connect(master); E.all.push(E.c); }
+      if (D.hum) { E.h = ac.createOscillator(); E.h.type = "sine"; E.hg = gain(); E.h.connect(E.hg).connect(master); E.all.push(E.h); }
+      E.all.forEach(q => q.start());
+    }
+    const E = this.eng, T = ac.currentTime, g = game, u = Math.min(1.5, v / V.spd), rev = now < (this.revUntil || 0), quiet = this.panelOpen ? 0.0001 : 0, set = (p, x, k) => p.setTargetAtTime(Math.max(0.0001, x), T, k || 0.05);
+    let push = tornadoUntil > now || now < this.boostUntil || rev ? 1 : joyL.active ? Math.min(1, Math.abs(joyL.x)) : 0, load = 0, h = u;
+    if (D.pull) {   // the engine pulls hard from the start and keeps climbing for a few seconds; it winds down when you let go (Paul: we want to hear acceleration)
+      E.u = E.u || 0; if (push > 0.15 && u > E.u) { const step = dt / D.pull * (2.1 - 1.3 * Math.min(1, E.u)); load = Math.min(1, (u - E.u) * 2.5) * push; E.u = Math.min(u, E.u + step); } else E.u = Math.max(Math.min(u, E.u), E.u - dt * 1.3);
+      E.load = (E.load || 0) + (load - (E.load || 0)) * (1 - Math.exp(-dt * 12)); load = E.load; h = E.u;
+    }
+    let r = h / 1.15 + load * 0.08;
+    if (D.gears > 1) {   // revs climb, then drop at each gear change
+      const top = k => Math.pow((k + 1) / D.gears, 0.85) * 1.05;
+      if (E.gear < D.gears - 1 && h > top(E.gear) * 0.96 && g.ground) { E.gear++; E.shiftAt = now; } else if (E.gear > 0 && h < top(E.gear - 1) * 0.72) E.gear--;
+      const lo = E.gear ? top(E.gear - 1) * 0.96 : 0, hi = top(E.gear) * 0.96; r = Math.max(0.2, E.gear ? 0.5 + 0.46 * (h - lo) / (hi - lo) : 0.96 * h / hi) + load * 0.08; if (now - E.shiftAt < 130) push *= 0.15, load *= 0.1;
+    }
+    if (!g.ground && push > 0.2 && !D.roll) r = Math.max(r, 0.55) + 0.2;   // wheels off the road: the engine spins up
+    if (rev) r = 1;
+    E.rpm += (Math.min(1.2, r) - E.rpm) * (1 - Math.exp(-dt * (rev ? 9 : 14)));
+    const R = E.rpm, roll = g.ground ? Math.min(1, u) : 0;
+    set(E.s.playbackRate, D.roll ? 0.45 + u * 1.15 : D.idle + (D.top - D.idle) * R);
+    const lp = D.lp || [D.roll ? 900 : 1400, D.roll ? 4200 : 5200]; set(E.f.frequency, lp[0] + lp[1] * (D.roll ? u : Math.min(1.3, R * (0.35 + 0.45 * push) + load * 0.45)));
+    let vol = D.roll ? Math.pow(roll, 0.8) * (0.85 + 0.15 * push) : D.silent ? Math.min(1, R * 2.2 + load * 0.4) * (0.3 + 0.35 * push + 0.75 * load) : 0.4 + 0.2 * push + 0.2 * R + 0.5 * load;
+    set(E.g.gain, quiet || D.vol * vol, D.roll ? 0.03 : 0.05);
+    set(E.nf.frequency, D.airHz * (0.6 + 0.8 * u)); set(E.ng.gain, quiet || D.air * (roll * 0.75 + Math.min(1, u) * 0.25) * Math.min(1, u));
+    if (E.c) { set(E.c.playbackRate, 0.3 + u * 1.5); set(E.cg.gain, quiet || (push < 0.15 && v > 45 ? D.click : 0.0001), 0.03); }   // stop pedalling and it ticks
+    if (E.h) { set(E.h.frequency, D.hum[0] + (D.hum[1] - D.hum[0]) * R, 0.12); set(E.hg.gain, quiet || D.hum[2] * R * (0.3 + 0.7 * push), 0.1); }
+    if (D.brake && E.lastV > 120 && v < 25 && now > (E.pss || 0)) { E.pss = now + 1800; this.sfx.airBrake(); }   // trucks let their air brakes go when they stop
+    E.lastV = v > 120 ? v : v < 25 ? 0 : E.lastV;
   },
+  hush(E, s) { try { const T = E.ac.currentTime; [E.g, E.ng, E.cg, E.hg].forEach(q => q && q.gain.setTargetAtTime(0.0001, T, s / 3)); E.all.forEach(q => q.stop(T + s + 0.1)); } catch (e) {} },
   sfx: {
     coin(n) { const f = 990 * Math.pow(1.06, n % 6); tone("square", f, f, 0.05, 0.04); tone("square", f * 1.34, f * 1.34, 0.12, 0.04, { at: 0.05 }); },
     star() { tone("triangle", 1320, 1760, 0.1, 0.09); tone("triangle", 1760, 2640, 0.14, 0.08, { at: 0.08 }); },
@@ -9675,26 +10131,55 @@ const road = {
     bonk() { tone("triangle", 520, 240, 0.12, 0.14); tone("sine", 900, 700, 0.06, 0.05, { at: 0.03 }); },
     clunk() { tone("sine", 130, 60, 0.14, 0.3); tone("square", 240, 120, 0.07, 0.05, { at: 0.03 }); },
     splash() { hiss(0.4, 0.28, "bandpass", 1400, 500, 0.9); tone("sine", 300, 700, 0.1, 0.07, { at: 0.08 }); },
-    skid() { tone("sawtooth", 900, 620, 0.28, 0.03, { vib: 40, vibF: 30 }); hiss(0.3, 0.12, "bandpass", 2600, 1600, 3); },
+    // several notes at once through a filter: horns, sirens and bells
+    reed(type, notes, at, dur, vol, lp, o = {}) {
+      if (!ac || !soundOn) return; const T = ac.currentTime + at, f = ac.createBiquadFilter(), g = ac.createGain(); f.type = o.band ? "bandpass" : "lowpass"; f.frequency.value = lp; f.Q.value = o.q || 0.9;
+      g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol, T + (o.attack || 0.02)); g.gain.setValueAtTime(vol, T + Math.max(o.attack || 0.02, dur - (o.rel || 0.06))); g.gain.exponentialRampToValueAtTime(0.0001, T + dur); f.connect(g).connect(master);
+      notes.forEach(q => { const s = ac.createOscillator(); s.type = type; const path = Array.isArray(q) ? q : [q * (o.from || 1), q]; s.frequency.setValueAtTime(path[0], T); path.slice(1).forEach((x, k) => s.frequency.linearRampToValueAtTime(x, T + (Array.isArray(q) ? dur * (k + 1) / (path.length - 1) : 0.05))); s.connect(f); s.start(T); s.stop(T + dur + 0.05); });
+    },
+    bell(at, f, vol, dur) { [[1, 1, 1], [2.32, 0.55, 0.6], [4.25, 0.3, 0.35], [6.6, 0.14, 0.2]].forEach(([m, a, d]) => tone("sine", f * m, f * m * 0.999, dur * d, vol * a, { at, attack: 0.002 })); },
+    knock(at, f, vol) { tone("sine", f, f * 0.55, 0.07, vol, { at, attack: 0.002 }); hiss(0.035, vol * 0.9, "bandpass", f * 5, f * 3, 1.2, at); },
+    airBrake() { hiss(0.5, 0.2, "highpass", 2200, 3800, 0.7); hiss(0.12, 0.12, "bandpass", 900, 600, 1, 0.45); },
+    skid() {
+      const id = road.V().id;
+      if (id === "skate") hiss(0.35, 0.5, "bandpass", 1500, 700, 1.2);
+      else if (/^(scooter|bike|ebike)$/.test(id)) { this.reed("sawtooth", [[2350, 2480, 2300, 2150]], 0, 0.3, 0.13, 2400, { band: 1, q: 3 }); hiss(0.3, 0.26, "bandpass", 1800, 1200, 1.5); }   // squeaky brakes
+      else if (id === "mx" || id === "moto") hiss(0.4, 0.6, "bandpass", 1300, 800, 2);
+      else { hiss(0.5, 0.75, "bandpass", 1150, 930, 7); hiss(0.5, 0.45, "bandpass", 1750, 1450, 9); this.reed("sawtooth", [[1010, 960, 1000, 880], [1530, 1460, 1500, 1330]], 0, 0.48, 0.05, 1400, { band: 1, q: 1.5 }); if (RD_SOUND[id].brake) hiss(0.5, 0.14, "highpass", 2200, 3600, 0.7, 0.4); }   // tyres squeal
+    },
+    // leaving the ground and landing: a wooden pop for the board, a frame rattle for bikes, a heavy suspension thump for cars and trucks
+    hop(id) { if (id === "skate") { this.knock(0, 420, 0.24); this.knock(0.03, 300, 0.14); } else if (/^(scooter|bike|ebike|mx|moto)$/.test(id)) { hiss(0.16, 0.12, "bandpass", 500, 1300, 1); tone("sine", 130, 210, 0.12, 0.12); } else { tone("sine", 70, 125, 0.2, 0.2); hiss(0.22, 0.1, "bandpass", 350, 800, 1); } },
+    down(id, hit) {
+      const k = Math.min(1, Math.max(0.25, hit / 650));
+      if (id === "skate") { this.knock(0, 300, 0.3 * k); this.knock(0.035, 240, 0.26 * k); hiss(0.1, 0.12 * k, "bandpass", 900, 400, 1); }
+      else if (/^(scooter|bike|ebike)$/.test(id)) { tone("sine", 150, 70, 0.12, 0.26 * k); [0.02, 0.06, 0.1].forEach(at => hiss(0.025, 0.09 * k, "bandpass", 3400, 2600, 5, at)); }
+      else if (id === "mx" || id === "moto") { tone("sine", 120, 52, 0.18, 0.32 * k); hiss(0.14, 0.14 * k, "bandpass", 700, 300, 1); hiss(0.12, 0.05 * k, "bandpass", 1500, 2300, 4, 0.1); }
+      else { const big = RD_SOUND[id].brake; tone("sine", big ? 78 : 98, big ? 30 : 42, big ? 0.34 : 0.24, 0.42 * k); hiss(0.2, 0.2 * k, "lowpass", 500, 160, 0.8); this.reed("sawtooth", [[big ? 340 : 520, big ? 440 : 700, big ? 300 : 480]], 0.12, 0.16, 0.012 * k, 900, { band: 1, q: 4 }); }   // springs creak
+    },
     whee() { tone("sine", 500, 1400, 0.45, 0.1, { vib: 20, vibF: 9 }); },
     trick() { [784, 988, 1319].forEach((f, k) => tone("triangle", f, f, 0.12, 0.1, { at: k * 0.07 })); },
     stop() { [523, 659, 784, 1047].forEach((f, k) => tone("triangle", f, f, 0.18, 0.11, { at: k * 0.1 })); },
     fanfare() { [523, 523, 659, 784, 1047, 784, 1047].forEach((f, k) => tone("square", f, f, 0.14, 0.06, { at: k * 0.11 })); },
-    roll(id) { id === "bike" ? hiss(0.02, 0.05, "highpass", 4000, 3500, 2) : hiss(0.05, 0.06, "bandpass", id === "skate" ? 500 : 1100, 400, 1.5); },
+    // horns, bells and sirens. The motorcycle, dirt bike and rocket rev their own engines instead.
     horn(id) {
-      if (id === "skate") { tone("sine", 700, 1500, 0.2, 0.14); tone("sine", 1500, 900, 0.25, 0.12, { at: 0.2 }); }
-      else if (id === "scooter" || id === "bike") [0, 0.16, id === "bike" ? 0.32 : 0.16].forEach(at => { tone("sine", 2100, 2080, 0.22, 0.09, { at }); tone("sine", 3150, 3120, 0.16, 0.04, { at }); });
-      else if (id === "ebike") [0, 0.12].forEach(at => tone("triangle", 900, 1500, 0.09, 0.1, { at }));
-      else if (id === "moto") tone("sawtooth", 60, 190, 0.7, 0.13, { vib: 14, vibF: 30 });
-      else if (id === "police") for (let k = 0; k < 4; k++) { tone("triangle", 620, 1150, 0.3, 0.09, { at: k * 0.6 }); tone("triangle", 1150, 620, 0.3, 0.09, { at: k * 0.6 + 0.3 }); }
-      else if (id === "fire") for (let k = 0; k < 3; k++) { tone("square", 780, 780, 0.38, 0.05, { at: k * 0.8 }); tone("square", 585, 585, 0.38, 0.05, { at: k * 0.8 + 0.4 }); }
-      else if (id === "rocket") { hiss(1.2, 0.3, "bandpass", 300, 2600, 1); tone("sawtooth", 80, 320, 1.0, 0.07); }
-      else { const b = id === "monster" ? 0.5 : 1; [0, 0.24].forEach(at => { tone("square", 392 * b, 392 * b, 0.18, 0.07, { at }); tone("square", 494 * b, 494 * b, 0.18, 0.06, { at }); }); }
-    }
+      if (id === "skate") { this.knock(0, 420, 0.2); this.knock(0.13, 420, 0.2); tone("sine", 720, 1450, 0.2, 0.12, { at: 0.26 }); tone("sine", 1450, 880, 0.28, 0.11, { at: 0.46 }); }   // taps the board, then a whoop
+      else if (id === "scooter") [0, 0.3].forEach(at => this.bell(at, 1850, 0.17, 0.9));
+      else if (id === "bike") for (const a of [0, 0.5]) for (let k = 0; k < 7; k++) this.bell(a + k * 0.048, 2250 + (k % 2) * 60, 0.09 + (k === 6 ? 0.05 : 0), k === 6 ? 0.8 : 0.16);   // brrring brrring
+      else if (id === "ebike") [0, 0.17].forEach(at => this.reed("square", [1180, 1480], at, 0.11, 0.1, 3200));
+      else if (id === "mx" || id === "moto" || id === "rocket") { road.revUntil = performance.now() + (id === "rocket" ? 1200 : 700); if (id === "rocket") hiss(1.3, 0.34, "bandpass", 260, 1900, 0.8); }
+      else if (id === "kart") [0, 0.26].forEach(at => this.reed("sawtooth", [[250, 318, 305, 240]], at, 0.2, 0.4, 950, { band: 1, q: 1.6 }));   // squeezy bulb horn
+      else if (id === "police") {   // one long wail, then quick yelps
+        this.reed("sawtooth", [[620, 1050, 1380, 1120, 700]], 0, 1.35, 0.2, 1500, { band: 1, q: 0.9, rel: 0.1 }); this.reed("square", [[620, 1050, 1380, 1120, 700]], 0, 1.35, 0.045, 2600);
+        this.reed("sawtooth", [[700, 1400, 700, 1400, 700, 1400, 700, 1400, 700]], 1.38, 1.15, 0.2, 1500, { band: 1, q: 0.9, rel: 0.15 });
+      } else if (id === "fire") for (let k = 0; k < 3; k++) { this.reed("sawtooth", [580, 582.5, 1160], k * 0.86, 0.43, 0.095, 2300); this.reed("sawtooth", [435, 437, 870], k * 0.86 + 0.43, 0.43, 0.1, 2300); }   // nee-naw, two notes a fourth apart like the real one
+      else this.reed("sawtooth", [156, 196, 233.5, 311], 0, 1.0, 0.085, 1300, { from: 0.9, attack: 0.05, rel: 0.12 });   // big truck air horn
+    },
+    // turning the key: the starter churns, then the engine catches
+    start(id) { const D = RD_SOUND[id]; if (!D.fire) { if (D.silent) [660, 990].forEach((f, k) => tone("sine", f, f, 0.12, 0.08, { at: k * 0.11 })); return; } for (let k = 0; k < 5; k++) { tone("sawtooth", 95, 72, 0.075, 0.05, { at: k * 0.09 }); hiss(0.06, 0.08, "bandpass", 1100, 700, 2, k * 0.09); } setTimeout(() => { road.revUntil = performance.now() + 420; }, 430); }
   }
 };
 road.load();
-document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { if (road.eng) try { road.eng.o.stop(); } catch (e) {} road.eng = null; } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { if (road.eng) { road.hush(road.eng, 0.02); road.eng = null; } } });
 document.getElementById("rdMapBtn").addEventListener("click", () => { initAudio(); sfx.pop(); if (road.on()) road.panelOpen ? road.closePanel() : road.openPanel(); });
 document.getElementById("rdHornBtn").addEventListener("click", () => { initAudio(); if (road.on()) road.horn(); });
 document.getElementById("rdClose").addEventListener("click", () => { sfx.pop(); road.closePanel(); });
@@ -9995,7 +10480,8 @@ const sky = {
   applyScare(x, y, r) {
     let n = 0, plane = false;
     for (const d of this.D) {
-      if (d.st === "flee" || d.k === "poop") continue;
+      if (d.st === "flee") continue;
+      if (d.k === "poop") { if (!d.landed && Math.abs(d.x - x) < r && Math.abs(d.y - y) < r + 160) { d.y = -200; d.t = 99; n++; } continue; }   // a power knocks falling poop out of the sky
       if (Math.abs(d.x - x) > r || Math.abs(d.y - y) > r + 120) continue;
       if (d.k === "plane") { plane = true; continue; }
       d.st = "flee"; d.fleeDir = d.x < x ? -1 : 1; n++;
@@ -10828,6 +11314,7 @@ const net = {
     else if (d.t === "again" && this.role === "host") { if (game.mode === "survivor" && !game.won) return; document.getElementById("win").hidden = true; if (game.mode === "parkour") pk.advance(); if (game.mode === "survivor") surv.next(); game.start(); this.broadcast(this.resetMsg()); if (game.mode === "simon") simon.begin(); }
     else if (d.t === "svp" && this.role === "host" && game.mode === "survivor") surv.power(from);
     else if (d.t === "svx" && this.role === "guest" && game.mode === "survivor") surv.fx(d.k);
+    else if (d.t === "obx" && game.on) impact.onNet(from, d);
     else if (d.t === "mch" && this.role === "host") munch.onNet(from, d);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
@@ -11948,7 +12435,7 @@ async function begin(mode, pre) {
   if (mode === "simon") { sensorChecked = true; game.mode = "simon"; game.start(); }
   if (mode === "road") { sensorChecked = true; game.mode = "road"; game.start(); }
   if (mode === "sky") { sensorChecked = true; game.mode = "sky"; game.start(); }
-  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("parcL").hidden = false; document.getElementById("parcR").hidden = false;
+  document.getElementById("joyL").hidden = false; document.getElementById("joyR").hidden = false; document.getElementById("hotbar").hidden = false;
   keepAwake();
   bell.open();
 }
@@ -12256,7 +12743,7 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { road, setHero, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { scout.stop(); lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
