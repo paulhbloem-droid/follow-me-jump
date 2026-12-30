@@ -507,9 +507,9 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 </div>
 
 <div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump"><div class="knob"></div><span class="jl jl-u">Jump</span></div>
-<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left somersault, right run faster">
+<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down roll, left somersault, right run faster">
   <div class="knob"></div>
-  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
+  <span class="jl jl-u">Jump</span><span class="jl jl-d">Roll</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
 </div>
 
 </div>
@@ -1354,7 +1354,7 @@ document.getElementById("menuBtn").addEventListener("click", e => { e.stopPropag
 ["heroBtn", "camBtn", "setBtn", "modeBtn", "gamesBtn"].forEach(id => document.getElementById(id).addEventListener("click", () => { document.body.classList.remove("menuOpen"); document.getElementById("menuBtn").setAttribute("aria-expanded", false); }));
 document.getElementById("heroBtn").addEventListener("click", () => { let n = nextHero(hero); if (heroLocked(n)) n = nextHero(n); setHero(n); initAudio(); sfx.pop(); });
 setHero(hero);
-const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
+const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", roll: "Roll!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
 const NINJAS = { floyd: 1, nia: 1, niablack: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
 // Paul (2026-12-30): nobody flies any more, everyone jumps (and jumps again in mid-air).
@@ -1370,23 +1370,88 @@ function startSuperJump(now, y0, v0, G) {
   if (!state.dir) state.dir = 1;
   state.name = "_"; setState("superjump", now);
   manualUntil = now + (air + 0.15) * 1000;
-  clearTimeout(manualTimer);
-  manualTimer = setTimeout(() => { if (!game.on && state.name === "superjump") setState("idle", performance.now()); }, (air + 0.15) * 1000);
+  clearTimeout(manualTimer);   // stepBall ends it, once the feet are down
 }
 // curl into a ball and spin: tuck is 0 (open) .. 1 (tight ball), spin is 0..1 through the turns
 // Floyd's somersaults and backflips are doubles: higher, longer, two full turns (everyone else does one)
 const DOUBLE_FLIP = { floyd: 1 };
 const flipT = () => DOUBLE_FLIP[hero] ? 1.25 : 0.95;
-function ballCurve(a) {   // a: 0..1 through the time in the air
-  const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  return { tuck: sm(a / 0.16) * sm((1 - a) / 0.16), spin: sm(a) };
-}
+// Paul (2026-12-30): every somersault lands on the feet, and everyone can roll. How it works: stepBall (your own hero, once a frame) works out how
+// long is left in the air, wherever the ground happens to be, and times the turn so it is finished and the legs are reaching down before touchdown.
+// Come down sooner than planned (onto a ledge, say) and the hero rolls the rest of the turn out along the ground.
+// state.ball2: a = how far through the air (0..1), q = how much of the turning is done (0..1), touch = when the feet came down (0: not yet)
+const SPIN = { flip: 1, superjump: 1, roll: 1 };
+const ROLL_T = 0.74, FLIP_CROUCH = 0.09, LAND_T = 0.2;   // seconds
+const ease01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const spinTurns = () => state.name === "superjump" || (state.name === "flip" && DOUBLE_FLIP[hero]) ? 2 : 1;
+const spinAloft = () => !!SPIN[state.name] && !(state.ball2 && state.ball2.touch);   // still off the feet?
+const isLow = () => state.name === "slide" || state.name === "roll";
 function ballPhase(now) {
-  const el = (now - state.since) / 1000;
-  if (state.name === "superjump") { const air = state.sj ? state.sj.air : 1, a = Math.min(1, el / air);   // (a friend's super jump arrives without sj)
-    return Object.assign({ el, a, turns: 2, land: el >= air ? Math.min(1, (el - air) / 0.15) : -1 }, ballCurve(a)); }
-  const u = Math.min(1, el / flipT()), a = Math.max(0, Math.min(1, (u - 0.1) / 0.8));
-  return Object.assign({ el, u, a, turns: DOUBLE_FLIP[hero] ? 2 : 1, land: u >= 0.9 ? (u - 0.9) / 0.1 : -1, takeoff: u < 0.1 ? u / 0.1 : -1 }, ballCurve(a));
+  const el = (now - state.since) / 1000, roll = state.name === "roll", K = state.ball2;
+  const T = roll ? ROLL_T : state.name === "superjump" ? (state.sj ? state.sj.air : 1) : flipT() * 0.85;
+  const a = K ? K.a : Math.min(1, el / T), q = K ? K.q : ease01((a - 0.04) / 0.8), down = K ? K.touch : a >= 1 ? state.since + T * 1000 : 0;
+  // tuck: 0 (open) .. 1 (tight ball); a turn that isn't finished yet stays tucked
+  const tuck = roll ? ease01(a / 0.26) * ease01((0.9 - a) / 0.26) : down ? 0 : ease01(q / 0.1) * ease01((0.97 - q) / 0.17);
+  return { el, a, q, tuck, turns: spinTurns(), land: down ? Math.min(1, (now - down) / 1000 / LAND_T) : -1, takeoff: !roll && !game.on && el < FLIP_CROUCH ? el / FLIP_CROUCH : -1 };
+}
+function airLeft(here) {   // seconds until the hero comes down in a course (Infinity over a gap)
+  const g = game.mode === "parkour" ? pk.grav() : 1150, v = game.vy, y = game.y, top = y + (v > 0 ? v * v / (2 * g) : 0);
+  const fall = x => { const f = game.floorAt(Math.max(20, Math.min(game.end, x)), y < -5 ? y : top); return f < -5000 ? Infinity : f > top ? 0 : (v + Math.sqrt(v * v + 2 * g * Math.max(0, y - f))) / g; };
+  let t = fall(game.x); if (here) return t;
+  for (let i = 0; i < 2; i++) t = fall(game.x + game.vx * Math.min(t, 1));
+  return t;
+}
+function stepBall(now, dt) {
+  const el = (now - state.since) / 1000, inGame = game.on && game.mode !== "simon", K = state.ball2 || (state.ball2 = { a: 0, q: 0, touch: 0, std: 0 });
+  const done = () => { manualUntil = 0; state.lockUntil = 0; if (!inGame) setState("idle", now); };
+  if (state.name === "roll") {
+    K.a = Math.min(1, el / ROLL_T); const u = Math.max(0, Math.min(1, (K.a - 0.12) / 0.74)); K.q = 0.55 * u + 0.45 * ease01(u);
+    if (K.a > 0.3 && K.a < 0.75 && Math.random() < 0.35) puff(charX() - 12, groundY() - (inGame ? game.y : 0) * S(), 1);   // a little dust off the ground
+    if (K.a >= 1) { K.touch = now; done(); } else manualUntil = now + 120;
+    return;
+  }
+  let aim, down;
+  if (inGame) {
+    if (!K.std) { const t = airLeft(true); K.std = t > 0.3 && t < 3 ? t : 0.9; }
+    down = game.ground; const left = Math.max(0, Math.min(airLeft(), K.std - el)); aim = down ? 1 : el / Math.max(0.01, el + left);
+  } else if (state.name === "flip") { aim = (el - FLIP_CROUCH) / (flipT() * 0.8); down = aim >= 1; }
+  else { aim = el / (state.sj ? state.sj.air : 1); down = aim >= 1; }
+  if (!K.touch) {
+    K.a = Math.max(K.a, Math.min(1, aim));
+    const most = K.q + dt * (spinTurns() === 2 ? 2.4 : 3.2);   // never quicker than a body could turn
+    K.q = Math.max(K.q, Math.min(1, most, ease01((K.a - 0.02) / 0.84)));
+    if (K.q >= 0.995) K.q = 1;
+    if (down && K.q >= 0.96) { K.q = 1; K.touch = now; if (!inGame) { sfx.land(); puff(charX(), groundY(), 8); } }
+    manualUntil = now + 120;
+    if (inGame && !down && K.q === 1 && el > K.std + 0.05) done();   // still falling, right way up
+  } else {
+    const c = (now - K.touch) / 1000;
+    if (c >= LAND_T || (inGame && (!game.ground || (c > 0.07 && Math.abs(game.vx) > 25)))) done(); else manualUntil = now + 120;
+  }
+}
+// how far to lower a rolling hero (at each step of the roll) so that they roll on the ground, measured from their pictures
+const ROLL_DIP = {
+  floyd: [-2,-1,2,14,26,37,38,27,11,3,0,2,8,17,25,34,39,42,43,43,29,17,8,2,-1],
+  nia: [-2,-2,3,16,26,37,34,25,9,0,-4,1,8,17,25,36,43,43,43,44,30,18,9,2,-1],
+  niablack: [-2,-1,3,16,26,37,34,26,9,0,-4,1,8,17,25,34,43,43,43,44,30,18,9,2,-1],
+  kenji: [-4,-2,2,14,26,37,38,27,11,1,-4,1,8,17,25,36,42,42,43,43,28,17,8,2,-1],
+  juniper: [-2,-2,3,14,26,37,39,26,10,1,-4,1,8,17,25,34,39,41,43,43,26,18,9,2,-1],
+  dino: [-13,-4,14,40,5,-20,-18,-16,-9,10,3,-11,-15,-9,6,27,50,68,78,56,32,23,30,13,5],
+  rover: [-4,-2,2,14,26,37,38,26,10,0,-3,1,8,19,29,38,39,41,43,44,29,17,8,2,-1],
+  kit: [12,4,7,18,26,38,39,26,10,2,0,5,12,17,25,34,39,41,43,44,29,18,9,2,-1],
+  fireman: [-4,-2,2,14,26,37,38,25,9,0,-4,1,8,17,28,37,43,43,43,43,29,17,8,2,-1],
+  officer: [-4,-2,2,14,26,37,38,25,9,0,-3,2,10,19,29,38,43,43,43,43,29,17,8,2,-1],
+  sprocket: [-4,-2,2,14,24,32,37,28,13,2,-1,5,8,17,26,34,41,45,47,45,28,15,7,1,-1],
+  owlivia: [-4,-2,3,14,26,37,39,29,13,4,-1,5,12,21,25,34,39,43,43,44,29,18,9,2,-1],
+  ptero: [3,6,10,14,20,17,1,-13,-18,-16,-15,-10,-14,-14,-6,11,22,18,15,13,13,15,13,12,11],
+  spino: [-5,0,8,14,-12,-35,-43,-30,-14,4,4,3,2,3,9,17,27,36,35,18,4,0,8,8,4],
+  raptor: [-8,-3,5,15,6,-14,-24,-22,-17,1,5,7,8,11,17,24,31,37,36,25,16,13,11,5,0],
+  galli: [-9,-3,8,30,30,7,-11,-15,-7,14,39,32,31,33,38,45,52,57,61,53,44,34,19,8,2],
+};
+function rollDip() {
+  if (state.name !== "roll") return 0;
+  const D = ROLL_DIP[hero] || [0, 10, 20, 25, 25, 25, 25, 25, 25, 25, 20, 10, 0], a = Math.max(0, Math.min(0.9999, ballPhase(performance.now()).a)) * (D.length - 1), i = Math.floor(a);
+  return -(D[i] + (D[i + 1] - D[i]) * (a - i));
 }
 const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null, tornadoUntil = 0;
@@ -1428,14 +1493,16 @@ function setState(name, now, quiet) {
     else if (ELEMENT[state.power]) sfx[state.power === "ice" ? "ice" : state.power]();
     else sfx.fusion(); }
   if (name === "chomp") { state.lockUntil = now + 550; sfx.chomp(); }
-  if (prev === "flip" || prev === "superjump") { const T = Math.PI * 2; pose.rot = ((pose.rot % T) + T * 1.5) % T - Math.PI; }   // done spinning: settle upright, never unwind the turns
-  if (!document.body.classList.contains("ss")) addScore(name === "superjump" ? 5 : name === "flip" ? (DOUBLE_FLIP[hero] ? 10 : 5) : ["fusion", "roar", "dance", "chomp"].includes(name) ? 2 : 0);
-  if (name === "superjump") { state.lockUntil = now + 300; sfx.jump(); setTimeout(() => sfx.whirl(), 90); state.landed = false; }
-  if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); state.landed = false; }
+  if (SPIN[name]) state.ball2 = null;
+  { const T = Math.PI * 2; pose.rot = ((pose.rot % T) + T * 1.5) % T - Math.PI; }   // never unwind any turns: settle upright the short way round
+  if (!document.body.classList.contains("ss")) addScore(name === "superjump" ? 5 : name === "flip" ? (DOUBLE_FLIP[hero] ? 10 : 5) : name === "roll" ? 3 : ["fusion", "roar", "dance", "chomp"].includes(name) ? 2 : 0);
+  if (name === "superjump") { state.lockUntil = now + 300; sfx.jump(); setTimeout(() => sfx.whirl(), 90); }
+  if (name === "roll") { state.lockUntil = now + ROLL_T * 1000; sfx.whirl(); }
+  if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); }
   if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
   actionEl.textContent = (name === "run" && tornadoUntil > now) ? (tornadoOn(now) ? (hero === "floyd" ? "Tornado Dash!" : "TORNADO!") : boostId === "sprint" ? "Run faster!" : FX[boostId] ? FX[boostId].label : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : isNiaHero(hero) ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (DOUBLE_FLIP[hero] ? "Double " : "") + (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
-  if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
+  if (game.on && !["fusion", "roar", "dance", "flip", "roll", "superjump", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
 function land(now) {
@@ -1462,13 +1529,14 @@ function manualAct(act, powerId) {
   }
   if (act === "sprint") { act = "run"; tornadoUntil = now + 2600; boostId = "sprint"; sfx.whoosh(); }   // run faster: a speed burst the way you face
   if (act === "somersault" || act === "backflip") { state.dir = act === "somersault" ? 1 : -1; act = "flip"; if (state.name === "flip") state.name = "idle"; }
+  if (act === "roll") { state.dir = 1; if (state.name === "roll") state.name = "idle"; }
   clearTimeout(manualTimer);
   state.lockUntil = 0;
   if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
   setState(act, now);
   const len = act === "jump" ? 800 : act === "flip" ? flipT() * 1000 + 50 : act === "dance" ? 4800 : act === "roar" ? 1900 : act === "chomp" ? 600 : (act === "fusion" && state.power === "ball") ? 700 + ball.power * 250 : 2600;
   manualUntil = now + len;
-  manualTimer = setTimeout(() => {
+  if (!SPIN[act]) manualTimer = setTimeout(() => {   // stepBall ends somersaults and rolls
     const t = performance.now();
     if (game.on) return;
     setState("idle", t);
@@ -1483,6 +1551,7 @@ const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360)) * (game.on &
 let worldX = 0, speed = 0, time = 0;
 const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
 
+SPEED.roll = 420; if (!("superjump" in SPEED)) SPEED.superjump = null;
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
 function puff(x, y, n, color) {
@@ -1600,22 +1669,21 @@ function targetPose(now, dt) {
       legF: s * A, legB: -s * A, kneeF: Math.max(0, -Math.cos(ph)) * (run ? 1.3 : 0.5), kneeB: Math.max(0, Math.cos(ph)) * (run ? 1.3 : 0.5),
       armF: -s * (run ? 1.2 : 0.55), armB: s * (run ? 1.2 : 0.55), mouth: run ? 1 : 0
     });
-  } else if (st === "flip" || st === "superjump") {
-    // curl up tight into a ball and spin, then open out to land
-    const B = ballPhase(now), tk = B.tuck;
-    let sy = 1, sx = 1;
-    if (B.takeoff >= 0) { sy = 0.8; sx = 1.15; }
-    if (B.land >= 0) { const c = B.land; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; sfx.land(); if (!game.on) puff(charX(), groundY(), 8); } }
-    const rot = state.dir * Math.PI * 2 * B.turns * B.spin;
-    pose.rot = rot;
-    let y;
+  } else if (SPIN[st]) {
+    // curl up tight into a ball and spin, open out with the legs reaching for the ground, then sink into the knees and stand
+    stepBall(now, dt);
+    const B = ballPhase(now), tk = B.tuck, roll = st === "roll", mix = (a, b, k) => a + (b - a) * k;
+    pose.rot = B.q >= 1 ? 0 : state.dir * Math.PI * 2 * B.turns * B.q;
+    let y = pose.y;
     if (st === "flip") y = (DOUBLE_FLIP[hero] ? 210 : 140) * 4 * B.a * (1 - B.a);
+    else if (roll) y = 0;
     else if (state.sj) { const sj = state.sj, t = Math.min(B.el, sj.air); y = Math.max(0, sj.y0 + sj.v0 * t - sj.G * t * t / 2); }
-    else y = pose.y;
-    Object.assign(p, { y, rot, sy: sy * (1 - tk * 0.2), sx: sx * (1 - tk * 0.14),   // squeezed small and round
-      legF: 0.4 + tk * 2.15, legB: 0.3 + tk * 2.2, kneeF: 0.3 + tk * 2.75, kneeB: 0.3 + tk * 2.8, armF: 0.6 - tk * 0.9, armB: 0.4 - tk * 0.75, mouth: 2, eyes: 1 });
-    if (st === "flip" && B.u >= 1 && manualUntil < now) { pose.rot = 0; setState("idle", now); }
-    if (st === "superjump" && B.land >= 1 && manualUntil < now) { pose.rot = 0; setState(game.on ? (game.ground ? "idle" : "air") : "idle", now); }
+    // k: how deep the knees bend (before take-off, on landing, and going into and out of a roll)
+    const k = B.takeoff >= 0 ? B.takeoff : B.land >= 0 ? Math.sin(Math.PI * Math.min(1, 0.25 + B.land * 0.75)) : roll ? Math.max(ease01(B.a / 0.14) * (B.a < 0.5 ? 1 : 0), ease01((1 - B.a) / 0.16) * (B.a > 0.5 ? 1 : 0)) : 0.15;
+    const legF = 0.22 + 0.75 * k, legB = -0.04 + 0.6 * k, kneeF = 0.3 + 1.1 * k, kneeB = 0.25 + 1.15 * k;
+    Object.assign(p, { y, rot: pose.rot, sy: 1 - tk * 0.2, sx: 1 - tk * 0.14,   // squeezed small and round
+      legF: mix(legF, 2.55, tk), legB: mix(legB, 2.5, tk), kneeF: mix(kneeF, 3.05, tk), kneeB: mix(kneeB, 3.1, tk),
+      armF: mix(roll ? 1.3 : 0.7 + 0.5 * k, -0.3, tk), armB: mix(roll ? 1.1 : -0.5 - 0.3 * k, -0.35, tk), mouth: tk > 0.3 ? 2 : 1, eyes: 1 });
   } else if (st === "jump") {
     const u = Math.min(1, el / 0.8);
     let y = 0, legs = 0, arms = 2.8, sy = 1, sx = 1;
@@ -1696,7 +1764,7 @@ function targetPose(now, dt) {
 }
 
 function lerpPose(p, dt) {
-  const k = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : state.name === "flip" || state.name === "superjump" ? 26 : 14));
+  const k = 1 - Math.exp(-dt * (state.name === "jump" ? 30 : SPIN[state.name] ? 26 : 14));
   for (const key in p) if (key !== "mouth" && key !== "eyes") pose[key] += (p[key] - pose[key]) * k;
   pose.mouth = p.mouth; pose.eyes = p.eyes;
 }
@@ -2047,7 +2115,7 @@ function drawNia(now, gx, gy, s, elp) {
     else ctx.drawImage(N.img, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]); };
   const at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
   const HIP = -60, WAIST = -70, F = bodyFlex(now, false), bc = F.bc || 0, tw = F.tw * 2.2, snug = 1 - 0.9 * bc;
-  const airborne = st === "jump" || st === "air" || st === "flip" || st === "superjump" || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
+  const airborne = st === "jump" || st === "air" || spinAloft() || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
   // joints of a leg, and how far below the hip its foot reaches
   const leg = (x, a, knee) => {
     const kx = x + Math.sin(a) * 30, ky = Math.cos(a) * 30, b = a - knee, fx = kx + Math.sin(b) * 26.5, fy = ky + Math.cos(b) * 26.5;
@@ -2176,7 +2244,8 @@ function springy(F, key, rest, o) {
     H.at = time; H.R = R;
   } else if (moved > 0.01) { const dx = R[0][0] - H.R[0][0], dy = R[0][1] - H.R[0][1]; P = P.map(p => [p[0] + dx, p[1] + dy]); }   // drawn twice in one frame, such as a shadow clone
   const snug = 1 - 0.6 * (F.bc || 0);   // tucked in for ball spins
-  return P.map((p, i) => { const X = p[0] * u - cam - m.e, Y = p[1] * u - m.f; return [rest[i][0] + ((m.d * X - m.c * Y) / det - rest[i][0]) * snug, rest[i][1] + ((m.a * Y - m.b * X) / det - rest[i][1]) * snug]; });
+  const flat = state.name === "roll" ? groundY() / S() - pose.y + rollDip() - 4 : 1e9;   // rolling: hair and cloth lie on the ground instead of going through it
+  return P.map((p, i) => { const X = p[0] * u - cam - m.e, Y = Math.min(p[1], flat) * u - m.f; return [rest[i][0] + ((m.d * X - m.c * Y) / det - rest[i][0]) * snug, rest[i][1] + ((m.a * Y - m.b * X) / det - rest[i][1]) * snug]; });
 }
 function springBend(o, key, id, x, y, angs, step, x0, k) {   // a braid or tail that hangs along these angles, but springy
   const rest = [[x, y]]; angs.forEach((a, i) => rest.push([rest[i][0] + Math.cos(a) * step, rest[i][1] + Math.sin(a) * step]));
@@ -2311,7 +2380,7 @@ function drawReal(now, N, gx, gy, s, elp) {
   const id = hero, R = RIG[id], st = state.name, fusing = st === "fusion", part = (n, far) => realPart(N, id, n, far);
   const at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
   const HIP = -60, WAIST = -70, F = bodyFlex(now, false), bc = F.bc || 0, tw = F.tw * 2.2, snug = 1 - 0.9 * bc;
-  const airborne = st === "jump" || st === "air" || st === "flip" || st === "superjump" || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
+  const airborne = st === "jump" || st === "air" || spinAloft() || st === "fly" || (game.on && game.mode === "road" ? !standRide : st === "ride") || (moveLook && moveLook !== "crouch" && moveLook !== "crawl");
   const leg = (x, a, knee) => {   // joints of a leg, and how far below the hip its foot reaches
     const kx = x + Math.sin(a) * 30, ky = Math.cos(a) * 30, b = a - knee, fx = kx + Math.sin(b) * 26.5, fy = ky + Math.cos(b) * 26.5;
     const fa = -b * (airborne ? 1 : 0.7), c = Math.cos(fa + pose.rot), sn = Math.sin(fa + pose.rot), c0 = Math.cos(pose.rot), s0 = Math.sin(pose.rot), Y = (px, py) => fx * s0 + fy * c0 + px * sn + py * c;
@@ -2394,9 +2463,9 @@ function flexTarget(now, dino) {
       else { const d = (a - 0.5) * 2; f.tb = 0.14 * d; f.hd = 0.26 * d; f.nA = 0.18 * d; } }   // spotting the landing
     else { f.tb = 0.42; f.hd = 0.2; f.nA = 0.26; f.kn = 0.6; f.eF = f.eB = 0.9; }
   } else if (st === "air") { f.tb = 0.12; f.hd = 0.22; f.nA = 0.15; f.eF = f.eB = 0.5; }
-  else if (st === "flip" || st === "superjump") {
-    const B = ballPhase(now), tuck = B.tuck;
-    f.tb = B.takeoff >= 0 || B.land >= 0 ? 0.38 : 0.2 + tuck * 0.35; f.hd = tuck * 1.3; f.nA = tuck * (dino ? 1.3 : 0.6); f.bc = tuck;   // crunch into a ball, chin tucked (bc: dinos curl their tails round)
+  else if (SPIN[st]) {
+    const B = ballPhase(now), tuck = B.tuck, low = B.takeoff >= 0 || (st === "roll" && tuck < 0.5) ? 0.5 : B.land >= 0 ? 0.12 + 0.36 * Math.sin(Math.PI * Math.min(1, 0.25 + B.land * 0.75)) : 0.12;
+    f.tb = low + (0.55 - low) * tuck; f.hd = tuck * 1.3 + (1 - tuck) * (st === "roll" ? 0.3 : 0.12); f.nA = tuck * (dino ? 1.3 : 0.6); f.bc = tuck;   // crunch into a ball, chin tucked (bc: dinos curl their tails round), eyes on the landing
     f.eF = f.eB = 0.45 + tuck * 0.5;   // arms wrapped round the shins
   } else if (st === "slide") { f.tb = 0.3; f.hd = 0.2 + Math.sin(t * 30) * 0.02; f.nA = 0.35; f.eF = 0.2; f.eB = 0.7; }
   else if (st === "fly") { f.tb = -0.16 + Math.sin(t * 3) * 0.04; f.hd = -0.75; f.nA = -0.55; f.eF = 0.08; f.eB = 0.25; }   // superhero arch, head up to see ahead
@@ -2431,7 +2500,7 @@ function flexTarget(now, dino) {
       f.nA += Math.cos(2 * ph + 0.8) * (run ? 0.06 : 0.07); f.hd += Math.cos(2 * ph + 1.6) * 0.05;
       f.aF = Math.sin(ph) * (run ? 0.8 : 0.5); f.aB = -Math.sin(ph) * (run ? 0.8 : 0.5); f.eF = f.eB = run ? 1.2 : 0.7;
       f.tA = run ? 0.2 : 0.16; f.tL = run ? 0.12 : 0;
-    } else if (st === "jump" || st === "air" || st === "flip" || st === "superjump") { f.aF = 0.9; f.aB = 0.7; f.eF = f.eB = 0.3; f.tA = 0.08; f.tL = st === "flip" || st === "superjump" ? -0.5 : -0.15; }
+    } else if (st === "jump" || st === "air" || SPIN[st]) { f.aF = 0.9; f.aB = 0.7; f.eF = f.eB = 0.3; f.tA = 0.08; f.tL = SPIN[st] ? -0.5 * f.bc - 0.1 : -0.15; }
     else if (st === "roar") { f.aF = 0.4 + Math.sin(t * 22) * 0.7; f.aB = 0.4 + Math.sin(t * 22 + 2) * 0.7; f.eF = f.eB = 0.6 + Math.sin(t * 17) * 0.4; f.tA = 0.3; f.tL = 0.3; }
     else if (st === "chomp") { f.aF = el < 0.22 ? 1.1 : 0.4; f.aB = el < 0.22 ? 0.9 : 0.3; f.tA = 0.25; }
     else if (st === "dance") { const b = Math.sin(el * Math.PI * 2 * 110 / 60); f.aF = 0.4 + b * 0.9; f.aB = 0.4 - b * 0.9; f.eF = f.eB = 0.8; f.tA = 0.35; f.tL = 0.15; }
@@ -3138,7 +3207,7 @@ const HX = {
     back(o) {
       // feathered wings: folded on her back, they spread when she flies, jumps or uses a power
       const st = state.name, now = performance.now();
-      const open = st === "fly" ? 1 : (st === "jump" || st === "air" || st === "flip" || st === "superjump") ? 0.65 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > now) ? 0.9 : 0;
+      const open = st === "fly" ? 1 : (st === "jump" || st === "air" || spinAloft()) ? 0.65 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > now) ? 0.9 : 0;
       const F = o.F; F.wing = (F.wing || 0) + (open - (F.wing || 0)) * 0.14;
       const spread = st === "fly" ? 1.25 : 2.15;   // flying flat out, the wings reach up; standing, they reach up and back
       F.wa = (F.wa == null ? spread : F.wa) + (spread - (F.wa == null ? spread : F.wa)) * 0.12;
@@ -4134,12 +4203,12 @@ function drawPtero(now) {
   ctx.fillStyle = "rgba(35,48,74," + (0.22 * Math.max(0.2, 1 - lift / 200)) + ")";
   ctx.beginPath(); ctx.ellipse(gx, gy + 4, 40 * s * Math.max(0.4, 1 - lift / 250), 7 * s, 0, 0, Math.PI * 2); ctx.fill();
   const F = bodyFlex(now, true), blink = blinkNow();
-  const air = st === "fly" || st === "air" || st === "jump" || st === "flip" || st === "superjump";
+  const air = st === "fly" || st === "air" || st === "jump" || spinAloft();
   F.wk = (F.wk || 0) + ((st === "fly" ? 1 : air ? 0.8 : st === "fusion" ? 0.9 : st === "run" && tornadoUntil > now ? 1 : 0) - (F.wk || 0)) * 0.12;
   const k = F.wk, flap = Math.sin(time * (st === "fly" ? 9 : 12)) * (st === "fly" ? 0.55 : air ? 0.7 : 0.25) * k;
   ctx.save(); ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
   const hipY = -34;
-  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : SPIN[st] ? 1 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   const lean = -0.5 * (1 - k) + F.tb * 0.5;   // upright on the ground, level in the air
   ctx.save(); ctx.translate(0, hipY); ctx.rotate(lean); ctx.translate(0, -hipY);
@@ -4260,11 +4329,11 @@ function drawRealPtero(now, N) {
   const s = S() * 1.2, gx = charX(), gy = groundY(), st = state.name, hipY = -34, m0 = ctx.getTransform();
   const part = (n, far) => realPart(N, "ptero", n, far), at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
   realShadow(gx, gy + 4, 50 * s, Math.max(0, pose.y));
-  const F = bodyFlex(now, true), blink = blinkNow(), air = st === "fly" || st === "air" || st === "jump" || st === "flip" || st === "superjump";
+  const F = bodyFlex(now, true), blink = blinkNow(), air = st === "fly" || st === "air" || st === "jump" || spinAloft();
   F.wk = (F.wk || 0) + ((st === "fly" ? 1 : air ? 0.8 : st === "fusion" ? 0.9 : st === "run" && tornadoUntil > now ? 1 : 0) - (F.wk || 0)) * 0.12;
   const k = F.wk, flap = Math.sin(time * (st === "fly" ? 9 : 12)) * (st === "fly" ? 0.55 : air ? 0.7 : 0.25) * k;
   ctx.save(); ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s);
-  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
+  ctx.translate(0, hipY); ctx.rotate(pose.rot * (st === "fly" ? 0.15 : SPIN[st] ? 1 : 0.5)); ctx.scale(pose.sx, pose.sy); ctx.translate(0, -hipY);
   const lean = -0.5 * (1 - k) + F.tb * 0.5, tilt = () => { ctx.save(); ctx.translate(0, hipY); ctx.rotate(lean); ctx.translate(0, -hipY); };   // upright on the ground, level in the air
   const wing = (sx, sy, fp, far) => {   // two arm bones, one very long finger, and a thin skin stretched back to the hips
     const mix = (a, b) => a + (b - a) * k, a1 = mix(1.85, -1.35 + fp * 0.7), a2 = mix(1.25, -1.85 + fp * 0.9), a3 = mix(-2.5, -2.8 + fp * 0.9), L3 = mix(30, 62);
@@ -4911,7 +4980,7 @@ function makeJoy(id) {
   return j;
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
-const FLICK = { up: "jump", down: "slide", left: "somersault", right: "sprint" };
+const FLICK = { up: "jump", down: "roll", left: "somersault", right: "sprint" };
 const DEFAULT_POWER = { floyd: "ball", nia: null, niablack: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", officer: "whistle", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 function doAction(a) {
@@ -4920,9 +4989,11 @@ function doAction(a) {
     else manualAct(null, DEFAULT_POWER[hero]);
     return;
   }
+  if (a === "roll" && game.on && (ride.on || game.mode === "road" || (game.mode === "safari" && saf.K()))) a = "slide";   // riding: right stick down stays the ride's own move
+  if (a === "roll" && !game.on && pose.y > 20 && state.name !== "roll") return;   // rolls are for the ground
   if (a === "jump" && !game.on && NINJAS[hero] && state.name === "jump" && pose.y > 25) {   // ninjas: jump again in mid-air
     const now = performance.now(), y0 = pose.y, peak = Math.min(300, superRoom());
-    state.dir = freeFace; startSuperJump(now, y0, Math.sqrt(2 * FREE_G * Math.max(40, peak - y0)), FREE_G); return;
+    state.dir = 1; startSuperJump(now, y0, Math.sqrt(2 * FREE_G * Math.max(40, peak - y0)), FREE_G); return;
   }
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
@@ -4967,10 +5038,12 @@ window.arcsReady = true; drawArcs();
 let freeFace = 1, freeJoyWas = false;
 // Paul (2026-12-12): keep holding the right stick left or right to tumble on and on, one flip straight into the next
 function tumble() {
-  if (state.name !== "flip" || !joyR.active || !joyR.fired) return;
-  const x = joyR.x, y = joyR.y;
+  if (!SPIN[state.name] || !state.ball2 || !joyR.active || !joyR.fired) return;
+  const x = joyR.x, y = joyR.y, K = state.ball2;
+  if (state.name === "roll") { if (y > 0.5 && y > Math.abs(x) && K.a > 0.86) doAction("roll"); return; }   // hold it down: roll on and on
+  if (state.name !== "flip") return;
   if (Math.abs(x) < 0.5 || Math.abs(x) < Math.abs(y)) return;
-  if (ballPhase(performance.now()).u < 0.9) return;   // chain as the ball would open out to land
+  if (!K.touch) return;   // the next one springs straight off the feet
   doAction(x > 0 ? "somersault" : "backflip");
 }
 function freePlayJoy(now) {
@@ -4979,7 +5052,7 @@ function freePlayJoy(now) {
   freeJoyWas = true;
   const ax = Math.abs(joyL.x);
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
-  if (["jump", "flip", "superjump", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
+  if (["jump", "flip", "roll", "superjump", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
   if (state.name === "dog" && ax < 0.3 && joyL.y > -0.6) return;   // Pete begging: a little wobble of the stick doesn't stop him
   clearTimeout(manualTimer); manualUntil = now + 250; state.lockUntil = 0;
   if (upHeld()) return;   // jumping
@@ -5185,7 +5258,7 @@ const game = {
   superJump(now) {   // ninjas: about double the height of a normal jump, curled in a spinning ball
     const top = Math.min((this.jy || 0) + 2 * 520 * 520 / 2300, superRoom());
     this.vy = Math.max(this.vy, Math.sqrt(2 * 1150 * Math.max(45, top - this.y))); this.jumps = 2; this.ground = false;
-    state.dir = this.face; startSuperJump(now, this.y, this.vy, 1150);
+    state.dir = 1; startSuperJump(now, this.y, this.vy, 1150);
   },
   canAct(a) {
     if (mvfx.busy(performance.now())) return false;   // busy climbing
@@ -5202,6 +5275,7 @@ const game = {
     }
     if (a === "somersault" || a === "backflip") { if (this.ground) { this.vy = DOUBLE_FLIP[hero] ? 590 : 480; this.ground = false; this.jumps = 2; } return true; }
     if (a === "slide") { if (!this.ground) return false; this.vx = 420 * this.face; return true; }
+    if (a === "roll") { if (!this.ground) return false; this.vx = 430 * this.face; return true; }
     return true;
   },
   afterAct(act) {
@@ -5349,8 +5423,8 @@ const game = {
     if (this.mode === "survivor") target *= surv.slow(this);
     if (this.mode === "safari") target = saf.target(target, busy ? 0 : ax, now, this);
     if (this.mode === "road") target = road.target(ax, now, this);
-    if (this.ground && !tornado && this.inMud(this.x) && !(state.name === "slide" && now < manualUntil)) target *= 0.4;
-    const sliding = state.name === "slide" && now < manualUntil;
+    if (this.ground && !tornado && this.inMud(this.x) && !(isLow() && now < manualUntil)) target *= 0.4;
+    const sliding = isLow() && now < manualUntil;
     const grip = this.mode === "road" ? road.grip() : (this.mode === "parkour" && this.ground && pk.icy()) || (this.ground && this.y < 2 && iceGround.at(this.x)) ? 1.4 : this.mode === "safari" ? saf.grip(this) : 8;   // ice is slippery
     if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * grip));
     else this.vx *= Math.exp(-dt * 1.5);
@@ -5379,7 +5453,7 @@ const game = {
     if (this.y <= floor) {
       if (!this.ground && this.vy < -300) { sfx.land(); puff(charX(), groundY() - floor * S(), 6); if (hero === "dino") munch.landed(this, floor, this.vy); }
       this.y = floor; this.vy = 0; this.ground = true; this.jumps = 0;
-      if (state.name === "superjump") { manualUntil = 0; state.lockUntil = 0; puff(charX(), groundY() - floor * S(), 8); }   // landed out of the ball
+      if (state.name === "superjump" && state.ball2 && !state.ball2.touch) { puff(charX(), groundY() - floor * S(), 8); }   // landed out of the ball
     } else this.ground = false;
     if (this.ground) this.jy = this.y;
     if (this.mode === "road") road.afterMove(this, dt, now); else ride.step(this, now, prevY);
@@ -5400,7 +5474,7 @@ const game = {
       }
     }
     if (this.ground && this.inMud(this.x)) {
-      if (!this.hinted.mud) { this.hinted.mud = true; this.say("Sticky mud! Slide through it to go faster.", 2600); }
+      if (!this.hinted.mud) { this.hinted.mud = true; this.say("Sticky mud! Roll through it to go faster.", 2600); }
       if (Math.abs(this.vx) > 40 && Math.random() < dt * 3) { sfx.squelch(); puff(charX(), groundY(), 2, "#7a5a3a"); }
     }
     for (const r of this.plats) if (r.rock && !r.broken && !this.hinted.rock && Math.abs(r.x - this.x) < 160) { this.hinted.rock = true; this.say("A boulder! Jump over it or smash it with a power.", 2800); }
@@ -5429,7 +5503,7 @@ const game = {
     worldX = this.cam * S();
     }
     // pick the animation
-    const special = (["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil) || (state.name === "dog" && Math.abs(this.vx) < 25 && this.ground && !ride.on && this.mode !== "road");
+    const special = (["flip", "roll", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil) || (state.name === "dog" && Math.abs(this.vx) < 25 && this.ground && !ride.on && this.mode !== "road");
     if (!special) {
       const sp = Math.abs(this.vx);
       let want = ride.on || this.mode === "road" ? "ride" : !this.ground ? "air" : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
@@ -6070,7 +6144,7 @@ const surv = {
     if (this.stage === 5 && st.ph === "hold") this.wind(dt, now, g);
     if (this.hasBuddy()) this.buddyStep(dt, now);
     if (net.role !== "guest" && !st.won) this.logic(dt, now);
-    const lb = this.label(); if (lb !== actionEl.textContent && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(state.name)) actionEl.textContent = lb;
+    const lb = this.label(); if (lb !== actionEl.textContent && !["fusion", "roar", "dance", "flip", "roll", "superjump", "chomp"].includes(state.name)) actionEl.textContent = lb;
     if (!g.hintUntil && !g.won) { const o = this.objective(); if (notice.textContent !== o) notice.textContent = o; notice.hidden = false; }
     if (st.won && !g.won) this.finish();
     this.applyGates();
@@ -8430,7 +8504,7 @@ const saf = {
   },
   stop() { this.an = []; this.D = []; ride.on = null; TH = null; this.ui(); },
   label() { const n = SA_ALBUM.filter(k => this.album[k]).length, K = this.K(); return "📸 " + n + "/" + SA_ALBUM.length + (K ? " · " + K.icon + " " + K.name : this.faced ? " · ⚠️ " + this.faced : ""); },
-  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "roll", "superjump", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
   ui() {
     const on = game.on && game.mode === "safari", rb = document.getElementById("rideBtn"), pb = document.getElementById("photoBtn");
     if (!rb) return;
@@ -8637,7 +8711,7 @@ const saf = {
         for (let j = 0; j < 3; j++) { const hx = d.x - d.dir * j * 46; if (Math.abs(hx - g.x) < 44 && g.y < 40) { if (K && K.brave) { if (!d.braveAsked) { d.braveAsked = 1; this.scare(hx, 0, 200, "brave"); } } else this.hurt(g, hx, "The hyenas caught up and bowled you over! Ride a fast or brave animal, or scare them off.", true); break; } }
       } else if (d.k === "vulture") {
         const top = g.y + (K ? this.seat() : 0) + 70;
-        if (d.st === "swoop" && dx < 60 && Math.abs(d.y - top) < 75 && state.name !== "slide") this.hurt(g, d.x, "Flap flap! A vulture swooped and knocked you over. Swipe down to duck next time!", true);
+        if (d.st === "swoop" && dx < 60 && Math.abs(d.y - top) < 75 && !isLow()) this.hurt(g, d.x, "Flap flap! A vulture swooped and knocked you over. Swipe down to duck next time!", true);
       } else if (d.k === "stampede") {
         if (K && K.firm) { if (dx < 1300 && !d.firmSaid) { d.firmSaid = 1; game.say("The herd runs right around your " + K.name + "!", 2400); } continue; }
         for (let j = 0; j < (d.n || 8); j++) { const bx = d.x - d.dir * j * 64; if (Math.abs(bx - g.x) < 46 && g.y < 52) { this.hurt(g, bx, "Whoa! The stampede tumbled you over! Jump them, or get up on the rocks.", true); break; } }
@@ -9144,7 +9218,7 @@ const MZ_ROOMS = [
     plats: [[420, 80, 62, "crate"], [960, 170, 95, "pipe"]], mud: [[540, 120]], vents: [], streams: [], rats: [[1050, 1210, 0.7]],
     gems: [[300, 40], [1045, 190], [640, 40], [1180, 40]] },
   { name: "Muddy Tunnels", len: 1600, map: [1, 1],
-    say: "Muddy Tunnels! Sticky mud slows you down. Hop along the pipes to stay clean, or slide through the mud.",
+    say: "Muddy Tunnels! Sticky mud slows you down. Hop along the pipes to stay clean, or roll through the mud.",
     doors: [{ x: 110, k: "tunnel", to: [0, 0] }, { x: 1490, k: "tunnel", to: [3, 0] }, { x: 830, k: "grate", to: [4, 0] }],
     plats: [[300, 190, 90, "pipe"], [1060, 200, 100, "pipe"], [640, 70, 60, "crate"]], mud: [[250, 160], [470, 140], [950, 170], [1240, 150]], vents: [], streams: [],
     rats: [[1180, 1400, 0.9]], gems: [[395, 190], [1160, 200], [560, 40], [1330, 40], [720, 160]] },
@@ -9159,7 +9233,7 @@ const MZ_ROOMS = [
     plats: [[540, 150, 90, "ledge"], [960, 90, 70, "crate"]], mud: [[800, 110]], vents: [], streams: [],
     rats: [[330, 620, 1.1], [680, 940, 0.8], [380, 880, 0.6]], gems: [[615, 180], [300, 40], [740, 40], [1110, 40], [1170, 40], [1230, 40]], mole: 1200 },
   { name: "Drain River", len: 1700, map: [1, 2],
-    say: "Drain River! The rainwater drains push you backwards, so run hard or slide. Watch out for drain pipes that gush water!",
+    say: "Drain River! The rainwater drains push you backwards, so run hard or roll. Watch out for drain pipes that gush water!",
     doors: [{ x: 110, k: "ladder", to: [1, 2] }, { x: 1600, k: "pipe", to: [5, 0] }],
     plats: [[560, 120, 85, "pipe"], [800, 180, 100, "ledge"]], mud: [], vents: [[420, "gush", 0.5], [1150, "gush", 2.2], [1330, "gush", 3.6]], streams: [[250, 520, -1], [1000, 460, -1]], rats: [],
     gems: [[620, 175], [300, 40], [1200, 40], [1450, 40]], gear: [890, 100] },
@@ -9251,7 +9325,7 @@ const maze = {
     const b = document.getElementById("mzBtn"); if (b) b.hidden = true; this.btnKey = "";
   },
   label() { return "⚙️" + Object.keys(this.gears).length + "/3 💎" + Object.keys(this.got).length; },
-  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "roll", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
   gearList() { const l = []; MZ_ROOMS.forEach((q, i) => { if (q.gear) l.push({ x: this.base(i) + q.gear[0], y: q.gear[1], room: i, n: l.length }); }); return l; },
   // ----- camera: keep the view inside the room you are in -----
   camFor(g, viewW) {
@@ -9308,7 +9382,7 @@ const maze = {
     // drain water pushes you along
     if (g.y < 6) for (const [x, w, dir] of q.streams) if (g.x > r.a + x && g.x < r.a + x + w) {
       g.x += dir * 115 * dt;
-      if (!this.hinted.stream) { this.hinted.stream = 1; game.say("Whoa! The drain water is pushing you back. Run hard, or slide through it!", 3000); }
+      if (!this.hinted.stream) { this.hinted.stream = 1; game.say("Whoa! The drain water is pushing you back. Run hard, or roll through it!", 3000); }
       if (Math.random() < dt * 4) particles.push({ x: (g.x - g.cam) * S(), y: groundY() - 4, vx: dir * 80, vy: -40 - Math.random() * 40, life: 0.5, size: 3, kind: "dust", color: "rgba(140,200,240,.9)" });
     }
     if (now > this.hurtUntil) {
@@ -10905,7 +10979,7 @@ const sky = {
   },
   stop() { this.C = []; this.D = []; this.stars = []; TH = null; },
   label() { return "⭐ " + Object.keys(this.got).length + "/" + this.stars.length; },
-  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "roll", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
   bodyH(h) { return Math.min(150, tagH(h) * 0.78); },
   // ----- moving clouds carry whoever stands on them (called before the physics step) -----
   carry(g, now) {
@@ -10963,7 +11037,7 @@ const sky = {
   },
   // ----- getting bumped: birds, bugs and plane wind only push you, poop only makes you go "Eww!" -----
   hits(g, now) {
-    const sl = state.name === "slide", bh = sl ? 58 : this.bodyH(hero), x0 = g.x, y0 = g.y;
+    const sl = isLow(), bh = sl ? 58 : this.bodyH(hero), x0 = g.x, y0 = g.y;
     const touch = (x, y, r) => Math.abs(x - x0) < 22 + r && y + r > y0 && y - r < y0 + bh;
     for (const d of this.D) {
       if (d.st === "flee" || d.gone) continue;
@@ -11780,7 +11854,7 @@ const CQ_HINT = {
   beetle: "A Roly-Poly bug! Jump on it to make it dizzy. It giggles and trots off.",
   hopper: "Hoppy frog! Time your jump and land on top when it comes down.",
   spiky: "Prickles the hedgehog is too spiky to jump on. Jump over, or use your power!",
-  bee: "Buzzy bee! Jump on it, or duck under it with a slide.",
+  bee: "Buzzy bee! Jump on it, or duck under it with a roll.",
   warp: "A warp pipe with a ⬇ sign! Stand on it and swipe down to go inside.",
   spring: "A spring pad! Land on it to bounce up high.",
   mover: "Hop onto the moving platform and ride it across.",
@@ -11940,7 +12014,7 @@ const cq = {
   },
   stop() { this.on = false; this.B = []; this.coins = []; this.E = []; this.pits = []; this.solids = []; this.movers = []; this.springs = []; this.pipes = []; this.room = null; this.pole = null; TH = null; },
   label() { return "Coins " + this.tc + " · W" + (this.world + 1); },
-  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
+  relabel() { if (game.on && !["fusion", "roar", "dance", "flip", "roll", "chomp"].includes(state.name)) actionEl.textContent = game.label(); },
   inPit(x) { return this.pits.some(p => x > p.x + 8 && x < p.x + p.w - 8); },
   inRoom(x) { return !!this.room && x > this.room.x - 80; },
   advance() { if (this.cleared) this.world = (this.world + 1) % CQ_WORLDS.length; },
@@ -11974,7 +12048,7 @@ const cq = {
       if (sp && g.vy <= 0) { g.vy = now < this.springUntil ? 1050 : 900; g.ground = false; g.jumps = 1; sp.sq = now; this.sfx.spring(); this.hint("spring"); }
       if (st.mover) this.hint("mover");
       if (st.pipe === "warp") this.hint("warp");
-      if ((st.pipe === "warp" || st.pipe === "exit") && (joyL.y > 0.6 || (state.name === "slide" && now - state.since < 300))) this.startWarp(g, st, now);
+      if ((st.pipe === "warp" || st.pipe === "exit") && (joyL.y > 0.6 || (isLow() && now - state.since < 300))) this.startWarp(g, st, now);
     }
     // checkpoints
     if (g.ground && !this.inRoom(g.x)) for (const x of this.cps) if (g.x > x && x > this.myCp) { this.myCp = x; if (x > 80) { this.sfx.flag(); game.say("Checkpoint flag! If you fall, you'll float back here.", 2200); } }
@@ -12591,7 +12665,7 @@ const net = {
   },
   myPacket(now) {
     const m = { t: "me", id: this.myId, h: hero, x: Math.round(game.x), y: Math.round(game.y), f: game.face, vx: Math.round(speed),
-      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, tr: mvfx.packet(now), rv: road.packet(now), sc: score, dv: bell.dev, P: [] };
+      s: state.name, e: Math.round(now - state.since), pw: state.power || null, d: state.dir || 1, nf: niaForm, k: this.talking ? 1 : 0, tb: tornadoUntil > now ? (boostId === "tornado" ? 2 : boostId === "sprint" ? 3 : 1) : 0, ft: game.farts || 0, fb: game.bigFart ? 1 : 0, rd: ride.on && ride.on !== "bot" ? ride.on : 0, tr: mvfx.packet(now), rv: road.packet(now), sc: score, dv: bell.dev, bl: state.ball2 && SPIN[state.name] ? [+state.ball2.a.toFixed(2), +state.ball2.q.toFixed(2), state.ball2.touch ? 1 : 0] : 0, P: [] };
     for (const k of POSE_KEYS) m.P.push(Math.round(pose[k] * 100) / 100);
     return m;
   },
@@ -12720,6 +12794,7 @@ const net = {
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
     f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; f.rv = Array.isArray(m.rv) ? m.rv : 0; f.sc = m.sc || 0; mvfx.fromPacket(f, m.tr, now);
     if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, flex: f.st.flex, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 }, m.pw === "floydcrack" && m.s === "fusion" && m.e < 1500 && crackGround.make(now - m.e, m.x, m.f);   // a friend's crack opens here too
+    if (Array.isArray(m.bl) && SPIN[m.s]) f.st.ball2 = { a: +m.bl[0] || 0, q: +m.bl[1] || 0, touch: m.bl[2] ? (f.st.ball2 && f.st.ball2.touch) || now : 0 };
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
   drawFriends(now, dt, riders) {
@@ -12732,6 +12807,7 @@ const net = {
       if (seat) { f.x = seat.x; f.y = seat.y; f.face = seat.face; }
       else if (Math.abs(f.tx - f.x) > 900) { f.x = f.tx; f.y = f.ty; }   // went through a maze tunnel: jump straight there
       else { f.x += (f.tx - f.x) * k; f.y += (f.ty - f.y) * k; }
+      if (f.P && !(SPIN[f.st.name] && f.st.ball2 && !f.st.ball2.touch)) f.pose.rot += Math.PI * 2 * Math.round((f.P[0] - f.pose.rot) / (Math.PI * 2));   // a finished turn never spins back
       if (f.P) POSE_KEYS.forEach((key, i) => { f.pose[key] = (key === "mouth" || key === "eyes") ? f.P[i] : f.pose[key] + (f.P[i] - f.pose[key]) * k; });
       const sx = (f.x - game.cam) * S();
       if (sx < -200 - 160 * S() || sx > W + 200 + 160 * S()) return;
@@ -12739,7 +12815,7 @@ const net = {
       const keep = { hero, niaForm, tornadoUntil, boostId, gx: game.x, speed, st: Object.assign({}, state), po: Object.assign({}, pose) };
       try { netDrawing = true; friendOnAnimal = saf.owns(f.rd) || game.mode === "road";
         hero = f.hero; niaForm = f.nf == null ? -1 : f.nf; game.x = f.x; speed = f.vx; tornadoUntil = f.tb ? now + 100 : 0; boostId = f.tb === 2 ? "tornado" : f.tb === 3 ? "sprint" : null;
-        swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y;
+        swapState(state, f.st); Object.assign(pose, f.pose); pose.y = f.y + rollDip();
         onDinoBack = !!seat && !saf.owns(f.rd);
         const fm = f.mv ? mvfx.look(f.mv, now, f.hero) : null; mvfx.bend(fm);   // climbing in or on, like on their phone
         mvfx.draw(fm, f.hero, f.face, () => {
@@ -13724,6 +13800,7 @@ function drawFrame(now) {
   const p = targetPose(now, dt);
   lerpPose(p, dt);
   if (game.on && game.mode !== "simon") pose.y = game.y + (game.mode === "safari" ? saf.seat() : 0);
+  if (SPIN[state.name]) pose.y = (game.on && game.mode !== "simon" ? pose.y : p.y) + rollDip();
   const myMv = game.on && mvfx.me ? mvfx.look(mvfx.me, now, hero) : null;
   mvfx.bend(myMv);
   if (game.on && !myMv && now - (game.vineAt || 0) < 150) mvfx.bend({ pose: "climb", cyc: now / 1000 * Math.PI * 4 });   // hand over hand up a vine
