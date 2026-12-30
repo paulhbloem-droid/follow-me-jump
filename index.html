@@ -1683,7 +1683,7 @@ function shade(hex, amt) {
 }
 
 // ---------- Floyd: blocky white toy ninja ----------
-const FLOYD_PAL = { cloth: "#f8f8fb", shade: "#d9dce6", line: "#2b2a33", face: "#f2c48c", sash: "#e2ad1f", glove: "#3a3540", emblem: "#e2ad1f", gold: "#f0c030", goldDark: "#a8780e", hair: "#f4ecd8", eye: "#2fae58" };
+const FLOYD_PAL = { cloth: "#f8f8fb", shade: "#d9dce6", line: "#2b2a33", face: "#f2c48c", sash: "#e2ad1f", glove: "#3a3540", emblem: "#e2ad1f", gold: "#f0c030", goldDark: "#a8780e", hair: "#5c3a20", eye: "#2fae58" };
 const NIA_WATER = { cloth: "rgba(110,205,255,.6)", shade: "rgba(60,160,235,.6)", line: "rgba(30,110,200,.8)", face: "rgba(160,230,255,.7)", sash: "rgba(40,130,220,.6)", glove: "rgba(40,130,220,.7)", emblem: "#ffffff", hair: "rgba(60,160,235,.65)" };
 const NIA_PAL = { cloth: "#2bb3c9", shade: "#1d8597", line: "#16283f", face: "#c98e5c", sash: "#15151b", glove: "#16283f", emblem: "#bff4ff", hair: "#2a1a14" };
 let floyd = FLOYD_PAL;
@@ -1821,7 +1821,7 @@ function waterPower(cx, cy, el) {
 }
 // ---------- Floyd, detailed cartoon hero ----------
 const HF_FLOYD = { line: "#3b3548", gi: "#fbfbfd", giShade: "#d6d9e3", skin: "#f1c493", skinShade: "#d9a273",
-  hair: "#fbf4e2", hairShade: "#e2d3ae", eye: "#2fae58", glove: "#2e2a33", boot: "#34303a",
+  hair: "#6b4426", hairShade: "#3f2614", eye: "#2fae58", glove: "#2e2a33", boot: "#34303a",
   armor: true, trim: "#c9961a", glow: "255,215,90", nia: false };
 const HF_NIA = { line: "#1c2836", gi: "#2cb9c6", giShade: "#1f8d9c", skin: "#f3cdb0", skinShade: "#dba889",
   hair: "#4a2a1c", hairShade: "#2c170e", eye: "#2f86d6", glove: "#1c2836", boot: "#1c2836",
@@ -1961,24 +1961,27 @@ function niaTint(img, q, col) {
   const g = c.getContext("2d"); g.drawImage(img, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]);
   g.globalCompositeOperation = "source-atop"; g.fillStyle = col; g.fillRect(0, 0, q[2], q[3]); return c;
 }
-function niaPonytail(x, y, flow, hb, wd, water, plait) {
+function niaPonytail(x, y, flow, F, wd, water, plait) {
   // long, full, wavy ponytail made of fine strands with a braid through it: swings with movement, bounces as she rises and lands, ripples in the breeze
   const N = 34, sp = 5 + 7 * flow;
   ctx.lineCap = "round";
   const curve = (u, r, W) => {   // the four points of one strand's curve
     const lag = r * 0.5, f = 0.68 + r * 0.32, w = u * W;
-    const sw = Math.sin(time * sp - lag) * (2 + 4 * flow) + Math.sin(time * 9.5 - lag) * wd * 3 + hb * 9;
-    const sw2 = Math.sin(time * sp - 1.2 - lag) * (3 + 6 * flow) + Math.sin(time * 9.5 - 1.4 - lag) * wd * 5 + hb * 18;
+    const sw = Math.sin(time * sp - lag) * (2 + 4 * flow) + Math.sin(time * 9.5 - lag) * wd * 3;
+    const sw2 = Math.sin(time * sp - 1.2 - lag) * (3 + 6 * flow) + Math.sin(time * 9.5 - 1.4 - lag) * wd * 5;
     return [x, y + u * 4, x - 15 - 9 * flow + w * 0.3, y - 9 + w * 0.6 + sw * 0.3, x - 24 - 20 * flow + w * (1 - 0.6 * flow), y + 22 - 12 * flow + w * 0.8 * flow + sw,
       x - 9 - 48 * flow * f - 3 * (1 - f) + w * 0.12, y + 66 * f - flow * 48 * f + sw2 * f + w * 0.12 * flow];
   };
+  // the whole tail swings on springs; every strand follows, some a little more than others
+  const q = curve(0, 0.5, 18), rest = [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]], D = springy(F, "pony", rest, { root: 25, tip: 10, damp: 0.19 }).map((p, i) => [p[0] - rest[i][0], p[1] - rest[i][1]]);
+  const swing = (c, r) => { for (let i = 1; i < 4; i++) { const k = 0.8 + 0.4 * r; c[i * 2] += D[i][0] * k; c[i * 2 + 1] += D[i][1] * k; } return c; };
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
-    const c = curve(i / (N - 1) - 0.5, ((i * 37) % 17) / 17, 18);
+    const c = swing(curve(i / (N - 1) - 0.5, ((i * 37) % 17) / 17, 18), ((i * 37) % 17) / 17);
     ctx.strokeStyle = water ? (i % 3 ? "rgba(70,170,235,.55)" : "rgba(170,230,255,.7)") : pass ? ["#5a301a", "#6e3f25", "#44220f", "#83512f"][(i * 7) % 4] : "#2a140b";
     ctx.lineWidth = pass ? 0.8 : 2;
     ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.bezierCurveTo(c[2], c[3], c[4], c[5], c[6], c[7]); ctx.stroke();
   }
-  const c = curve(0.12, 0.75, 18), at = t => { const m = 1 - t, a = m * m * m, b = 3 * m * m * t, d = 3 * m * t * t, e = t * t * t; return [a * c[0] + b * c[2] + d * c[4] + e * c[6], a * c[1] + b * c[3] + d * c[5] + e * c[7]]; };
+  const c = swing(curve(0.12, 0.75, 18), 0.5), at = t => { const m = 1 - t, a = m * m * m, b = 3 * m * m * t, d = 3 * m * t * t, e = t * t * t; return [a * c[0] + b * c[2] + d * c[4] + e * c[6], a * c[1] + b * c[3] + d * c[5] + e * c[7]]; };
   let far = 0, px = at(0.04), n = 0;
   for (let k = 2; k <= 60 && n < 15; k++) {   // braid links at even steps along the curve, getting smaller toward the tip
     const p = at(k / 62), d = Math.hypot(p[0] - px[0], p[1] - px[1]), z = 0.95 - 0.5 * k / 60;
@@ -2031,7 +2034,7 @@ function drawNia(now, gx, gy, s, elp) {
   const legDraw = (l, far) => { at(l.fx, HIP + l.fy, l.fa, "foot", far); at(l.kx, HIP + l.ky, -l.b, "shin", far); at(l.x, HIP, -l.a, "thigh", far); };
 
   bend(F.tb);
-  ctx.save(); headAt(); niaPonytail(-7.5, -7, flowH, HB, WD, water, () => part("plait")); ctx.restore();
+  ctx.save(); headAt(); niaPonytail(-7.5, -7, flowH, F, WD, water, () => part("plait")); ctx.restore();
   // two swords crossed in an X on her back, grips over her shoulders
   const k = 1.16 - 0.4 * bc;
   for (const d of [1, -1]) {
@@ -2041,9 +2044,9 @@ function drawNia(now, gx, gy, s, elp) {
   arm(7.3 + tw, -101.8, pose.armB + rest * 0.3, F.eB, true);
   ctx.restore();
   // tunic: flared panels that part as her legs move, so she can run, kick and sit in it
-  const hi = Math.max(lF.a, lB.a), lo = Math.min(lF.a, lB.a), sway = Math.sin(time * (5 + 6 * flowH)) * (0.02 + 0.05 * flowH) + HB * 0.12;
+  const hi = Math.max(lF.a, lB.a), lo = Math.min(lF.a, lB.a), sway = Math.sin(time * (5 + 6 * flowH)) * (0.02 + 0.05 * flowH);
   const fA = Math.max(0.1, Math.min(1.35, hi * 0.92)) + sway, low = lo > 0.95, bA = Math.max(-1.25, low ? lo * 0.92 : Math.min(0.1, lo * 0.92)) - 0.08 - 0.22 * flow + sway;
-  const panel = (x, a, far) => { ctx.save(); ctx.translate(x, HIP - 3); ctx.rotate(-a); ctx.scale(0.86, 1.16); part("panel", far); ctx.restore(); };
+  const panel = (x, a, far) => { a = Math.max(a - 0.12, swingAng(F, "tunic" + x, x, HIP - 3, a, 30, far ? 13 : 12, 0.42)); ctx.save(); ctx.translate(x, HIP - 3); ctx.rotate(-a); ctx.scale(0.86, 1.16); part("panel", far); ctx.restore(); };
   legDraw(lB, true);
   panel(3.5, bA * 0.8 + 0.05, true); panel(5, fA * 0.85, true);
   bend(F.tb); ctx.translate(0, WAIST); part("torso"); ctx.restore();
@@ -2055,15 +2058,13 @@ function drawNia(now, gx, gy, s, elp) {
   { const q = NIA_PARTS.pelvis, top = 7.2 / q[7]; if (water) ctx.drawImage(N.wet.pelvis, 0, 0, q[2], q[3] * top, q[4], q[5], q[6], q[7] * top); else ctx.drawImage(N.img, q[0], q[1], q[2], q[3] * top, q[4], q[5], q[6], q[7] * top); }
   ctx.restore();
   // long sash tails from the knot
-  const bw = Math.sin(time * (6 + 6 * flowH)) * (1.5 + 3 * flowH) + HB * 3, dk = hero === "niablack";
+  const bw = Math.sin(time * (6 + 6 * flowH)) * (1.5 + 3 * flowH), dk = hero === "niablack";
   if (!low) for (const [x, l, z] of [[7, 22, -0.7], [5, 28, 1]]) {   // tucked away when she sits low, as in the kart
-    const y = HIP - 4, ex = x + 1 - 13 * flow + bw * z, g = ctx.createLinearGradient(x - 2, 0, x + 4, 0);
-    if (water) ctx.fillStyle = "rgba(150,220,250,.7)"; else { g.addColorStop(0, dk ? "#8a5f1c" : "#a9bdb8"); g.addColorStop(0.5, dk ? "#d2a044" : "#eef6f2"); g.addColorStop(1, dk ? "#9a6c24" : "#b9cbc6"); ctx.fillStyle = g; }
-    ctx.beginPath(); ctx.moveTo(x - 1.3, y); ctx.quadraticCurveTo(x - 1.6 - 5 * flow, y + l * 0.55, ex - 2.4, y + l); ctx.lineTo(ex + 0.4, y + l - 2.2); ctx.lineTo(ex + 2.6, y + l + 0.6); ctx.quadraticCurveTo(x + 3 - 4 * flow, y + l * 0.55, x + 1.5, y); ctx.fill();
+    const y = HIP - 4; swingCloth(F, "sash" + z, [[x, y], [x - 4.5 * flow, y + l * 0.55], [x + 1 - 13 * flow + bw * z, y + l]], 1.4, 2.5, water ? ["rgba(150,220,250,.7)", "rgba(150,220,250,.7)", "rgba(190,235,255,.7)"] : dk ? ["#8a5f1c", "#d2a044", "#e2b65c"] : ["#a9bdb8", "#eef6f2", "#ffffff"], { root: 26, tip: 11 + z, damp: 0.18 });
   }
   bend(F.tb);
   const b = blinkNow();
-  ctx.save(); headAt(); part(b ? "headBlink" : pose.mouth === 2 || pose.mouth === 1 && net.talking ? "headOpen" : "head"); ctx.restore();
+  ctx.save(); headAt(); const hd = b ? "headBlink" : pose.mouth === 2 || pose.mouth === 1 && net.talking ? "headOpen" : "head"; if (water) part(hd); else springHead({ F }, () => part(hd), NIA_PARTS[hd], N.img, -6, 0.55); ctx.restore();
   arm(-7.2 - tw, -101.4, pose.armF - rest * 0.42, F.eF, false);
   ctx.restore();
   ctx.restore();
@@ -2074,7 +2075,7 @@ function drawNia(now, gx, gy, s, elp) {
 // jointed here like Nia's. A picture is fetched only when its hero is picked or first seen, to save memory on tablets; until it arrives
 // (or if it can't be fetched) the hero is drawn the old way.
 const REAL_PARTS = {
-  /*ART floyd*/ floyd: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,264,289,-17,-21,31,34],"headBlink":[512,2,264,289,-17,-21,31,34],"thigh":[2,335,108,264,-9,-8,18,44],"farm":[113,335,91,238,-6,-6,13,34],"shin":[207,335,96,222,-8,-6,16,37],"uarm":[306,335,108,204,-9,-9,18,34],"pelvis":[417,335,204,138,-17,-7,34,23],"foot":[624,335,137,72,-7,-5,21,11],"item":[2,602,576,60,-48,-5,96,10]},
+  /*ART floyd*/ floyd: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,247,264,-14,-18,29,31],"headBlink":[495,2,247,264,-14,-18,29,31],"thigh":[745,2,108,264,-9,-8,18,44],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"foot":[513,335,137,72,-7,-5,21,11],"item":[2,576,576,60,-48,-5,96,10]},
   /*ART kenji*/ kenji: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,221,238,-13,-15,26,28],"headBlink":[580,2,221,238,-13,-15,26,28],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"item":[2,576,438,90,-21,-6,73,15],"foot":[443,576,137,72,-7,-5,21,11]},
   /*ART juniper*/ juniper: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,238,255,-13,-17,28,30],"headBlink":[597,2,238,255,-13,-17,28,30],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"item":[2,576,588,120,-49,-11,98,20],"bend":[2,699,414,84,-64,-7,69,14],"foot":[419,699,137,72,-7,-5,21,11]},
   /*ART rover*/ rover: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,281,255,-12,-16,33,30],"headBlink":[2,335,281,255,-12,-16,33,30],"headOpen":[286,335,281,255,-12,-16,33,30],"farm":[570,335,91,238,-6,-6,13,34],"shin":[664,335,96,222,-8,-6,16,37],"uarm":[2,593,108,204,-9,-9,18,34],"item":[113,593,90,150,-9,-5,15,25],"pelvis":[206,593,204,138,-17,-7,34,23],"foot":[413,593,137,72,-7,-5,21,11],"bend":[553,593,222,60,-32,-5,37,10]},
@@ -2103,35 +2104,79 @@ function realPart(N, id, n, far) {
   const q = REAL_PARTS[id][n];
   if (far && N.far[n]) ctx.drawImage(N.far[n], q[4], q[5], q[6], q[7]); else ctx.drawImage(N.img, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]);
 }
-function realBend(N, id, n, x, y, angs, step, x0) {
+// ---------- bouncy hair: every braid, ponytail, tail and floppy ear is a row of springy points that lag behind the body, swing past and settle ----------
+// rest: where the points would hang if nothing moved, in the coordinates being drawn in now. They swing in the world, so running, jumping,
+// landing, turning round and riding all throw them about. Longer hair is looser at the tip. Kept per hero in state.flex, so friends' hair swings too.
+function springy(F, key, rest, o) {
+  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c, u = DPR * S(), cam = (game.on ? game.cam : worldX / S()) * u, n = rest.length; if (Math.abs(det) < 1e-6) return rest;
+  const R = rest.map(([x, y]) => [(m.a * x + m.c * y + m.e + cam) / u, (m.b * x + m.d * y + m.f) / u]), all = F.springs || (F.springs = {});
+  let H = all[key]; const moved = H ? Math.hypot(R[0][0] - H.R[0][0], R[0][1] - H.R[0][1]) : 0, gap = H ? time - H.at : 0;
+  if (!H || H.p.length !== n || gap > 0.25 || gap < 0 || moved > 90) H = all[key] = { at: time, R, p: R.map(q => q.slice()), v: R.map(() => [0, 0]) };   // just appeared, or jumped to somewhere else
+  let P = H.p;
+  if (gap > 0 && H.at !== time) {
+    const k = Math.ceil(gap * 120), h = gap / k, vx = (R[0][0] - H.R[0][0]) / gap, vy = (R[0][1] - H.R[0][1]) / gap, len = R.map((q, i) => i ? Math.hypot(q[0] - R[i - 1][0], q[1] - R[i - 1][1]) : 0);
+    // a gentle breeze, felt most when standing still: it ripples from the root to the tip and comes and goes
+    const still = Math.max(0.15, 1 - Math.hypot(vx, vy) / 90) * (o.wind == null ? 1 : o.wind) * len.reduce((a, b) => a + b, 0) * 0.17, air = 0.65 + 0.35 * Math.sin(time * 0.55 + R[0][0] * 0.002);
+    const wind = R.map((q, i) => { const u = n > 1 ? i / (n - 1) : 1, ph = i * 3 / n; return -still * air * u * (0.35 + Math.sin(time * 1.9 - ph) * 0.8 + Math.sin(time * 3.1 - ph * 1.6 + 1) * 0.35); });
+    for (let j = 1; j <= k; j++) for (let i = 0; i < n; i++) {
+      const a = j / k, tx = H.R[i][0] + (R[i][0] - H.R[i][0]) * a, ty = H.R[i][1] + (R[i][1] - H.R[i][1]) * a, p = P[i], v = H.v[i]; if (!i) { p[0] = tx; p[1] = ty; v[0] = vx; v[1] = vy; continue; }
+      const w = o.root + (o.tip - o.root) * i / (n - 1), c = 2 * o.damp * w;
+      v[0] += (w * w * (tx + wind[i] - p[0]) - c * (v[0] - vx * 0.94)) * h; v[1] += (w * w * (ty - p[1]) - c * (v[1] - vy * 0.9)) * h; p[0] += v[0] * h; p[1] += v[1] * h;
+      if (!o.free) { const q = P[i - 1], dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy) || 1e-3, L = Math.max(len[i] * 0.88, Math.min(len[i] * 1.1, d)); if (L !== d) { const nx = q[0] + dx / d * L, ny = q[1] + dy / d * L; v[0] += (nx - p[0]) / h * 0.35; v[1] += (ny - p[1]) / h * 0.35; p[0] = nx; p[1] = ny; } }   // hair stretches only a little
+    }
+    H.at = time; H.R = R;
+  } else if (moved > 0.01) { const dx = R[0][0] - H.R[0][0], dy = R[0][1] - H.R[0][1]; P = P.map(p => [p[0] + dx, p[1] + dy]); }   // drawn twice in one frame, such as a shadow clone
+  const snug = 1 - 0.6 * (F.bc || 0);   // tucked in for ball spins
+  return P.map((p, i) => { const X = p[0] * u - cam - m.e, Y = p[1] * u - m.f; return [rest[i][0] + ((m.d * X - m.c * Y) / det - rest[i][0]) * snug, rest[i][1] + ((m.a * Y - m.b * X) / det - rest[i][1]) * snug]; });
+}
+function springBend(o, key, id, x, y, angs, step, x0, k) {   // a braid or tail that hangs along these angles, but springy
+  const rest = [[x, y]]; angs.forEach((a, i) => rest.push([rest[i][0] + Math.cos(a) * step, rest[i][1] + Math.sin(a) * step]));
+  const p = springy(o.F, key, rest, k), A = [];
+  for (let i = 0; i < angs.length; i++) { let a = Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]); if (i) { while (a - A[i - 1] > Math.PI) a -= 2 * Math.PI; while (a - A[i - 1] < -Math.PI) a += 2 * Math.PI; } A.push(a); }
+  return realBend(o.N, id, "bend", x, y, A, step, x0, p);
+}
+const springEar = (o, key, a) => { const p = springy(o.F, key, [[0, 0], [-Math.sin(a) * 17, Math.cos(a) * 17]], { root: 13, tip: 13, damp: 0.17 }); return Math.atan2(-(p[1][0] - p[0][0]), p[1][1] - p[0][1]); };
+// the hair on top of the head (or ear tufts): the picture above y0 is drawn in thin slices that lean, lift and squash with a springy point on the crown
+function springHead(o, part, q, img, y0, amt) {
+  const top = q[5], p = springy(o.F, "crown", [[0, y0], [0, top]], { root: 19, tip: 19, damp: 0.16, free: 1 })[1], lim = v => Math.max(-3.4, Math.min(3.4, v * amt)), dx = lim(p[0]), dy = lim(p[1] - top);
+  if (Math.abs(dx) + Math.abs(dy) < 0.06) { part(); return; }
+  const k = q[3] / q[7], h = y0 - top, n = 9, Y = v => y0 - h * v + dy * v * v;
+  for (let i = n - 1; i >= 0; i--) { const a = i / n, b = (i + 1) / n, v = (a + b) / 2, ov = i ? 1.5 : 0; ctx.drawImage(img, q[0], q[1] + h * (1 - b) * k, q[2], h / n * k + ov, q[4] + dx * v * v, Y(b), q[6], Y(a) - Y(b) + ov / k); }
+  ctx.drawImage(img, q[0], q[1] + h * k, q[2], q[3] - h * k, q[4], y0, q[6], q[7] - h);
+}
+function realBend(N, id, n, x, y, angs, step, x0, P) {
   // a straight tail or braid (lying along -x in the picture) bent along a chain of angles, drawn in thin strips from the tip up
   const q = REAL_PARTS[id][n], k = q[2] / q[6], pts = [[x, y]];
-  angs.forEach((a, i) => pts.push([pts[i][0] + Math.cos(a) * step, pts[i][1] + Math.sin(a) * step]));
+  if (P) pts.splice(0, 1, ...P); else angs.forEach((a, i) => pts.push([pts[i][0] + Math.cos(a) * step, pts[i][1] + Math.sin(a) * step]));
   for (let j = angs.length * 2 - 1; j >= 0; j--) {
     const i = j >> 1, f = (j & 1) * 0.5, p = pts[i], r = pts[i + 1], nx = angs[Math.min(angs.length - 1, i + 1)], h = step / 2;
     const a = Math.max(q[4], x0 - (j + 1) * h - 0.9), b = Math.min(q[4] + q[6], x0 - j * h + (j ? 0.5 : 6)); if (b <= a) continue;
-    ctx.save(); ctx.translate(p[0] + (r[0] - p[0]) * f, p[1] + (r[1] - p[1]) * f); ctx.rotate(angs[i] + (nx - angs[i]) * f - Math.PI); ctx.translate(-(x0 - j * h), 0);
+    ctx.save(); ctx.translate(p[0] + (r[0] - p[0]) * f, p[1] + (r[1] - p[1]) * f); ctx.rotate(angs[i] + (nx - angs[i]) * f - Math.PI); if (P) ctx.scale(Math.hypot(r[0] - p[0], r[1] - p[1]) / step, 1); ctx.translate(-(x0 - j * h), 0);
     ctx.drawImage(N.img, q[0] + (a - q[4]) * k, q[1], (b - a) * k, q[3], a, q[5], b - a, q[7]); ctx.restore();
   }
   return pts;
 }
-function realCloth(p, w0, w1, dark, mid, light) {
-  // a soft strip of cloth along a curve [from, bend, to], shaded so it looks rounded
-  const [a, b, c] = p, d = Math.atan2(c[1] - a[1], c[0] - a[0]), nx = -Math.sin(d), ny = Math.cos(d);
-  const g = ctx.createLinearGradient(b[0] - nx * w1, b[1] - ny * w1, b[0] + nx * w1, b[1] + ny * w1); g.addColorStop(0, dark); g.addColorStop(0.45, mid); g.addColorStop(0.7, light); g.addColorStop(1, dark);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0] - nx * w0, a[1] - ny * w0); ctx.quadraticCurveTo(b[0] - nx * w1, b[1] - ny * w1, c[0] - nx * w1, c[1] - ny * w1);
-  ctx.lineTo(c[0] + nx * w1 * 0.8 + Math.cos(d) * 3, c[1] + ny * w1 * 0.8 + Math.sin(d) * 3); ctx.quadraticCurveTo(b[0] + nx * w1, b[1] + ny * w1, a[0] + nx * w0, a[1] + ny * w0); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0] + nx, b[1] + ny, c[0], c[1]); ctx.stroke();
+// loose clothing swings on the same springs as the hair. swingAng: something stiff hanging from (x, y) at angle a (0 = straight down, forwards is plus), L long
+const swingAng = (F, key, x, y, a, L, w, lim) => { const p = springy(F, key, [[x, y], [x + Math.sin(a) * L, y + Math.cos(a) * L]], { root: w, tip: w, damp: 0.16 }), b = Math.atan2(p[1][0] - p[0][0], p[1][1] - p[0][1]); let d = b - a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + Math.max(-lim, Math.min(lim, d)); };
+// a strip of cloth hanging along the curve [from, bend, to]; returns where its end is
+function swingCloth(F, key, [a, b, c], w0, w1, col, k) {
+  const n = 5, rest = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), u = 1 - t; rest.push([u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]]); }
+  const p = springy(F, key, rest, k), N = p.map((q, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [-(B[1] - A[1]) / l, (B[0] - A[0]) / l]; }), W = i => w0 + (w1 - w0) * i / (n - 1);
+  const side = m => p.map((q, i) => [q[0] + N[i][0] * W(i) * m, q[1] + N[i][1] * W(i) * m]), line = (P, on) => { if (on) ctx.lineTo(P[0][0], P[0][1]); else ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(P[i][0], P[i][1], i === n - 2 ? P[n - 1][0] : (P[i][0] + P[i + 1][0]) / 2, i === n - 2 ? P[n - 1][1] : (P[i][1] + P[i + 1][1]) / 2); };
+  const m = p[2], [nx, ny] = N[2], g = ctx.createLinearGradient(m[0] - nx * w1, m[1] - ny * w1, m[0] + nx * w1, m[1] + ny * w1); g.addColorStop(0, col[0]); g.addColorStop(0.45, col[1]); g.addColorStop(0.7, col[2]); g.addColorStop(1, col[0]);
+  const e = p[n - 1], tx = N[n - 1][1] * 3, ty = -N[n - 1][0] * 3, L = side(-1), R = side(0.9); R[n - 1][0] += tx; R[n - 1][1] += ty;
+  ctx.fillStyle = g; ctx.beginPath(); line(L); line(R.reverse(), true); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 0.7; ctx.beginPath(); line(p); ctx.stroke();
+  return e;
 }
 const realTails = (o, x, y, n, L, col) => { for (let i = 0; i < n; i++) {   // scarf or hood tails streaming out behind
-  const f = o.flowH, w = Math.sin(time * (6 + 6 * f) - i * 1.5) * (2 + 6 * f) + o.gust + o.HB * (7 + i * 3), dn = (1 - Math.min(1, f)) * 26;
-  realCloth([[x, y + i * 2], [x - L * 0.5 - 8 * f, y + 2 + dn * 0.35 + w * 0.6 + i * 5], [x - L * 0.8 - 22 * f, y + 4 + dn + w * 1.4 + i * 8]], 2.6, 3.8, col[0], col[1], col[2]); } };
-const realSash = (o, x, y, L, col) => { const bw = Math.sin(time * (6 + 6 * o.flowH)) * (1.5 + 3 * o.flowH) + o.HB * 3;   // the hanging ends of a belt
-  for (const [dx, k, z] of [[0, 1, 1], [2.6, 0.78, -0.7]]) realCloth([[x + dx, y], [x + dx - 4 * o.flow, y + L * k * 0.5], [x + dx - 2 - 10 * o.flow + bw * z, y + L * k]], 1.5, 1.9, col[0], col[1], col[2]); };
+  const f = o.flowH, w = Math.sin(time * (6 + 6 * f) - i * 1.5) * (2 + 6 * f) + o.gust, dn = (1 - Math.min(1, f)) * 26;
+  swingCloth(o.F, "scarf" + i, [[x, y + i * 2], [x - L * 0.5 - 8 * f, y + 2 + dn * 0.35 + w * 0.6 + i * 5], [x - L * 0.8 - 22 * f, y + 4 + dn + w * 1.4 + i * 8]], 2.6, 3.8, col, { root: 24, tip: 10 + i * 1.5, damp: 0.19 }); } };
+const realSash = (o, x, y, L, col) => { const bw = Math.sin(time * (6 + 6 * o.flowH)) * (1.5 + 3 * o.flowH); let e;   // the hanging ends of a belt
+  for (const [dx, k, z] of [[2.6, 0.78, -0.7], [0, 1, 1]]) e = swingCloth(o.F, "sash" + z, [[x + dx, y], [x + dx - 4 * o.flow, y + L * k * 0.5], [x + dx - 2 - 10 * o.flow + bw * z, y + L * k]], 1.5, 1.9, col, { root: 26, tip: 12 + 2 * k, damp: 0.18 }); return e; };
 const eyeGlow = (xs, y, r, rgb, a) => { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const x of xs) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(" + rgb + "," + a + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } ctx.restore(); };
 // hs: head size, ax: how far apart the shoulders are; back, hips, headBack and face draw what is special about each hero
 const RIG = {
-  floyd: { hs: 1.12, ax: 10, back(o) {
+  floyd: { hs: 1.12, crown: [-5.5, 0.8], ax: 10, back(o) {
       const k = 1 - 0.35 * o.bc;   // two staffs crossed on his back, a white scarf streaming
       for (const a of [-0.92, Math.PI + 0.92]) { ctx.save(); ctx.translate(-3, -90); ctx.scale(k, k); ctx.rotate(a); o.part("item"); ctx.restore(); }
       realTails(o, -6, -111, 2, 42, ["#b9bcc9", "#eef0f5", "#ffffff"]); },
@@ -2141,19 +2186,19 @@ const RIG = {
     headBack(o) { realTails(o, -7.5, -3, 2, 50, ["#1a0e3c", "#3d2585", "#6a4cc4"]); },
     hips(o) { realSash(o, -9, -58, 24, ["#24124e", "#5636a8", "#8a68dc"]); },
     face(o) { if (o.fusing) eyeGlow([2.6, 7.2], 0, 4.5, "180,130,255", 0.6); } },
-  juniper: { hs: 1.14, ax: 8.5, back(o) { ctx.save(); ctx.translate(-3, -88); ctx.scale(1 - 0.3 * o.bc, 1 - 0.3 * o.bc); ctx.rotate(-1.02); ctx.translate(-8, 0); o.part("item"); ctx.restore(); },
+  juniper: { hs: 1.14, crown: [-7, 0.55], ax: 8.5, back(o) { ctx.save(); ctx.translate(-3, -88); ctx.scale(1 - 0.3 * o.bc, 1 - 0.3 * o.bc); ctx.rotate(-1.02); ctx.translate(-8, 0); o.part("item"); ctx.restore(); },
     headBack(o) {   // a long braid with flowers woven in
-      const f = Math.min(1.2, o.flowH), a = []; for (let i = 0; i < 14; i++) { const u = i / 13; a.push(Math.PI - (0.25 + 1.35 * Math.min(1, u * 2.6)) * (1 - 0.72 * Math.min(1, f)) + Math.sin(time * (4 + 6 * f) - i * 0.45) * (0.05 + 0.16 * f) * (0.3 + u) - o.HB * 0.35 * u + o.WD * 0.1 * Math.sin(time * 9 - i * 0.5)); }
-      realBend(o.N, "juniper", "bend", -8, -2, a, 4.3, 2); },
-    hips(o) { realSash(o, -8, -58, 22, ["#7a5208", "#cf9a2c", "#ffe08a"]); SPR.leaf(-10 - 10 * o.flow, -35, 0.6, 1.4); } },
+      const f = Math.min(1.2, o.flowH), a = []; for (let i = 0; i < 14; i++) { const u = i / 13; a.push(Math.PI - (0.25 + 1.35 * Math.min(1, u * 2.6)) * (1 - 0.72 * Math.min(1, f)) + Math.sin(time * (4 + 6 * f) - i * 0.45) * (0.05 + 0.16 * f) * (0.3 + u) + o.WD * 0.1 * Math.sin(time * 9 - i * 0.5)); }
+      springBend(o, "braid", "juniper", -8, -2, a, 4.3, 2, { root: 26, tip: 10.5, damp: 0.2 }); },
+    hips(o) { const e = realSash(o, -8, -58, 22, ["#7a5208", "#cf9a2c", "#ffe08a"]); SPR.leaf(e[0], e[1] + 1, 0.6, 1.4); } },
   rover: { hs: 1.22, ax: 10, back(o) {
       const dA = state.name === "dog" ? state.power : "", stiff = dA === "p_growl" || dA === "p_creep", wild = /^p_(bark|beg|lick|bow|proud|run|pick|startle)$/.test(dA);   // wags like mad when happy, goes stiff and up when unsure
       const wag = stiff ? Math.sin(time * 40) * 0.02 - 0.3 : Math.sin(time * (wild ? 26 : state.name === "idle" ? 10 : 15)) * (wild ? 0.4 : 0.28), a = [];
       for (let i = 0; i < 9; i++) a.push(Math.PI + 0.35 + i * 0.09 + wag * (0.4 + i * 0.1));
-      ctx.save(); ctx.translate(0, -70); ctx.rotate(-o.F.tb * 0.6); ctx.translate(0, 70); realBend(o.N, "rover", "bend", -6, -63, a, 3.3, 0); ctx.restore();
+      ctx.save(); ctx.translate(0, -70); ctx.rotate(-o.F.tb * 0.6); ctx.translate(0, 70); springBend(o, "tail", "rover", -6, -63, a, 3.3, 0, { root: 34, tip: 20, damp: 0.2 }); ctx.restore();
       // his big blue cape, with soft folds
-      const f = o.flowH, w = Math.sin(time * (5 + 6 * f)) * (2 + 6 * f) + o.gust * 1.5 + o.HB * 9, w2 = Math.sin(time * (5 + 6 * f) - 1.3) * (2 + 7 * f) + o.gust, k = 1 - 0.6 * o.bc;
-      const P = [[-24 - 48 * f, -40 + w - f * 34], [-13 - 34 * f, -34 + w2 - f * 27], [-2 - 18 * f, -40 + w * 0.5 - f * 16]].map(([x, y]) => [x * k, -104 + (y + 104) * k]);
+      const f = o.flowH, w = Math.sin(time * (5 + 6 * f)) * (2 + 6 * f) + o.gust * 1.5, w2 = Math.sin(time * (5 + 6 * f) - 1.3) * (2 + 7 * f) + o.gust, k = 1 - 0.6 * o.bc;
+      const P = [[-24 - 48 * f, -40 + w - f * 34], [-13 - 34 * f, -34 + w2 - f * 27], [-2 - 18 * f, -40 + w * 0.5 - f * 16]].map(([x, y], i) => springy(o.F, "cape" + i, [[-6 + i * 5, -104], [x * k, -104 + (y + 104) * k]], { root: 11 + i, tip: 11 + i, damp: 0.24, wind: 0.6 })[1]).map((p, i) => [Math.min(p[0], i * 4 - 13), Math.max(p[1], -98 + i * 8)]);   // the cape always stays behind him
       const cape = () => { ctx.beginPath(); ctx.moveTo(-9, -104); ctx.quadraticCurveTo(-18 - 16 * f, -82 + w * 0.3, P[0][0], P[0][1]); ctx.quadraticCurveTo((P[0][0] + P[1][0]) / 2, P[1][1] + 4, P[1][0], P[1][1]); ctx.quadraticCurveTo((P[1][0] + P[2][0]) / 2, P[2][1] + 5, P[2][0], P[2][1]); ctx.quadraticCurveTo(2, -80, 9, -104); ctx.closePath(); };
       const g = ctx.createLinearGradient(P[0][0], -60, 6, -84); g.addColorStop(0, "#143a96"); g.addColorStop(0.25, "#2f6fe0"); g.addColorStop(0.42, "#1a4bb0"); g.addColorStop(0.6, "#3b7bec"); g.addColorStop(0.8, "#1746a6"); g.addColorStop(1, "#0f2f78");
       ctx.fillStyle = g; cape(); ctx.fill(); ctx.save(); ctx.clip();
@@ -2161,8 +2206,8 @@ const RIG = {
       for (const [u, c, l] of [[0.25, "rgba(6,18,60,.35)", 4], [0.5, "rgba(170,205,255,.22)", 3], [0.72, "rgba(6,18,60,.35)", 4]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(-8 + 14 * u, -104); ctx.quadraticCurveTo(-14 - 12 * f + 16 * u, -80 + w * 0.3, P[0][0] + (P[2][0] - P[0][0]) * u, P[0][1] + (P[2][1] - P[0][1]) * u + 4); ctx.stroke(); }
       ctx.restore(); },
     ear(o) { const f = o.flowH, dA = state.name === "dog" ? state.power : "";
-      return dA === "p_growl" || dA === "p_creep" ? 0.6 + Math.sin(time * 40) * 0.03 : Math.sin(time * (5 + 6 * f)) * (0.06 + 0.12 * f) + o.HB * 0.3 + Math.sin(time * 11) * o.WD * 0.06 + f * 0.35 + (/^p_(bark|beg|lick)$/.test(dA) ? Math.sin(time * 18) * 0.25 : 0); },
-    headBack(o) { ctx.save(); ctx.translate(3.6, -7.6); ctx.rotate(-0.25 + this.ear(o) * 0.8); o.part("item", true); ctx.restore(); },
+      return dA === "p_growl" || dA === "p_creep" ? 0.6 + Math.sin(time * 40) * 0.03 : Math.sin(time * (5 + 6 * f)) * (0.06 + 0.12 * f) + Math.sin(time * 11) * o.WD * 0.06 + f * 0.35 + (/^p_(bark|beg|lick)$/.test(dA) ? Math.sin(time * 18) * 0.25 : 0); },
+    headBack(o) { ctx.save(); ctx.translate(3.6, -7.6); ctx.rotate(springEar(o, "earB", -0.25 + this.ear(o) * 0.8)); o.part("item", true); ctx.restore(); },
     face(o) {
       const dA = state.name === "dog" ? state.power : "";
       if (dA === "p_lick" || dA === "p_beg" || dA === "p_bow") {   // big slobbery tongue
@@ -2170,17 +2215,17 @@ const RIG = {
         ctx.save(); ctx.translate(10, 5); ctx.rotate(ang); const g = ctx.createLinearGradient(0, -3, 0, 3); g.addColorStop(0, "#f58a98"); g.addColorStop(1, "#c2475c"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(L / 2, 0, L / 2 + 2, 2.6, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = "rgba(130,30,50,.5)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.8, 0); ctx.stroke(); ctx.restore(); }
       if (dA === "p_growl" || dA === "p_creep") { ctx.fillStyle = "#f4efe2"; ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = 5.5 + i * 1.7; ctx.moveTo(x, 4.1); ctx.lineTo(x + 0.8, 5.9); ctx.lineTo(x + 1.6, 4.2); } ctx.fill(); }   // a little snarl
-      ctx.save(); ctx.translate(-4.6, -7.4); ctx.rotate(0.1 + this.ear(o)); o.part("item"); ctx.restore();   // floppy ear
+      ctx.save(); ctx.translate(-4.6, -7.4); ctx.rotate(springEar(o, "earF", 0.1 + this.ear(o))); o.part("item"); ctx.restore();   // floppy ear
       const held = pete.heldNow(performance.now()); if (held) { ctx.save(); ctx.translate(9.5, 6.5); ctx.scale(0.8, 0.8); ctx.translate(-21, -9); pete.drawHeld(held); ctx.restore(); } } },
-  kit: { hs: 1.22, ax: 8.5, back(o) {
-      const f = Math.min(1.2, o.flowH), a = []; for (let i = 0; i < 17; i++) { const u = i / 16; a.push(Math.PI - 0.15 + (0.2 + 1.7 * u * u) * (1 - 0.6 * Math.min(1, f)) + 0.3 * (1 - Math.min(1, f)) + Math.sin(time * (2.2 + 4 * f) - i * 0.28) * (0.12 + 0.14 * f) * (0.3 + u) + o.HB * 0.2 * u + (u > 0.75 ? (u - 0.75) * 3 : 0) + 3.2 * o.bc * u); }
-      ctx.save(); ctx.translate(0, -70); ctx.rotate(-o.F.tb * 0.6); ctx.translate(0, 70); realBend(o.N, "kit", "bend", -5, -62, a, 4, 1); ctx.restore(); },
-    pelvis(o) { ctx.rotate(Math.sin(time * (4 + 5 * o.flow)) * (0.015 + 0.05 * o.flow)); ctx.scale(1 + 0.08 * o.flow, 1 - 0.05 * o.flow); },
+  kit: { hs: 1.22, crown: [-7, 0.6], ax: 8.5, back(o) {
+      const f = Math.min(1.2, o.flowH), a = []; for (let i = 0; i < 17; i++) { const u = i / 16; a.push(Math.PI - 0.15 + (0.2 + 1.7 * u * u) * (1 - 0.6 * Math.min(1, f)) + 0.3 * (1 - Math.min(1, f)) + Math.sin(time * (2.2 + 4 * f) - i * 0.28) * (0.12 + 0.14 * f) * (0.3 + u) + (u > 0.75 ? (u - 0.75) * 3 : 0) + 3.2 * o.bc * u); }
+      ctx.save(); ctx.translate(0, -70); ctx.rotate(-o.F.tb * 0.6); ctx.translate(0, 70); springBend(o, "tail", "kit", -5, -62, a, 4, 1, { root: 26, tip: 11.5, damp: 0.2 }); ctx.restore(); },
+    pelvis(o) { ctx.rotate(-swingAng(o.F, "skirt", 0, 0, -Math.sin(time * (4 + 5 * o.flow)) * (0.015 + 0.05 * o.flow), 22, 15, 0.5) * 0.45); ctx.scale(1 + 0.08 * o.flow, 1 - 0.05 * o.flow); },
     hand(o, hx, hy) { HX.kit.hand(o, hx, hy); },
     face() { const q = Math.sin(time * 3) * 0.5; ctx.lineWidth = 0.35; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.beginPath();   // whiskers
       for (const [x, y, x2, y2] of [[8.6, 3.2, 17.5, 1.4], [8.7, 4, 18, 3.9], [8.4, 4.8, 17, 6.6], [1.6, 3.4, -6.4, 2], [1.4, 4.2, -7, 4.6], [1.6, 5, -5.8, 7.2]]) { ctx.moveTo(x, y); ctx.quadraticCurveTo((x + x2) / 2, (y + y2) / 2 - 0.8, x2, y2 + q); } ctx.stroke(); } },
   fireman: { hs: 1.12, ax: 10.5, back(o) { ctx.save(); ctx.translate(-13 + 3 * o.bc, -88); ctx.rotate(-0.04); o.part("item"); ctx.restore(); },
-    hips(o) { ctx.save(); ctx.translate(-8.5, -59); ctx.rotate(0.14 + Math.sin(time * 7) * 0.05 * o.flow - pose.legF * 0.25); ctx.scale(0.85, 0.85); o.part("bend"); ctx.restore(); },
+    hips(o) { ctx.save(); ctx.translate(-8.5, -59); ctx.rotate(-swingAng(o.F, "belt", 0, 0, -(0.14 + Math.sin(time * 7) * 0.05 * o.flow - pose.legF * 0.25), 24, 13, 0.6)); ctx.scale(0.85, 0.85); o.part("bend"); ctx.restore(); },
     hand(o, hx, hy) { HX.fireman.hand(o, hx, hy); } },
   sprocket: { hs: 1.16, ax: 11, back(o) {
       const now = performance.now(), flame = state.name === "fly" || (state.name === "run" && tornadoUntil > now) || (o.fusing && state.power === "rocketfist");
@@ -2188,7 +2233,7 @@ const RIG = {
       if (flame) for (const x of [-5.6, 5.6]) { const L = 26 + Math.sin(time * 50 + x) * 7, g = ctx.createLinearGradient(0, 20, 0, 22 + L); g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, "#ffe27a"); g.addColorStop(0.6, "#ff8a2a"); g.addColorStop(1, "rgba(255,60,20,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 3.6, 20); ctx.quadraticCurveTo(x - 4.5, 26 + L * 0.4, x, 22 + L); ctx.quadraticCurveTo(x + 4.5, 26 + L * 0.4, x + 3.6, 20); ctx.fill(); }
       o.part("item"); ctx.restore(); },
     face(o) { if (!o.blink) eyeGlow([2.9, 7.2], -1.5, o.fusing ? 7 : 4.5, "110,230,255", o.fusing ? 0.6 : 0.3); } },
-  owlivia: { hs: 1.2, ax: 8.5, back(o) {
+  owlivia: { hs: 1.2, crown: [-8, 0.8], ax: 8.5, back(o) {
       // feathered wings: folded on her back, they spread when she jumps or uses a power
       const st = state.name, F = o.F, open = st === "fly" ? 1 : (st === "jump" || st === "air") ? 0.75 : o.fusing ? 0.8 : (st === "run" && tornadoUntil > performance.now()) ? 0.9 : 0;
       F.wing = (F.wing || 0) + (open - (F.wing || 0)) * 0.14;
@@ -2243,7 +2288,7 @@ function drawReal(now, N, gx, gy, s, elp) {
   if (!R.pelvis) legDraw(lF, false);
   if (R.hips) R.hips(o);
   bend(F.tb);
-  ctx.save(); headAt(); part(blink ? "headBlink" : REAL_PARTS[id].headOpen && (pose.mouth === 2 || pose.mouth === 1 && net.talking) ? "headOpen" : "head"); if (R.face) R.face(o); ctx.restore();
+  ctx.save(); headAt(); const hd = (blink ? "headBlink" : REAL_PARTS[id].headOpen && (pose.mouth === 2 || pose.mouth === 1 && net.talking) ? "headOpen" : "head"); if (R.crown) springHead(o, () => part(hd), REAL_PARTS[id][hd], N.img, R.crown[0], R.crown[1]); else part(hd); if (R.face) R.face(o); ctx.restore();
   arm(-R.ax - tw, -102, pose.armF, F.eF, false);
   if (fusing && state.power === "ball" && !state.thrown && state.ball) {   // energy ball growing between his hands
     const B = state.ball; drawEnergyBall(40, -96, (6 + B.power * 5) * (0.3 + 0.7 * Math.min(1, elp / ballCharge(B.power))), B.style, time, 1);
@@ -2535,7 +2580,7 @@ function drawHero(now) {
   // hair: layered, swept back spikes
   const sway = Math.sin(time * (5 + 6 * flowH)) * (1.5 + 2.5 * flowH) + Math.sin(time * 12) * WD * 1.6 + HB * 4, back = 8 * flowH;
   const hairG = ctx.createLinearGradient(0, -44, 0, -4);
-  hairG.addColorStop(0, "#ffffff"); hairG.addColorStop(0.45, HF.hair); hairG.addColorStop(1, HF.hairShade);
+  hairG.addColorStop(0, hero === "floyd" ? "#8a5c36" : "#ffffff"); hairG.addColorStop(0.45, HF.hair); hairG.addColorStop(1, HF.hairShade);
   const lock = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); };
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
   lock([[-15, -2], [-27 - back, -8 + sway], [-17, -12], [-30 - back, -22 + sway], [-15, -22], [-22 - back, -34 + sway], [-6, -24], [-12, -14]], HF.hairShade);
@@ -12530,7 +12575,7 @@ const net = {
     f.hero = m.h; f.tx = m.x; f.ty = m.y; f.face = m.f; f.vx = m.vx; f.nf = m.nf; f.talk = m.k; f.tb = m.tb;
     if (m.ft && f.ft != null && m.ft > f.ft && game.on) { dinoToot((f.x - game.cam) * S(), f.face, 0.7, !!m.fb); game.disgust(f.x - f.face * 40, !!m.fb); }
     f.ft = m.ft || 0; f.P = m.P; f.seen = now; f.rd = m.rd || 0; f.rv = Array.isArray(m.rv) ? m.rv : 0; f.sc = m.sc || 0; mvfx.fromPacket(f, m.tr, now);
-    if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 }, m.pw === "floydcrack" && m.s === "fusion" && m.e < 1500 && crackGround.make(now - m.e, m.x, m.f);   // a friend's crack opens here too
+    if (f.st.name !== m.s || (m.s === "dog" && f.st.power !== m.pw)) f.st = { name: m.s, since: now - m.e, power: m.pw, dir: m.d, flex: f.st.flex, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now, beat: -1 }, m.pw === "floydcrack" && m.s === "fusion" && m.e < 1500 && crackGround.make(now - m.e, m.x, m.f);   // a friend's crack opens here too
     if (this.role === "host") { m.id = f.id; f.pkt = m; }
   },
   drawFriends(now, dt, riders) {
