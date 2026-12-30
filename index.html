@@ -9641,6 +9641,12 @@ const maze = {
       const row = document.querySelector(".hudrow"), r = row ? row.getBoundingClientRect() : null;
       const first = row && [...row.children].find(c => c.offsetWidth); const fl = first ? first.getBoundingClientRect().left : W / 2 - 60;
       ox = Math.max(12, fl - 10 - (gx * 4 + 6) + 8); oy = r ? r.top + r.height / 2 - (gy2 * 3 + 22) / 2 + 6 : 40;
+      const mb = document.getElementById("menuBtn"), mr = mb && mb.offsetWidth ? mb.getBoundingClientRect() : null;
+      if (mr && ox - 8 < mr.right + 6) {   // the ☰ menu is in the top-left corner: the map goes on the right of the name instead
+        const last = row && [...row.children].reverse().find(c => c.offsetWidth); const lr = last ? last.getBoundingClientRect().right : W / 2 + 60;
+        ox = Math.min(W - 12 - (gx * 4 + 6) + 8, lr + 18);
+        const act = document.getElementById("action"); if (act) oy = Math.max(oy, act.getBoundingClientRect().bottom + 12);
+      }
     }
     ctx.save();
     ctx.fillStyle = "rgba(20,14,10,.72)"; ctx.strokeStyle = "rgba(255,240,200,.6)"; ctx.lineWidth = 2;
