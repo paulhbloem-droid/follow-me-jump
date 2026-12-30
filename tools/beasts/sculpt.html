@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<!-- Sculpts Dash, Boing, Finn and Skyla as 3D shapes and bakes one picture per dino (see bake.js). Not part of the game itself.
+     Same approach as tools/dino (Red Dino). BEAST: 0 Dash (galli), 1 Boing (raptor), 2 Finn (spino), 3 Skyla (ptero) -->
+<canvas id="gl"></canvas>
+<script type="x-shader" id="fs">#version 300 es
+precision highp float;
+out vec4 O;
+uniform vec4 box; uniform vec2 pix; uniform vec3 key;
+uniform vec4 Q[128]; uniform vec2 QX; // profile: centre, top, bottom, half width
+uniform vec4 D;      // leg: thigh, shin and ankle lengths, thickness
+uniform vec3 C[6];   // skin, dark, belly, accent, crest, eye
+#define PI 3.14159265
+float h1(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+vec3 h3(vec3 p){ return vec3(h1(p),h1(p+31.7),h1(p+71.3)); }
+float ns(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+ return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ return ns(p)*.5+ns(p*2.03+7.)*.28+ns(p*4.1+3.)*.15+ns(p*8.3)*.07; }
+vec2 vor(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.;
+ for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){ vec3 g=vec3(x,y,z),r=g+h3(i+g)*.8-f; float d=dot(r,r); if(d<a){b=a;a=d;}else if(d<b)b=d; }
+ return vec2(sqrt(a),sqrt(b)); }
+float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+float smax(float a,float b,float k){ return -smin(-a,-b,k); }
+float ell(vec3 p,vec3 r){ float a=length(p/r),b=length(p/(r*r)); return a*(a-1.)/max(b,1e-4); }
+float cone(vec3 p,vec3 a,vec3 b,float r1,float r2){ vec3 q=p-a,d=b-a; float t=clamp(dot(q,d)/dot(d,d),0.,1.); return length(q-d*t)-mix(r1,r2,t); }
+float horn(vec3 p,vec3 a,vec3 b,vec3 c,float r){ float d=1e3; vec3 o=a; float ro=r; for(int i=1;i<=6;i++){ float t=float(i)/6.; vec3 n=mix(mix(a,b,t),mix(b,c,t),t); float rn=r*(1.-t)*(1.+.25*t)+.1; d=min(d,cone(p,o,n,ro,rn)); o=n; ro=rn; } return d; }
+float prof(vec3 p,float n){ float u=clamp((p.x-QX.x)/(QX.y-QX.x),0.,1.)*127.; int i=int(min(u,126.)); vec4 q=mix(Q[i],Q[i+1],u-float(i));
+ float h=p.y>q.x?q.y:q.z; vec2 a=abs(vec2((p.y-q.x)/h,p.z/q.w)); float r=pow(pow(a.x,n)+pow(a.y,n),1./n);
+ float d=r*(r-1.)/max(length(a/vec2(h,q.w)),1e-3); return max(d,max(QX.x-p.x,p.x-QX.y)); }
+// materials: 0 skin, 1 beak, 2 dark claw, 3 tooth, 4 eye, 5 mouth, 6 sail or crest skin, 7 feather
+vec2 U(vec2 a,float d,float m){ return d<a.x?vec2(d,m):a; }
+#if BEAST==0
+const vec3 EYE=vec3(8.6,5.2,4.2); const float ER=2.75;
+#elif BEAST==1
+const vec3 EYE=vec3(9.8,5.6,3.9); const float ER=2.7;
+#elif BEAST==2
+const vec3 EYE=vec3(7.6,6.2,4.4); const float ER=2.5;
+#else
+const vec3 EYE=vec3(3.2,3.9,3.5); const float ER=2.45;
+#endif
+float eyeWork(float d,vec3 q){ // socket, brow and lids round the eye
+ d=smax(d,-ell(q-EYE-vec3(0,0,3.),vec3(ER*1.35,ER*1.12,ER*1.05)),1.); d=smin(d,ell(q-EYE-vec3(.2,ER*1.12,.1),vec3(ER*1.35,ER*.3,ER*.7)),1.3);
+ float ax=q.x-EYE.x, l=length(q-EYE)-ER-.2; float up=ER*.86-.11*ax*ax+.04*ax,lo=-ER*.78+.09*ax*ax;
+#if BLINK
+ up=lo+.1;
+#endif
+ float lid=max(l,-(length(q-EYE)-ER+.05)); lid=max(lid,-max(max(q.y-EYE.y-up,lo-q.y+EYE.y),abs(ax)-ER*.98)); return smin(d,lid,.4); }
+vec2 map(vec3 p){
+ vec3 q=vec3(p.xy,abs(p.z));
+#if PART==0
+ // body, hips at the origin
+ float d=prof(p,2.15);
+#if BEAST==3
+ d=smin(d,ell(q-vec3(13,2.5,6),vec3(7.,6.,4.5)),4.); return vec2(d,0);
+#else
+ float L=QX.y; d=smin(d,ell(q-vec3(-1.,3.,D.w*.62),vec3(D.w*1.15,D.w*.8,D.w*.5)),5.); d=smin(d,ell(q-vec3(L*.68,-2.,D.w*.62),vec3(6.,8.5,4.4)),4.);
+ float rib=smoothstep(L*.12,L*.3,p.x)*smoothstep(L*.72,L*.58,p.x)*smoothstep(-10.,-2.,p.y)*smoothstep(12.,4.,p.y); d+=rib*.28*sin((p.x+p.y*.35)*1.7);
+#if BEAST==2
+ for(int i=0;i<9;i++){ float x=-8.+float(i)*6.6; d=smin(d,length(p-vec3(x,mix(14.,15.5,sin(float(i)*.4)),0))-1.8,2.); }
+#endif
+ return vec2(d,0);
+#endif
+#elif PART==1
+ // tail lying along -x
+ float d=prof(p,2.1);
+ vec2 r=vec2(d,0);
+#if BEAST==2
+ float u=clamp(-p.x/88.,0.,1.); float h=16.5*pow(sin(PI*pow(u,.8)),.75)+1.; float fin=max(abs(p.z)-.5-.35*(.5+.5*sin(p.x*1.25+p.y*.12)),abs(p.y+1.)-h); fin=max(fin,max(p.x+3.,-p.x-90.)); r=U(r,fin*.7,6.);
+#endif
+ return r;
+#elif PART==2
+ // neck lying along +x
+ float d=prof(p,2.1); d=smin(d,cone(q,vec3(0,-1.,D.w*.4),vec3(QX.y,-1.,D.w*.3),1.6,1.2),2.5); d+=.2*sin(p.x*.95)*smoothstep(0.,-6.,p.y); return vec2(d,0);
+#elif PART==3
+ // skull, jaw hinge at the origin
+#if BEAST==0
+ float d=ell(p-vec3(6.6,3.6,0),vec3(10.2,7.8,6.2)); d=smin(d,ell(p-vec3(-1.,0,0),vec3(5.5,5.6,4.6)),4.); d=smin(d,cone(p,vec3(12,2.4,0),vec3(19,.6,0),4.4,2.9),3.); d=smax(d,-(p.y+3.2),1.); d=eyeWork(d,q);
+ vec2 r=vec2(d,0); float b=smin(cone(p*vec3(1,1,.9),vec3(15.,2.,0),vec3(28.4,-1.7,0),3.6,.95),1e3,1.); b=smax(b,-(p.y+2.9+.0*p.x),.5); b=smax(b,-(p.x-14.5-.35*p.y),.5); b=max(b,-(length(q-vec3(18.6,2.2,3.))-1.)); r=U(r,b,1.); r=U(r,length(q-EYE)-ER,4.); return r;
+#elif BEAST==1
+ float d=prof(p,2.4); d=smin(d,ell(q-vec3(-1.5,-.6,4.3),vec3(5.,5.4,3.)),2.5); d=smin(d,cone(q,vec3(8.,8.6,3.6),vec3(20.,5.,1.9),1.3,.8),1.6); d=smax(d,-ell(q-vec3(17.,2.4,5.6),vec3(3.6,1.9,1.7)),1.6); d=smax(d,-ell(q-vec3(26.4,2.6,3.),vec3(1.2,.75,1.3)),.5); d=eyeWork(d,q);
+ vec2 r=vec2(d,0); r=U(r,length(q-EYE)-ER,4.); for(int i=0;i<8;i++){ float f=float(i),x=5.+f*2.85; float l=(i%2==0?2.9:2.1); vec3 a=vec3(x,-2.3,mix(4.6,2.,f/7.)); r=U(r,horn(q,a,a+vec3(.1,-l*.6,.2),a+vec3(-.7,-l,0),.72),3.); } return r;
+#elif BEAST==2
+ float d=prof(p,2.3); d=smin(d,ell(q-vec3(-2.,-.6,4.6),vec3(5.5,5.6,3.2)),3.); d=smin(d,cone(q,vec3(11.,7.4,3.),vec3(31.,3.4,1.4),1.1,.7),1.6); d=smin(d,ell(p-vec3(40.5,.6,0),vec3(5.2,3.6,4.)),2.); d=smax(d,-ell(q-vec3(38.5,3.3,2.6),vec3(1.5,.8,1.4)),.6); d=eyeWork(d,q); d+=.12*sin(p.x*1.9)*smoothstep(0.,-3.,p.y);
+ vec2 r=vec2(d,0); float cr=ell(p-vec3(12.5,8.6,0),vec3(6.8,4.4,1.)); r.x=smin(r.x,cr+.8,1.5); r=U(r,cr,6.); r=U(r,length(q-EYE)-ER,4.); for(int i=0;i<12;i++){ float f=float(i),x=5.5+f*3.3; float l=(i%3==0?3.7:i%3==1?2.7:3.1)*(i>9?1.15:1.); vec3 a=vec3(x,-2.2,i>9?3.:mix(5.,2.4,f/9.)); r=U(r,horn(q,a,a+vec3(.05,-l*.6,.25),a+vec3(-.4,-l,.1),.78),3.); } return r;
+#else
+ float d=ell(p-vec3(1.4,2.8,0),vec3(8.6,6.4,4.9)); d=smin(d,ell(p-vec3(-3.,.5,0),vec3(5.,5.,4.)),3.); d=smin(d,cone(p,vec3(5.,2.2,0),vec3(13.,1.,0),4.2,2.7),3.); d=smax(d,-(p.y+2.3),.8); d=eyeWork(d,q);
+ vec2 r=vec2(d,0); float b=cone(p*vec3(1,1,1.15),vec3(8.5,1.8,0),vec3(40.,-1.7,0),3.6,.55); b=smax(b,-(p.y+2.2),.35); b=smax(b,-(p.x-9.5-.4*p.y),.5); b=max(b,-(ell(q-vec3(15.,2.2,2.6),vec3(2.2,.6,1.)))); r=U(r,b,1.); r=U(r,length(q-EYE)-ER,4.); return r;
+#endif
+#elif PART==4
+ // lower jaw, hinge at the origin
+#if BEAST==0
+ float d=ell(p-vec3(1.5,-3.4,0),vec3(6.,3.6,4.4)); d=smin(d,cone(p,vec3(3,-3.8,0),vec3(14,-4.2,0),2.4,1.8),2.); vec2 r=vec2(d,0); float b=cone(p,vec3(12.,-4.2,0),vec3(26.,-4.,0),2.1,.75); b=smax(b,p.y+2.9,.4); r=U(r,b,1.); r=U(r,cone(p,vec3(4,-2.8,0),vec3(21,-3.3,0),1.5,.7),5.); return r;
+#elif BEAST==1
+ float d=prof(p,2.4); d=smin(d,ell(q-vec3(-1.,-4.4,3.6),vec3(4.4,3.8,2.6)),2.5); vec2 r=vec2(d,0); r=U(r,cone(p,vec3(3,-3.6,0),vec3(22,-3.8,0),2.4,1.4),5.); for(int i=0;i<7;i++){ float f=float(i),x=6.+f*2.75; vec3 a=vec3(x,-4.6,mix(4.,1.9,f/6.)); r=U(r,horn(q,a,a+vec3(.1,1.2,.1),a+vec3(-.4,2.1,0),.62),3.); } return r;
+#elif BEAST==2
+ float d=prof(p,2.4); d=smin(d,ell(q-vec3(-2.,-4.8,3.8),vec3(5.,4.2,2.8)),2.5); vec2 r=vec2(d,0); r=U(r,cone(p,vec3(3,-3.9,0),vec3(38,-4.2,0),2.5,1.4),5.); for(int i=0;i<11;i++){ float f=float(i),x=7.+f*3.25; vec3 a=vec3(x,-4.8,mix(4.4,2.1,f/10.)); r=U(r,horn(q,a,a+vec3(.1,1.5,.2),a+vec3(-.3,i%2==0?2.9:2.2,0),.68),3.); } return r;
+#else
+ float d=ell(p-vec3(.5,-2.8,0),vec3(5.,2.8,3.4)); d=smin(d,cone(p,vec3(2,-3.1,0),vec3(10,-3.2,0),2.,1.5),1.5); vec2 r=vec2(d,0); float b=cone(p,vec3(8.,-3.2,0),vec3(36.5,-2.9,0),1.9,.5); b=smax(b,p.y+2.2,.3); r=U(r,b,1.); r=U(r,cone(p,vec3(3,-2.3,0),vec3(26,-2.5,0),1.3,.5),5.); return r;
+#endif
+#elif PART==5
+ float T=D.w; float d=ell(p-vec3(-.3,-D.x*.36,0),vec3(T*1.08,D.x*.62,T*.85)); d=smin(d,ell(p-vec3(T*.32,-D.x*.5,T*.15),vec3(T*.62,D.x*.52,T*.7)),3.); d=smin(d,cone(p,vec3(0,-D.x*.5,0),vec3(0,-D.x,0),T*.66,T*.5),T*.6); return vec2(d,0);
+#elif PART==6
+ float T=D.w; float d=cone(p,vec3(0),vec3(0,-D.y,0),T*.52,T*.34); d=smin(d,ell(p-vec3(-T*.22,-D.y*.3,0),vec3(T*.54,D.y*.38,T*.48)),T*.45); d=smin(d,cone(p,vec3(T*.3,-1.,T*.12),vec3(T*.12,-D.y,T*.08),T*.24,T*.18),T*.2); d=smin(d,length(p-vec3(0,-D.y,0))-T*.38,T*.2); return vec2(d,0);
+#elif PART==7
+ float T=D.w; float d=cone(p,vec3(0),vec3(0,-D.z,0),T*.35,T*.29); d=smin(d,cone(p,vec3(-T*.18,0,T*.1),vec3(-T*.14,-D.z,T*.1),T*.17,T*.15),T*.15); for(int i=0;i<7;i++) d=smin(d,length(p-vec3(T*.3,-1.-float(i)*D.z*.15,T*.08))-T*.09,T*.08); return vec2(d,0);
+#elif PART==8
+ // foot: walking toes and claws, sole at y = -4
+ float d=ell(p-vec3(-.5,-1.,0),vec3(3.8,2.9,3.2)); vec2 r=vec2(1e3,0); float K=BEAST==3?.72:1.;
+ for(int i=0;i<3;i++){ float z=(float(i)-1.)*3.1, dx=(i==1?1.6:0.)*K; d=smin(d,cone(p,vec3(0,-1.2,z*.5),vec3(6.*K+dx,-2.2,z),2.1,1.65),1.3); d=smin(d,length(p-vec3(8.*K+dx,-2.4,z))-1.55,.8); r=U(r,horn(p,vec3(8.8*K+dx,-2.,z),vec3(12.*K+dx,-.9,z),vec3(14.4*K+dx,-3.9,z),1.15),2.); }
+ d=smax(d,-(p.y+4.),.6); r=U(r,d,0.);
+#if BEAST==1
+ r=U(r,horn(p,vec3(2.4,.4,2.4),vec3(5.,10.,3.),vec3(11.8,6.,3.),1.75),2.); r.x=min(r.x,1e3); 
+#endif
+ return r;
+#elif PART==9
+#if BEAST==3
+ // first wing bone, hanging down
+ float d=cone(p,vec3(0),vec3(0,-15,0),3.1,2.1); d=smin(d,ell(p-vec3(.6,-5.,0),vec3(2.8,5.5,2.6)),2.); return vec2(d,0);
+#else
+ float d=cone(p,vec3(0),vec3(4,-10,0),3.7,2.4); d=smin(d,ell(p-vec3(1.4,-3.6,.4),vec3(3.3,4.6,3.2)),2.5); return vec2(d,0);
+#endif
+#elif PART==10
+#if BEAST==3
+ float d=cone(p,vec3(0),vec3(0,-18,0),2.2,1.5); d=smin(d,ell(p-vec3(.3,-5.5,0),vec3(2.2,5.5,2.)),1.5); vec2 r=vec2(1e3,0); for(int i=0;i<3;i++){ float k=float(i)-1.; vec3 a=vec3(1.,-17.5,k*1.),b=vec3(4.+k*.6,-19.-k*1.4,k*1.6); d=smin(d,cone(p,a,b,.95,.65),.7); r=U(r,horn(p,b,b+vec3(1.8,.6,0),b+vec3(2.6,-1.5,0),.7),2.); } return U(r,d,0.);
+#else
+ // forearm along +x with three clawed fingers
+ float d=cone(p,vec3(0),vec3(7.4,0,0),2.6,1.75); d=smin(d,ell(p-vec3(2.2,-.4,0),vec3(3.6,2.7,2.6)),2.); vec2 r=vec2(1e3,0);
+ for(int i=0;i<3;i++){ float k=float(i)-1.; vec3 a=vec3(7.4,k*.8,k*1.1),b=vec3(11.,k*2.-.3,k*1.6); d=smin(d,cone(p,a,b,1.3,.9),.9); r=U(r,horn(p,b,b+vec3(2.8,.8,0),b+vec3(3.9,-2.4,0),.9),2.); } return U(r,d,0.);
+#endif
+#elif PART==11
+ // Finn's sail, its foot along y = 0
+ float u=clamp((p.x+10.)/58.,0.,1.); float h=48.*pow(max(sin(PI*pow(u,.92)),0.),.62)-.8*pow(abs(sin(u*PI*10.)),.7); float s=abs(p.z)-.9-.75*pow(.5+.5*cos(u*PI*20.),4.)*smoothstep(0.,12.,h-p.y+4.); s=max(s,p.y-h); s=max(s,max(-p.y-6.,abs(p.x-19.)-29.2)); return vec2(s*.55,6.);
+#elif PART==12
+ // Skyla's crest, sweeping back along -x
+ float u=clamp(-p.x/36.,0.,1.); float c=16.*u-3.*u*u, w=6.4*pow(1.-u,.8)+.4; float s=smax(abs(p.y-c)-w,abs(p.z)-1.6*(1.-.6*u),1.2); s=max(s,max(-p.x-36.,p.x-3.)); return vec2(s*.7,6.);
+#elif PART==13
+ // a feather along +x
+ float u=clamp(p.x/22.,0.,1.); float w=3.5*pow(sin(PI*pow(u*.94+.04,.62)),.8); float s=max(abs(p.y)-w,abs(p.z)-.3-.35*smoothstep(2.6,0.,abs(p.y))); s=max(s,max(-p.x,p.x-22.)); s=min(s*.6,cone(p,vec3(-1.5,0,0),vec3(20.,0,0),.55,.15)); return vec2(s,7.);
+#elif PART==14
+ // Skyla's long wing finger along +x
+ float d=cone(p,vec3(0),vec3(62,0,0),1.7,.45); for(int i=0;i<3;i++) d=smin(d,length(p-vec3(float(i)*20.,0,0))-1.75+.3*float(i),1.); return vec2(d,0);
+#endif
+}
+float skinBump(vec3 p){
+#if PART==3||PART==4
+ float sc=1.25;
+#else
+ float sc=.85;
+#endif
+#if BEAST==3
+ return fbm(p*.6)*.3+.05*ns(p*vec3(5.,5.,5.));
+#else
+ vec3 q=p+.5*vec3(ns(p*.5),ns(p*.5+9.),ns(p*.5+17.)); vec2 v=vor(q*sc); float peb=smoothstep(.02,.32,v.y-v.x); float wr=sin(p.x*1.15+3.*ns(p*.22)+p.y*.25)*ns(p*.3+2.);
+ return peb*.10+wr*.13+fbm(p*.35)*.4;
+#endif
+}
+float bmap(vec3 p){ vec2 m=map(p); float b=0.; if(m.y<.5)b=skinBump(p); else if(m.y>5.5&&m.y<6.5)b=.18*fbm(p*.8)+.05*ns(p*3.); else if(m.y>6.5)b=.16*sin((p.x-abs(p.y)*1.5)*5.); return m.x-b; }
+vec4 shade(vec2 uv){
+ vec3 ro=vec3(uv,40.); float t=0.; vec2 m; bool hit=false;
+ for(int i=0;i<130;i++){ m=map(ro-vec3(0,0,t)); if(m.x<.02){hit=true;break;} t+=m.x*.62; if(t>80.)break; }
+ if(!hit) return vec4(0);
+ vec3 p=ro-vec3(0,0,t); vec2 e=vec2(.07,0); vec3 q=vec3(p.xy,abs(p.z));
+ vec3 n0=normalize(vec3(map(p+e.xyy*3.).x-map(p-e.xyy*3.).x,map(p+e.yxy*3.).x-map(p-e.yxy*3.).x,map(p+e.yyx*3.).x-map(p-e.yyx*3.).x));
+ vec3 n=normalize(vec3(bmap(p+e.xyy)-bmap(p-e.xyy),bmap(p+e.yxy)-bmap(p-e.yxy),bmap(p+e.yyx)-bmap(p-e.yyx))); n=normalize(mix(n0,n,.8));
+ vec3 L=normalize(key),alb; float spec=.16,gl=22.; int M=int(m.y+.5);
+ if(M==0){
+  float cell=skinBump(p), f=fbm(p*.16+3.), f2=fbm(p*.45+11.); alb=C[0]*(.82+.4*f2);
+#if PART<5
+  alb=mix(alb,C[1],smoothstep(.0,.85,n0.y+.6*(f-.5))*.85); alb=mix(alb,C[2],smoothstep(.05,-.75,n0.y+.5*(f-.5)));
+#else
+  alb=mix(alb,C[1],smoothstep(.45,.7,f)*.5); 
+#if PART>5
+  alb=mix(alb,C[1],.35);
+#endif
+#endif
+#if BEAST==0
+#if PART<3
+  float st=smoothstep(.35,.85,sin(p.x*.62+2.*ns(p*.12)+p.y*.10))*smoothstep(-.25,.35,n0.y); alb=mix(alb,C[3],st*.8);
+#elif PART==3
+  alb=mix(alb,C[3],smoothstep(4.2,2.8,length((p.xy-EYE.xy)*vec2(.8,1.)))*.75); alb=mix(alb,C[2],smoothstep(-.4,-2.4,p.y)*.8);
+#elif PART==5
+  float st=smoothstep(.4,.85,sin(p.y*.75+2.*ns(p*.14)+p.x*.3)); alb=mix(alb,C[3],st*.5*smoothstep(4.,-6.,p.x));
+#endif
+#elif BEAST==1
+#if PART<3||PART==5
+  float st=smoothstep(.3,.8,sin((PART==5?p.y:p.x)*.55+2.6*ns(p*.13)+p.y*.12))*smoothstep(-.3,.4,n0.y+(PART==5?.5:0.)); alb=mix(alb,C[1]*.45,st*.75);
+#elif PART==3
+  float st=smoothstep(.4,.8,sin(p.x*.95+p.y*.5+1.2))*smoothstep(3.,6.,p.y); alb=mix(alb,C[3],st*.7); alb=mix(alb,C[1]*.35,smoothstep(4.4,2.9,length((p.xy-EYE.xy)*vec2(.75,1.)))*.8);
+#endif
+#elif BEAST==2
+#if PART<3||PART==5
+  vec2 v=vor(p*.19+4.); alb=mix(alb,C[1]*.4,smoothstep(.36,.22,v.x)*.65*smoothstep(-.5,.1,n0.y)); 
+#elif PART==3
+  alb=mix(alb,C[1]*.4,smoothstep(4.2,2.7,length((p.xy-EYE.xy)*vec2(.75,1.)))*.8); alb=mix(alb,C[1]*.5,smoothstep(.52,.64,f2)*.5);
+#endif
+#else
+#if PART==0||PART==2||PART==5
+  alb=mix(alb,C[1]*.6,smoothstep(.5,.62,f2)*.45*smoothstep(-.5,.1,n0.y)); 
+#elif PART==3
+  alb=mix(alb,C[1]*.45,smoothstep(3.9,2.7,length((p.xy-EYE.xy)*vec2(.8,1.)))*.8);
+#endif
+#endif
+#if BEAST!=3
+  alb*=mix(.8,1.,smoothstep(.05,.3,cell));
+#endif
+ }
+ else if(M==1){ vec3 b=BEAST==3?vec3(.88,.56,.13):vec3(.62,.50,.30); alb=mix(b,b*.28,smoothstep(BEAST==3?26.:20.,BEAST==3?41.:29.,p.x)*.8)*(.8+.35*ns(p*vec3(.35,3.,3.))); spec=.55; gl=36.; }
+ else if(M==2){ alb=vec3(.05,.042,.045)*(.8+.6*ns(p*vec3(1,3,3))); spec=.75; gl=48.; }
+ else if(M==3){ alb=vec3(.93,.87,.72); if(p.z<0.) alb*=.5; spec=.6; gl=60.; }
+ else if(M==4){ vec2 g=p.xy-EYE.xy-vec2(.25,-.02); float r=length(g),a=atan(g.y,g.x),R=ER*.82; vec3 ir=mix(C[5]*1.15,C[5]*.35,smoothstep(.3,.95,r/R))*(.75+.6*ns(vec3(a*7.,r*2.,1.))); alb=mix(vec3(.62,.58,.5),ir,smoothstep(1.03,.95,r/R)); alb=mix(alb,vec3(.02),smoothstep(.2,.05,abs(r/R-1.))*.7); alb*=smoothstep(.30,.42,length(g*vec2(1.5,.62))/R); spec=0.; }
+ else if(M==5){ alb=vec3(.60,.17,.20)*(.8+.4*ns(p*1.3)); spec=.45; gl=30.; }
+ else if(M==6){
+#if PART==11
+  float u=clamp((p.x+10.)/58.,0.,1.); alb=mix(C[3]*.55,C[3],smoothstep(0.,22.,p.y)); alb=mix(alb,C[4],smoothstep(20.,46.,p.y+5.*ns(p*.3))); alb=mix(alb,C[1]*.5,smoothstep(.3,.75,sin(p.y*.42+3.*ns(p*.12)))*.42*smoothstep(44.,20.,p.y)); alb*=mix(.7,1.05,pow(.5+.5*cos(u*PI*20.),2.));
+#elif PART==12
+  alb=mix(C[4],vec3(.95,.62,.12),smoothstep(-8.,-32.,p.x)); alb=mix(alb,vec3(.55,.07,.03),smoothstep(.45,.75,sin(p.x*.55+p.y*.4+2.*ns(p*.2)))*.55);
+#elif PART==1
+  alb=mix(C[3]*1.05,C[3]*.5,smoothstep(12.,3.,abs(p.y+1.))); alb=mix(alb,C[1]*.5,smoothstep(.45,.8,sin(p.x*.5+2.*ns(p*.15)))*.4); alb*=.8+.25*sin(p.x*1.25+p.y*.12);
+#else
+  alb=mix(C[3],C[4],smoothstep(9.,12.5,p.y))*(.8+.3*sin(p.x*2.2));
+#endif
+  spec=.22; gl=16.; }
+ else { alb=C[3]*(.7+.5*ns(p*vec3(.6,2.,2.)))*(.86+.2*sin((p.x-abs(p.y)*1.5)*5.)); alb=mix(alb,alb*.35,smoothstep(17.,21.,p.x)); alb=mix(alb,vec3(.8),smoothstep(.45,.2,abs(p.y))*.35*smoothstep(18.,4.,p.x)); spec=.2; gl=14.; }
+ float ao=1.; { float o=0.,s=1.; for(int i=1;i<=6;i++){ float h=.4+float(i)*float(i)*.22; o+=(h-map(p+n0*h).x)*s; s*=.62; } ao=clamp(1.-o*.17,0.,1.); }
+ float sh=1.; { float t2=.6; for(int i=0;i<34;i++){ float d=map(p+n0*.3+L*t2).x; sh=min(sh,.5+.5*d/(.16*t2)); if(sh<0.)break; t2+=clamp(d,.35,2.5); if(t2>36.)break; } sh=smoothstep(0.,1.,clamp(sh,0.,1.)); }
+ if(M==6||M==7) sh=max(sh,.6);
+ float nl=dot(n,L), wrap=clamp((nl+.25)/1.25,0.,1.); float dif=mix(max(nl,0.),wrap,M==0||M>5?.65:.2)*mix(.14,1.,sh);
+ vec3 c=alb*(vec3(1.18,1.13,1.06)*dif+mix(vec3(.085,.085,.09),vec3(.28,.32,.38),smoothstep(-.7,1.,n.y))*ao);
+ if(M==0||M==6) c+=alb*alb*vec3(.5,.35,.3)*smoothstep(.6,-.2,nl)*ao*.25;
+ vec3 H=normalize(L+vec3(0,0,1)); c+=spec*pow(max(dot(n,H),0.),gl)*sh*ao*vec3(1.,.97,.92);
+ if(M==0) c*=mix(.45,1.,smoothstep(0.,.6,n0.z));
+ if(M==4){ c=alb*(.95+.5*max(nl,0.))*mix(.55,1.,ao); vec2 g=p.xy-EYE.xy-vec2(-.55,.95)*ER/2.6; c+=smoothstep(.62,.35,length(g))*vec3(1.); g=p.xy-EYE.xy-vec2(.75,-.8)*ER/2.6; c+=smoothstep(.4,.15,length(g))*vec3(.35); }
+ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14)*1.04; c=pow(clamp(c,0.,1.),vec3(1./2.08));
+ return vec4(c,1);
+}
+void main(){
+ vec4 a=vec4(0); for(int i=0;i<SS;i++)for(int j=0;j<SS;j++){ vec2 f=(gl_FragCoord.xy-.5+(vec2(i,j)+.5)/float(SS))/pix; a+=shade(vec2(box.x+f.x*box.z,box.y-box.w+f.y*box.w)); }
+ a/=float(SS*SS); O=a;
+}
+</script>
+<script>
+const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2));
+// profiles: x, centre, top, bottom, half width. Body has the hips at 0,0; tails lie along -x, necks along +x
+const BEASTS = {
+  galli: { B: 0, leg: [30, 30, 24, 10], col: ["#cf8d4a", "#86542a", "#f3dfbd", "#5a3413", "#2f8fe0", "#ffb42a"],
+    body: [[-24, 3, 6, 6, 5], [-15, 3, 10, 9, 8], [-2, 4, 14, 13, 11.5], [14, 4, 15, 16, 12.5], [28, 5, 14.5, 16, 11.5], [38, 8, 12, 14, 9], [45, 11, 8, 9.5, 6.4], [49, 13, 2, 2, 2]],
+    tail: [[-76, 0, .5, .5, .5], [-55, 0, 2.2, 2.3, 2], [-30, 0, 4.8, 5.2, 4.4], [-10, 0, 8, 8.6, 7], [8, 0, 10.5, 11.5, 9]],
+    neck: [[-6, 0, 8.6, 9, 7], [6, 0, 7.2, 7.8, 6], [24, 0, 5.4, 5.6, 4.8], [44, 0, 5, 5, 4.6], [54, 0, 4.6, 4.6, 4.2]],
+    parts: { body: [-26, -22, 51, 15], tail: [-78, -14, 10, 14], neck: [-8, -11, 55, 11], skull: [-8, -14, 31, 7], jaw: [-6, -1, 28, 9], plume: [-3, -5, 23, 5] }, plumes: ["#2f9be8"] },
+  raptor: { B: 1, leg: [20, 22, 16, 9], col: ["#7da048", "#3a5722", "#e6e2a2", "#7a35c0", "#ff5aa8", "#ffa41e"],
+    body: [[-22, 3, 5.5, 5.5, 4.6], [-13, 3, 9, 8.4, 7.4], [0, 3.6, 12, 11.4, 10], [13, 4, 12.6, 13.6, 10.6], [25, 5, 12, 13.6, 9.8], [33, 7.5, 10, 11.6, 7.8], [39, 10, 6.8, 8, 5.6], [43, 11.6, 2, 2, 2]],
+    tail: [[-78, 0, .6, .6, .6], [-55, 0, 2.2, 2.3, 2], [-30, 0, 4.4, 4.8, 4.1], [-10, 0, 7.2, 7.8, 6.3], [8, 0, 9.6, 10.4, 8.2]],
+    neck: [[-6, 0, 8, 8.4, 6.6], [5, 0, 7, 7.6, 6], [16, 0, 6, 6.6, 5.2], [30, 0, 5.8, 6.4, 5]],
+    skull: [[-7, 0, 2.4, 3.4, 3.6], [-3, 1, 7, 5.4, 5.8], [3, 2, 8.4, 5.4, 6.4], [9, 2, 8, 5, 5.9], [15, 1.4, 6.8, 4.5, 4.8], [21, .8, 5.6, 4, 3.9], [26, .4, 4.6, 3.4, 3.2], [29, 0, 3, 2.6, 2.2], [30.6, 0, .4, .4, .4]],
+    jaw: [[-6, -4, 1.8, 2, 3], [0, -5, 2.4, 2.8, 5.2], [8, -5.6, 1.6, 2.6, 4.6], [16, -5.8, 1.4, 2.3, 3.6], [23, -5.7, 1.5, 1.9, 2.7], [26.4, -5.5, .8, .9, 1.2], [27.4, -5.4, .3, .3, .3]],
+    parts: { body: [-24, -20, 45, 13], tail: [-80, -12, 10, 13], neck: [-8, -10, 32, 11], skull: [-10, -13, 32, 7], jaw: [-8, -2, 29, 11], plume: [-3, -5, 23, 5] }, plumes: ["#e8458f", "#7a35c0", "#f0b929"] },
+  spino: { B: 2, leg: [24, 22, 15, 12], col: ["#4a80a6", "#1c405e", "#c4dde2", "#e8602c", "#ffb62e", "#a8f04a"],
+    body: [[-28, 3, 8, 8, 6.6], [-16, 3, 12, 11.6, 9.4], [0, 4, 15.4, 15.6, 12.6], [18, 4, 16.4, 18.6, 13.8], [36, 5, 15.6, 18, 12.8], [48, 8, 13, 15.6, 10], [56, 11, 9, 10.6, 7.4], [61, 13, 2, 2, 2]],
+    tail: [[-92, 0, .8, .8, .8], [-65, 0, 3.2, 3.4, 2.6], [-35, 0, 6.8, 7.2, 5.6], [-12, 0, 10.4, 10.8, 8.4], [10, 0, 13, 13.6, 10.6]],
+    neck: [[-6, 0, 11.4, 12, 9], [8, 0, 9.4, 10.2, 7.8], [22, 0, 8, 8.6, 6.8], [38, 0, 7.6, 8, 6.4]],
+    skull: [[-8, 0, 2.6, 3.6, 4], [-3, 1, 8, 5.8, 6.4], [4, 2, 9, 5.6, 7], [11, 1.8, 8, 5, 6.2], [19, 1, 5.8, 4.4, 4.6], [29, .5, 4.4, 3.8, 3.5], [36, .4, 4, 3.4, 3.4], [42, .2, 3.6, 3, 3.6], [45.6, 0, 2, 2, 2], [47, 0, .4, .4, .4]],
+    jaw: [[-7, -4, 2, 2.2, 3.4], [0, -5, 2.6, 3.2, 5.8], [10, -6, 1.6, 3, 5], [24, -6.1, 1.4, 2.4, 3.5], [36, -6, 1.6, 2.2, 3.1], [41.6, -5.8, 1.2, 1.5, 2], [43.6, -5.7, .3, .3, .3]],
+    parts: { body: [-30, -26, 63, 18], tail: [-94, -20, 12, 20], neck: [-8, -14, 40, 14], skull: [-11, -16, 49, 8], jaw: [-9, -1, 45, 11], sail: [-12, -51, 50, 8] } },
+  ptero: { B: 3, leg: [13, 15, 4, 6.4], col: ["#7467b4", "#3d3474", "#eed9bd", "#a594ff", "#e8622a", "#38c8c0"],
+    body: [[-24, -1, 1, 1, 1], [-18, 0, 4.4, 4.4, 4], [-8, 1, 8.6, 8.4, 7.4], [6, 2, 11.4, 12, 9.6], [18, 3, 10.4, 11.4, 8.8], [26, 5, 6.4, 7, 5.6], [30, 6, 1, 1, 1]],
+    neck: [[-5, 0, 6.8, 7.2, 5.8], [5, 0, 5.6, 6, 4.8], [20, 0, 4.8, 5, 4.2]],
+    parts: { body: [-26, -17, 32, 12], neck: [-7, -9, 22, 9], skull: [-9, -11, 42, 5], jaw: [-5, -1, 38, 7], crest: [-37, -18, 5, 9], finger: [-3, -3, 64, 3] } } };
+const PNUM = { body: 0, tail: 1, neck: 2, skull: 3, skullBlink: 3, jaw: 4, thigh: 5, shin: 6, ankle: 7, foot: 8, arm: 9, hand: 10, sail: 11, crest: 12, plume: 13, finger: 14 };
+function partsOf(id) {
+  const B = BEASTS[id], [L1, L2, L3, T] = B.leg, L = [], head = { skull: 1, skullBlink: 1, jaw: 1 };
+  const add = (n, box, r, li, x) => L.push({ n, P: PNUM[n.replace(/\d$/, "")], box, r, li: li || 0, ...x });
+  for (const n in B.parts) if (n !== "plume") add(n, B.parts[n], head[n] ? 8.5 : n === "tail" || n === "sail" ? 5.4 : 6);
+  add("skullBlink", B.parts.skull, 8.5, 0, { blink: 1 });
+  (B.plumes || []).forEach((c, i) => add("plume" + i, B.parts.plume, 6.5, 0, { acc: c }));
+  add("thigh", [-T * 1.3 - 1, -L1 * 0.32, T * 1.3 + 1, L1 + T * 0.6], 6.5, 0.35); add("shin", [-T * 0.9, -T * 0.7, T * 0.8, L2 + T * 0.5], 6.5, -0.6);
+  if (id !== "ptero") add("ankle", [-T * 0.6, -T * 0.5, T * 0.6, L3 + T * 0.4], 6.5, 0.3);
+  add("foot", [-5, id === "raptor" ? -10 : -3.5, 17, 5], 7);
+  if (id === "ptero") { add("arm", [-4, -4, 5, 18], 7); add("hand", [-3.5, -3.5, 9, 23], 7); } else { add("arm", [-4.5, -4.5, 7.5, 13.5], 7, 0.4); add("hand", [-3.5, -5.5, 16, 6], 7.5); }
+  return L;
+}
+function cat(K) {   // smooth curve through the profile points
+  const o = new Float32Array(512), x0 = K[0][0], x1 = K[K.length - 1][0];
+  for (let i = 0; i < 128; i++) { const x = x0 + (x1 - x0) * i / 127; let j = 0; while (j < K.length - 2 && x > K[j + 1][0]) j++;
+    const a = K[j], b = K[j + 1], p = K[Math.max(0, j - 1)], q = K[Math.min(K.length - 1, j + 2)], h = b[0] - a[0], t = (x - a[0]) / h;
+    for (let c = 1; c < 5; c++) { const m0 = (b[c] - p[c]) / (b[0] - p[0] || 1) * h, m1 = (q[c] - a[c]) / (q[0] - a[0] || 1) * h, t2 = t * t, t3 = t2 * t;
+      o[i * 4 + c - 1] = Math.max(c > 1 ? 0.2 : -99, (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * b[c] + (t3 - t2) * m1); } }
+  return [o, x0, x1];
+}
+async function bake(SS, id, only) {
+  const AW = 860, cv = document.getElementById("gl"), B = BEASTS[id]; let x = 2, y = 2, rowH = 0; const meta = {};
+  const list = partsOf(id).filter(p => !only || only.includes(p.n)).map(p => ({ ...p, w: Math.ceil((p.box[2] - p.box[0]) * p.r), h: Math.ceil((p.box[3] - p.box[1]) * p.r) })).sort((a, b) => b.h - a.h);
+  list.forEach(p => { if (x + p.w + 2 > AW) { x = 2; y += rowH + 3; rowH = 0; } p.x = x; p.y = y; x += p.w + 3; rowH = Math.max(rowH, p.h); });
+  const AH = y + rowH + 2, out = document.createElement("canvas"); out.width = AW; out.height = AH; const c2 = out.getContext("2d");
+  const gl = cv.getContext("webgl2", { preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: true });
+  const vs = "#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0,1); }", fs = document.getElementById("fs").textContent.replace(/^\s*/, "");
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  for (const p of list) {
+    const pr = gl.createProgram(), def = "#version 300 es\n#define BEAST " + B.B + "\n#define PART " + p.P + "\n#define SS " + SS + "\n#define BLINK " + (p.blink || 0);
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs.replace("#version 300 es", def)]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(id + " " + p.n + gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
+    gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr); gl.useProgram(pr); const u = n => gl.getUniformLocation(pr, n);
+    cv.width = p.w; cv.height = p.h; gl.viewport(0, 0, p.w, p.h);
+    gl.uniform4f(u("box"), p.box[0], -p.box[1], p.box[2] - p.box[0], p.box[3] - p.box[1]); gl.uniform2f(u("pix"), p.w, p.h); gl.uniform4f(u("D"), ...B.leg);
+    const col = B.col.map(hex); if (p.acc) col[3] = hex(p.acc); gl.uniform3fv(u("C"), new Float32Array(col.flat()));
+    const K = B[p.n.replace("Blink", "")]; if (K) { const [o, a, b] = cat(K); gl.uniform4fv(u("Q"), o); gl.uniform2f(u("QX"), a, b); }
+    const lx = 0.34, ly = 0.8, li = p.li; gl.uniform3f(u("key"), lx * Math.cos(li) - ly * Math.sin(li), lx * Math.sin(li) + ly * Math.cos(li), 0.62);
+    for (let ty = 0; ty < p.h; ty += 48) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, ty, p.w, 48); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); }
+    c2.drawImage(cv, p.x, p.y);
+    // soft edges where a part melts into the next one
+    const fade = (x0, y0, x1, y1) => { const T = (x, y) => [p.x + (x - p.box[0]) * p.r, p.y + (y - p.box[1]) * p.r], a = T(x0, y0), b = T(x1, y1), g = c2.createLinearGradient(...a, ...b); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      c2.save(); c2.beginPath(); c2.rect(p.x, p.y, p.w, p.h); c2.clip(); c2.globalCompositeOperation = "destination-out"; c2.fillStyle = g; c2.fillRect(p.x, p.y, p.w, p.h); c2.restore(); };
+    const L1 = B.leg[0];
+    if (p.n === "body" && id !== "ptero") { const b = p.box; fade(b[0] + 2, 0, b[0] + 12, 0); }
+    if (p.n === "thigh") fade(-1, -L1 * 0.3, 0, L1 * 0.02);
+    if (p.n === "skull" || p.n === "skullBlink") fade(p.box[0], 2, p.box[0] + 6, 1);
+    if (p.n === "jaw") fade(p.box[0], 5, p.box[0] + 5, 5);
+    if (p.n === "arm" && id !== "ptero") fade(-1, -4, 0, 3);
+    meta[p.n] = [p.x, p.y, p.w, p.h, ...p.box.slice(0, 2), p.box[2] - p.box[0], p.box[3] - p.box[1]].map(v => +v.toFixed(2));
+  }
+  return { meta, w: AW, h: AH, webp: out.toDataURL("image/webp", 0.87), png: out.toDataURL("image/png") };
+}
+</script>
