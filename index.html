@@ -1677,7 +1677,7 @@ function shade(hex, amt) {
 }
 
 // ---------- Floyd: blocky white toy ninja ----------
-const FLOYD_PAL = { cloth: "#f8f8fb", shade: "#d9dce6", line: "#2b2a33", face: "#f2c48c", sash: "#e2ad1f", glove: "#3a3540", emblem: "#e2ad1f", gold: "#f0c030", goldDark: "#a8780e", hair: "#f4ecd8", eye: "#2fae58" };
+const FLOYD_PAL = { cloth: "#f8f8fb", shade: "#d9dce6", line: "#2b2a33", face: "#f2c48c", sash: "#e2ad1f", glove: "#3a3540", emblem: "#e2ad1f", gold: "#f0c030", goldDark: "#a8780e", hair: "#5c3a20", eye: "#2fae58" };
 const NIA_WATER = { cloth: "rgba(110,205,255,.6)", shade: "rgba(60,160,235,.6)", line: "rgba(30,110,200,.8)", face: "rgba(160,230,255,.7)", sash: "rgba(40,130,220,.6)", glove: "rgba(40,130,220,.7)", emblem: "#ffffff", hair: "rgba(60,160,235,.65)" };
 const NIA_PAL = { cloth: "#2bb3c9", shade: "#1d8597", line: "#16283f", face: "#c98e5c", sash: "#15151b", glove: "#16283f", emblem: "#bff4ff", hair: "#2a1a14" };
 let floyd = FLOYD_PAL;
@@ -1815,7 +1815,7 @@ function waterPower(cx, cy, el) {
 }
 // ---------- Floyd, detailed cartoon hero ----------
 const HF_FLOYD = { line: "#3b3548", gi: "#fbfbfd", giShade: "#d6d9e3", skin: "#f1c493", skinShade: "#d9a273",
-  hair: "#fbf4e2", hairShade: "#e2d3ae", eye: "#2fae58", glove: "#2e2a33", boot: "#34303a",
+  hair: "#6b4426", hairShade: "#3f2614", eye: "#2fae58", glove: "#2e2a33", boot: "#34303a",
   armor: true, trim: "#c9961a", glow: "255,215,90", nia: false };
 const HF_NIA = { line: "#1c2836", gi: "#2cb9c6", giShade: "#1f8d9c", skin: "#f3cdb0", skinShade: "#dba889",
   hair: "#4a2a1c", hairShade: "#2c170e", eye: "#2f86d6", glove: "#1c2836", boot: "#1c2836",
@@ -2068,7 +2068,7 @@ function drawNia(now, gx, gy, s, elp) {
 // jointed here like Nia's. A picture is fetched only when its hero is picked or first seen, to save memory on tablets; until it arrives
 // (or if it can't be fetched) the hero is drawn the old way.
 const REAL_PARTS = {
-  /*ART floyd*/ floyd: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,264,289,-17,-21,31,34],"headBlink":[512,2,264,289,-17,-21,31,34],"thigh":[2,335,108,264,-9,-8,18,44],"farm":[113,335,91,238,-6,-6,13,34],"shin":[207,335,96,222,-8,-6,16,37],"uarm":[306,335,108,204,-9,-9,18,34],"pelvis":[417,335,204,138,-17,-7,34,23],"foot":[624,335,137,72,-7,-5,21,11],"item":[2,602,576,60,-48,-5,96,10]},
+  /*ART floyd*/ floyd: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,247,264,-14,-18,29,31],"headBlink":[495,2,247,264,-14,-18,29,31],"thigh":[745,2,108,264,-9,-8,18,44],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"foot":[513,335,137,72,-7,-5,21,11],"item":[2,576,576,60,-48,-5,96,10]},
   /*ART kenji*/ kenji: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,221,238,-13,-15,26,28],"headBlink":[580,2,221,238,-13,-15,26,28],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"item":[2,576,438,90,-21,-6,73,15],"foot":[443,576,137,72,-7,-5,21,11]},
   /*ART juniper*/ juniper: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,238,255,-13,-17,28,30],"headBlink":[597,2,238,255,-13,-17,28,30],"farm":[2,335,91,238,-6,-6,13,34],"shin":[96,335,96,222,-8,-6,16,37],"uarm":[195,335,108,204,-9,-9,18,34],"pelvis":[306,335,204,138,-17,-7,34,23],"item":[2,576,588,120,-49,-11,98,20],"bend":[2,699,414,84,-64,-7,69,14],"foot":[419,699,137,72,-7,-5,21,11]},
   /*ART rover*/ rover: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,281,255,-12,-16,33,30],"headBlink":[2,335,281,255,-12,-16,33,30],"headOpen":[286,335,281,255,-12,-16,33,30],"farm":[570,335,91,238,-6,-6,13,34],"shin":[664,335,96,222,-8,-6,16,37],"uarm":[2,593,108,204,-9,-9,18,34],"item":[113,593,90,150,-9,-5,15,25],"pelvis":[206,593,204,138,-17,-7,34,23],"foot":[413,593,137,72,-7,-5,21,11],"bend":[553,593,222,60,-32,-5,37,10]},
@@ -2529,7 +2529,7 @@ function drawHero(now) {
   // hair: layered, swept back spikes
   const sway = Math.sin(time * (5 + 6 * flowH)) * (1.5 + 2.5 * flowH) + Math.sin(time * 12) * WD * 1.6 + HB * 4, back = 8 * flowH;
   const hairG = ctx.createLinearGradient(0, -44, 0, -4);
-  hairG.addColorStop(0, "#ffffff"); hairG.addColorStop(0.45, HF.hair); hairG.addColorStop(1, HF.hairShade);
+  hairG.addColorStop(0, hero === "floyd" ? "#8a5c36" : "#ffffff"); hairG.addColorStop(0.45, HF.hair); hairG.addColorStop(1, HF.hairShade);
   const lock = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); };
   ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
   lock([[-15, -2], [-27 - back, -8 + sway], [-17, -12], [-30 - back, -22 + sway], [-15, -22], [-22 - back, -34 + sway], [-6, -24], [-12, -14]], HF.hairShade);
