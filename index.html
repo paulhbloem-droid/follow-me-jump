@@ -8960,11 +8960,11 @@ const RD_BRIDGE = [RD_W * 3 + 1150, RD_W * 3 + 2050], RD_TUNNEL = [RD_W * 5 + 21
 const RD_WHEELS = [
   { id: "skate", name: "Skateboard", icon: "🛹", need: 0, spd: 300, acc: 4, jump: 560, stand: 1, seat: 15, len: 92, r: 7, horn: "WOOHOO!", good: "Jumps high" },
   { id: "scooter", name: "Scooter", icon: "🛴", need: 150, spd: 335, acc: 5, jump: 540, stand: 1, seat: 15, len: 112, r: 11, horn: "Ding ding!", good: "Quick to start" },
-  { id: "bike", name: "Bicycle", icon: "🚲", need: 450, spd: 380, acc: 4, jump: 540, seat: 70, sx: -12, len: 150, r: 29, horn: "Ring ring!", good: "Speedy pedals" },
-  { id: "ebike", name: "Electric bike", icon: "⚡", need: 900, spd: 440, acc: 5, jump: 550, seat: 70, sx: -12, len: 156, r: 30, motor: 1, light: 1, climb: 1, horn: "Bzzip!", good: "Zooms up hills" },
-  { id: "moto", name: "Motorcycle", icon: "🏍️", need: 1500, spd: 545, acc: 4, jump: 570, seat: 62, sx: -14, len: 176, r: 29, motor: 2, light: 1, horn: "VROOM!", good: "Big jumps" },
+  { id: "bike", name: "Bicycle", icon: "🚲", need: 450, wheelie: 0.55, spd: 380, acc: 4, jump: 540, seat: 70, sx: -12, len: 150, r: 29, horn: "Ring ring!", good: "Speedy pedals" },
+  { id: "ebike", name: "Electric bike", icon: "⚡", need: 900, wheelie: 0.55, spd: 440, acc: 5, jump: 550, seat: 70, sx: -12, len: 156, r: 30, motor: 1, light: 1, climb: 1, horn: "Bzzip!", good: "Zooms up hills" },
+  { id: "moto", name: "Motorcycle", icon: "🏍️", need: 1500, wheelie: 0.62, spd: 545, acc: 4, jump: 570, seat: 62, sx: -14, len: 176, r: 29, motor: 2, light: 1, horn: "VROOM!", good: "Big jumps" },
   { id: "kart", name: "Go-kart", icon: "🏎️", need: 2300, spd: 570, acc: 7, jump: 470, seat: 32, sx: -14, len: 172, r: 19, motor: 2, horn: "Honk honk!", good: "Super grip" },
-  { id: "mx", name: "Volt dirt bike", icon: "🔋", need: 2800, spd: 610, acc: 7, jump: 690, seat: 86, sx: -14, len: 190, r: 31, motor: 1, light: 1, climb: 1, horn: "Zzzzip!", good: "Electric motocross: huge jumps, no noise" },
+  { id: "mx", name: "Volt dirt bike", icon: "🔋", need: 2800, wheelie: 0.82, spd: 610, acc: 7, jump: 690, seat: 86, sx: -14, len: 190, r: 31, motor: 1, light: 1, climb: 1, horn: "Zzzzip!", good: "Electric motocross: huge jumps, no noise" },
   { id: "police", name: "Police car", icon: "🚓", need: 3300, spd: 620, acc: 4.5, jump: 470, seat: 52, sx: -8, len: 256, r: 26, motor: 2, light: 1, siren: 1, horn: "WEE-OO WEE-OO!", good: "Siren clears the road" },
   { id: "fire", name: "Fire engine", icon: "🚒", need: 4500, spd: 560, acc: 3.6, jump: 450, seat: 88, sx: 58, len: 330, r: 31, motor: 3, light: 1, siren: 1, hose: 1, smash: 1, horn: "NEE-NAW! SPLOOSH!", good: "Big water hose" },
   { id: "monster", name: "Monster truck", icon: "🛻", need: 6000, spd: 590, acc: 5, jump: 620, seat: 126, sx: -4, len: 270, r: 54, motor: 3, light: 1, smash: 1, horn: "HOOOONK!", good: "Crushes everything" },
@@ -8976,6 +8976,47 @@ const RD_TRICKS = {
   skate: ["Kickflip", "roll", 30], scooter: ["Tailwhip", "whip", 34], bike: ["Superman", "super", 34], ebike: ["No hands", "hands", 16], moto: ["Superman", "super", 36],
   kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Roof wave", "stand", 104], fire: ["Fire wave", "stand", 84], monster: ["Roof wave", "stand", 60], rocket: ["Star jump", "star", 112]
 };
+// How each vehicle sounds (Paul, 2026-12-30: realistic sounds that fit the vehicle). Nothing is downloaded: a short loop is worked out once
+// for each engine by adding up its real firing pulses (when each cylinder fires in a turn, and how its exhaust rings), then played faster or
+// slower with the revs. hz = engine cycles a second in the loop, fire = when each cylinder fires (0..1), amp = how hard, ring = the exhaust's
+// own notes, tau = how fast they die away, idle/top = slowest and fastest playing speed. air = tyre and wind noise.
+const RD_SOUND = {
+  skate: { roll: { ring: [170, 390, 850], tick: 2, tickHz: 1500, dull: 0.35 }, vol: 0.34, air: 0.1, airHz: 900 },
+  scooter: { roll: { ring: [420, 1150, 2300], tick: 5, tickHz: 3200, dull: 0.6 }, vol: 0.2, air: 0.08, airHz: 1500 },
+  bike: { roll: { ring: [240, 620, 1500], tick: 14, tickHz: 2600, dull: 0.25 }, vol: 0.1, click: 0.11, air: 0.09, airHz: 1200 },
+  ebike: { whine: { hz: 210, parts: [[1, 1], [2, 0.5], [6, 0.32], [7, 0.12]] }, idle: 0.25, top: 2.0, vol: 0.055, click: 0.06, air: 0.1, airHz: 1100, silent: 1 },
+  moto: { hz: 25, fire: [0, 0.4375], amp: [1, 0.86], ring: [92, 205, 470, 940], tau: 0.013, noise: 0.3, drive: 2.2, gears: 5, idle: 0.42, top: 2.3, vol: 0.32, lp: [900, 2500], air: 0.09, airHz: 1000 },
+  kart: { hz: 50, fire: [0, 0.5], amp: [1, 0.93], ring: [310, 760, 1480], tau: 0.0045, noise: 0.22, drive: 1.8, gears: 1, idle: 0.42, top: 2.4, vol: 0.17, lp: [1200, 3400], air: 0.09, airHz: 1300 },
+  mx: { whine: { hz: 330, parts: [[1, 1], [2, 0.62], [3, 0.3], [6, 0.42], [8, 0.25], [11, 0.12]] }, chain: 1, idle: 0.2, top: 2.5, vol: 0.12, air: 0.15, airHz: 700, silent: 1 },
+  police: { hz: 25, fire: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875], amp: [1, 0.78, 0.94, 0.7, 1, 0.74, 0.9, 0.84], ring: [78, 165, 330, 700], tau: 0.011, noise: 0.16, drive: 1.6, gears: 5, idle: 0.28, top: 1.75, vol: 0.24, lp: [750, 1700], air: 0.13, airHz: 800 },
+  fire: { hz: 12.5, fire: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], amp: [1, 0.9, 0.97, 0.88, 1, 0.92], ring: [56, 118, 240], tau: 0.02, noise: 0.2, clatter: 0.55, drive: 1.9, gears: 6, idle: 0.46, top: 1.45, vol: 0.32, lp: [1100, 2100], hum: [500, 2300, 0.012], air: 0.12, airHz: 500, brake: 1 },
+  monster: { hz: 20, fire: [0, 0.11, 0.25, 0.39, 0.5, 0.61, 0.76, 0.875], amp: [1, 0.5, 0.92, 0.34, 1, 0.68, 0.45, 0.88], ring: [62, 138, 300, 610], tau: 0.015, noise: 0.28, drive: 3, gears: 3, idle: 0.36, top: 2.0, vol: 0.36, lp: [900, 2400], hum: [420, 1700, 0.016], air: 0.12, airHz: 420, brake: 1 },
+  rocket: { jet: 1, idle: 0.6, top: 1.7, vol: 0.34, lp: [480, 2500], hum: [900, 3900, 0.014], air: 0.12, airHz: 1500 }
+};
+const RD_LOOPS = {};
+function rdLoop(id, click) {
+  const key = id + (click ? "c" : ""), D = RD_SOUND[id]; if (RD_LOOPS[key] && RD_LOOPS[key].sampleRate) return RD_LOOPS[key];
+  const sr = 22050, cycles = D.hz ? Math.round(D.hz * 1.1) : 1, n = D.hz ? Math.round(sr * cycles / D.hz) : sr, d = new Float32Array(n), rnd = () => Math.random() * 2 - 1;
+  // one bang: the exhaust rings at its own notes and dies away. It wraps round the end, so the loop has no join.
+  const bang = (at, vol, ring, tau, noise) => { const s0 = Math.floor(at * n), len = Math.min(n, Math.floor(sr * tau * 6)); let lp = 0; for (let i = 0; i < len; i++) { const s = i / sr, e = Math.exp(-s / tau) * Math.min(1, i / 9); let v = 0; for (let k = 0; k < ring.length; k++) v += Math.sin(6.2832 * ring[k] * s) / (1 + k * 0.75); lp += (rnd() - lp) * 0.45; d[(s0 + i) % n] += vol * e * (v * (1 - noise) + lp * noise * 2.4); } };
+  if (click) for (let k = 0; k < 24; k++) bang(k / 24, k % 3 ? 0.8 : 1, [2700, 4300], 0.0016, 0.35);   // a freewheel ticking
+  else if (D.whine) {
+    for (let i = 0; i < n; i++) { const s = i / sr; let v = 0; for (const [m, a] of D.whine.parts) v += a * Math.sin(6.2832 * D.whine.hz * m * s + 0.35 * Math.sin(6.2832 * 7 * s) + m); d[i] = v * (0.92 + 0.08 * Math.sin(6.2832 * 23 * s)); }
+    if (D.chain) for (let k = 0; k < 46; k++) bang(k / 46, 0.8 + 0.4 * Math.random(), [1900, 3100], 0.002, 0.6);
+  } else if (D.roll || D.jet) {
+    const ring = D.jet ? [70, 150, 420] : D.roll.ring, y = ring.map(() => [0, 0]), out = new Float32Array(n + 2000);
+    for (let i = 0; i < n + 2000; i++) { const x = rnd(); let v = 0; for (let k = 0; k < ring.length; k++) { const r = D.jet ? 0.985 : 0.965, c = 2 * r * Math.cos(6.2832 * ring[k] / sr), q = x * (1 - r) + c * y[k][0] - r * r * y[k][1]; y[k][1] = y[k][0]; y[k][0] = q; v += q / (1 + k * 0.5); } out[i] = v; }
+    for (let i = 0; i < n; i++) d[i] = i < 2000 ? out[i] * Math.sqrt(i / 2000) + out[n + i] * Math.sqrt(1 - i / 2000) : out[i];   // blend the end into the start
+    let m = 0; for (let i = 0; i < n; i++) m += d[i] * d[i]; m = Math.sqrt(m / n) || 1; for (let i = 0; i < n; i++) d[i] /= m * 3;
+    if (D.roll) for (let k = 0; k < D.roll.tick; k++) { const at = (k + Math.random() * 0.2) / D.roll.tick; bang(at, D.roll.dull, [D.roll.tickHz, D.roll.ring[1]], 0.004, 0.5); if (id === "skate") bang(at + 0.07, D.roll.dull * 0.8, [D.roll.tickHz * 0.9, D.roll.ring[1]], 0.004, 0.5); }   // cracks in the road: front wheels, then back
+  } else for (let c = 0; c < cycles; c++) D.fire.forEach((f, k) => {
+    const at = (c + f) / cycles, v = D.amp[k] * (0.9 + Math.random() * 0.2); bang(at, v, D.ring, D.tau, D.noise);
+    if (D.clatter) bang(at, v * D.clatter, [1250, 2300], 0.0028, 0.5);   // the knock of a diesel
+  });
+  let mean = 0, pow = 0; for (let i = 0; i < n; i++) mean += d[i] / n; for (let i = 0; i < n; i++) { d[i] -= mean; pow += d[i] * d[i] / n; } pow = Math.sqrt(pow) || 1;
+  const dr = D.drive || 1; for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] / pow * 0.42 * dr) / Math.sqrt(dr);
+  const b = ac.createBuffer(1, n, sr); b.getChannelData(0).set(d); return RD_LOOPS[key] = b;
+}
 const RD_LINE = "#23304a";
 const rdLerp = (a, b, u) => a + (b - a) * u, rdEase = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 function rdRand(n) { let t = (n * 374761393 + 668265263) | 0; t = Math.imul(t ^ (t >>> 13), 1274126177); t ^= t >>> 16; return (t >>> 0) / 4294967296; }   // the same "random" on every phone
@@ -9054,53 +9095,48 @@ const RD_DRAW = {
     c.restore();
     if (Math.abs(i.v) > 120) for (let k = 0; k < 3; k++) { const u = (i.t * 2.4 + k / 3) % 1; c.globalAlpha = 0.4 * (1 - u); rdDot(c, "#e8edf5", -98 - u * 44, -26 - u * 12, 4 + u * 9, 0); c.globalAlpha = 1; }
   }, front(c) { rdRod(c, "#23262f", 5, [[36, -98], [27, -97]]); } },
-  // Volt, an electric motocross bike (our own design, no real brand): knobbly spoked wheels with brake discs, gold upside-down forks, a ribbed
-  // battery and round motor where an engine would be, chain drive, long flat seat, high mudguards and no exhaust
+  // Volt, an electric dirt bike in all black, after Paul's photos (our own name and markings): fat smooth tyres on fine spokes, gold forks, an
+  // orange back spring, grey swingarm, a big battery with cooling fins, slim mudguards, blue lettering. Pale edges keep it readable at night.
   mx: { back(c, i) {
-    const L = "#1b1f2b", wh = Math.sin(i.t * 30) * 0.7 * Math.min(1, Math.abs(i.v) / 200), G = (x0, y0, x1, y1, ...s) => { const g = c.createLinearGradient(x0, y0, x1, y1); s.forEach((k, n) => g.addColorStop(n / (s.length - 1), k)); return g; };
+    const E = "#6d7690", wh = Math.sin(i.t * 30) * 0.7 * Math.min(1, Math.abs(i.v) / 200), G = (x0, y0, x1, y1, ...s) => { const g = c.createLinearGradient(x0, y0, x1, y1); s.forEach((k, n) => g.addColorStop(n / (s.length - 1), k)); return g; };
+    const line = (w, k, ...pts) => { c.strokeStyle = k; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); pts.forEach((q, n) => n ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); };
     const wheel = (x, r, disc) => {
-      c.save(); c.translate(x, -r - 1); c.rotate(i.roll / r); c.lineCap = "butt";
-      c.strokeStyle = "#14161d"; c.lineWidth = 5.4; c.beginPath(); for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, u = Math.cos(a), v = Math.sin(a); c.moveTo(u * (r - 5), v * (r - 5)); c.lineTo(u * (r + 1.5), v * (r + 1.5)); } c.stroke();   // knobs
-      c.strokeStyle = "#262a35"; c.lineWidth = 7.5; c.beginPath(); c.arc(0, 0, r - 5, 0, 7); c.stroke(); c.strokeStyle = "#4a5060"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, r - 5.5, 0, 7); c.stroke();
-      c.strokeStyle = "#c6ff3d"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, r - 9.6, 0, 7); c.stroke();   // bright rim
-      c.strokeStyle = "#d4dae4"; c.lineWidth = 0.9; c.beginPath(); for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, b = a + (k % 2 ? 0.5 : -0.5); c.moveTo(Math.cos(b) * 5, Math.sin(b) * 5); c.lineTo(Math.cos(a) * (r - 10), Math.sin(a) * (r - 10)); } c.stroke();
-      c.strokeStyle = "#aab3c2"; c.lineWidth = 3; c.setLineDash([3.6, 1.4]); c.beginPath(); c.arc(0, 0, disc, 0, 7); c.stroke(); c.setLineDash([]);   // brake disc
-      rdDot(c, "#8d97a8", 0, 0, 4.6, 1.6); rdDot(c, "#23262f", 0, 0, 1.8, 0); c.restore();
+      c.save(); c.translate(x, -r); c.lineCap = "butt";
+      c.strokeStyle = "#8f98ad"; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r + 0.3, 0, 7); c.stroke();
+      c.strokeStyle = G(-r, -r, r, r, "#4b5060", "#1b1d24", "#0d0e12"); c.lineWidth = 11; c.beginPath(); c.arc(0, 0, r - 5.6, 0, 7); c.stroke();   // fat tyre, lit from above
+      c.strokeStyle = "rgba(190,200,220,.5)"; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, r - 3.6, 3.6, 5.3); c.stroke();
+      c.strokeStyle = "#0b0c10"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, r - 12, 0, 7); c.stroke(); c.strokeStyle = "#7c869c"; c.lineWidth = 0.9; c.beginPath(); c.arc(0, 0, r - 11, 0, 7); c.stroke();
+      c.rotate(i.roll / r); c.strokeStyle = "#e3e8f0"; c.lineWidth = 0.8; c.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, b = a + (k % 2 ? 0.7 : -0.7); c.moveTo(Math.cos(b) * 4.5, Math.sin(b) * 4.5); c.lineTo(Math.cos(a) * (r - 13), Math.sin(a) * (r - 13)); } c.stroke();
+      c.strokeStyle = "#9aa3b5"; c.lineWidth = 3.2; c.setLineDash([4.2, 1.3]); c.beginPath(); c.arc(0, 0, disc, 0, 7); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#15171d"; c.beginPath(); c.arc(0, 0, 4.4, 0, 7); c.fill(); c.fillStyle = "#c9d2df"; c.beginPath(); c.arc(0, 0, 1.9, 0, 7); c.fill(); c.restore();
     };
-    wheel(-62, 30, 10.5); wheel(71, 31.5, 12.5);
-    // chain and swingarm stay with the back wheel
-    c.strokeStyle = "#3a3f4c"; c.lineWidth = 2; c.setLineDash([2.2, 1.6]); c.beginPath(); c.moveTo(-62, -41); c.lineTo(-6, -47); c.moveTo(-62, -21); c.lineTo(-6, -36); c.stroke(); c.setLineDash([]);
-    rdShape(c, G(0, -46, 0, -28, "#e6ebf2", "#8f99aa"), [[-70, -34], [-40, -40, -6, -48], [2, -38], [-34, -31, -58, -27], [-70, -27]], 2.2); rdDot(c, "#23262f", -62, -31, 3.4, 1.6);
-    rdShape(c, "#23262f", [[-56, -46], [-48, -49], [-46, -38], [-54, -36]], 1.4);   // back brake
+    wheel(-62, 31, 9.5); wheel(72, 32, 10.5);
+    rdShape(c, G(0, -46, 0, -26, "#8d96aa", "#50586c"), [[-70, -34], [-40, -40, -8, -49], [2, -38], [-34, -31, -58, -26], [-70, -27]], 1.6); rdDot(c, "#dfe5ee", -62, -31, 3, 1.4);   // grey swingarm
+    line(1.6, "#2a2e3a", [-58, -24], [-4, -33]);
     c.save(); c.translate(0, wh);
-    // back shock with its spring
-    rdRod(c, "#c9d2df", 3.4, [[-24, -42], [-13, -74]]); c.strokeStyle = "#c6ff3d"; c.lineWidth = 2.4; c.beginPath(); for (let k = 0; k < 6; k++) { const y = -47 - k * 4, x = -22.3 + k * 1.4; c.moveTo(x - 4.6, y + 1.4); c.lineTo(x + 4.6, y - 1.4); } c.stroke();
-    // forks: slim shiny legs below, fat gold tubes above, a guard, and the front brake
-    rdRod(c, "#dfe5ee", 4.6, [[71, -32.5], [60, -66]]); rdRod(c, "#e0a93a", 7.6, [[61, -63], [46, -108]]); c.strokeStyle = "rgba(255,244,200,.8)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, -68); c.lineTo(47.5, -105); c.stroke();
-    rdShape(c, "#f6f8fb", [[66, -30], [58, -62], [64, -65], [73, -38]], 1.6); rdBox(c, "#23262f", 60, -43, 7, 9, 2, 1.4);
-    rdRod(c, "#2b303d", 5, [[52, -104], [41, -100]]); rdRod(c, "#2b303d", 5, [[58, -86], [44, -84]]);
-    // frame, battery with cooling ribs, and the round motor
-    rdShape(c, "#2a2f3c", [[40, -98], [48, -86], [34, -34], [22, -25], [-14, -25], [-20, -38], [-16, -72], [10, -80]], 2.2);
-    rdShape(c, G(-10, -70, 34, -30, "#59627a", "#2f3547"), [[-6, -70], [36, -76], [28, -36], [18, -30], [2, -30]], 1.8);
-    c.strokeStyle = "#8a94ab"; c.lineWidth = 1.5; c.beginPath(); for (let k = 0; k < 6; k++) { const y = -36 - k * 6; c.moveTo(6 - k * 0.6, y); c.lineTo(28 + k * 1.1, y); } c.stroke();
-    rdDot(c, G(-16, -52, 8, -30, "#dfe5ee", "#7d879a"), -5, -41, 12.5, 2.2); rdDot(c, "#343a4a", -5, -41, 8, 1.4); c.strokeStyle = "#c6ff3d"; c.lineWidth = 1.7; c.beginPath(); c.arc(-5, -41, 5, 0.5, 5.2); c.stroke();
-    rdRod(c, "#aeb8c8", 3.4, [[-12, -31], [4, -31]]);   // foot peg
-    // white plastics with lime and black graphics
-    rdShape(c, G(0, -96, 0, -78, "#ffffff", "#d9dfe8"), [[-104, -98], [-84, -97, -62, -89], [-34, -84], [-36, -78], [-66, -80, -84, -88]], 2);   // back mudguard
-    rdShape(c, G(0, -84, 0, -58, "#ffffff", "#dfe4ec"), [[-70, -85], [-20, -82], [-14, -60], [-34, -58], [-60, -72]], 2);   // side panel with the name
-    rdShape(c, "#c6ff3d", [[-62, -74], [-15, -64], [-14, -60], [-34, -58]], 1);
-    rdShape(c, G(0, -100, 0, -56, "#ffffff", "#d5dbe5"), [[-12, -84], [10, -96, 40, -98], [54, -86], [44, -66, 30, -54], [20, -58], [14, -74, -10, -74]], 2.2);   // tank side
-    rdShape(c, "#c6ff3d", [[8, -88], [32, -95, 48, -88], [38, -68, 29, -58], [30, -76, 8, -80]], 1.2); rdShape(c, "#1b1f2b", [[32, -90], [22, -77], [29, -77], [24, -65], [39, -81], [32, -81], [37, -90]], 0.8);   // lightning
-    rdShape(c, G(0, -99, 0, -84, "#3a3f4d", "#1d202a"), [[-80, -93], [-50, -93, -14, -91], [6, -95, 22, -101], [22, -95], [4, -86], [-34, -83], [-66, -86]], 2);   // long flat seat
-    c.strokeStyle = "#59607a"; c.lineWidth = 1.2; c.beginPath(); for (let k = 0; k < 7; k++) { c.moveTo(-60 + k * 9, -90.5); c.lineTo(-58 + k * 9, -86); } c.stroke();
-    c.save(); c.translate(-50, -78); c.rotate(0.1); rdText(c, "VOLT", 0, 0, 12, L); c.restore();
-    rdShape(c, G(0, -88, 0, -66, "#ffffff", "#d3dae5"), [[42, -80], [62, -92, 92, -84, 116, -66], [96, -72, 78, -74], [56, -72]], 2);   // high front mudguard, like a beak
-    rdShape(c, "#c6ff3d", [[70, -86], [94, -81, 110, -69], [92, -75, 74, -77]], 0.9);
-    rdShape(c, "#ffffff", [[52, -108], [66, -105], [69, -86], [57, -83], [50, -90]], 2); rdShape(c, "#fff6b8", [[59, -99], [67, -97], [68, -91], [60, -91]], 1.4);   // front plate with a slim light
-    // handlebar with its pad
-    rdRod(c, "#23262f", 3.6, [[46, -108], [42, -118], [32, -119]]); rdRod(c, "#c6ff3d", 4.4, [[45, -112], [39, -113]]);
+    // back spring in orange
+    line(3, "#7f89a0", [-27, -42], [-17, -74]); line(2.8, "#ff8a1f", ...Array.from({ length: 13 }, (_, k) => [-25.6 + k * 0.7 + (k % 2 ? 5.4 : -5.4), -46 - k * 2.2]));
+    // forks: gold on top, black below down to the axle, with clamps
+    line(7.4, "#0d0e12", [72, -32], [62, -62]); line(5.4, "#2c303b", [72, -33], [62, -62]); line(1.2, E, [69.5, -36], [60.5, -62]);
+    line(8.4, "#5d3f06", [62, -63], [46, -110]); line(6.4, "#e59a12", [62, -63], [46, -110]); line(1.8, "#ffd67a", [60.6, -66], [45.6, -108]);
+    line(6, "#0f1015", [53, -103], [41, -99]); line(6, "#0f1015", [59.5, -84], [46, -81]); line(1, E, [54, -106], [42, -102]);
+    // body: one black shape from the tail, along the seat, to the steering, and down round the battery
+    const dark = G(0, -104, 0, -24, "#3a3e4b", "#20232c", "#121419");
+    rdShape(c, dark, [[-14, -72], [38, -78], [52, -70], [50, -40], [40, -25], [-8, -25], [-20, -38]], 1);
+    line(1.3, E, [-19, -40], [-8, -25.5], [40, -25.5], [50, -40], [51, -62]);
+    c.strokeStyle = "#05060a"; c.lineWidth = 1.5; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(20, -34 - k * 5); c.lineTo(48.5 - (k < 1 ? 4 : 0), -34 - k * 5); c.stroke(); } c.strokeStyle = "rgba(150,160,185,.5)"; c.lineWidth = 0.8; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(20, -32.8 - k * 5); c.lineTo(48.5 - (k < 1 ? 4 : 0), -32.8 - k * 5); c.stroke(); }   // cooling fins
+    rdShape(c, G(-12, -56, 12, -30, "#9aa3b6", "#5a6276"), [[-6, -57], [6, -57], [13, -48], [12, -37], [4, -31], [-6, -32], [-12, -40], [-12, -50]], 1.6); line(0.9, "#c9d2e2", [-5, -54], [5, -54], [10, -47]);   // motor cover
+    rdShape(c, dark, [[-108, -106], [-90, -103, -70, -93], [-46, -87, -20, -87], [8, -89, 38, -101], [48, -94], [56, -76, 46, -58], [34, -72, 18, -73], [4, -72, -14, -58], [-34, -58, -50, -74], [-70, -86, -90, -97]], 1);
+    line(1.5, "#8a93ab", [-107, -106], [-88, -101], [-68, -92.5], [-46, -88], [-20, -87.4], [6, -89.5], [38, -101]);   // light along the seat
+    line(1.1, E, [-50, -74], [-34, -59], [-14, -59], [4, -71], [18, -73], [34, -71], [46, -59]);
+    line(2.2, "#aeb7c8", [-66, -84], [-50, -75], [-36, -60]);   // bare frame rail at the back
+    rdShape(c, dark, [[46, -84], [84, -96, 121, -61], [116, -57], [88, -80, 56, -73]], 1); c.strokeStyle = "#8a93ab"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(47, -84); c.quadraticCurveTo(84, -95, 120, -61); c.stroke();   // slim front mudguard
+    line(2.4, "#1c1f28", [-6, -27], [8, -27]); line(4, "#aeb8c8", [-9, -26], [3, -26]);   // foot peg
+    rdShape(c, "#14161c", [[50, -110], [58, -106], [58, -96], [50, -98]], 1); c.fillStyle = "#e8f6ff"; c.fillRect(56.4, -105, 3.2, 8);   // slim light
+    c.save(); c.translate(-47, -79.5); c.rotate(0.14); rdText(c, "VOLT", 0, 0, 12.5, "#39b6ff"); c.restore(); rdText(c, "1", 31, -45, 19, "#e9f4ff"); rdText(c, "1", 31.8, -45, 18, "#2f6bff");
+    line(4, "#0f1015", [46, -110], [42, -120], [33, -121]); line(1, E, [44.4, -112], [41, -119]);
     c.restore();
-  }, front(c) { rdRod(c, "#23262f", 5.4, [[39, -119], [28, -118]]); c.strokeStyle = "#aeb8c8"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(38, -116); c.lineTo(48, -111); c.stroke(); } },
+  }, front(c) { rdRod(c, "#15171d", 5.4, [[40, -121], [28, -120]]); c.strokeStyle = "#aeb8c8"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(39, -118); c.lineTo(49, -113); c.stroke(); } },
   kart: { back(c, i) {
     rdBox(c, "#23262f", -86, -34, 12, 24, 4); rdShape(c, "#2f7be0", [[-60, -20], [-66, -66], [-50, -72, -42, -62], [-36, -22]]); rdRod(c, "#c9d2df", 4, [[-78, -30], [-78, -52], [-62, -56]]);
   }, front(c, i) {
@@ -9251,7 +9287,7 @@ const road = {
     document.getElementById("rdTrade").hidden = true;
     if (i === this.veh && this.on()) return;
     this.veh = i; this.save(); this.noTricks(); sfx.pop(); this.ui();
-    if (this.on()) { mvfx.start("mount", -70, -30); setTimeout(() => { if (this.on()) this.horn(true); }, 700); game.say(V.icon + " " + V.name + "! " + V.good + ".", 2600); }
+    if (this.on()) { this.sfx.start(V.id); mvfx.start("mount", -70, -30); setTimeout(() => { if (this.on()) this.horn(true); }, 700); game.say(V.icon + " " + V.name + "! " + V.good + ".", 2600); }
   },
   // ----- the shape of the road -----
   areaAt(x) { return Math.max(0, Math.min(RD_AREAS.length - 1, Math.floor(x / RD_W))); },
@@ -9308,7 +9344,7 @@ const road = {
     this.startAt = performance.now(); this.ui();
     this.cur ? g.say("Welcome back to " + RD_AREAS[this.cur].name + "! Find the " + RD_AREAS[this.cur].n + " " + RD_AREAS[this.cur].finds + " to open the gate. Tap Map to visit places you have been.", 6000) : g.say("Road Trip! Find all 3 lost teddy bears to open the gate to the next town. Push the left stick to drive.", 6500);
   },
-  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(0); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.ui(true); },
+  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(null); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.ui(true); },
   label() { const a = Math.max(0, this.area), A = RD_AREAS[a]; return A.find + " " + this.found(a) + "/" + A.n + (this.open[a] ? " ✓" : ""); },
   // ----- things to find -----
   finds(a) { return this.items.filter(q => q.find && q.a === a); },
@@ -9354,7 +9390,7 @@ const road = {
   },
   grip() { return performance.now() < this.boostUntil ? 7 : this.V().acc; },
   stick(g, busy) { if (upHeld() && !busy && g.ground) this.hop(g, 1); },
-  hop(g, k) { g.vy = this.V().jump * k; g.ground = false; g.jumps = 1; sfx.jump(); },
+  hop(g, k) { g.vy = this.V().jump * k; g.ground = false; g.jumps = 1; this.sfx.hop(this.V().id); },
   canAct(a, g) {
     const now = performance.now();
     if (a === "jump") { if (g.ground) this.hop(g, 1); return false; }
@@ -9377,6 +9413,7 @@ const road = {
     if (this.spin && now - this.spin.t0 >= this.spin.dur) { this.spin = null; this.done.push("flip"); }
     for (const k of ["twist", "pose"]) if (this[k]) { const u = this.trickU(k, now); if (u >= 1 || (g.ground && u > 0.6)) { this[k] = null; this.done.push(k); } else if (g.ground) this[k] = null; }   // landed too early: no points, no tumble
     if (!g.ground && this.onRampAir) this.big = true;
+    if (!g.ground) this.fall = Math.max(120, -g.vy); else if (this.fall) { this.sfx.down(this.V().id, this.fall); this.fall = 0; }
     if (g.ground) {
       this.onRampAir = false;
       if (this.done.length && !this.spin) this.landTricks(now);
@@ -9385,9 +9422,9 @@ const road = {
     // wheelie: left stick down while rolling along
     const want = g.ground && joyL.active && joyL.y > 0.5 && Math.abs(g.vx) > 90 && now > g.bumpUntil && !this.spin;
     this.wh += ((want ? 1 : 0) - this.wh) * (1 - Math.exp(-dt * (want ? 9 : 14)));
-    if (want) { if (!this.whT) this.shout("Wheelie!"); this.whT += dt; }
+    if (want) { if (!this.whT) this.shout("Wheelie!"); this.whT += dt; if (this.whT > 0.5) { clearTimeout(this.labT); const w = "Wheelie " + this.whT.toFixed(1) + "s  +" + Math.min(20, Math.floor(this.whT / 0.5) * 2); if (actionEl.textContent !== w) actionEl.textContent = w; } }
     else if (this.whT) {
-      const n = Math.min(20, Math.floor(this.whT / 0.5) * 2), bump = now < g.bumpUntil; this.whT = 0;
+      const n = Math.min(20, Math.floor(this.whT / 0.5) * 2), bump = now < g.bumpUntil; this.whT = 0; clearTimeout(this.labT); this.labT = setTimeout(() => { if (this.on()) actionEl.textContent = game.label(); }, 900);
       if (n >= 2 && !bump) { this.tricks++; addScore(n); this.sfx.trick(); game.say("Wheelie! +" + n, 1300); }
     }
     const air = !g.ground && g.y > 12; if (air !== this.air0) { this.air0 = air; this.labels(); }
@@ -9509,8 +9546,7 @@ const road = {
     g.cam = Math.max(0, this.cx); worldX = g.cam * S();
     this.camY += (this.Y(g.x + g.vx * 0.12) + (W < H ? Math.max(0, g.y - 150) * 0.55 : Math.max(0, g.y - 40) * 0.85) - this.camY) * (1 - Math.exp(-dt * 6));
     const A = this.blend(g.x); this.night = A.night;
-    this.engine(this.panelOpen ? 0 : Math.abs(g.vx));
-    if (!this.V().motor && g.ground && Math.abs(g.vx) > 40 && now > this.lastTone) { this.lastTone = now + 30000 / (Math.abs(g.vx) + 60); this.sfx.roll(this.V().id); }
+    this.engine(Math.abs(g.vx), dt, now);
     if (net.role !== "guest" && !this.cleared) {
       const me = g.x > RD_END + 60, all = !net.on || net.friendList().every(f => f.tx == null || f.tx > RD_END + 60);
       if (me && all) this.clear(); else if (me && now > this.finSaid) { this.finSaid = now + 7000; game.say("You made it! Wait at the finish for your whole team.", 3500); }
@@ -9560,7 +9596,7 @@ const road = {
     ctx.save(); ctx.translate(cx, gy + 5 * s); ctx.rotate(-Math.atan(this.slope(game.x)) * face);
     ctx.fillStyle = "rgba(20,26,44," + 0.3 * Math.max(0.25, 1 - y0 / 260) + ")"; ctx.beginPath(); ctx.ellipse(0, 2 * s, V.len * 0.5 * s * Math.max(0.5, 1 - y0 / 500), 8 * s, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(cx, gy - (y0 - 5 + jig) * s); ctx.rotate(p[2] / 100 * face);
-    if (p[6] > 1) { const rx = -V.len * 0.33 * s; ctx.translate(rx, 0); ctx.rotate(-p[6] / 100 * Math.min(0.5, 66 / V.len)); ctx.translate(-rx, 0); }   // wheelie: up on the back wheels
+    if (p[6] > 1) { const rx = -V.len * 0.33 * s, ry = -V.r * s; ctx.translate(rx, ry); ctx.rotate(-p[6] / 100 * (V.wheelie || Math.min(0.5, 66 / V.len))); ctx.translate(-rx, -ry); }   // wheelie: up on the back wheels
     if (p[1]) { ctx.translate(0, -62 * s); ctx.rotate(p[1] / 50); ctx.translate(0, 62 * s); }
     if (p[4]) { const c = Math.cos(rdEase(p[4] / 100) * Math.PI * 2); ctx.scale(Math.sign(c || 1) * Math.max(0.16, Math.abs(c)), 1); }   // twist: all the way round
     const TR = RD_TRICKS[V.id], pu = (p[5] || 0) / 100, up = Math.sin(pu * Math.PI) * (TR[2] + (isNiaHero(hero) && TR[2] > 50 ? 22 : 0)), pc = Math.cos(rdEase(pu) * Math.PI * 2), pk0 = Math.sign(pc || 1) * Math.max(0.12, Math.abs(pc));
@@ -9776,12 +9812,42 @@ const road = {
     else if (d.t === "rdc") { const q = this.cross[+d.i]; if (q) this.startCross(q); }
   },
   // ----- sounds -----
-  engine(v) {   // one quiet motor hum that rises with speed
-    const m = this.on() && soundOn && ac ? this.V().motor || 0 : 0;
-    if (!m || !v && !this.eng) { if (this.eng) this.eng.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.08); return; }
-    if (!this.eng || this.eng.ac !== ac) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = "lowpass"; f.frequency.value = 420; g.gain.value = 0.0001; o.connect(f).connect(g).connect(master); o.start(); this.eng = { o, g, f, ac }; }
-    const E = this.eng, t = ac.currentTime; E.o.type = m === 1 ? "triangle" : "sawtooth"; E.o.frequency.setTargetAtTime((m === 1 ? 150 : m === 2 ? 58 : 42) + v * (m === 1 ? 0.6 : 0.16), t, 0.06); E.g.gain.setTargetAtTime(this.panelOpen ? 0.0001 : (m === 1 ? 0.02 : 0.05) * (0.35 + Math.min(1, v / 400) * 0.65), t, 0.08);
+  // the sound of this vehicle: engine or wheels (follows revs, gears and how hard you push), tyres and wind, and a turbo or turbine whistle
+  engine(v, dt, now) {
+    const V = this.V(), D = RD_SOUND[V.id], on = this.on() && soundOn && ac && v != null;
+    if (!on) { if (this.eng) { const E = this.eng; this.eng = null; this.hush(E, 0.12); } return; }
+    if (this.eng && (this.eng.ac !== ac || this.eng.id !== V.id)) { this.hush(this.eng, 0.1); this.eng = null; }
+    if (!this.eng) {
+      const src = b => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s; }, gain = () => { const q = ac.createGain(); q.gain.value = 0.0001; return q; }, flt = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+      const E = this.eng = { ac, id: V.id, all: [], rpm: 0, gear: 0, shiftAt: 0 };
+      E.s = src(rdLoop(V.id)); E.f = flt("lowpass", 1200, 0.8); E.g = gain(); E.s.connect(E.f).connect(E.g).connect(master); E.all.push(E.s);
+      E.n = src(noiseBuf); E.nf = flt("bandpass", D.airHz, 0.7); E.ng = gain(); E.n.connect(E.nf).connect(E.ng).connect(master); E.all.push(E.n);
+      if (D.click) { E.c = src(rdLoop(V.id, true)); E.cg = gain(); E.c.connect(E.cg).connect(master); E.all.push(E.c); }
+      if (D.hum) { E.h = ac.createOscillator(); E.h.type = "sine"; E.hg = gain(); E.h.connect(E.hg).connect(master); E.all.push(E.h); }
+      E.all.forEach(q => q.start());
+    }
+    const E = this.eng, T = ac.currentTime, g = game, u = Math.min(1.5, v / V.spd), rev = now < (this.revUntil || 0), quiet = this.panelOpen ? 0.0001 : 0, set = (p, x, k) => p.setTargetAtTime(Math.max(0.0001, x), T, k || 0.05);
+    let push = tornadoUntil > now || now < this.boostUntil || rev ? 1 : joyL.active ? Math.min(1, Math.abs(joyL.x)) : 0, r = u / 1.15;
+    if (D.gears > 1) {   // revs climb, then drop at each gear change
+      const top = k => Math.pow((k + 1) / D.gears, 0.85) * 1.05;
+      if (E.gear < D.gears - 1 && u > top(E.gear) * 0.96 && g.ground) { E.gear++; E.shiftAt = now; } else if (E.gear > 0 && u < top(E.gear - 1) * 0.72) E.gear--;
+      r = u / top(E.gear); if (now - E.shiftAt < 130) push *= 0.15;
+    }
+    if (!g.ground && push > 0.2 && !D.roll) r = Math.max(r, 0.55) + 0.2;   // wheels off the road: the engine spins up
+    if (rev) r = 1;
+    E.rpm += (Math.min(1.2, r) - E.rpm) * (1 - Math.exp(-dt * (rev ? 9 : 7)));
+    const R = E.rpm, roll = g.ground ? Math.min(1, u) : 0;
+    set(E.s.playbackRate, D.roll ? 0.45 + u * 1.15 : D.idle + (D.top - D.idle) * R);
+    const lp = D.lp || [D.roll ? 900 : 1400, D.roll ? 4200 : 5200]; set(E.f.frequency, lp[0] + lp[1] * (D.roll ? u : R * (0.4 + 0.6 * push)));
+    let vol = D.roll ? Math.pow(roll, 0.8) * (0.85 + 0.15 * push) : D.silent ? Math.min(1, R * 2.2) * (0.35 + 0.65 * push) : 0.42 + 0.33 * push + 0.25 * R;
+    set(E.g.gain, quiet || D.vol * vol, D.roll ? 0.03 : 0.05);
+    set(E.nf.frequency, D.airHz * (0.6 + 0.8 * u)); set(E.ng.gain, quiet || D.air * (roll * 0.75 + Math.min(1, u) * 0.25) * Math.min(1, u));
+    if (E.c) { set(E.c.playbackRate, 0.3 + u * 1.5); set(E.cg.gain, quiet || (push < 0.15 && v > 45 ? D.click : 0.0001), 0.03); }   // stop pedalling and it ticks
+    if (E.h) { set(E.h.frequency, D.hum[0] + (D.hum[1] - D.hum[0]) * R, 0.12); set(E.hg.gain, quiet || D.hum[2] * R * (0.3 + 0.7 * push), 0.1); }
+    if (D.brake && E.lastV > 120 && v < 25 && now > (E.pss || 0)) { E.pss = now + 1800; this.sfx.airBrake(); }   // trucks let their air brakes go when they stop
+    E.lastV = v > 120 ? v : v < 25 ? 0 : E.lastV;
   },
+  hush(E, s) { try { const T = E.ac.currentTime; [E.g, E.ng, E.cg, E.hg].forEach(q => q && q.gain.setTargetAtTime(0.0001, T, s / 3)); E.all.forEach(q => q.stop(T + s + 0.1)); } catch (e) {} },
   sfx: {
     coin(n) { const f = 990 * Math.pow(1.06, n % 6); tone("square", f, f, 0.05, 0.04); tone("square", f * 1.34, f * 1.34, 0.12, 0.04, { at: 0.05 }); },
     star() { tone("triangle", 1320, 1760, 0.1, 0.09); tone("triangle", 1760, 2640, 0.14, 0.08, { at: 0.08 }); },
@@ -9789,27 +9855,55 @@ const road = {
     bonk() { tone("triangle", 520, 240, 0.12, 0.14); tone("sine", 900, 700, 0.06, 0.05, { at: 0.03 }); },
     clunk() { tone("sine", 130, 60, 0.14, 0.3); tone("square", 240, 120, 0.07, 0.05, { at: 0.03 }); },
     splash() { hiss(0.4, 0.28, "bandpass", 1400, 500, 0.9); tone("sine", 300, 700, 0.1, 0.07, { at: 0.08 }); },
-    skid() { tone("sawtooth", 900, 620, 0.28, 0.03, { vib: 40, vibF: 30 }); hiss(0.3, 0.12, "bandpass", 2600, 1600, 3); },
+    // several notes at once through a filter: horns, sirens and bells
+    reed(type, notes, at, dur, vol, lp, o = {}) {
+      if (!ac || !soundOn) return; const T = ac.currentTime + at, f = ac.createBiquadFilter(), g = ac.createGain(); f.type = o.band ? "bandpass" : "lowpass"; f.frequency.value = lp; f.Q.value = o.q || 0.9;
+      g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol, T + (o.attack || 0.02)); g.gain.setValueAtTime(vol, T + Math.max(o.attack || 0.02, dur - (o.rel || 0.06))); g.gain.exponentialRampToValueAtTime(0.0001, T + dur); f.connect(g).connect(master);
+      notes.forEach(q => { const s = ac.createOscillator(); s.type = type; const path = Array.isArray(q) ? q : [q * (o.from || 1), q]; s.frequency.setValueAtTime(path[0], T); path.slice(1).forEach((x, k) => s.frequency.linearRampToValueAtTime(x, T + (Array.isArray(q) ? dur * (k + 1) / (path.length - 1) : 0.05))); s.connect(f); s.start(T); s.stop(T + dur + 0.05); });
+    },
+    bell(at, f, vol, dur) { [[1, 1, 1], [2.32, 0.55, 0.6], [4.25, 0.3, 0.35], [6.6, 0.14, 0.2]].forEach(([m, a, d]) => tone("sine", f * m, f * m * 0.999, dur * d, vol * a, { at, attack: 0.002 })); },
+    knock(at, f, vol) { tone("sine", f, f * 0.55, 0.07, vol, { at, attack: 0.002 }); hiss(0.035, vol * 0.9, "bandpass", f * 5, f * 3, 1.2, at); },
+    airBrake() { hiss(0.5, 0.2, "highpass", 2200, 3800, 0.7); hiss(0.12, 0.12, "bandpass", 900, 600, 1, 0.45); },
+    skid() {
+      const id = road.V().id;
+      if (id === "skate") hiss(0.35, 0.5, "bandpass", 1500, 700, 1.2);
+      else if (/^(scooter|bike|ebike)$/.test(id)) { this.reed("sawtooth", [[2350, 2480, 2300, 2150]], 0, 0.3, 0.13, 2400, { band: 1, q: 3 }); hiss(0.3, 0.26, "bandpass", 1800, 1200, 1.5); }   // squeaky brakes
+      else if (id === "mx" || id === "moto") hiss(0.4, 0.6, "bandpass", 1300, 800, 2);
+      else { hiss(0.5, 0.75, "bandpass", 1150, 930, 7); hiss(0.5, 0.45, "bandpass", 1750, 1450, 9); this.reed("sawtooth", [[1010, 960, 1000, 880], [1530, 1460, 1500, 1330]], 0, 0.48, 0.05, 1400, { band: 1, q: 1.5 }); if (RD_SOUND[id].brake) hiss(0.5, 0.14, "highpass", 2200, 3600, 0.7, 0.4); }   // tyres squeal
+    },
+    // leaving the ground and landing: a wooden pop for the board, a frame rattle for bikes, a heavy suspension thump for cars and trucks
+    hop(id) { if (id === "skate") { this.knock(0, 420, 0.24); this.knock(0.03, 300, 0.14); } else if (/^(scooter|bike|ebike|mx|moto)$/.test(id)) { hiss(0.16, 0.12, "bandpass", 500, 1300, 1); tone("sine", 130, 210, 0.12, 0.12); } else { tone("sine", 70, 125, 0.2, 0.2); hiss(0.22, 0.1, "bandpass", 350, 800, 1); } },
+    down(id, hit) {
+      const k = Math.min(1, Math.max(0.25, hit / 650));
+      if (id === "skate") { this.knock(0, 300, 0.3 * k); this.knock(0.035, 240, 0.26 * k); hiss(0.1, 0.12 * k, "bandpass", 900, 400, 1); }
+      else if (/^(scooter|bike|ebike)$/.test(id)) { tone("sine", 150, 70, 0.12, 0.26 * k); [0.02, 0.06, 0.1].forEach(at => hiss(0.025, 0.09 * k, "bandpass", 3400, 2600, 5, at)); }
+      else if (id === "mx" || id === "moto") { tone("sine", 120, 52, 0.18, 0.32 * k); hiss(0.14, 0.14 * k, "bandpass", 700, 300, 1); hiss(0.12, 0.05 * k, "bandpass", 1500, 2300, 4, 0.1); }
+      else { const big = RD_SOUND[id].brake; tone("sine", big ? 78 : 98, big ? 30 : 42, big ? 0.34 : 0.24, 0.42 * k); hiss(0.2, 0.2 * k, "lowpass", 500, 160, 0.8); this.reed("sawtooth", [[big ? 340 : 520, big ? 440 : 700, big ? 300 : 480]], 0.12, 0.16, 0.012 * k, 900, { band: 1, q: 4 }); }   // springs creak
+    },
     whee() { tone("sine", 500, 1400, 0.45, 0.1, { vib: 20, vibF: 9 }); },
     trick() { [784, 988, 1319].forEach((f, k) => tone("triangle", f, f, 0.12, 0.1, { at: k * 0.07 })); },
     stop() { [523, 659, 784, 1047].forEach((f, k) => tone("triangle", f, f, 0.18, 0.11, { at: k * 0.1 })); },
     fanfare() { [523, 523, 659, 784, 1047, 784, 1047].forEach((f, k) => tone("square", f, f, 0.14, 0.06, { at: k * 0.11 })); },
-    roll(id) { id === "bike" ? hiss(0.02, 0.05, "highpass", 4000, 3500, 2) : hiss(0.05, 0.06, "bandpass", id === "skate" ? 500 : 1100, 400, 1.5); },
+    // horns, bells and sirens. The motorcycle, dirt bike and rocket rev their own engines instead.
     horn(id) {
-      if (id === "skate") { tone("sine", 700, 1500, 0.2, 0.14); tone("sine", 1500, 900, 0.25, 0.12, { at: 0.2 }); }
-      else if (id === "scooter" || id === "bike") [0, 0.16, id === "bike" ? 0.32 : 0.16].forEach(at => { tone("sine", 2100, 2080, 0.22, 0.09, { at }); tone("sine", 3150, 3120, 0.16, 0.04, { at }); });
-      else if (id === "ebike") [0, 0.12].forEach(at => tone("triangle", 900, 1500, 0.09, 0.1, { at }));
-      else if (id === "mx") { tone("triangle", 300, 1400, 0.35, 0.12); tone("sawtooth", 600, 2000, 0.3, 0.03, { at: 0.03 }); }
-      else if (id === "moto") tone("sawtooth", 60, 190, 0.7, 0.13, { vib: 14, vibF: 30 });
-      else if (id === "police") for (let k = 0; k < 4; k++) { tone("triangle", 620, 1150, 0.3, 0.09, { at: k * 0.6 }); tone("triangle", 1150, 620, 0.3, 0.09, { at: k * 0.6 + 0.3 }); }
-      else if (id === "fire") for (let k = 0; k < 3; k++) { tone("square", 780, 780, 0.38, 0.05, { at: k * 0.8 }); tone("square", 585, 585, 0.38, 0.05, { at: k * 0.8 + 0.4 }); }
-      else if (id === "rocket") { hiss(1.2, 0.3, "bandpass", 300, 2600, 1); tone("sawtooth", 80, 320, 1.0, 0.07); }
-      else { const b = id === "monster" ? 0.5 : 1; [0, 0.24].forEach(at => { tone("square", 392 * b, 392 * b, 0.18, 0.07, { at }); tone("square", 494 * b, 494 * b, 0.18, 0.06, { at }); }); }
-    }
+      if (id === "skate") { this.knock(0, 420, 0.2); this.knock(0.13, 420, 0.2); tone("sine", 720, 1450, 0.2, 0.12, { at: 0.26 }); tone("sine", 1450, 880, 0.28, 0.11, { at: 0.46 }); }   // taps the board, then a whoop
+      else if (id === "scooter") [0, 0.3].forEach(at => this.bell(at, 1850, 0.17, 0.9));
+      else if (id === "bike") for (const a of [0, 0.5]) for (let k = 0; k < 7; k++) this.bell(a + k * 0.048, 2250 + (k % 2) * 60, 0.09 + (k === 6 ? 0.05 : 0), k === 6 ? 0.8 : 0.16);   // brrring brrring
+      else if (id === "ebike") [0, 0.17].forEach(at => this.reed("square", [1180, 1480], at, 0.11, 0.1, 3200));
+      else if (id === "mx" || id === "moto" || id === "rocket") { road.revUntil = performance.now() + (id === "rocket" ? 1200 : 700); if (id === "rocket") hiss(1.3, 0.34, "bandpass", 260, 1900, 0.8); }
+      else if (id === "kart") [0, 0.26].forEach(at => this.reed("sawtooth", [[250, 318, 305, 240]], at, 0.2, 0.4, 950, { band: 1, q: 1.6 }));   // squeezy bulb horn
+      else if (id === "police") {   // one long wail, then quick yelps
+        this.reed("sawtooth", [[620, 1050, 1380, 1120, 700]], 0, 1.35, 0.2, 1500, { band: 1, q: 0.9, rel: 0.1 }); this.reed("square", [[620, 1050, 1380, 1120, 700]], 0, 1.35, 0.045, 2600);
+        this.reed("sawtooth", [[700, 1400, 700, 1400, 700, 1400, 700, 1400, 700]], 1.38, 1.15, 0.2, 1500, { band: 1, q: 0.9, rel: 0.15 });
+      } else if (id === "fire") for (let k = 0; k < 3; k++) { this.reed("sawtooth", [580, 582.5, 1160], k * 0.86, 0.43, 0.095, 2300); this.reed("sawtooth", [435, 437, 870], k * 0.86 + 0.43, 0.43, 0.1, 2300); }   // nee-naw, two notes a fourth apart like the real one
+      else this.reed("sawtooth", [156, 196, 233.5, 311], 0, 1.0, 0.085, 1300, { from: 0.9, attack: 0.05, rel: 0.12 });   // big truck air horn
+    },
+    // turning the key: the starter churns, then the engine catches
+    start(id) { const D = RD_SOUND[id]; if (!D.fire) { if (D.silent) [660, 990].forEach((f, k) => tone("sine", f, f, 0.12, 0.08, { at: k * 0.11 })); return; } for (let k = 0; k < 5; k++) { tone("sawtooth", 95, 72, 0.075, 0.05, { at: k * 0.09 }); hiss(0.06, 0.08, "bandpass", 1100, 700, 2, k * 0.09); } setTimeout(() => { road.revUntil = performance.now() + 420; }, 430); }
   }
 };
 road.load();
-document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { if (road.eng) try { road.eng.o.stop(); } catch (e) {} road.eng = null; } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { if (road.eng) { road.hush(road.eng, 0.02); road.eng = null; } } });
 document.getElementById("rdMapBtn").addEventListener("click", () => { initAudio(); sfx.pop(); if (road.on()) road.panelOpen ? road.closePanel() : road.openPanel(); });
 document.getElementById("rdHornBtn").addEventListener("click", () => { initAudio(); if (road.on()) road.horn(); });
 document.getElementById("rdClose").addEventListener("click", () => { sfx.pop(); road.closePanel(); });
