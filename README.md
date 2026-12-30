@@ -4,4 +4,4 @@ Pilot kids' game. Pick a hero (Floyd the white ninja, Nia the black belt water n
 
 Play it on an iPhone in Safari: https://paulhbloem-droid.github.io/follow-me-jump/
 
-Everything is in `index.html` (no build step, no backend).
+Everything is in `index.html` (no build step, no backend). `sw.js` lets it start and play without internet after it has been opened once online.
