@@ -119,7 +119,6 @@ button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .pad button { min-width: 64px; font-size: 16px; padding: 6px 10px; }
 .pad button[data-act="jump"] { background: #ffe08a; }
-.pad button[data-act="fly"] { background: #cfe9ff; }
 .pad button[data-act="slide"] { background: #d8f5d0; }
 .pad button[data-act="run"] { background: #ffd2bf; }
 .pad { display: flex; flex-direction: column; gap: 8px; }
@@ -405,8 +404,8 @@ body.ss .parc { display: none !important; }
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
 </div>
 
-<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to fly"><div class="knob"></div><span class="jl jl-u">Fly</span></div>
-<div id="joyR" class="joy" hidden aria-label="Actions: up jump (hold to fly), down slide, left somersault, right run faster">
+<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump"><div class="knob"></div><span class="jl jl-u">Jump</span></div>
+<div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left somersault, right run faster">
   <div class="knob"></div>
   <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
 </div>
@@ -574,7 +573,6 @@ body.ss .parc { display: none !important; }
           <li><b>Walk</b><span>small, slow bounces</span></li>
           <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Pete's Zoomies make you dash)</span></li>
           <li><b>Jump</b><span>a fast hop upward</span></li>
-          <li><b>Fly</b><span>lift it up slowly and keep it up</span></li>
           <li><b>Slide</b><span>swoop it down quickly</span></li>
           <li><b>Power</b><span>shake it side to side, or spin it, to use your hero's special power</span></li>
         </ul>
@@ -884,7 +882,7 @@ const M = {
   gx: 0, gy: 0, gz: 0, gInit: false, G0: 9.81,
   au: 0, v: 0, h: 0, rr: 0,
   aboveStep: false, steps: [],
-  upSince: 0, downSince: 0
+  downSince: 0
 };
 let sens = 1;
 
@@ -920,7 +918,7 @@ function onMotion(e) {
 
 function detect(now) {
   const s = sens;
-  const stepT = 1.3 / s, jumpT = 8 / s, swoopT = -7 / s, flyV = 0.3 / s, downV = -0.33 / s;
+  const stepT = 1.3 / s, jumpT = 8 / s, swoopT = -7 / s, downV = -0.33 / s;
   // step peaks (small bounces)
   if (!M.aboveStep && M.au > stepT) { M.aboveStep = true; M.peak = M.au; }
   else if (M.aboveStep) {
@@ -929,22 +927,16 @@ function detect(now) {
   }
   while (M.steps.length && now - M.steps[0].t > 1500) M.steps.shift();
 
-  M.upSince = M.v > flyV ? (M.upSince || now) : 0;
   M.downSince = M.v < downV ? (M.downSince || now) : 0;
 
   if (manualUntil > now || game.on || joyL.active) return;
   const st = state.name, locked = now < state.lockUntil;
 
-  if (st === "fly") {
-    if ((M.downSince && now - M.downSince > 200) || M.au < swoopT) { land(now); }
-    return;
-  }
   if (locked) return;
   const sh = (M.shakes || []).filter(t => now - t < 900); M.shakes = sh;
   if (sh.length >= 3 || (M.spinSince && now - M.spinSince > 180)) { M.shakes = []; M.spinSince = 0; setState("fusion", now); return; }
   if (M.au > jumpT) { setState("jump", now); return; }
   if (M.au < swoopT || (M.downSince && now - M.downSince > 220)) { setState("slide", now); return; }
-  if (M.upSince && now - M.upSince > 280 && !NO_FLY[hero]) { setState("fly", now); return; }
 
   const n = M.steps.length;
   if (n >= 2 && now - M.steps[n - 1].t < 700) {
@@ -1216,9 +1208,9 @@ setHero(hero);
 const LABEL = { dog: "Pete", simon: "Simon Says", chomp: "CHOMP!", idle: "Ready", walk: "Walking", run: "Running!", jump: "Jump!", slide: "Sliding!", fly: "Flying!", fusion: "FUSION!", roar: "ROAAAAR!", dance: "Breakdance!", flip: "Somersault!", superjump: "Super Jump!", ride: "Dino ride!" };
 // Ninja heroes. Super jump: ninjas jump again in mid-air to reach about double height, curled in a spinning ball
 const NINJAS = { floyd: 1, nia: 1, kenji: 1, juniper: 1 };   // add new ninja heroes here
-// Paul (2026-12-12): the big dinos with tails are too heavy to fly. Holding up just jumps; they whip their tails instead.
-// Skyla the pterosaur still flies.
-const NO_FLY = { dino: 1, spino: 1, raptor: 1, galli: 1 };
+// Paul (2026-12-30): nobody flies any more, everyone jumps (and jumps again in mid-air).
+// The big dinos with tails are also too heavy to glide in the courses; they whip their tails instead.
+const BIG_TAIL = { dino: 1, spino: 1, raptor: 1, galli: 1 };
 const TAIL_POW = { tailwhip: 1, tailspin: 1, tailslam: 1 };   // tail powers: the tail whips hard and knocks rolling things aside
 const FREE_G = 3400;   // free-play jump gravity (a normal jump peaks at 150)
 function superRoom() { return Math.max(150, (groundY() - 140) / S() - 90); }   // keep the spinning ball on screen, below the title
@@ -1269,7 +1261,6 @@ setInterval(() => drawScores(false), 400);
 const actionEl = document.getElementById("action");
 
 function setState(name, now, quiet) {
-  if (name === "fly" && NO_FLY[hero]) { if (["jump", "air", "flip"].includes(state.name)) return; name = "jump"; }   // big dinos can't fly
   if (state.name === name) return;
   const prev = state.name;
   state.name = name; state.since = now;
@@ -1292,13 +1283,10 @@ function setState(name, now, quiet) {
   if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); state.landed = false; }
   if (name === "roar") { state.lockUntil = now + 1900; state.holdUntil = now + 1900; sfx.bigRoar(); }
   if (name === "dance") { state.lockUntil = now + 4800; state.holdUntil = now + 4800; state.beat = -1; }
-  if (name === "fly") { state.lockUntil = now + 400; if (prev !== "flip") sfx.flyStart(); state.lastFlyLoop = now; }
-  if (prev === "fly" && name !== "fly") { /* landing handled in land() */ }
   actionEl.textContent = (name === "run" && tornadoUntil > now) ? (tornadoOn(now) ? (hero === "floyd" ? "Tornado Dash!" : "TORNADO!") : boostId === "sprint" ? "Run faster!" : FX[boostId] ? FX[boostId].label : FX[BOOST_OF[hero]] ? FX[BOOST_OF[hero]].label : "Boost!") : name === "fusion" ? (FX[state.power] ? FX[state.power].label : hero === "nia" ? NIA_FORMS[niaForm].label : state.power === "ball" ? "ENERGY BALL!" : ELEMENT[state.power] ? ELEMENT[state.power].label : HEROES[hero].power) : name === "flip" ? (DOUBLE_FLIP[hero] ? "Double " : "") + (state.dir > 0 ? "Somersault!" : "Backflip!") : LABEL[name];
   if (game.on && !["fusion", "roar", "dance", "flip", "superjump", "chomp"].includes(name)) { actionEl.textContent = game.label(); return; }
   actionEl.classList.remove("pop"); void actionEl.offsetWidth; actionEl.classList.add("pop");
 }
-function backToFly(now) { state.flyFlip = false; pose.rot = 0; setState("fly", now); }   // flip done mid-flight: carry on flying
 function land(now) {
   setState("idle", now); state.lockUntil = now + 500; state.landAt = now;
   sfx.land(); puff(charX(), groundY(), 10);
@@ -1322,12 +1310,8 @@ function manualAct(act, powerId) {
     if (state.name === "fusion") state.name = "idle";   // allow switching powers straight away
   }
   if (act === "sprint") { act = "run"; tornadoUntil = now + 2600; boostId = "sprint"; sfx.whoosh(); }   // run faster: a speed burst the way you face
-  // Paul (2026-12-09): a somersault while flying keeps your height; you only come down once you stop flying
-  const airFlip = (act === "somersault" || act === "backflip") && (state.name === "fly" || (state.name === "flip" && state.flyFlip));
-  state.flyFlip = airFlip;
   if (act === "somersault" || act === "backflip") { state.dir = act === "somersault" ? 1 : -1; act = "flip"; if (state.name === "flip") state.name = "idle"; }
   clearTimeout(manualTimer);
-  if (state.name === "fly" && act !== "fly" && !airFlip) land(now);
   state.lockUntil = 0;
   if (act === "walk" || act === "run") state.stepRate = act === "run" ? 3.3 : 1.8;
   setState(act, now);
@@ -1336,7 +1320,7 @@ function manualAct(act, powerId) {
   manualTimer = setTimeout(() => {
     const t = performance.now();
     if (game.on) return;
-    if (state.name === "fly") land(t); else if (state.name === "flip" && state.flyFlip) backToFly(t); else setState("idle", t);
+    setState("idle", t);
   }, len);
   if (game.on) game.afterAct(act);
 }
@@ -1469,17 +1453,16 @@ function targetPose(now, dt) {
     const B = ballPhase(now), tk = B.tuck;
     let sy = 1, sx = 1;
     if (B.takeoff >= 0) { sy = 0.8; sx = 1.15; }
-    if (B.land >= 0) { const c = B.land; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; if (!state.flyFlip) { sfx.land(); if (!game.on) puff(charX(), groundY(), 8); } } }
+    if (B.land >= 0) { const c = B.land; sy = 0.8 + 0.2 * c; sx = 1.15 - 0.15 * c; if (!state.landed) { state.landed = true; sfx.land(); if (!game.on) puff(charX(), groundY(), 8); } }
     const rot = state.dir * Math.PI * 2 * B.turns * B.spin;
     pose.rot = rot;
     let y;
-    if (st === "flip" && state.flyFlip) y = 115 + (DOUBLE_FLIP[hero] ? 70 : 50) * 4 * B.a * (1 - B.a);   // flying: spin from your flying height and back to it
-    else if (st === "flip") y = (DOUBLE_FLIP[hero] ? 210 : 140) * 4 * B.a * (1 - B.a);
+    if (st === "flip") y = (DOUBLE_FLIP[hero] ? 210 : 140) * 4 * B.a * (1 - B.a);
     else if (state.sj) { const sj = state.sj, t = Math.min(B.el, sj.air); y = Math.max(0, sj.y0 + sj.v0 * t - sj.G * t * t / 2); }
     else y = pose.y;
     Object.assign(p, { y, rot, sy: sy * (1 - tk * 0.2), sx: sx * (1 - tk * 0.14),   // squeezed small and round
       legF: 0.4 + tk * 2.15, legB: 0.3 + tk * 2.2, kneeF: 0.3 + tk * 2.75, kneeB: 0.3 + tk * 2.8, armF: 0.6 - tk * 0.9, armB: 0.4 - tk * 0.75, mouth: 2, eyes: 1 });
-    if (st === "flip" && B.u >= 1 && manualUntil < now) { if (state.flyFlip && !game.on) backToFly(now); else { state.flyFlip = false; pose.rot = 0; setState("idle", now); } }
+    if (st === "flip" && B.u >= 1 && manualUntil < now) { pose.rot = 0; setState("idle", now); }
     if (st === "superjump" && B.land >= 1 && manualUntil < now) { pose.rot = 0; setState(game.on ? (game.ground ? "idle" : "air") : "idle", now); }
   } else if (st === "jump") {
     const u = Math.min(1, el / 0.8);
@@ -3353,7 +3336,7 @@ const BEASTS = {
     head: "croc", skin: "#3f8fc9", dark: "#2a6596", belly: "#cdeaf2", line: "#10283c", accent: "#ff7a4a", crest: "#ffb04a", eye: "#9cff5a", seat: 30, sail: 1, fin: 1, tag: 176 }
 };
 const PTERO = { skin: "#7a6ae0", dark: "#5246b0", belly: "#ffe7c8", line: "#24183f", wing: "#a594ff", wing2: "#e2b8ff", crest: "#ff8a3c", beak: "#ffcf5a", eye: "#3ad1c9" };
-const MOVE = { galli: { speed: 1.45 }, raptor: { jump: 1.32, jumps: 3 }, ptero: { glide: -95, fly: 1.4 }, spino: { swim: 1 } };
+const MOVE = { galli: { speed: 1.45 }, raptor: { jump: 1.32, jumps: 3 }, ptero: { glide: -95 }, spino: { swim: 1 } };
 const mv = h => MOVE[h] || {};
 const isDino = h => h === "dino" || h === "ptero" || !!BEASTS[h];
 // Red Dino is twice the size of the other heroes (Paul, 2026-12-30), except while he rides a safari animal, or he'd squash it
@@ -4226,17 +4209,12 @@ function doAction(a) {
   if (game.on && !game.canAct(a)) return;
   manualAct(a);
 }
-// left stick up = fly; right stick up = jump, and keep holding it up to fly
+// either stick up = jump
 const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6);
-let upAt = 0, upWas = false;
-function freePlayUp(now) {
-  const up = upHeld(), lUp = joyL.active && joyL.y < -0.6;
-  if (lUp && !freeLUp && state.name !== "fly") { clearTimeout(manualTimer); setState("fly", now); }   // left stick up = fly
+function freePlayUp() {
+  const lUp = joyL.active && joyL.y < -0.6;
+  if (lUp && !freeLUp && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) doAction("jump");   // push again in mid-air: ninjas super jump
   freeLUp = lUp;
-  if (up && !upWas) upAt = now;
-  if (up && now - upAt > 420 && state.name !== "fly" && !NO_FLY[hero] && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) { clearTimeout(manualTimer); setState("fly", now); }
-  if (!up && upWas && state.name === "fly") land(now);
-  upWas = up;
 }
 let freeLUp = false;
 // ---------- power buttons: 3 big buttons curling over each joystick, the hero's first 6 powers (main power first) ----------
@@ -4274,15 +4252,14 @@ function tumble() {
 }
 function freePlayJoy(now) {
   if (state.name === "dog" && pete.locked()) return;   // Pete is busy (burying a bone, fetching...): buttons still work
-  if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; state.flyFlip = false; if (state.name === "fly") land(now); else if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
+  if (!joyL.active) { if (freeJoyWas) { freeJoyWas = false; if (["walk", "run"].includes(state.name)) setState("idle", now); manualUntil = 0; } return; }
   freeJoyWas = true;
   const ax = Math.abs(joyL.x);
   if (ax > 0.2) freeFace = joyL.x > 0 ? 1 : -1;
   if (["jump", "flip", "superjump", "fusion", "roar", "dance", "slide"].includes(state.name) && now < manualUntil) return;
   if (state.name === "dog" && ax < 0.3 && joyL.y > -0.6) return;   // Pete begging: a little wobble of the stick doesn't stop him
   clearTimeout(manualTimer); manualUntil = now + 250; state.lockUntil = 0;
-  if (upHeld()) return;   // jumping, or holding up to fly
-  if (state.name === "fly") land(now);
+  if (upHeld()) return;   // jumping
   if (ax > 0.75) { state.stepRate = 3.4; setState("run", now); }
   else if (ax > 0.2) { state.stepRate = 1.4 + ax; setState("walk", now); }
   else setState("idle", now);
@@ -4632,20 +4609,18 @@ const game = {
     const grip = (this.mode === "parkour" && this.ground && pk.icy()) || (this.ground && this.y < 2 && iceGround.at(this.x)) ? 1.4 : this.mode === "safari" ? saf.grip(this) : 8;   // ice is slippery
     if (now < this.bumpUntil) {} else if (!sliding) this.vx += (target - this.vx) * (1 - Math.exp(-dt * grip));
     else this.vx *= Math.exp(-dt * 1.5);
-    // left stick up: jump from the ground, fly while in the air
+    // left stick up: jump from the ground, push up again in mid-air for a second jump
     const pkm = this.mode === "parkour";
     if (pkm) pk.carry(this, now);
     if (this.mode === "sky") sky.carry(this, now);
     const climbing = (pkm && pk.climb(this, joyL.y < -0.4, dt)) || fladder.climb(this, joyL.y < -0.4, dt, now);
-    if (!this.ground && joyL.y > -0.3) this.lRel = true;   // ninjas: let go and push up again in mid-air for a super jump
+    if (!this.ground && joyL.y > -0.3) this.lRel = true;   // let go and push up again in mid-air: a second jump (ninjas: a super jump)
     else if (this.ground) this.lRel = false;
-    if (joyL.y < -0.6 && !busy && !climbing && !this.ground && this.lRel && NINJAS[hero] && this.jumps < 2 && !ride.on && !(this.mode === "safari" && saf.K())) { this.lRel = false; this.superJump(now); }
+    if (joyL.y < -0.6 && !busy && !climbing && !this.ground && this.lRel && this.jumps < (mv(hero).jumps || 2) && !(this.mode === "safari" && saf.K())) { this.lRel = false; this.canAct("jump"); }
     else if (this.mode === "safari") saf.stick(this, busy);
     else if (upHeld() && !busy && !climbing) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
-      else if (NO_FLY[hero] && !ride.on) { if (!this.hinted.nofly) { this.hinted.nofly = true; this.say("Dinos with big tails can't fly, they just jump! Try a TAIL WHIP to knock things out of the way.", 3200); } }
-      else if (pkm || this.mode === "sky" || this.mode === "maze") this.vy = Math.max(this.vy, mv(hero).glide || -230);   // Team parkour and Sky course: you can glide, but not fly up (Skyla glides further)
-      else if (!(state.name === "superjump" && this.vy > 0)) { const fk = mv(hero).fly || 1; if (this.vy < 200 * fk) this.vy = Math.min(200 * fk, this.vy + 1500 * fk * dt); }   // keep the full jump, then fly   // (let a super jump rise first)
+      else if ((pkm || this.mode === "sky" || this.mode === "maze") && (!BIG_TAIL[hero] || ride.on)) this.vy = Math.max(this.vy, mv(hero).glide || -230);   // in the courses, holding up floats you down gently (Skyla glides further)
     }
     const prevY = this.y, prevX = this.x;
     if (!climbing) this.vy -= 1150 * dt;
@@ -4706,7 +4681,7 @@ const game = {
     const special = (["flip", "superjump", "fusion", "roar", "dance", "slide", "chomp"].includes(state.name) && now < manualUntil) || (state.name === "dog" && Math.abs(this.vx) < 25 && this.ground && !ride.on);
     if (!special) {
       const sp = Math.abs(this.vx);
-      let want = ride.on ? "ride" : !this.ground ? (upHeld() && !NO_FLY[hero] ? "fly" : "air") : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
+      let want = ride.on ? "ride" : !this.ground ? "air" : (sp > 240 || tornadoUntil > now) ? "run" : sp > 25 ? "walk" : "idle";
       state.stepRate = 1 + sp / 90;
       if (want !== state.name) { const ln = state.name; state.name = "_"; setState(want, now); if (want === "run" && ln === "run") {} }
     }
@@ -4865,7 +4840,7 @@ const munch = {
   fresh(l) { return l.goneUntil && Date.now() < l.goneUntil && Date.now() - l.goneAt < 900 ? l : null; },
   act(act, g) {
     if (!g.on || g.mode === "simon") return;
-    if (act === "fusion" && NO_FLY[hero] && TAIL_POW[state.power]) { this.whip(g); return; }
+    if (act === "fusion" && BIG_TAIL[hero] && TAIL_POW[state.power]) { this.whip(g); return; }
     if (hero !== "dino") return;
     if (act === "chomp") this.chomp(g);
     else if (act === "fusion" && state.power === "clawstrike") this.claw(g);
@@ -5263,6 +5238,15 @@ const surv = {
     }
     return follow;
   },
+  // standing by the river or on a post: one hop to the next post (or the bank) on the way to x
+  buddyHop(b, x) {
+    const stops = [{ x: this.water.a - 45, h: 0 }].concat(game.plats.filter(p => p.post).map(p => ({ x: p.x + p.w / 2, h: p.h })), { x: this.water.b + 40, h: 0 });
+    const near = v => stops.reduce((m, q, i) => Math.abs(q.x - v) < Math.abs(stops[m].x - v) ? i : m, 0);
+    const at = near(b.x), to = near(x); if (at === to) return;
+    const q = stops[at + Math.sign(to - at)], v = 520;
+    b.hop = (q.x - b.x) / ((v + Math.sqrt(v * v - 2 * 1150 * (q.h - b.y))) / 1150);   // land right on it
+    b.face = Math.sign(b.hop); b.vy = v; b.ground = false;
+  },
   buddyStep(dt, now) {
     const b = this.buddy, g = game; if (!b) return;
     let tg = this.buddyTarget();
@@ -5272,12 +5256,16 @@ const surv = {
     const want = far < 10 ? 0 : Math.sign(dx) * (far > 260 ? 290 : Math.max(80, far * 1.6));
     if (far > 10) b.face = Math.sign(dx);
     b.vx += (want - b.vx) * (1 - Math.exp(-dt * 8));
-    // jump up onto the target, over crates/boulders, and fly over the river
+    // jump (and jump again in mid-air) onto the target and over crates/boulders; hop post to post over the river
     const ahead = g.plats.find(p => (p.crate || (p.rock && !p.broken)) && b.y < p.h - 3 && Math.abs(b.x + b.face * 30 - (p.x + p.w / 2)) < p.w / 2 + 14);
     const overWater = this.water && b.x > this.water.a - 30 && b.x < this.water.b + 10;
-    const needUp = (tg.h > b.y + 5 && far < 120) || ahead || overWater;
-    if (needUp && b.ground) { b.vy = 520; b.ground = false; }
-    else if (needUp && !b.ground && (b.vy < 0 || tg.h > b.y)) b.vy = Math.min(200, b.vy + 1500 * dt);
+    const needUp = (tg.h > b.y + 5 && far < 120) || ahead;
+    if (b.ground) { b.hop = null; b.dj = false; }
+    if (overWater && b.ground) this.buddyHop(b, tg.x);
+    else if (needUp && b.ground) { b.vy = 520; b.ground = false; }
+    else if (needUp && !b.hop && !b.dj && b.vy < 60) { b.vy = 470; b.dj = true; }
+    if (b.hop != null) b.vx = b.hop;
+    else if (overWater && b.ground) b.vx = 0;
     const prevY = b.y, prevX = b.x;
     b.vy -= 1150 * dt; b.y += b.vy * dt;
     let nx = b.x + b.vx * dt;
@@ -5289,7 +5277,7 @@ const surv = {
     // stuck far behind? catch up with a puff of magic
     if (Math.abs(b.x - g.x) > 650) { b.far += dt; if (b.far > 3) { b.far = 0; b.x = g.x - g.face * 60; b.y = g.y; b.vy = 0; for (let i = 0; i < 10; i++) sparkle((b.x - g.cam) * S(), groundY() - (b.y + 40) * S()); } } else b.far = 0;
     const sp = Math.abs(b.vx);
-    const name = b.powUntil > now ? "fusion" : !b.ground ? (b.vy > 0 && overWater ? "fly" : "air") : sp > 240 ? "run" : sp > 25 ? "walk" : "idle";
+    const name = b.powUntil > now ? "fusion" : !b.ground ? "air" : sp > 240 ? "run" : sp > 25 ? "walk" : "idle";
     if (name !== b.st.name) b.st = Object.assign({}, b.st, { name, since: now, power: name === "fusion" ? (b.hero === "nia" ? "wave" : "fire") : null });
     b.st.stepRate = 1 + sp / 90;
   },
@@ -5300,7 +5288,7 @@ const surv = {
     try { netDrawing = true;
       hero = b.hero; niaForm = b.hero === "nia" && b.st.name === "fusion" ? 0 : -1; game.x = b.x; speed = b.vx; tornadoUntil = 0; soundOn = false; manualUntil = 0;
       swapState(state, b.st); Object.assign(pose, b.pose); stepIdx = b.stepIdx || 0;
-      const p = targetPose(now, dt); lerpPose(p, dt); pose.y = b.y + (b.st.name === "fly" ? 0 : 0);
+      const p = targetPose(now, dt); lerpPose(p, dt); pose.y = b.y;
       b.pose = Object.assign({}, pose); b.st = Object.assign({}, state); b.stepIdx = stepIdx;
       ctx.save(); if (b.face < 0) { ctx.translate(2 * charX(), 0); ctx.scale(-1, 1); }
       drawAnyHero(now);
@@ -7165,7 +7153,7 @@ const saf = {
     if (!upHeld() || busy) return;
     const K = this.K();
     if (g.ground) { g.vy = K ? K.jump : 520; g.ground = false; g.jumps = 1; K ? this.sfx.hoof(this.mount().kind, 1) : sfx.jump(); if (K) sfx.jump(); }
-    else if (K || !NO_FLY[hero]) g.vy = Math.max(g.vy, -230);   // big dinos on foot can't glide
+    else if (K || !BIG_TAIL[hero]) g.vy = Math.max(g.vy, -230);   // big dinos on foot can't glide
   },
   canAct(a, g) {
     const K = this.K(), now = performance.now(); if (!K) return undefined;
