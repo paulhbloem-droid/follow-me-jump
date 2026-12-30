@@ -1388,7 +1388,7 @@ function ballPhase(now) {
   const u = Math.min(1, el / flipT()), a = Math.max(0, Math.min(1, (u - 0.1) / 0.8));
   return Object.assign({ el, u, a, turns: DOUBLE_FLIP[hero] ? 2 : 1, land: u >= 0.9 ? (u - 0.9) / 0.1 : -1, takeoff: u < 0.1 ? u / 0.1 : -1 }, ballCurve(a));
 }
-const state = { name: "idle", since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
+const state = { name: "idle", dir: 1, since: 0, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: 0 };
 let manualUntil = 0, manualTimer = null, tornadoUntil = 0;
 // player score: tricks and powers give a few points, rescues, gems, gears, photos and wins give lots. Friends' scores show too.
 let score = 0, scoreShown = "";
@@ -1481,7 +1481,7 @@ const groundY = () => game.on && game.mode === "road" ? road.ground() : H * 0.7;
 const charX = () => game.on ? (game.x - game.cam) * S() : W * 0.4;
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360)) * (game.on && game.mode === "road" ? road.zoom() : 1);
 let worldX = 0, speed = 0, time = 0;
-const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null };
+const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null, superjump: null, air: null };   // how fast the free-play world scrolls in each state; null and anything not listed (crouch, ride) slow down to a stop
 
 const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 0.08 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.7 }));
 const particles = [];
@@ -2157,10 +2157,10 @@ function realPart(N, id, n, far) {
 // rest: where the points would hang if nothing moved, in the coordinates being drawn in now. They swing in the world, so running, jumping,
 // landing, turning round and riding all throw them about. Longer hair is looser at the tip. Kept per hero in state.flex, so friends' hair swings too.
 function springy(F, key, rest, o) {
-  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c, u = DPR * S(), cam = (game.on ? game.cam : worldX / S()) * u, n = rest.length; if (Math.abs(det) < 1e-6) return rest;
-  const R = rest.map(([x, y]) => [(m.a * x + m.c * y + m.e + cam) / u, (m.b * x + m.d * y + m.f) / u]), all = F.springs || (F.springs = {});
+  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c, u = DPR * S(), cam = (game.on ? game.cam : worldX / S()) * u, n = rest.length; if (!(Math.abs(det) > 1e-6)) return rest;
+  const R = rest.map(([x, y]) => [(m.a * x + m.c * y + m.e + cam) / u, (m.b * x + m.d * y + m.f) / u]), all = F.springs || (F.springs = {}); if (!R.every(q => Number.isFinite(q[0] + q[1]))) return rest;   // never let one bad number into the springs, it would stay there
   let H = all[key]; const moved = H ? Math.hypot(R[0][0] - H.R[0][0], R[0][1] - H.R[0][1]) : 0, gap = H ? time - H.at : 0;
-  if (!H || H.p.length !== n || gap > 0.25 || gap < 0 || moved > 90) H = all[key] = { at: time, R, p: R.map(q => q.slice()), v: R.map(() => [0, 0]) };   // just appeared, or jumped to somewhere else
+  if (!H || H.p.length !== n || !Number.isFinite(H.p[n - 1][0] + H.p[n - 1][1]) || gap > 0.25 || gap < 0 || moved > 90) H = all[key] = { at: time, R, p: R.map(q => q.slice()), v: R.map(() => [0, 0]) };   // just appeared, or jumped to somewhere else
   let P = H.p;
   if (gap > 0 && H.at !== time) {
     const k = Math.ceil(gap * 120), h = gap / k, vx = (R[0][0] - H.R[0][0]) / gap, vy = (R[0][1] - H.R[0][1]) / gap, len = R.map((q, i) => i ? Math.hypot(q[0] - R[i - 1][0], q[1] - R[i - 1][1]) : 0);
@@ -13715,7 +13715,7 @@ function drawFrame(now) {
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
     freePlayUp(now); freePlayJoy(now);
-    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : SPEED[state.name]) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
+    const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : state.name in SPEED ? SPEED[state.name] : 0) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * (iceGround.at(pete.heroU()) && pose.y < 4 ? 0.7 : 3)));   // slippery on Floyd's ice
     worldX += speed * dt * S();
   }
