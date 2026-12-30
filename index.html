@@ -506,10 +506,10 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
   <button id="rdHornBtn" class="sbtn" aria-label="Horn" hidden><span class="ic">📣</span><span class="lb">Horn</span></button>
 </div>
 
-<div id="joyL" class="joy" hidden aria-label="Move: push left or right, push up to jump"><div class="knob"></div><span class="jl jl-u">Jump</span></div>
+<div id="joyL" class="joy" hidden aria-label="Move: push left or right, all the way to run faster, down to slide"><div class="knob"></div><span class="jl jl-u"></span><span class="jl jl-l">Walk</span><span class="jl jl-r">Walk</span><span class="jl jl-d">Slide</span></div>
 <div id="joyR" class="joy" hidden aria-label="Actions: up jump, down slide, left somersault, right run faster">
   <div class="knob"></div>
-  <span class="jl jl-u">Jump</span><span class="jl jl-d">Slide</span><span class="jl jl-l">Somer<br>sault</span><span class="jl jl-r">Run<br>faster</span>
+  <span class="jl jl-u">Jump</span><span class="jl jl-l">Flip</span><span class="jl jl-r">Flip</span><span class="jl jl-d"></span>
 </div>
 
 </div>
@@ -694,7 +694,8 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
     <div class="info">
       <section id="infoMoves">
         <h2>Moving your hero</h2>
-        <p>Use the two thumb sticks, or hold the phone upright like a doll (screen facing you) and move it in free play.</p>
+        <p><b>Left stick moves:</b> push left or right to walk, all the way to run faster, and down to slide. <b>Right stick does moves:</b> up to jump, up again in the air for a second jump, and left or right to somersault. Tap a power button to use a power.</p>
+        <p>In free play you can also hold the phone upright like a doll (screen facing you) and move it:</p>
         <ul class="moves">
           <li><b>Walk</b><span>small, slow bounces</span></li>
           <li><b>Run</b><span>quick, bigger bounces (speed powers like the ninjas' Tornado or Pete's Zoomies make you dash)</span></li>
@@ -4911,9 +4912,23 @@ function makeJoy(id) {
   return j;
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
-const FLICK = { up: "jump", down: "slide", left: "somersault", right: "sprint" };
+// Paul 2026-12-30: no move on both sticks. Left stick moves (walk, all the way = run faster, down = slide); right stick does
+// moves (up = jump, up again in the air = second jump, left or right = somersault). Road Trip keeps its own driving flicks.
+const FLICK = { up: "jump", left: "somersault", right: "somersault" };
+const ROAD_FLICK = { up: "jump", down: "slide", left: "somersault", right: "sprint" };
 const DEFAULT_POWER = { floyd: "ball", nia: null, niablack: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", officer: "whistle", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
-joyR.onFlick = dir => doAction(FLICK[dir]);
+joyR.onFlick = dir => { const a = (game.on && game.mode === "road" ? ROAD_FLICK : FLICK)[dir]; if (a) doAction(a); };
+joyL.onFlick = dir => { if (dir === "down" && !(game.on && game.mode === "road")) doAction("slide"); };   // left stick down: slide
+// left stick pushed all the way left or right: run faster for as long as it's held (letting go ends the dash)
+function stickRun(now) {
+  if (game.on && game.mode === "road") return;
+  const full = joyL.active && Math.abs(joyL.x) > 0.92 && Math.abs(joyL.x) > Math.abs(joyL.y) * 1.5;
+  const sprinting = boostId === "sprint" && tornadoUntil > now;
+  if (!full) { if (sprinting) tornadoUntil = Math.min(tornadoUntil, now + 120); return; }
+  if (tornadoUntil > now && boostId !== "sprint") return;   // a Tornado power is already running
+  if (sprinting) tornadoUntil = Math.max(tornadoUntil, now + 400);
+  else if (now > (stickRun.next || 0)) { stickRun.next = now + 300; doAction("sprint"); }
+}
 function doAction(a) {
   if (a === "power") {
     if (isNiaHero(hero)) manualAct(null, NIA_FORMS[(niaForm + 1) % NIA_FORMS.length].id);
@@ -4928,13 +4943,8 @@ function doAction(a) {
   manualAct(a);
 }
 // either stick up = jump
-const upHeld = () => (joyL.active && joyL.y < -0.6) || (joyR.active && joyR.y < -0.6);
-function freePlayUp() {
-  const lUp = joyL.active && joyL.y < -0.6;
-  if (lUp && !freeLUp && !["flip", "superjump", "fusion", "roar", "dance", "chomp"].includes(state.name)) doAction("jump");   // push again in mid-air: ninjas super jump
-  freeLUp = lUp;
-}
-let freeLUp = false;
+const upHeld = () => joyR.active && joyR.y < -0.6;   // only the right stick jumps now (Road Trip: see road.stick)
+function freePlayUp() {}   // the right stick's up flick jumps (and jumps again in mid-air), see joyR.onFlick
 // ---------- power buttons: one swipe row ("hotbar") of every power the hero has, main power first (Paul, 2026-12-30) ----------
 const arcPowers = () => [...new Set([DEFAULT_POWER[hero], ...POWERS[hero].map(p => p[0])].filter(id => id && POWERS[hero].some(p => p[0] === id)))];
 const pwIcon = id => (FX[id] && FX[id].icon) || ICON[id] || "✨";
@@ -5363,7 +5373,6 @@ const game = {
     if (!this.ground && joyL.y > -0.3) this.lRel = true;   // let go and push up again in mid-air: a second jump (ninjas: a super jump)
     else if (this.ground) this.lRel = false;
     if (this.mode === "road") road.stick(this, busy);
-    else if (joyL.y < -0.6 && !busy && !climbing && !this.ground && this.lRel && this.jumps < (mv(hero).jumps || 2) && !(this.mode === "safari" && saf.K())) { this.lRel = false; this.canAct("jump"); }
     else if (this.mode === "safari") saf.stick(this, busy);
     else if (upHeld() && !busy && !climbing) {
       if (this.ground) { this.vy = 520 * (mv(hero).jump || 1); this.ground = false; this.jumps = 1; sfx.jump(); }
@@ -10250,7 +10259,7 @@ const road = {
     return t;
   },
   grip() { return performance.now() < this.boostUntil ? 7 : this.V().acc; },
-  stick(g, busy) { if (upHeld() && !busy && g.ground) this.hop(g, 1); },
+  stick(g, busy) { if ((upHeld() || (joyL.active && joyL.y < -0.6)) && !busy && g.ground) this.hop(g, 1); },   // driving: either stick up hops
   hop(g, k) { g.vy = this.V().jump * k; g.ground = false; g.jumps = 1; this.sfx.hop(this.V().id); },
   canAct(a, g) {
     const now = performance.now();
@@ -13719,7 +13728,7 @@ function drawFrame(now) {
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * (iceGround.at(pete.heroU()) && pose.y < 4 ? 0.7 : 3)));   // slippery on Floyd's ice
     worldX += speed * dt * S();
   }
-  tumble();
+  tumble(); stickRun(now);
   pete.step(dt, now);
   const p = targetPose(now, dt);
   lerpPose(p, dt);
