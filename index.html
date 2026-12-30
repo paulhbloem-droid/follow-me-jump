@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<meta name="theme-color" content="#7cc7ff">
+<meta name="theme-color" content="#5b4636">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -31,13 +31,17 @@
 }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-html { background: #5b4636; }   /* any sliver below the page matches the bottom bar */
+/* Paul 2026-12-30: iOS 26 can leave a strip below an iPhone home-screen app that no element reaches. iOS fills it with the
+   page's own background (html/body), so neither may be sky blue: both match the brown bottom bar, and the sky lives on the game canvas.
+   In the installed app the page is sized with 100vh, so iOS grows the app to the full screen height (it can start one status bar short). */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } html body .hud { padding-top: calc(env(safe-area-inset-top, 0px) + 20px); } }   /* and the title clears iOS 26's blur under the clock */
+html { background: #5b4636; }
 body {
-  margin: 0; background: var(--sky); color: var(--ink); font-family: var(--body);
+  margin: 0; background: #5b4636; color: var(--ink); font-family: var(--body);
   overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-#stage { position: fixed; left: 0; right: 0; top: 0; width: 100%; height: calc(100% + var(--gap) - var(--foot)); display: block; }
+#stage { background: var(--sky); position: fixed; left: 0; right: 0; top: 0; width: 100%; height: calc(100% + var(--gap) - var(--foot)); display: block; }
 #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 
 .hud {
