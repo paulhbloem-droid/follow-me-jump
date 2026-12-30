@@ -136,6 +136,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 .panel label { display: flex; align-items: center; gap: 10px; font-weight: 800; }
 .panel input[type=range] { flex: 1; min-width: 0; accent-color: var(--hero); }
+#crashNote { font-size: 13px; line-height: 1.35; }
 #readout { font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre; line-height: 1.35; font-variant-numeric: tabular-nums; }
 #notice {
   background: #fff3c4; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px;
@@ -375,6 +376,7 @@ body.ss .parc { display: none !important; }
     <label for="sens">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
     <label for="sensorDbg">Show sensor numbers <input id="sensorDbg" type="checkbox"></label>
     <div id="readout" hidden></div>
+    <div id="crashNote" hidden></div>
     <button id="ballEdit" class="small" type="button" hidden>🔮 Floyd's energy ball</button>
   </div>
   <div id="pad" class="pad">
@@ -633,6 +635,25 @@ const look = {
 // ---------- canvas ----------
 const cv = document.getElementById("stage"), ctx = cv.getContext("2d");
 let W = 0, H = 0, DPR = 1;
+// Android tablets have big screens but often little graphics memory, so draw fewer pixels there (fewer still after a crash).
+// Tablets ask for "desktop" pages, so their browser may call itself plain Linux instead of Android.
+const ANDROID = /Android/.test(navigator.userAgent) || (/Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 0);
+// Crash note: written while the game is on screen and wiped when it is closed or hidden. Still there next time = it crashed.
+const crash = {
+  last: null, recent: false, seen: "",
+  init() {
+    try {
+      const open = JSON.parse(localStorage.getItem("fmj-open") || "null");
+      if (open) { localStorage.setItem("fmj-crash", JSON.stringify(open)); localStorage.removeItem("fmj-open"); }
+      this.last = JSON.parse(localStorage.getItem("fmj-crash") || "null");
+      this.recent = !!this.last && Date.now() - this.last.t < 14 * 864e5;
+    } catch (e) {}
+  },
+  mark(o) { const k = JSON.stringify(o); if (k === this.seen) return; this.seen = k; try { localStorage.setItem("fmj-open", JSON.stringify(Object.assign({ t: Date.now() }, o))); } catch (e) {} },
+  clear() { this.seen = ""; try { localStorage.removeItem("fmj-open"); } catch (e) {} }
+};
+crash.init();
+const MAX_PIXELS = !ANDROID ? Infinity : crash.recent ? 1.3e6 : 2.4e6;
 // iPhone home-screen apps can leave the bottom of the screen outside the page; measure it so the bar reaches the real bottom
 function fitScreen() {
   let gap = 0;
@@ -649,10 +670,12 @@ function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 3);
   fitScreen();
   W = cv.clientWidth || window.innerWidth; H = cv.clientHeight || window.innerHeight;   // the canvas stops above the button bar
+  DPR = Math.min(DPR, Math.max(0.75, Math.sqrt(MAX_PIXELS / Math.max(1, W * H))));
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 window.addEventListener("resize", resize); resize();
+cv.addEventListener("contextrestored", resize);   // the tablet took the picture's memory back: set it up again
 // keep the drawing 1:1 with the screen: if the canvas box changes size without a resize event (iPhone bars, rotating,
 // the bottom bar settling), redraw at the new size so heroes never get stretched thin or squashed
 window.addEventListener("orientationchange", () => setTimeout(resize, 250));
@@ -5886,21 +5909,21 @@ const mvfx = {
     if (p >= 1) { if (!K.hold) return null; p = 1; }
     p = Math.max(0, p);
     const ht = tagH(h) * 0.8, cyc = (now - m.t0) / 1000 * Math.PI * 5;
-    const L = { ox: 0, oy: 0, rot: 0, sc: 1, al: 1, clip: null, pose: null, dark: 0 };
+    const L = { ox: 0, oy: 0, rot: 0, sc: 1, al: 1, clip: null, pose: null };
     const toward = u => { L.ox = m.fx * (1 - u); L.oy = m.fy * (1 - u); };
     switch (m.k) {
       case "tunnelIn": {   // duck down, crawl into the archway, get smaller as you go deeper
         const a = Math.min(1, p / 0.35), b = Math.max(0, (p - 0.3) / 0.7);
-        toward(easeIO(a)); L.pose = "crawl"; L.sc = 1 - 0.55 * b; L.al = 1 - b * b; L.dark = b * 0.8; L.oy += 4 * b; break;
+        toward(easeIO(a)); L.pose = "crawl"; L.sc = 1 - 0.55 * b; L.al = 1 - b * b; L.oy += 4 * b; break;
       }
       case "tunnelOut": {   // crawl out of the dark, growing, then stand up
         const b = Math.min(1, p / 0.6);
-        toward(easeIO(p)); L.pose = p < 0.75 ? "crawl" : null; L.sc = 0.45 + 0.55 * b; L.al = Math.min(1, b * 1.6); L.dark = (1 - b) * 0.8; break;
+        toward(easeIO(p)); L.pose = p < 0.75 ? "crawl" : null; L.sc = 0.45 + 0.55 * b; L.al = Math.min(1, b * 1.6); break;
       }
       case "pipeIn": {   // hop up to the pipe mouth, then spin and swirl into it
         const a = Math.min(1, p / 0.4), b = Math.max(0, (p - 0.35) / 0.65);
         toward(easeIO(a)); L.oy += Math.sin(a * Math.PI) * 40 + 30 * Math.min(1, a * 1.5);
-        L.pose = "tuck"; L.rot = b * b * Math.PI * 5; L.sc = 1 - 0.95 * b; L.al = 1 - b * b * 0.6; L.dark = b * 0.6; break;
+        L.pose = "tuck"; L.rot = b * b * Math.PI * 5; L.sc = 1 - 0.95 * b; L.al = 1 - b * b * 0.6; break;
       }
       case "pipeOut": {   // shoot out of the pipe spinning, then land
         const b = Math.min(1, p / 0.55);
@@ -5964,7 +5987,7 @@ const mvfx = {
       ctx.translate(cx, ay); ctx.rotate(L.rot * (face || 1)); ctx.scale(L.sc, L.sc); ctx.translate(-cx, -ay);
     }
     ctx.globalAlpha *= Math.max(0, Math.min(1, L.al));
-    if (L.dark > 0.02 && ctx.filter !== undefined) ctx.filter = "brightness(" + Math.round((1 - L.dark) * 100) + "%)";
+    // no ctx.filter here: iPhones ignore it, and on Android it makes a full-screen copy for every brush stroke
     try { draw(); } finally { ctx.restore(); }
   }
 };
@@ -9345,7 +9368,7 @@ const simon = {
   drawDots() {
     const c = this.$("ssDots"), v = ssCam.vid; if (!c || !v) return;
     const w = c.clientWidth, h = c.clientHeight; if (!w) return;
-    if (c.width !== w * DPR) { c.width = w * DPR; c.height = h * DPR; }
+    const cw = Math.round(w * DPR), ch = Math.round(h * DPR); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const x = c.getContext("2d"); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, w, h);
     const L = ssDet.pts; if (!L) return;
     // the video is shown mirrored and cropped to fill the box (object-fit: cover)
@@ -9377,6 +9400,16 @@ const PEER_OPTS = (() => {
   return {};
 })();
 function swapState(target, src) { for (const k in target) delete target[k]; Object.assign(target, src); }
+// reconnect to the meeting-point server, waiting longer after each miss (1s, 2s, 4s ... 30s) so bad wifi can't flood the device
+function keepPeer(p) {
+  let wait = 1000, timer = 0;
+  p.on("open", () => { wait = 1000; });
+  p.on("disconnected", () => {
+    if (timer) return;
+    timer = setTimeout(() => { timer = 0; if (p.destroyed || !p.disconnected) return; try { p.reconnect(); } catch (e) {} }, wait);
+    wait = Math.min(30000, wait * 2);
+  });
+}
 const net = {
   on: false, role: null, code: "", peer: null, conn: null, conns: new Map(), friends: new Map(), myId: null,
   lastSend: 0, lastWorld: 0, talking: false, mic: null, raw: null, gate: null, voiceHero: null, voiceIn: null,
@@ -9404,7 +9437,7 @@ const net = {
       c.on("close", () => this.drop(c.peer));
       c.on("error", () => this.drop(c.peer));
     });
-    peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });   // keep the code reachable for late joiners
+    keepPeer(peer);   // keep the code reachable for late joiners
   },
   join(code, onReady, onFail) {
     if (!window.Peer) { onFail("Playing together needs an internet connection."); return; }
@@ -10453,7 +10486,17 @@ const iceGround = {
 
 // ---------- loop ----------
 let lastT = performance.now();
+let frameErrs = 0;
+// one bad frame must never stop the game: note it, tidy the canvas and carry on with the next
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { drawFrame(now); }
+  catch (e) {
+    if (frameErrs++ < 5) console.error("frame", e);
+    if (ctx.reset) { ctx.reset(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); } else resize();
+  }
+}
+function drawFrame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; time += dt;
   if (game.on) { game.step(dt, now); speed = game.vx; }
   else {
@@ -10499,7 +10542,6 @@ function frame(now) {
   ctx.restore();
   if (showDbg && now - lastReadout > 100) { lastReadout = now; readout(); }
   if (M.started && !sensorChecked && now - M.startedAt > 1800) checkSensor();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -10526,6 +10568,17 @@ function checkSensor() {
     setTimeout(() => { notice.hidden = true; }, 6000);
   }
 }
+
+// crash note upkeep, and what Settings shows about the last crash
+function crashMark() { if (M.started && document.visibilityState === "visible") crash.mark({ g: game.on ? game.mode : "free", h: hero, n: net.on ? 1 : 0, cam: camOn ? 1 : 0 }); }
+setInterval(crashMark, 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") crash.clear(); });
+window.addEventListener("pagehide", () => crash.clear());
+if (crash.last) setTimeout(() => {
+  const c = crash.last, el = document.getElementById("crashNote");
+  el.textContent = "Last crash: " + new Date(c.t).toLocaleString() + ", " + (GAME_NAMES[c.g] || "Free play") + " as " + (HEROES[c.h] ? HEROES[c.h].name : "?") + (c.n ? ", with friends" : "") + (c.cam ? ", camera on" : "") + (ANDROID && crash.recent ? ". Using a lighter picture now." : "");
+  el.hidden = false;
+});
 
 let wakeLock = null;
 async function keepAwake() {
@@ -10645,7 +10698,7 @@ const bell = {
       c.on("data", d => this.onData(c, d));
       c.on("close", () => { if (this.busy && this.busy.c === c) this.hidePrompt(); });
     });
-    p.on("disconnected", () => { try { p.reconnect(); } catch (e) {} });
+    keepPeer(p);
     p.on("error", e => { if (e.type === "unavailable-id") { try { p.destroy(); } catch (_) {} this.peer = null; } });
   },
   status() {
@@ -10706,7 +10759,7 @@ const scout = {
       const m = /d-([a-z0-9]{12})/.exec(e.message || "");
       if (m) { this.st.set(m[1], { off: 1 }); this.render(); if (this.asking && this.asking.d === m[1]) this.fail("They're not playing right now."); }
     });
-    p.on("disconnected", () => { try { p.reconnect(); } catch (e) {} });
+    keepPeer(p);
     this.timer = setInterval(() => { if (!lobby.hidden && this.peer && this.peer.open && !this.asking) this.probe(); }, 8000);
   },
   stop() {
