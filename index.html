@@ -589,6 +589,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
       <button class="choice" data-hero="rover" aria-pressed="false" style="--c:#ffd9a8"><i aria-hidden="true">🐶</i>Pete</button>
       <button class="choice" data-hero="kit" aria-pressed="false" style="--c:#ffd2ec"><i aria-hidden="true">🐱</i>Kit Comet</button>
       <button class="choice" data-hero="fireman" aria-pressed="false" style="--c:#ffc2a8"><i aria-hidden="true">🧑‍🚒</i>Fireman Fitz</button>
+      <button class="choice" data-hero="officer" aria-pressed="false" style="--c:#b9d2ff"><i aria-hidden="true">👮</i>Policeman Percy</button>
       <button class="choice" data-hero="sprocket" aria-pressed="false" style="--c:#d6e2ee"><i aria-hidden="true">🤖</i>Sprocket</button>
       <button class="choice" data-hero="owlivia" aria-pressed="false" style="--c:#cfd3ff"><i aria-hidden="true">🦉</i>Owlivia</button>
       <button class="choice" data-hero="ptero" aria-pressed="false" style="--c:#c9f0ff"><i aria-hidden="true">🪽</i>Skyla</button>
@@ -644,6 +645,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
     </div>
     <button id="play"><span aria-hidden="true">▶</span> <span id="playLabel">Play</span></button>
     <button id="goFriends"><i aria-hidden="true">👫</i> Play with friends</button>
+    <p id="appVer" style="margin:2px 0 0;text-align:center;font-size:11px;font-weight:800;opacity:.55"></p>
     <div hidden>
       <button id="go"></button><button id="goRescue"></button><button id="goSafari"></button><button id="goMaze"></button>
       <button id="goSky"></button><button id="goRoad"></button><button id="goSimon"></button><button id="goCoin"></button><button id="goParkour"></button><button id="goSurv"><span id="survName"></span></button>
@@ -965,6 +967,9 @@ const sfx = {
   sniff() { for (let i = 0; i < 5; i++) hiss(0.08, 0.16, "bandpass", 1600, 2600, 4, i * 0.15); tone("sine", 900, 1300, 0.15, 0.05, { at: 0.8 }); },
   jet() { hiss(1.6, 0.26, "bandpass", 1800, 1200, 0.9); hiss(1.5, 0.12, "highpass", 5000, 3500, 1, 0.1); tone("sine", 160, 120, 1.2, 0.05, { vib: 8, vibF: 18 }); },
   ladder() { for (let i = 0; i < 6; i++) tone("square", 520 + i * 90, 600 + i * 90, 0.05, 0.05, { at: i * 0.1 }); tone("triangle", 880, 1320, 0.25, 0.08, { at: 0.65 }); },
+  whistle() { [[0, 0.26], [0.36, 0.95]].forEach(([at, len]) => { for (let t = 0; t < len; t += 0.05) { const hi = Math.round(t / 0.05) % 2; tone("sine", hi ? 2350 : 2080, hi ? 2080 : 2350, 0.055, 0.1, { at: at + t }); } hiss(len, 0.05, "bandpass", 2300, 2200, 6, at); }); },   // a pea whistle trills
+  patrol() { [0, 0.5, 1].forEach(at => { tone("triangle", 660, 660, 0.24, 0.11, { at }); tone("triangle", 495, 495, 0.24, 0.11, { at: at + 0.25 }); }); },
+  chopper() { for (let k = 0; k < 24; k++) hiss(0.06, 0.05 + 0.13 * Math.sin((k + 1) / 25 * Math.PI), "lowpass", 520, 160, 1, k * 0.095); },
   siren() { [0, 0.45, 0.9].forEach(at => { tone("sawtooth", 700, 1100, 0.22, 0.045, { at }); tone("sawtooth", 1100, 700, 0.22, 0.045, { at: at + 0.22 }); }); },
   growl() { tone("sawtooth", 78, 70, 1.1, 0.12, { vib: 9, vibF: 21 }); hiss(1.1, 0.07, "lowpass", 380, 260, 2); tone("square", 110, 96, 1.0, 0.025, { vib: 14, vibF: 17 }); },
   yip() { tone("square", 1100, 700, 0.07, 0.07); tone("triangle", 1500, 900, 0.06, 0.05, { at: 0.02 }); },
@@ -1096,6 +1101,8 @@ const POWERS = {
     ["hiss", "Hiss blast"], ["yarn", "Yarn lasso"], ["purr", "Purr power"]],
   fireman: [["hose", "Hose blast"], ["ladder", "Ladder up"], ["axe", "Axe chop"], ["siren", "Siren dash"], ["foam", "Foam shield"],
     ["waterbomb", "Water bombs"], ["heatvision", "Heat vision"], ["sprinkler", "Sprinkler rain"]],
+  officer: [["whistle", "Whistle blast"], ["stopsign", "Stop sign"], ["cones", "Traffic cones"], ["patrol", "Patrol dash"], ["safeshield", "Safety shield"],
+    ["policetape", "Tape whirl"], ["torch", "Torch search"], ["chopper", "Helicopter"]],
   sprocket: [["laser", "Laser eyes"], ["rocketfist", "Rocket fist"], ["magnet", "Mega magnet"], ["forcefield", "Force field"], ["jet", "Jet boost"],
     ["drill", "Drill down"], ["scan", "Scanner"], ["minibots", "Mini bots"]],
   owlivia: [["feathers", "Feather darts"], ["gust", "Wing gust"], ["hypno", "Hypno eyes"], ["owlsight", "Owl sight"], ["swoop", "Silent swoop"],
@@ -1173,6 +1180,15 @@ const FX = {
   waterbomb: { label: "WATER BOMBS!", icon: "💧", kind: "shot", sp: "bubble", n: 5, c: "#5ac8ff", snd: "bubble" },
   heatvision: { label: "HEAT VISION!", icon: "🌡️", kind: "seek", sp: "eye", c: "#ff7a3a", word: "I SEE THEM!", snd: "scan" },
   sprinkler: { label: "SPRINKLER RAIN!", icon: "🌧️", kind: "rainfx", sp: "drop", c: "#8fd8ff", snd: "rain" },
+  // Policeman Percy: he helps and keeps everyone safe, and carries no weapons at all (Paul, 2026-12-30)
+  whistle: { label: "WHISTLE BLAST!", icon: "😗", kind: "rings", c: "#ffd23f", c2: "#ffffff", word: "TWEEEET!", snd: "whistle" },
+  stopsign: { label: "STOP!", icon: "🛑", kind: "stopsign", c: "#e0262e", c2: "#ffffff", snd: "whistle" },
+  cones: { label: "TRAFFIC CONES!", icon: "🚧", kind: "shot", sp: "cone", n: 5, snd: "boing" },
+  patrol: { label: "PATROL DASH!", icon: "🚓", kind: "boost", c: "#3f8cff", snd: "patrol" },
+  safeshield: { label: "SAFETY SHIELD!", icon: "⭐", kind: "shield", sp: "badge", c: "80,150,255", c2: "#ffe27a", snd: "shield" },
+  policetape: { label: "TAPE WHIRL!", icon: "🎗️", kind: "tape", c: "#ffd21f", c2: "#1d1d22", snd: "vine" },
+  torch: { label: "TORCH SEARCH!", icon: "🔦", kind: "seek", sp: "torch", c: "#fff2b0", word: "THERE YOU ARE!", snd: "scan" },
+  chopper: { label: "HELICOPTER!", icon: "🚁", kind: "chopper", c: "#2f6fe0", c2: "#ffffff", snd: "chopper" },
   // Sprocket, the robot
   laser: { label: "LASER EYES!", icon: "🔴", kind: "beam", from: "eyes", thin: 1, c: "#ff2d3d", c2: "#ffffff", snd: "laser" },
   rocketfist: { label: "ROCKET FIST!", icon: "👊", kind: "shot", sp: "fist", n: 2, snd: "rocket" },
@@ -1229,9 +1245,9 @@ const FX = {
   speedstomp: { label: "SPEED STOMP!", icon: "💥", kind: "quake", c: "#b5895a", snd: "earth" }
 };
 POWERS.niablack = POWERS.nia;
-const BOOST_OF = { nia: "surf", niablack: "surf", kenji: "shadowstep", juniper: "bamboodash", dino: "charge", rover: "zoomies", kit: "pounce", fireman: "siren", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
+const BOOST_OF = { nia: "surf", niablack: "surf", kenji: "shadowstep", juniper: "bamboodash", dino: "charge", rover: "zoomies", kit: "pounce", fireman: "siren", officer: "patrol", sprocket: "jet", owlivia: "swoop", ptero: "divebomb", spino: "swimsurge", raptor: "leap", galli: "turbo" };
 const isNiaHero = h => h === "nia" || h === "niablack";   // Nia, and her black edition (same moves and powers, black and gold outfit)
-const HERO_ORDER = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
+const HERO_ORDER = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
 let boostId = null;
 // Every hero can turn into a Tornado (Paul, 2026-12-09). Floyd's stays white and gold; the rest spin in their own colours: [ribbon, stripe, glow rgb].
 // Ninjas can turn into a Tornado (Paul, 2026-12-09: ninjas only). Floyd's stays white and gold; the others spin in their own colours: [ribbon, stripe, glow rgb].
@@ -1282,6 +1298,7 @@ const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino
   kenji: { name: "Kenji", power: "SHADOW POWER!", btn: "Shuriken" }, juniper: { name: "Juniper", power: "FOREST POWER!", btn: "Vines" },
   rover: { name: "Pete", power: "WOOF POWER!", btn: "Bone" }, kit: { name: "Kit Comet", power: "STAR POWER!", btn: "Claws" },
   fireman: { name: "Fireman Fitz", power: "FIRE RESCUE!", btn: "Hose" },
+  officer: { name: "Policeman Percy", power: "SAFETY FIRST!", btn: "Whistle" },
   sprocket: { name: "Sprocket", power: "ROBO POWER!", btn: "Laser" }, owlivia: { name: "Owlivia", power: "OWL POWER!", btn: "Feathers" },
   ptero: { name: "Skyla", power: "SKY POWER!", btn: "Screech" }, spino: { name: "Finn", power: "SPLASH POWER!", btn: "Water jet" },
   raptor: { name: "Boing", power: "BOUNCE POWER!", btn: "Claws" }, galli: { name: "Dash", power: "SPEED POWER!", btn: "Rock kick" } };
@@ -1649,7 +1666,7 @@ function targetPose(now, dt) {
       const thrown = state.thrown;
       Object.assign(p, { y: 0, rot: thrown ? 0.15 : -0.05, legF: 0.5, legB: -0.45, kneeF: 0.3, kneeB: 0.4, armF: thrown ? 1.75 : 1.45, armB: thrown ? 1.5 : 1.25, mouth: 2, eyes: 1 });
     } else if (FX[state.power] && hero !== "dino") {   // new powers: aim forward, crouch to hit the ground, or float with arms spread
-      const kd = FX[state.power].kind, low = kd === "quake" || kd === "freeze" || kd === "crack", fwd = ["beam", "shot", "rings", "slash", "magnet", "seek", "wind"].includes(kd);
+      const kd = FX[state.power].kind, low = kd === "quake" || kd === "freeze" || kd === "crack", fwd = ["beam", "shot", "rings", "slash", "magnet", "seek", "wind", "stopsign", "tape"].includes(kd);
       if (FX[state.power].arms) Object.assign(p, { y: 0, rot: 0.02, legF: 0.55, legB: -0.5, kneeF: 0.25, kneeB: 0.35, armF: 1.57, armB: 1.5 + Math.sin(t * 30) * 0.02, mouth: 2, eyes: 1 });   // both arms stretched straight out
       else if (kd === "crack" && el < 0.26) Object.assign(p, { y: 0, rot: -0.08, legF: 0.4, legB: -0.35, kneeF: 0.2, kneeB: 0.3, armF: 2.9, armB: 2.7, mouth: 2, eyes: 1 });   // both fists up, then slam
       else if (fwd || low) Object.assign(p, { y: 0, rot: low ? 0.05 : 0.08, legF: 0.5, legB: -0.45, kneeF: low ? 0.7 : 0.3, kneeB: low ? 0.8 : 0.4, armF: low ? 0.6 : 1.65, armB: low ? 0.9 : 0.5 + Math.sin(t * 4) * 0.1, mouth: 2, eyes: 1 });
@@ -2112,6 +2129,7 @@ const REAL_PARTS = {
   /*ART rover*/ rover: {"torso":[2,2,240,330,-20,-48,40,55],"thigh":[245,2,108,264,-9,-8,18,44],"head":[356,2,281,255,-12,-16,33,30],"headBlink":[2,335,281,255,-12,-16,33,30],"headOpen":[286,335,281,255,-12,-16,33,30],"farm":[570,335,91,238,-6,-6,13,34],"shin":[664,335,96,222,-8,-6,16,37],"uarm":[2,593,108,204,-9,-9,18,34],"item":[113,593,90,150,-9,-5,15,25],"pelvis":[206,593,204,138,-17,-7,34,23],"foot":[413,593,137,72,-7,-5,21,11],"bend":[553,593,222,60,-32,-5,37,10]},
   /*ART kit*/ kit: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,264,272,-15,-19,31,32],"headBlink":[512,2,264,272,-15,-19,31,32],"headOpen":[2,335,264,272,-15,-19,31,32],"thigh":[269,335,108,264,-9,-8,18,44],"farm":[380,335,91,238,-6,-6,13,34],"shin":[474,335,96,222,-8,-6,16,37],"uarm":[573,335,108,204,-9,-9,18,34],"pelvis":[2,610,204,138,-17,-7,34,23],"foot":[209,610,137,72,-7,-5,21,11],"bend":[349,610,462,72,-71,-6,77,12]},
   /*ART fireman*/ fireman: {"item":[2,2,126,336,-10,-32,21,56],"torso":[131,2,240,330,-20,-48,40,55],"head":[374,2,298,272,-20,-19,35,32],"headBlink":[2,341,298,272,-20,-19,35,32],"headOpen":[303,341,298,272,-20,-19,35,32],"thigh":[604,341,108,264,-9,-8,18,44],"farm":[715,341,91,238,-6,-6,13,34],"shin":[2,616,96,222,-8,-6,16,37],"uarm":[101,616,108,204,-9,-9,18,34],"bend":[212,616,102,174,-6,-4,17,29],"pelvis":[317,616,204,138,-17,-7,34,23],"foot":[524,616,137,72,-7,-5,21,11]},
+  /*ART officer*/ officer: {"torso":[2,2,240,330,-20,-48,40,55],"head":[245,2,281,272,-15,-19,33,32],"headBlink":[529,2,281,272,-15,-19,33,32],"headOpen":[2,335,281,272,-15,-19,33,32],"thigh":[286,335,108,264,-9,-8,18,44],"farm":[397,335,91,238,-6,-6,13,34],"shin":[491,335,96,222,-8,-6,16,37],"uarm":[590,335,108,204,-9,-9,18,34],"pelvis":[2,610,204,138,-17,-7,34,23],"foot":[209,610,137,72,-7,-5,21,11],"item":[349,610,162,60,-13,-5,27,10]},
   /*ART sprocket*/ sprocket: {"torso":[2,2,240,330,-20,-48,40,55],"item":[245,2,156,282,-13,-23,26,47],"thigh":[404,2,108,264,-9,-8,18,44],"head":[515,2,221,255,-13,-20,26,30],"headBlink":[2,335,221,255,-13,-20,26,30],"headOpen":[226,335,221,255,-13,-20,26,30],"farm":[450,335,91,238,-6,-6,13,34],"shin":[544,335,96,222,-8,-6,16,37],"uarm":[643,335,108,204,-9,-9,18,34],"pelvis":[2,593,204,138,-17,-7,34,23],"foot":[209,593,137,72,-7,-5,21,11]},
   /*ART owlivia*/ owlivia: {"torso":[2,2,240,330,-20,-48,40,55],"item":[245,2,156,330,-17,-5,26,55],"head":[404,2,238,264,-14,-19,28,31],"headBlink":[2,335,238,264,-14,-19,28,31],"thigh":[243,335,108,264,-9,-8,18,44],"headOpen":[354,335,238,264,-14,-19,28,31],"farm":[595,335,91,238,-6,-6,13,34],"shin":[689,335,96,222,-8,-6,16,37],"uarm":[2,602,108,204,-9,-9,18,34],"pelvis":[113,602,204,138,-17,-7,34,23],"foot":[320,602,137,72,-7,-5,21,11]},
   /*ART galli*/ galli: {"thigh":[2,2,182,297,-14,-9.6,28,45.6],"shin":[187,2,111,273,-9,-7,17,42],"body":[301,2,462,222,-26,-22,77,37],"ankle":[766,2,78,215,-6,-5,12,33],"skull":[2,302,332,179,-8,-14,39,21],"skullBlink":[337,302,332,179,-8,-14,39,21],"tail":[2,484,476,152,-78,-14,88,28],"neck":[2,639,378,132,-8,-11,63,22],"arm":[383,639,84,126,-4.5,-4.5,12,18],"hand":[470,639,147,87,-3.5,-5.5,19.5,11.5],"jaw":[2,774,289,85,-6,-1,34,10],"plume0":[294,774,169,65,-3,-5,26,10],"foot":[466,774,154,60,-5,-3.5,22,8.5]},
@@ -2258,6 +2276,17 @@ const RIG = {
   fireman: { hs: 1.12, ax: 10.5, back(o) { ctx.save(); ctx.translate(-13 + 3 * o.bc, -88); ctx.rotate(-0.04); o.part("item"); ctx.restore(); },
     hips(o) { ctx.save(); ctx.translate(-8.5, -59); ctx.rotate(-swingAng(o.F, "belt", 0, 0, -(0.14 + Math.sin(time * 7) * 0.05 * o.flow - pose.legF * 0.25), 24, 13, 0.6)); ctx.scale(0.85, 0.85); o.part("bend"); ctx.restore(); },
     hand(o, hx, hy) { HX.fireman.hand(o, hx, hy); } },
+  officer: { hs: 1.1, ax: 10.5, back() {},
+    hips(o) {   // his torch swings on his belt until he takes it in his hand
+      if (o.fusing && state.power === "torch") return;
+      ctx.save(); ctx.translate(-8.5, -58); ctx.rotate(Math.PI / 2 - swingAng(o.F, "belt", 0, 0, -(0.1 + Math.sin(time * 7) * 0.05 * o.flow - pose.legF * 0.22), 24, 13, 0.6)); ctx.scale(0.78, 0.78); ctx.translate(7, 0); o.part("item"); ctx.restore(); },
+    chest(o) {   // a silver whistle on a white cord bounces on his chest, or goes to his mouth for a blast
+      if (o.fusing && state.power === "whistle") return;
+      const k = 1 - 0.5 * o.bc, p = springy(o.F, "whistle", [[4.6, -104], [7.5, -92], [7, -104 + 27 * k]], { root: 24, tip: 13, damp: 0.16, wind: 0.5 }), e = p[2];
+      e[0] = Math.max(2, Math.min(16, e[0])); ctx.strokeStyle = "rgba(40,44,60,.55)"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(-3.5, -103); ctx.quadraticCurveTo(0, -92, e[0], e[1]); ctx.quadraticCurveTo(p[1][0] + 2, p[1][1], 8.5, -103.5); ctx.stroke(); ctx.strokeStyle = "#f4f6fa"; ctx.lineWidth = 1; ctx.stroke();
+      copWhistle(e[0], e[1] + 1.5, 0.5 + (e[0] - 7) * 0.06, 0.8); },
+    face(o) { if (o.fusing && state.power === "whistle") copWhistle(10.5, 6.2, Math.sin(time * 60) * 0.05, 0.95); },
+    hand(o, hx, hy) { if (o.fusing && state.power === "torch") { ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.PI / 2 - pose.armF - (o.F.eF == null ? 0.45 : o.F.eF)); o.part("item"); ctx.restore(); } } },
   sprocket: { hs: 1.16, ax: 11, back(o) {
       const now = performance.now(), flame = state.name === "fly" || (state.name === "run" && tornadoUntil > now) || (o.fusing && state.power === "rocketfist");
       ctx.save(); ctx.translate(-15 + 4 * o.bc, -88);
@@ -2273,6 +2302,11 @@ const RIG = {
       for (const [dx, extra, far] of [[5, 0.3, 1], [0, 0, 0]]) { ctx.save(); ctx.translate(-5 + dx, -100); ctx.rotate(0.13 + F.wing * (F.wa - 0.13) + flap + extra * (1 - F.wing * 0.4)); const z = 1 + 0.25 * F.wing; ctx.scale(z, z); for (const k of F.wing > 0.05 ? [-0.62, -0.3, 0] : [0]) { ctx.save(); ctx.rotate(k * F.wing); const l = 1 + k * 0.35 * F.wing; ctx.scale(l, l); o.part("item", far); ctx.restore(); } ctx.restore(); } },   // the feathers fan out as they open
     face(o) { if (o.fusing && state.power === "hypno" && !o.blink) { ctx.strokeStyle = "#5a2a8a"; ctx.lineWidth = 0.7; for (const x of [0.9, 7.4]) { ctx.beginPath(); for (let a = 0; a < 11; a += 0.4) { const r = a * 0.25, b = a - time * 8; ctx.lineTo(x + Math.cos(b) * r, -0.7 + Math.sin(b) * r); } ctx.stroke(); } } } }
 };
+function copWhistle(x, y, r, k) {   // Percy's whistle, mouthpiece to the left
+  ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(k, k); const g = ctx.createLinearGradient(0, -3.5, 0, 4.5); g.addColorStop(0, "#ffffff"); g.addColorStop(0.45, "#c3cad6"); g.addColorStop(1, "#5f6878");
+  ctx.fillStyle = g; ctx.strokeStyle = "rgba(40,46,60,.7)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-4.5, -3); ctx.lineTo(5, -3); ctx.arc(5, 0.8, 3.8, -Math.PI / 2, Math.PI * 0.95); ctx.lineTo(-4.5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#22262f"; ctx.fillRect(0.5, -2.9, 2.6, 1.5); ctx.beginPath(); ctx.arc(5, 0.9, 1.4, 0, 7); ctx.fill(); ctx.restore();
+}
 function drawReal(now, N, gx, gy, s, elp) {
   const id = hero, R = RIG[id], st = state.name, fusing = st === "fusion", part = (n, far) => realPart(N, id, n, far);
   const at = (x, y, r, n, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); part(n, far); ctx.restore(); };
@@ -2319,6 +2353,7 @@ function drawReal(now, N, gx, gy, s, elp) {
   if (!R.pelvis) legDraw(lF, false);
   if (R.hips) R.hips(o);
   bend(F.tb);
+  if (R.chest) R.chest(o);
   ctx.save(); headAt(); const hd = (blink ? "headBlink" : REAL_PARTS[id].headOpen && (pose.mouth === 2 || pose.mouth === 1 && net.talking) ? "headOpen" : "head"); if (R.crown) springHead(o, () => part(hd), REAL_PARTS[id][hd], N.img, R.crown[0], R.crown[1]); else part(hd); if (R.face) R.face(o); ctx.restore();
   arm(-R.ax - tw, -102, pose.armF, F.eF, false);
   if (fusing && state.power === "ball" && !state.thrown && state.ball) {   // energy ball growing between his hands
@@ -2368,7 +2403,7 @@ function flexTarget(now, dino) {
   else if (st === "fusion") {
     if (dino) { const k = Math.sin(el * 12) * 0.5 + 0.5; f.tb = k * 0.04; f.nA = -0.1 - k * 0.15; }   // recoil with each volley
     else if (FX[state.power] && FX[state.power].arms) { f.tb = 0.04; f.hd = -0.04; f.tw = 0; f.eF = 0.02; f.eB = 0.04; }   // arms locked straight, braced against the push
-    else if (FX[state.power] && ["beam", "shot", "rings", "slash", "magnet", "seek"].includes(FX[state.power].kind)) { f.tb = 0.16; f.hd = -0.05; f.tw = 0.7; f.eF = 0.15; f.eB = 0.9; }   // aim it forward
+    else if (FX[state.power] && ["beam", "shot", "rings", "slash", "magnet", "seek", "stopsign", "tape"].includes(FX[state.power].kind)) { f.tb = 0.16; f.hd = -0.05; f.tw = 0.7; f.eF = 0.15; f.eB = 0.9; }   // aim it forward
     else if (state.power === "ball") { f.tb = state.thrown ? 0.32 : 0.16; f.hd = -0.08; f.tw = state.thrown ? 0.9 : -0.4; f.eF = f.eB = state.thrown ? 0.1 : 1.0; }
     else if (el > 1.8) { f.tb = 0.22; f.hd = 0; f.tw = 0.6; f.eF = 0.1; f.eB = 0.9; }   // throwing the power forward
     else { f.tb = -0.16; f.hd = -0.3; f.eF = f.eB = 0.25; }   // arching up, looking at the power
@@ -2433,7 +2468,7 @@ function drawHero(now) {
   const isNia = isNiaHero(hero), isFloyd = hero === "floyd", X = HX[hero];
   const elp = (now - state.since) / 1000;
   HF = X ? X.pal : isNia ? ((state.name === "fusion" && !FX[state.power] && niaForm >= 0 && NIA_FORMS[niaForm].id === "self" && elp > 0.3) ? HF_WATER : HF_NIA) : HF_FLOYD;
-  glowAmt = state.name === "fusion" && elp < 2.3 ? Math.min(1, elp / 0.35) * (elp > 1.9 ? (2.3 - elp) / 0.4 : 1) : 0;
+  glowAmt = state.name === "fusion" && elp < 2.3 && state.power !== "torch" ? Math.min(1, elp / 0.35) * (elp > 1.9 ? (2.3 - elp) / 0.4 : 1) : 0;
   const s = S() * 1.15, gx = charX(), gy = groundY();
   const lift = Math.max(0, pose.y), fusing = state.name === "fusion";
   sh3d = 1;
@@ -2678,6 +2713,8 @@ const HF_KIT = { line: "#2a1b3a", gi: "#7b4fd6", giShade: "#56329f", skin: "#f2a
   eye: "#5fd84a", glove: "#eeeaf8", boot: "#eeeaf8", armor: false, trim: "#ffc4ec", glow: "205,160,255", nia: false };
 const HF_FIRE = { line: "#2a1a12", gi: "#c99c40", giShade: "#9a742a", skin: "#e8b48c", skinShade: "#c48a62", hair: "#5a3418", hairShade: "#3a200c",
   eye: "#3f78c9", glove: "#3a2a1e", boot: "#1d1d22", armor: false, trim: "#e8ff5a", glow: "255,170,80", nia: false };
+const HF_COP = { line: "#141a2c", gi: "#7fa9dc", giShade: "#5581b8", skin: "#a8704a", skinShade: "#855434", hair: "#1a1613", hairShade: "#0c0a08",
+  eye: "#5a3418", glove: "#f4f4f0", boot: "#16161c", armor: false, trim: "#d6f02a", glow: "120,180,255", nia: false };
 const HF_SPROCKET = { line: "#1c2a3a", gi: "#4a8ff0", giShade: "#2f64b8", skin: "#d8e0ea", skinShade: "#98a6b9", hair: "#ffb02e", hairShade: "#c47a10",
   eye: "#4af0ff", glove: "#aab7c9", boot: "#2b3a52", armor: false, trim: "#ffb02e", glow: "80,240,255", nia: false };
 const HF_OWL = { line: "#2a2030", gi: "#2e4596", giShade: "#1f2d6a", skin: "#a8774a", skinShade: "#7a522e", hair: "#8a5f38", hairShade: "#5e3d20",
@@ -3020,6 +3057,29 @@ const HX = {
       ctx.restore();
     }
   },
+  officer: {   // only seen until his realistic picture has loaded
+    pal: HF_COP,
+    back() {},
+    chest() {
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.6; ctx.fillStyle = HF.trim; ctx.beginPath(); ctx.moveTo(-15, -95); ctx.lineTo(-5, -95); ctx.lineTo(4, -76); ctx.lineTo(11, -95); ctx.lineTo(16, -95); ctx.lineTo(15, -51); ctx.lineTo(-15, -51); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e6ecf2"; for (const y of [-73, -61]) ctx.fillRect(-14.5, y, 29.5, 5);
+      ctx.fillStyle = "#1d1d26"; ctx.beginPath(); ctx.moveTo(2, -94); ctx.lineTo(6, -94); ctx.lineTo(5.5, -79); ctx.lineTo(4, -76); ctx.lineTo(2, -80); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffcf3a"; ctx.lineWidth = 1; starPath(-7, -81, 5, 2.2, 5, 0); ctx.fill(); ctx.stroke();
+    },
+    belt() { suitBelt("#1d1d22", () => { ctx.fillStyle = "#cfd6e2"; ctx.strokeStyle = HF.line; ctx.lineWidth = 1.2; rrect(-4.5, -3.5, 9, 7, 1.5); ctx.fill(); ctx.stroke(); }); },
+    head() {
+      const blink = blinkNow();
+      ctx.fillStyle = headGrad("#c48a60", HF.skin, HF.skinShade); ctx.strokeStyle = HF.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, -8); ctx.quadraticCurveTo(-14, 9, -5, 14.5); ctx.quadraticCurveTo(5, 19, 14, 10); ctx.quadraticCurveTo(17, -2, 14, -11); ctx.quadraticCurveTo(0, -18, -13, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = HF.hair; ctx.fillRect(-12.5, -9, 5, 9); ctx.fillStyle = HF.skinShade; ctx.beginPath(); ctx.ellipse(-10.5, 1.5, 3, 4.6, 0, 0, 7); ctx.fill(); ctx.stroke();
+      for (const x of [1.5, 11.5]) toonEye(x, -1.5, 3.6, 4, HF.eye, 2.4, false, blink);
+      ctx.strokeStyle = HF.line; ctx.lineWidth = 1.8; ctx.beginPath(); if (pose.mouth === 2) ctx.ellipse(7.5, 9.5, 3.4, 2.6, 0, 0, 7); else { ctx.moveTo(2.5, 8.5); ctx.quadraticCurveTo(8, 12.5, 12.5, 7.8); } ctx.stroke();
+      ctx.fillStyle = "#22315e"; ctx.beginPath(); ctx.moveTo(-14, -14); ctx.quadraticCurveTo(-22, -24, -8, -26); ctx.quadraticCurveTo(8, -31, 20, -22); ctx.quadraticCurveTo(21, -17, 15, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? "#ffffff" : "#2a4fae"; ctx.fillRect(-14 + i * 3.7, -14 + j * 2.6, 3.7, 2.6); }
+      ctx.fillStyle = "#14161e"; ctx.beginPath(); ctx.moveTo(2, -9); ctx.quadraticCurveTo(16, -12, 24, -4); ctx.quadraticCurveTo(14, -7, 2, -9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffcf3a"; ctx.lineWidth = 1; starPath(9, -19, 4.4, 1.9, 5, 0); ctx.fill(); ctx.stroke();
+    }
+  },
   sprocket: {
     pal: HF_SPROCKET,
     back(o) {
@@ -3356,7 +3416,7 @@ function juniperBraid(flow, hb = 0, wd = 0) {
   ctx.restore();
   SPR.leaf(tx - 2, ty + 3, 0.6, a + 1.2);
 }
-const DEFAULT_FX = { kenji: "moonstar", juniper: "vinewhip", rover: "bone", kit: "claws", fireman: "hose", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "clawstrike", galli: "rockkick" };
+const DEFAULT_FX = { kenji: "moonstar", juniper: "vinewhip", rover: "bone", kit: "claws", fireman: "hose", officer: "whistle", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "clawstrike", galli: "rockkick" };
 
 // ---------- power effects for the new powers ----------
 function fxSpark(x, y, vx, vy, life, size, kind, color) {
@@ -3396,6 +3456,12 @@ const SPR = {
     ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.quadraticCurveTo(0, -6 * s, -12 * s, -3 * s); ctx.lineTo(-10 * s, 0); ctx.lineTo(-12 * s, 3 * s); ctx.quadraticCurveTo(0, 6 * s, 14 * s, 0); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-14 * s, 0); ctx.lineTo(14 * s, 0); ctx.stroke(); ctx.restore(); },
   star(x, y, s, r) { ctx.fillStyle = "#ffe066"; ctx.strokeStyle = "#a86a00"; ctx.lineWidth = 1.2 * s; starPath(x, y, 8 * s, 3.5 * s, 5, r); ctx.fill(); ctx.stroke(); },
+  cone(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.strokeStyle = "#5a2408"; ctx.lineWidth = 1.3 * s;   // an orange traffic cone, standing on y = 13
+    const g = ctx.createLinearGradient(-10 * s, 0, 10 * s, 0); g.addColorStop(0, "#c94a0c"); g.addColorStop(0.35, "#ff9440"); g.addColorStop(1, "#d9500c");
+    ctx.fillStyle = "#d9500c"; rrect(-13 * s, 10 * s, 26 * s, 4 * s, 1.5 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-9 * s, 10 * s); ctx.lineTo(-2 * s, -17 * s); ctx.lineTo(2 * s, -17 * s); ctx.lineTo(9 * s, 10 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f6f8fb"; for (const [a, b] of [[-9, -3], [2, 6]]) { const w = v => (2 + (v + 17) * 7 / 27) * s; ctx.beginPath(); ctx.moveTo(-w(a), a * s); ctx.lineTo(w(a), a * s); ctx.lineTo(w(b), b * s); ctx.lineTo(-w(b), b * s); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(-9 * s, 10 * s); ctx.lineTo(-2 * s, -17 * s); ctx.lineTo(2 * s, -17 * s); ctx.lineTo(9 * s, 10 * s); ctx.stroke(); ctx.restore(); },
   rock(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = "#9a8f80"; ctx.strokeStyle = "#3a3028"; ctx.lineWidth = 1.6 * s;
     ctx.beginPath(); ctx.moveTo(-9 * s, 2 * s); ctx.lineTo(-5 * s, -8 * s); ctx.lineTo(6 * s, -7 * s); ctx.lineTo(10 * s, 3 * s); ctx.lineTo(1 * s, 9 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(-2 * s, -3 * s, 2.5 * s, 0, 7); ctx.fill(); ctx.restore(); },
@@ -3597,6 +3663,8 @@ const FXK = {
       else if (d.sp === "shuriken") { x = ox + t * 460 * s; y = oy + ((i % 3) - 1) * 16 * s - t * 10 * s; r = t * 26; }
       else if (d.sp === "seed") { const tt = t * 1.2; x = ox + tt * 280 * s; y = oy + (-170 * tt + 330 * tt * tt) * s; r = tt * 9;   // acorns lob and bounce
         if (y > o.base - 8 * s) { const b = tt - 0.52; y = o.base - 8 * s - Math.max(0, Math.sin(b * 7)) * 30 * s * Math.max(0, 1 - b); } }
+      else if (d.sp === "cone") { const T = 0.55 + i * 0.03, u = Math.min(1, t / T), X = 70 + i * 62;   // cones fly out, somersault and land standing up in a neat row
+        x = ox + X * s * u; y = oy + (o.base - 14 * s - oy) * u - Math.sin(u * Math.PI) * 95 * s; r = u * Math.PI * 2; if (u >= 1) { const b = (t - T) * 9; r = Math.sin(b * 2) * 0.22 * Math.exp(-b * 0.5); } }
       else if (d.sp === "bot") { x = ox + t * 170 * s; y = o.base - 4 * s - Math.abs(Math.sin(t * 9 + i)) * 26 * s; }
       else if (d.sp === "yarn") { x = ox + t * 300 * s; y = Math.min(o.base - 11 * s, oy + t * t * 260 * s); r = t * 14;
         ctx.strokeStyle = "#ff6fae"; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + x) / 2, Math.max(oy, y) + 20 * s, x, y); ctx.stroke(); }
@@ -3618,6 +3686,8 @@ const FXK = {
       for (let j = 0; j < 2; j++) { ctx.beginPath(); for (let u = 0; u <= 1; u += 0.04) { const a = u * Math.PI * 2 + j * 2 + time * 0.4, rr = R * (0.88 + Math.sin(u * 18) * 0.05); ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.stroke();
         ctx.fillStyle = "#c98a3a"; for (let u = 0; u < 1; u += 0.08) { const a = u * Math.PI * 2 + j * 2 + time * 0.4, rr = R * 0.88; ctx.save(); ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-3 * s, 0); ctx.lineTo(7 * s, 0); ctx.lineTo(0, 3 * s); ctx.closePath(); ctx.fill(); ctx.restore(); } }
     }
+    else if (d.sp === "badge") { ctx.fillStyle = "rgba(255,214,90,.9)"; ctx.strokeStyle = "rgba(170,110,10,.8)"; starPath(cx + 50 * s, cy - 6 * s, 20 * s, 9 * s, 5, 0); ctx.fill(); ctx.stroke();   // gold stars and chequers round the edge
+      for (let i = 0; i < 28; i++) { const a = i * Math.PI / 14 + time * 0.5; ctx.fillStyle = i % 2 ? "rgba(255,255,255,.75)" : "rgba(40,90,220,.6)"; ctx.beginPath(); ctx.arc(cx, cy, R * 0.99, a, a + Math.PI / 14); ctx.arc(cx, cy, R * 0.89, a + Math.PI / 14, a, true); ctx.fill(); } }
     else if (d.sp === "paw") { pawPath(cx + 48 * s, cy - 8 * s, 18 * s); ctx.fill(); pawPath(cx - 40 * s, cy + 30 * s, 10 * s); ctx.fill(); pawPath(cx - 20 * s, cy - 55 * s, 9 * s); ctx.fill(); }
     else { for (let i = 0; i < 6; i++) { const a = time * 1.5 + i * 1.05; starPath(cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8, 6 * s, 2.6 * s, 5, a); ctx.fill(); }
       ctx.fillStyle = "rgba(255,250,220,.8)"; ctx.beginPath(); ctx.arc(cx + 50 * s, cy - 30 * s, 16 * s, 0.6, Math.PI * 2 - 0.6); ctx.arc(cx + 58 * s, cy - 30 * s, 13 * s, Math.PI * 2 - 0.95, 0.95, true); ctx.closePath(); ctx.fill(); }
@@ -3678,9 +3748,9 @@ const FXK = {
       const r = ((el * 430 + i * 150) % 600) * s; ctx.save(); ctx.globalAlpha *= Math.max(0, 1 - r / (600 * s));
       ctx.strokeStyle = d.c; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.ellipse(o.x, o.base, r, r * 0.12, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
-    const ox = d.sp === "nose" ? o.mx : o.ex, oy = d.sp === "nose" ? o.my : o.ey, sw = Math.sin(time * 3) * 0.3, L = 320 * s * k;
+    const ox = d.sp === "nose" ? o.mx : d.sp === "torch" ? o.hx + 12 * s : o.ex, oy = d.sp === "nose" ? o.my : d.sp === "torch" ? o.hy : o.ey, sw = Math.sin(time * 3) * 0.3 + (d.sp === "torch" ? 0.12 : 0), L = 320 * s * k;
     const g = ctx.createLinearGradient(ox, oy, ox + L, oy); g.addColorStop(0, d.c); g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.save(); ctx.globalAlpha *= 0.35; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy);
+    ctx.save(); ctx.globalAlpha *= d.sp === "torch" ? 0.75 : 0.35; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy);
     ctx.lineTo(ox + Math.cos(sw - 0.28) * L, oy + Math.sin(sw - 0.28) * L + 40 * s); ctx.lineTo(ox + Math.cos(sw + 0.28) * L, oy + Math.sin(sw + 0.28) * L + 40 * s); ctx.closePath(); ctx.fill(); ctx.restore();
     if (d.sp === "nose") { ctx.strokeStyle = d.c; ctx.lineWidth = 2.5 * s; for (let j = 0; j < 3; j++) { const x = ox + (14 + ((el * 60 + j * 14) % 42)) * s; ctx.beginPath(); for (let u = 0; u < 1; u += 0.1) ctx.lineTo(x - u * 12 * s, oy - 10 * s + j * 8 * s + Math.sin(u * 9 + time * 10) * 3 * s); ctx.stroke(); } }
     if (d.word) fxWord(o.x + 60 * s, o.y - 120 * s, d.word, d.c, el);
@@ -3780,6 +3850,40 @@ const FXK = {
     for (let i = 3; i < N; i += 3) { const [x, y] = pts[i]; SPR.leaf(x, y + (i % 2 ? -6 : 6) * s, s * 0.9, (i % 2 ? -0.7 : 0.7) + Math.sin(time * 6 + i) * 0.2); }
     const [tx, ty] = pts[N]; SPR.flower(tx, ty, s * 1.3, time * 3, "#ff8fc8");
     if (k >= 1 && Math.random() < 0.4) fxSpark(tx, ty, (Math.random() - 0.5) * 160, -60 - Math.random() * 80, 0.7, 4, "star", Math.random() < 0.5 ? "#9be35a" : "#ffb3d9");
+  },
+  stopsign(o, d, s, el, k) {   // Percy holds up his hand and a giant STOP sign springs out of the ground
+    const u = Math.min(1, el / 0.45), pop = u < 1 ? 1 - Math.pow(1 - u, 3) * Math.cos(u * 9) : 1 + Math.sin((el - 0.45) * 14) * 0.03 * Math.exp((0.45 - el) * 3), x = o.x + 105 * s, h = 118 * s * pop, R = 40 * s;
+    for (let i = 0; i < 3; i++) { const t = (el * 0.9 + i / 3) % 1; ctx.save(); ctx.globalAlpha *= (1 - t) * 0.6; ctx.strokeStyle = i % 2 ? "#ffffff" : d.c; ctx.lineWidth = 6 * s * (1 - t) + 1; ctx.beginPath(); ctx.arc(x + 10 * s, o.base - h, R + t * 190 * s, -0.8, 0.8); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.translate(x, o.base); ctx.rotate(u < 1 ? (1 - u) * -0.5 : Math.sin(time * 5) * 0.02);
+    const pg = ctx.createLinearGradient(-4 * s, 0, 4 * s, 0); pg.addColorStop(0, "#7d8696"); pg.addColorStop(0.4, "#f2f5fa"); pg.addColorStop(1, "#8a93a4"); ctx.fillStyle = pg; ctx.strokeStyle = "#2a3040"; ctx.lineWidth = 1.5 * s; ctx.fillRect(-4 * s, -h, 8 * s, h + 3 * s); ctx.strokeRect(-4 * s, -h, 8 * s, h + 3 * s);
+    ctx.translate(0, -h); const oct = q => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); };
+    ctx.fillStyle = "#ffffff"; oct(R); ctx.fill(); ctx.stroke(); const g = ctx.createLinearGradient(-R, -R, R, R); g.addColorStop(0, "#ff5a55"); g.addColorStop(0.5, d.c); g.addColorStop(1, "#a8141c"); ctx.fillStyle = g; oct(R * 0.9); ctx.fill();
+    if (ctx.getTransform().a < 0) ctx.scale(-1, 1); ctx.font = "900 " + Math.round(25 * s) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("STOP", 0, 2 * s);
+    ctx.restore();
+    if (el < 0.4 && Math.random() < 0.6) fxSpark(x, o.base, (Math.random() - 0.5) * 160, -60 - Math.random() * 80, 0.6, 6, "dust", "rgba(150,120,90,.7)");
+  },
+  tape(o, d, s, el, k) {   // a long ribbon of yellow and black safety tape whirls out of his hand
+    const L = 300 * s * k, N = 44, P = []; for (let i = 0; i <= N; i++) { const u = i / N; P.push([o.hx + L * u + Math.cos(u * 15 - time * 9) * 13 * s * u, o.hy + Math.sin(u * 15 - time * 9) * 26 * s * Math.min(1, u * 1.6) + u * 14 * s]); }
+    const w = 6.5 * s, edge = i => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * w, (b[0] - a[0]) / l * w]; };
+    for (let i = 0; i < N; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], [nx, ny] = edge(i), [mx, my] = edge(i + 1); ctx.fillStyle = i % 4 < 2 ? d.c : d.c2; ctx.beginPath(); ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(bx + mx, by + my); ctx.lineTo(bx - mx, by - my); ctx.lineTo(ax - nx, ay - ny); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = "rgba(60,44,0,.75)"; ctx.lineWidth = 1.2 * s; for (const q of [1, -1]) { ctx.beginPath(); P.forEach(([x, y], i) => { const [nx, ny] = edge(i); ctx.lineTo(x + nx * q, y + ny * q); }); ctx.stroke(); }
+    if (k >= 1 && Math.random() < 0.4) fxSpark(P[N][0], P[N][1], (Math.random() - 0.5) * 160, -60 - Math.random() * 80, 0.6, 3.5, "star", d.c);
+  },
+  chopper(o, d, s, el) {   // a friendly little police helicopter flies over; the wind from its blades blows obstacles away
+    const u = Math.min(1, el / 2.5), x = o.x + (-190 + 560 * (u - Math.sin(u * Math.PI * 2) * 0.09)) * s, y = Math.max(74 * s, o.base - 262 * s) + Math.sin(time * 4) * 5 * s, spin = Math.sin(time * 47);
+    const lg = ctx.createLinearGradient(0, y, 0, o.base); lg.addColorStop(0, "rgba(255,248,200,.6)"); lg.addColorStop(1, "rgba(255,248,200,.12)"); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x + 14 * s, y + 20 * s); ctx.lineTo(x + 78 * s, o.base); ctx.lineTo(x - 22 * s, o.base); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5 * s; for (let i = 0; i < 8; i++) { const t = (el * 2.2 + i / 8) % 1, q = (i % 2 ? 1 : -1) * (14 + (i % 4) * 13); ctx.save(); ctx.globalAlpha *= Math.sin(t * Math.PI) * 0.8; ctx.beginPath(); ctx.moveTo(x + q * s * (1 + t), y + (30 + t * 120) * s); ctx.quadraticCurveTo(x + q * s * (1.1 + t), y + (52 + t * 120) * s, x + q * s * (1.7 + t * 1.6), y + (62 + t * 120) * s); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(0.07 + Math.sin(time * 3) * 0.02); ctx.scale(s, s); ctx.strokeStyle = "#16203c"; ctx.lineWidth = 1.8;
+    const bg = ctx.createLinearGradient(0, -20, 0, 22); bg.addColorStop(0, "#6fa4ff"); bg.addColorStop(0.5, d.c); bg.addColorStop(1, "#173c8a");
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(-20, -8); ctx.lineTo(-74, -9); ctx.lineTo(-82, -24); ctx.lineTo(-88, -24); ctx.lineTo(-85, -2); ctx.lineTo(-20, 8); ctx.closePath(); ctx.fill(); ctx.stroke();   // tail
+    ctx.beginPath(); ctx.ellipse(2, 0, 34, 20, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? "#ffffff" : "#1d3f9c"; ctx.fillRect(-36 + i * 6, 6 + j * 4, 6, 4); } ctx.restore();
+    const wg = ctx.createLinearGradient(8, -14, 34, 6); wg.addColorStop(0, "#eafaff"); wg.addColorStop(1, "#7cc3ea"); ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(8, -17); ctx.quadraticCurveTo(30, -15, 34, 2); ctx.lineTo(8, 3); ctx.closePath(); ctx.fill(); ctx.stroke(); rrect(-12, -13, 15, 14, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffcf3a"; ctx.lineWidth = 0.8; starPath(-20, -2, 5, 2.2, 5, 0); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(-13, 28); ctx.moveTo(14, 18); ctx.lineTo(17, 28); ctx.moveTo(-26, 28); ctx.lineTo(28, 28); ctx.quadraticCurveTo(34, 28, 35, 24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(0, -29); ctx.stroke(); ctx.fillStyle = "rgba(30,40,70,.22)"; ctx.beginPath(); ctx.ellipse(0, -30, 62, 4.5, 0, 0, 7); ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = "rgba(24,32,58,.85)"; ctx.beginPath(); ctx.moveTo(-62 * spin, -30); ctx.lineTo(62 * spin, -30); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-85 + Math.cos(time * 40) * 11, -20 + Math.sin(time * 40) * 11); ctx.lineTo(-85 - Math.cos(time * 40) * 11, -20 - Math.sin(time * 40) * 11); ctx.stroke();
+    ctx.fillStyle = Math.sin(time * 14) > 0 ? "#ff4a4a" : "#5ab4ff"; ctx.beginPath(); ctx.arc(-4, 21, 3.6, 0, 7); ctx.fill(); ctx.restore();
   },
   magnet(o, d, s, el, k) {
     const x = o.hx + 14 * s, y = o.hy;
@@ -4808,7 +4912,7 @@ function makeJoy(id) {
 }
 const joyL = makeJoy("joyL"), joyR = makeJoy("joyR");
 const FLICK = { up: "jump", down: "slide", left: "somersault", right: "sprint" };
-const DEFAULT_POWER = { floyd: "ball", nia: null, niablack: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
+const DEFAULT_POWER = { floyd: "ball", nia: null, niablack: null, kenji: "moonstar", juniper: "vinewhip", dino: "chomp", rover: "bone", kit: "claws", fireman: "hose", officer: "whistle", sprocket: "laser", owlivia: "feathers", ptero: "screech", spino: "waterjet", raptor: "megabounce", galli: "rockkick" };
 joyR.onFlick = dir => doAction(FLICK[dir]);
 function doAction(a) {
   if (a === "power") {
@@ -5647,17 +5751,18 @@ const munch = {
 const IMPACT_KIND = {   // what each kind of power does: [how, reach ahead, starts after (s), takes (s) to get there]
   beam: ["burn", 430, 0.25, 0.45], shot: ["whack", 400, 0.25, 0.9], jet: ["wash", 480, 0.1, 0.45], rings: ["blow", 330, 0.05, 0.8], slash: ["whack", 210, 0.15, 0.2], quake: ["flat", 330, 0.1, 0.6],
   cloud: ["blow", 200, 0.15, 0.4], swirl: ["blow", 190, 0.15, 0.3], rainfx: ["whack", 340, 0.35, 0.7], wind: ["blow", 520, 0.1, 0.7], skybeam: ["burn", 200, 0.2, 0.3], geyser: ["wash", 200, 0.15, 0.3],
-  freeze: ["ice", 900, 0.2, 1.2], vine: ["whack", 320, 0.1, 0.35], magnet: ["blow", 330, 0.1, 0.6], clones: ["whack", 330, 0.2, 0.9], bolt: ["zap", 440, 0.1, 0.3], heal: ["bloom", 220, 0.3, 0.5], shield: ["whack", 105, 0.15, 0.1, 1] };
+  freeze: ["ice", 900, 0.2, 1.2], vine: ["whack", 320, 0.1, 0.35], magnet: ["blow", 330, 0.1, 0.6], clones: ["whack", 330, 0.2, 0.9], bolt: ["zap", 440, 0.1, 0.3], heal: ["bloom", 220, 0.3, 0.5], shield: ["whack", 105, 0.15, 0.1, 1],
+  stopsign: ["stop", 360, 0.35, 0.5], tape: ["whack", 330, 0.1, 0.35], chopper: ["blow", 400, 0.5, 1.4] };
 const IMPACT_ID = {   // powers that differ from the rest of their kind. A 1 at the end: works all round the hero for as long as it lasts
   wave: ["wash", 700, 0.6, 1.9], ice: ["ice", 290, 0.6, 0.9], snow: ["ice", 320, 0.6, 0.8], rain: ["wash", 230, 0.7, 0.5], steam: ["blow", 180, 0.6, 0.5], self: ["wash", 90, 0.5, 0.1, 1], shield: ["wash", 105, 0.6, 0.1, 1], hail: ["ice", 340, 0.35, 0.7],
   floydfire: ["burn", 340, 0.3, 0.5], floydcrack: ["crack", 470, 0.32, 0.9],
   fire: ["burn", 240, 0.3, 0.4], lightning: ["zap", 260, 0.2, 0.3], earth: ["flat", 260, 0.3, 0.4], fusion: ["zap", 300, 0.3, 0.5], spikes: ["whack", 340, 0.2, 0.5], roar: ["blow", 420, 0.1, 0.6], dance: ["whack", 120, 0.4, 0.1, 1] };
 const IMPACT_WASH = ["whirlpool", "bubbles", "waterbomb", "sprinkler", "waterjet", "bubblenet", "finpool", "slobber"], IMPACT_BLOOM = ["petalstorm", "rootquake"];
 const IMPACT_BALL = { gold: "zap", fire: "burn", ice: "ice", lightning: "zap", earth: "flat", rainbow: "bloom" };
-const IMPACT_HOWS = ["wash", "ice", "burn", "blow", "zap", "flat", "whack", "bloom", "crack"];
+const IMPACT_HOWS = ["wash", "ice", "burn", "blow", "zap", "flat", "whack", "bloom", "crack", "stop"];
 const IMPACT_VERB = { wash: "SPLASH! You washed away the ", ice: "FREEZE! You turned to ice the ", burn: "SIZZLE! You burned up the ", blow: "WHOOSH! You blew away the ", zap: "ZAP! You blasted the ",
-  crack: "CRACK! The ground swallowed the ", flat: "BOOM! You squashed flat the ", whack: "WHACK! You knocked away the ", bloom: "BLOOM! You turned into flowers the " };
-const IMPACT_COL = { wash: "#8fdcff", ice: "#dff6ff", burn: "#ff8a2a", blow: "#ffffff", zap: "#ffe14d", flat: "#b5895a", crack: "#a8763e", whack: "#d9b26a", bloom: "#ff9ad1" };
+  crack: "CRACK! The ground swallowed the ", flat: "BOOM! You squashed flat the ", whack: "WHACK! You knocked away the ", stop: "STOP! You turned back the ", bloom: "BLOOM! You turned into flowers the " };
+const IMPACT_COL = { wash: "#8fdcff", ice: "#dff6ff", burn: "#ff8a2a", blow: "#ffffff", zap: "#ffe14d", flat: "#b5895a", crack: "#a8763e", whack: "#d9b26a", stop: "#ff5a55", bloom: "#ff9ad1" };
 const impact = {
   cast: null, dashAt: 0,
   reset() { this.cast = null; this.dashAt = 0; },
@@ -5797,7 +5902,7 @@ const impact = {
       ctx.save(); ctx.translate(x + (left < 1.2 ? Math.sin(time * 50) * 2 * s : 0), gy - R); ctx.save(); paint(); ctx.restore(); this.cube(R, s); ctx.restore(); return;
     }
     if (how === "bloom") { const k = Math.min(1, el / 0.35) * Math.max(0, Math.min(1, (6 - el) / 0.5)); if (k > 0) this.flowers(x, gy, s, k, 5, 14, ph); if (el < 0.3) { ctx.save(); ctx.globalAlpha = 1 - el / 0.3; ctx.translate(x, gy - r); ctx.scale(1 - el * 2, 1 - el * 2); paint(); ctx.restore(); } return; }
-    const T = how === "burn" ? 1.5 : 1.1, u = el / T; if (u >= 1) return;
+    const T = how === "burn" ? 1.5 : how === "stop" ? 1.7 : 1.1, u = el / T; if (u >= 1) return;
     if (how === "crack") { crackGround.falls.push({ x, gy, s, r, d, u, paint }); return; }   // tumbles into the crack, drawn there so the edge hides it
     ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
     if (how === "wash") {   // carried off on a little wave
@@ -5815,6 +5920,8 @@ const impact = {
       for (let j = 0; j < 6; j++) { const a = -0.3 - j * 0.5, v = (130 + (j % 3) * 60) * s; ctx.save(); ctx.translate(x + Math.cos(a) * v * u, gy - r + Math.sin(a) * v * u + 190 * s * u * u); ctx.rotate(u * 9 * (j % 2 ? 1 : -1)); ctx.scale(0.42, 0.42); paint(); if (how === "ice") this.cube(r * 1.1, s); ctx.restore(); }
       if (u < 0.35 && how === "zap") { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 4 * s; for (let j = 0; j < 5; j++) { const a = j * 1.26 + time * 8; ctx.beginPath(); ctx.moveTo(x, gy - r); ctx.lineTo(x + Math.cos(a) * r * 0.9 + 5 * s, gy - r + Math.sin(a) * r * 0.9); ctx.lineTo(x + Math.cos(a + 0.25) * r * 1.9, gy - r + Math.sin(a + 0.25) * r * 1.9); ctx.stroke(); } }
     } else if (how === "flat") { const k = Math.min(1, u * 6); ctx.translate(x, gy - r * (1 - k * 0.85)); ctx.scale(1 + k * 0.7, 1 - k * 0.85); paint(); }
+    else if (how === "stop") {   // stops dead with a wobble, then goes back the way it came
+      const v = Math.max(0, (u - 0.35) / 0.65), px = x + d * v * v * 420 * s; ctx.translate(px + (v ? 0 : Math.sin(el * 60) * 3 * s), gy - r); ctx.rotate(d * v * v * (r > 20 * s ? 0 : 420 * s / r)); paint(); }
     else {   // whacked or blown away through the air
       const far = how === "blow" ? 520 : 340, up = how === "blow" ? 420 : 280;
       ctx.translate(x + d * u * far * s, gy - r - 4 * u * (1 - u * 0.75) * up * 0.5 * s); ctx.rotate(d * u * (how === "blow" ? 7 : 13)); paint();
@@ -11246,7 +11353,7 @@ const SS_ACTS = [
 ];
 const SS_ACT = Object.fromEntries(SS_ACTS.map(a => [a.id, a]));
 // each hero speaks in its own voice: [pitch, rate]
-const SS_VOICE = { floyd: [1, 1.02], nia: [1.35, 1.05], niablack: [1.35, 1.05], kenji: [0.85, 1], juniper: [1.25, 1.04], dino: [0.4, 0.88], rover: [1.2, 1.12], kit: [1.6, 1.08], fireman: [0.9, 1],
+const SS_VOICE = { floyd: [1, 1.02], nia: [1.35, 1.05], niablack: [1.35, 1.05], kenji: [0.85, 1], juniper: [1.25, 1.04], dino: [0.4, 0.88], rover: [1.2, 1.12], kit: [1.6, 1.08], fireman: [0.9, 1], officer: [0.85, 1.02],
   sprocket: [0.7, 0.92], owlivia: [1.15, 0.96], ptero: [1.7, 1.1], spino: [0.6, 0.92], raptor: [1.45, 1.15], galli: [1.3, 1.25] };
 const SS_HEARTS = 3;
 // the leader's poses: p = body pose (arm angles: 0 down, ~1.5 forward, ~2.9 straight up), f = flex (eF/eB elbows, tb waist bend)
@@ -12712,7 +12819,7 @@ const net = {
   setVoice(h) {
     // each hero gets their own voice: Red Dino growls, Sprocket sounds robotic, Owlivia echoes, Floyd and Nia get a little hero echo
     this.voiceHero = h;
-    h = { ptero: "owlivia", spino: "dino", raptor: "dino", galli: "kit", kenji: "floyd", juniper: "nia", niablack: "nia", fireman: "floyd" }[h] || h;   // the new dinos borrow a voice style
+    h = { ptero: "owlivia", spino: "dino", raptor: "dino", galli: "kit", kenji: "floyd", juniper: "nia", niablack: "nia", fireman: "floyd", officer: "floyd" }[h] || h;   // the new dinos borrow a voice style
     try { this.voiceIn.disconnect(); } catch (e) {}
     const t = ac.currentTime, out = this.gate, inp = this.voiceIn;
     if (h === "dino") {
@@ -12906,7 +13013,7 @@ const PETE_ACT = {   // labels on the action banner
 };
 const HABIT_HEROES = { rover: 1, kit: 1 };
 const KIT_ACT = { p_bark: "A MOUSE!", p_run: "Chase!", p_sit: "Hmph!", p_proud: "Hmph!" };   // heroes with their own animal habits in free play
-const PETE_VISITORS = ["nia", "kenji", "juniper", "kit", "fireman", "sprocket", "owlivia"];
+const PETE_VISITORS = ["nia", "kenji", "juniper", "kit", "fireman", "officer", "sprocket", "owlivia"];
 const PETE_FIRST = ["npc", "ball", "bone", "rustle", "stick", "pup", "gnome", "box"];
 function peteWalkPose(p, now, dt, run) {
   const f = run ? 3.3 : 1.8;
@@ -14098,6 +14205,28 @@ function joinCode(code, granted) {
   }, msg => showLobby(msg));
 }
 })();
+
+// ---------- which version is running, and fetch a newer one (Paul 2026-12-30: an old copy kept showing after a fix) ----------
+// The version is the page's own Last-Modified date, so nobody has to remember to bump it. On launch, on coming back to the app,
+// and every couple of minutes on the start screen, ask the server (skipping every cache) whether a newer page is up; if so, and
+// nobody is mid-game, load it under a new address so no cache can hand back the old one. Never more than once per new version.
+const verEl = document.getElementById("appVer");
+const verText = t => { const d = new Date(t); return isNaN(d) ? "" : "Version " + d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+if (verEl) verEl.textContent = verText(document.lastModified);
+async function checkUpdate() {
+  const intro = document.getElementById("intro"); if (location.protocol === "file:" || !intro || intro.hidden) return;   // only on the start screen, never mid-game
+  try {
+    const r = await fetch(location.pathname + "?check=" + Date.now(), { method: "HEAD", cache: "no-store" });
+    const lm = r.ok && r.headers.get("last-modified"); if (!lm) return;
+    const theirs = Date.parse(lm), mine = Date.parse(document.lastModified);
+    if (!(theirs > mine + 1000) || sessionStorage.getItem("fmj-upd") === String(theirs)) return;
+    sessionStorage.setItem("fmj-upd", String(theirs));
+    location.replace(location.pathname + "?v=" + theirs);
+  } catch (e) {}
+}
+setTimeout(checkUpdate, 1500);
+setInterval(checkUpdate, 120000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 </script>
 
 </body></html>
