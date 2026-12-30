@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Sculpts the two-legged heroes' body parts as 3D shapes and bakes one picture per hero (see bake.js). Not part of the game itself.
-     Same approach and joints as tools/nia. HERO: 0 Floyd, 1 Kenji, 2 Juniper, 3 Pete, 4 Kit, 5 Fitz, 6 Sprocket, 7 Owlivia -->
+     Same approach and joints as tools/nia. HERO: 0 Floyd, 1 Kenji, 2 Juniper, 3 Pete, 4 Kit, 5 Fitz, 6 Sprocket, 7 Owlivia, 8 Percy the policeman -->
 <canvas id="gl"></canvas>
 <script type="x-shader" id="fs">#version 300 es
 precision highp float;
@@ -88,7 +88,7 @@ vec2 headD(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz); vec2 r;
 #if !ANIMAL && HERO!=6
  float f=faceD(p), e=length(q-EYE)-ER; float d=smin(f,lids(q),.45);
- #if HERO==5
+ #if HERO==5||HERO==8
  #if OPEN
  d=smin(d,ell(p-vec3(0,-5.35,8.1),vec3(2.0,.5,.85)),.5); d=smin(d,ell(p-vec3(0,-7.2,7.7),vec3(1.7,.62,.95)),.5); d=smax(d,-ell(p-vec3(0,-6.3,8.8),vec3(1.65,.8,1.9)),.3);
  #else
@@ -135,6 +135,16 @@ vec2 headD(vec3 p){
  r=U(r,max(dm-.3,abs(h.y-1.1)-.65),9.);
  vec3 s=h-vec3(0,5.6,9.7); s.yz=rot(.38)*s.yz; float sh=max(max(abs(s.x)-3.,abs(s.y-.2)-3.7),abs(s.z)-.5); sh=max(sh,length(s.xy-vec2(0,2.6))-6.6)-.25; r=U(r,sh,20.);
  float st=max(abs(faceD(p))-.35,abs(p.z-.4+.18*p.y)-.65); st=max(st,p.y-4.); r=U(r,st,9.);
+#elif HERO==8
+ // short black hair and a peaked cap: navy top, chequered band, shiny black peak and a gold star
+ r=U(r,hairline(p-vec3(0,0,-.3)),1.);
+ vec3 h=p-vec3(0,5.3,-.9); h.yz=rot(-.12)*h.yz;
+ float bd=max((length(h.xz*vec2(1.,.9))-9.05)*.95,abs(h.y-1.6)-1.9)-.1; r=U(r,bd,26.);
+ vec3 k=h-vec3(0,5.2,.2); k.y-=.10*k.z*smoothstep(-4.,10.,k.z); float cr=smax(ell(k,vec3(11.6,4.3,12.6)),-(k.y+2.2),1.2); cr=smin(cr,ell(h-vec3(0,4.,0),vec3(9.6,3.,10.6)),1.6); cr-=.10*sin(atan(h.x,h.z)*9.)*smoothstep(4.,1.,k.y)*ns(h*.3); r=U(r,cr,2.);
+ r=U(r,(length(vec2(length(k.xz*vec2(1.,.92))-11.35,k.y+.35))-.28)*.9,9.);
+ vec3 b=h-vec3(0,-.2,6.2); b.yz=rot(.42)*b.yz; b.y+=.030*b.x*b.x; float pk=max(ell(b*vec3(1,.0001,1),vec3(8.9,1.,9.2)),abs(b.y)-.32)-.18; pk=max(pk,-(b.z-1.2)); r=U(r,pk*.75,9.);
+ r=U(r,(max(abs(length(h.xz*vec2(1.,.9))-9.35)-.25,max(abs(h.y-.35)-.35,4.-h.z)))*.9-.1,5.);
+ vec3 s=h-vec3(0,6.1,12.7); s.yz=rot(.1)*s.yz; r=U(r,max(star(s.xy,3.),abs(s.z)-.75+.12*length(s.xy))-.15,5.);
 #elif HERO==6
  // robot: white enamel head, dark glass face with glowing eyes
  float d=bx(p-vec3(0,1,0),vec3(8.4,8.6,7.8),4.2); d=smin(d,ell(p-vec3(0,2.,0),vec3(8.9,8.7,8.4)),1.5); 
@@ -248,6 +258,16 @@ vec2 torsoD(vec3 p){
   r=U(r,max(max(body-.55,abs(p.x-.6)-1.5),-p.z),2.);
   for(int i=0;i<3;i++){ vec3 k=p-vec3(1.2,6.+float(i)*11.,0); float z=max(abs(k.y)-1.1,abs(k.x)-2.6); r=U(r,max(max(z,body-1.1),-p.z)-.12,6.); }
   vec3 k=p-vec3(-5.2,20.,8.3); k.xz=rot(.42)*k.xz; float bg=max(max(abs(k.x)-2.5,abs(k.y)-3.),length(k.xy-vec2(0,1.8))-4.6); r=U(r,max(bg,abs(k.z)-.9)-.25,20.);
+ #elif HERO==8
+  // shirt with a collar and a dark tie, a bright safety vest, a gold star and a radio on the shoulder
+  r=U(r,n,0.);
+  float cb=max(abs(length((p-vec3(0,0,-.6)).xz)-5.2)-.55,abs(p.y-36.8+.28*p.z)-1.7)-.15; r=U(r,cb,2.);
+  vec3 cw=vec3(q.x-2.5,p.y-33.6,p.z-5.6); cw.xy=rot(.5)*cw.xy; r=U(r,max(bx(cw,vec3(1.5,2.4,1.5),.4),-1e3),2.);
+  float tw=1.1+.05*(33.-p.y); r=U(r,max(max(abs(d)-.7,abs(p.x)-min(tw,1.9)),max(max(p.y-33.2,16.-p.y),-p.z)),9.); r=U(r,ell(p-vec3(0,33.6,5.7),vec3(1.5,1.5,1.2)),9.);
+  float v=p.y-(20.+q.x*2.5); float vs=max(body-.75,p.y-36.5); vs=smax(vs,-max(-v,-p.z-.5),.4); vs=max(vs,length(q.xy-vec2(4.,26.))-28.); r=U(r,vs,25.);
+  r=U(r,max(max(body-.95,abs(p.x)-.35),max(-p.z,p.y-20.)),9.);
+  vec3 k=p-vec3(-5.4,22.8,9.1); k.xz=rot(.34)*k.xz; r=U(r,max(star(k.xy,3.7),abs(k.z)-1.+.12*length(k.xy))-.15,5.);
+  k=p-vec3(8.2,28.6,6.6); k.xz=rot(-.35)*k.xz; r=U(r,bx(k,vec3(1.7,2.7,1.1),.5),9.); r=U(r,cone(k,vec3(.9,2.4,0),vec3(.9,6.2,-.6),.42,.32),9.);
  #else
   r=U(r,n,ANIMAL?(HERO==7?11.:10.):0.);
   float cl=max(abs(length((p-vec3(0,0,-.6)).xz)-4.9-.3*ml)-.75,abs(p.y-36.6+.22*p.z)-1.5)-.15; r=U(r,cl,HERO==4?7.:5.);
@@ -283,7 +303,12 @@ vec2 pelvisD(vec3 p){
  for(int i=0;i<2;i++){ vec3 k=q-vec3(4.8,-5.2,6.6); k.yz=rot(-.12)*k.yz; k.xz=rot(-.4)*k.xz; float w=max(abs(k.x)-3.4+.12*max(0.,-k.y),abs(k.y)-5.+.25*abs(k.x)); r=U(r,max(w,abs(k.z)-.5)-.3,5.); r=U(r,max(w+.7,max(abs(k.y+.4)-.5,abs(k.z)-.85)),9.); }
  #endif
  float bm=HERO==0||HERO==3||HERO==7?5.:HERO==4?7.:3.;
- r=U(r,max(o,abs(p.y-2.4)-2.6)-.25,bm); r=U(r,max(o-.35,abs(p.y-2.4)-.42)-.08,HERO==0||HERO==3||HERO==7?9.:HERO==1||HERO==5?6.:5.);
+ r=U(r,max(o,abs(p.y-2.4)-2.6)-.25,bm); r=U(r,max(o-.35,abs(p.y-2.4)-.42)-.08,HERO==0||HERO==3||HERO==7||HERO==8?9.:HERO==1||HERO==5?6.:5.);
+ #if HERO==8
+ r=U(r,bx(p-vec3(0,2.4,8.9),vec3(3.2,2.5,.9),.5),6.); r=U(r,bx(p-vec3(0,2.4,9.5),vec3(2.1,1.4,.9),.4),9.);
+ { vec3 k=p-vec3(-7.6,.6,5.6); k.xz=rot(.75)*k.xz; r=U(r,bx(k,vec3(2.1,2.8,1.4),.6),3.); r=U(r,length(k-vec3(0,-.6,1.5))-.45,6.); }
+ return r;
+ #endif
  r=U(r,disc(p-vec3(0,2.4,HERO==5?9.8:8.3+.5*ml),3.7,1.1,.4),20.); r=U(r,max(abs(length(p.xy-vec2(0,2.4))-3.7)-.35,abs(p.z-(HERO==5?9.8:8.3+.5*ml))-1.3)-.12,HERO==1||HERO==5?6.:5.);
  return r;
 #endif
@@ -323,6 +348,8 @@ vec2 map(vec3 p){
  r=U(r,max(d-.3,abs(p.y+12.)-1.6)-.1,16.);
  #elif HERO==4
  r=U(r,max(d-.25,abs(p.x-.2)-.45),7.);
+ #elif HERO==8
+ r=U(r,max(max(d-.28,length((p.xy-vec2(.1,-8.2))*vec2(1.,.85))-2.7),-p.z),20.);
  #endif
  return r;
 #endif
@@ -335,7 +362,7 @@ vec2 map(vec3 p){
  #if HERO==5
  float sl=cone(p,vec3(0,1,0),vec3(0,-13.5,0),5.,4.7); sl-=.25*sin(p.y*1.3+p.x)*ns(p*.3); r=U(r,max(sl,-p.y-14.),2.); r=U(r,max(sl-.3,abs(p.y+11.)-1.6)-.1,16.); vec2 h=pawHand(p,.5); return U(r,h.x,14.);
  #elif HERO>2
- float sl=cone(p,vec3(0,-2,0),vec3(0,-15,0),3.5+.3*ml,2.7+.3*ml); r=U(r,max(sl,-p.y-12.),2.); float gl=cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.3+.2*ml,2.7+.2*ml); gl=max(gl,p.y+10.8); r=U(r,gl,14.); r=U(r,max(cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.7+.2*ml,3.),abs(p.y+11.1)-.75)-.1,HERO==4?7.:5.); vec2 h=pawHand(p,.35); return U(r,h.x,14.);
+ float sl=cone(p,vec3(0,-2,0),vec3(0,-15,0),3.5+.3*ml,2.7+.3*ml); r=U(r,max(sl,-p.y-12.),2.); float gl=cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.3+.2*ml,2.7+.2*ml); gl=max(gl,p.y+10.8); r=U(r,gl,14.); r=U(r,max(cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.7+.2*ml,3.),abs(p.y+11.1)-.75)-.1,HERO==4?7.:HERO==8?14.:5.); vec2 h=pawHand(p,.35); return U(r,h.x,14.);
  #else
  float b=cone(p,vec3(0,-4.6,0),vec3(0,-15.4,0),3.7+.3*ml,2.7+.3*ml); b=max(b,abs(p.y+10.)-5.6); r=U(r,b,HERO==0?5.:3.);
  for(int i=0;i<3;i++){ float y=-5.2-float(i)*4.6; r=U(r,max(cone(p,vec3(0,-4.6,0),vec3(0,-15.4,0),4.1+.3*ml,3.1+.3*ml),abs(p.y-y)-.5),HERO==0?9.:HERO==1?6.:5.); }
@@ -375,7 +402,7 @@ vec2 map(vec3 p){
  vec3 k=p-vec3(3.,.4,0); float g=ell(k,vec3(3.2,4.8,4.4)); r=U(r,g,5.); r=U(r,max(g-.2,abs(k.y)-.5),9.); r=U(r,max(b-.7,max(abs(p.y+16.)-6.,-p.x+.6)),5.);
  #endif
  #else
- r=U(r,max(b-.5,abs(p.y+8.4+.18*p.x)-1.)-.15,HERO==4?7.:5.);
+ r=U(r,max(b-.5,abs(p.y+8.4+.18*p.x)-1.)-.15,HERO==4?7.:HERO==8?9.:5.);
  #if HERO==4
  r=U(r,max(max(b-.3,length((p.xy-vec2(.6,-14.)))-2.2),-p.z),20.);
  #endif
@@ -389,7 +416,7 @@ vec2 map(vec3 p){
  vec2 r=vec2(bx(p-vec3(2.4,-1.,0),vec3(8.4,2.9,4.4),2.2),13.); r=U(r,bx(p-vec3(2.4,-3.5,0),vec3(9.,.8,4.8),.6),9.); r=U(r,length(p-vec3(0,.8,0))-3.4,6.); return r;
 #else
  float d=length(p-vec3(0,.6,0))-3.1-.4*ml; d=smin(d,ell(p-vec3(-1.6,-1.2,0),vec3(3.2,3.,2.9)),2.); d=smin(d,cone(p,vec3(.5,-.6,0),vec3(8.6,-2.2,0),2.8+.3*ml,1.9+.4*ml),2.5);
- d=smax(d,-(p.y+3.6),.5); vec2 r=vec2(d,3.); float s=max(ell(p-vec3(3.,-3.3,0),vec3(8.4+.4*ml,4.,3.5+.3*ml)),abs(p.y+3.7)-.55); return U(r,s-.12,HERO==1||HERO==5?9.:HERO==4?7.:HERO==2?17.:5.);
+ d=smax(d,-(p.y+3.6),.5); vec2 r=vec2(d,3.); float s=max(ell(p-vec3(3.,-3.3,0),vec3(8.4+.4*ml,4.,3.5+.3*ml)),abs(p.y+3.7)-.55); return U(r,s-.12,HERO==1||HERO==5||HERO==8?9.:HERO==4?7.:HERO==2?17.:5.);
 #endif
 #elif PART==9
  // what each hero carries, laid out along x
@@ -412,6 +439,10 @@ vec2 map(vec3 p){
 #elif HERO==6
  // jetpack
  vec3 k=vec3(abs(p.x)-5.6,p.yz); vec2 r=vec2(cone(k,vec3(0,13,0),vec3(0,-11,0),5.4,5.6),19.); r=U(r,max(length(k.xz)-5.9,abs(p.y-8.)-1.3)-.2,8.); r=U(r,max(length(k.xz)-5.9,abs(p.y+6.)-.6)-.2,9.); r=U(r,bx(p-vec3(0,1,2.),vec3(4.,9.,3.),1.4),6.); float nz=max(length(k.xz)-3.+.32*(p.y+17.),abs(p.y+19.)-3.4)*.9-.2; r=U(r,nz,6.); r=U(r,cone(k,vec3(0,17,0),vec3(0,21,0),2.2,.7),8.); return r;
+#elif HERO==8
+ // a big torch, the lamp at the front
+ vec2 r=vec2(cone(p,vec3(-9,0,0),vec3(6,0,0),1.75,1.75),9.); r.x-=.12*smoothstep(-.2,.4,sin(p.x*4.2))*smoothstep(4.,2.,abs(p.x+2.)); r=U(r,max(length(p.yz)-2.1,abs(p.x+10.4)-.9)-.15,6.); r=U(r,max(length(p.yz)-mix(1.8,3.7,smoothstep(5.,9.,p.x)),abs(p.x-8.)-3.)*.8-.1,9.);
+ r=U(r,max(length(p.yz)-4.,abs(p.x-10.9)-.7)-.12,6.); r=U(r,ell(p-vec3(11.4,0,0),vec3(1.1,3.3,3.3)),12.); r=U(r,bx(p-vec3(3.2,.9,1.5),vec3(1.2,.8,.6),.3),8.); return r;
 #elif HERO==7
  // wing hanging down from the shoulder: rows of feathers
  float d=ell(p-vec3(-3.,-9.,0),vec3(6.6,11.,2.6)); d=smin(d,ell(p-vec3(0,-1.5,0),vec3(4.2,4.4,2.6)),2.);
@@ -511,6 +542,8 @@ vec4 shade(vec2 uv){
 #elif HERO==7
   alb=mix(vec3(.02,.04,.18),vec3(.95,.74,.24),smoothstep(.1,-.1,moon(b,2.6)));
 #endif
+#elif PART==4&&HERO==8
+  { vec2 b=(p.xy-vec2(.1,-8.2))*vec2(1.,.85); spec=.15; alb=mix(C[2],vec3(.95,.70,.16),smoothstep(.1,-.1,star(b,1.75))); alb=mix(alb,vec3(.95,.70,.16),smoothstep(2.05,2.25,length(b))); }
 #elif PART==7
   alb=mix(C[1],vec3(.95,.70,.16),smoothstep(.1,-.1,star(p.xy-vec2(.6,-14.),2.)));
 #endif
@@ -521,8 +554,11 @@ vec4 shade(vec2 uv){
 #if HERO==2
   alb*=1.-.45*smoothstep(.62,.72,ns(vec3(lp.xy*2.6,3.)))*smoothstep(3.6,1.4,length(q.xy-vec2(3.2,-1.6)))*step(4.,lp.z);  // freckles
 #endif
+#if HERO==5||HERO==8
 #if HERO==5
-  alb=mix(alb,vec3(.30,.20,.16),.28*smoothstep(-3.,-6.,lp.y)*smoothstep(-2.,2.,lp.z)); alb=mix(alb,vec3(.62,.26,.22),.7*smoothstep(.3,-.1,abs(lp.y+6.6)-.55)*smoothstep(2.2,1.6,q.x)*step(5.,lp.z));
+  alb=mix(alb,vec3(.30,.20,.16),.28*smoothstep(-3.,-6.,lp.y)*smoothstep(-2.,2.,lp.z));
+#endif
+  alb=mix(alb,vec3(.62,.26,.22),.7*smoothstep(.3,-.1,abs(lp.y+6.6)-.55)*smoothstep(2.2,1.6,q.x)*step(5.,lp.z));
 #if OPEN
   if(lp.z>5.&&length((lp.xy-vec2(0,-6.3))*vec2(.55,1.05))<.95&&faceD(lp)<-.5){ alb=vec3(.20,.035,.04); if(lp.y>-6.)alb=vec3(.85,.82,.78); }
 #endif
@@ -542,7 +578,9 @@ vec4 shade(vec2 uv){
   float lash=smoothstep(HERO==2?.4:.26,.14,abs(ly-.1))*smoothstep(-2.25,-1.8,ax)*smoothstep(2.75,2.3,ax); lash=max(lash,.4*smoothstep(.2,.06,abs(lp.y-EYE.y-lidLo(ax)))*smoothstep(2.4,2.,abs(ax)));
 #endif
   if(lp.z>3.){ alb*=mix(vec3(1),vec3(.8,.66,.62),.6*smoothstep(2.9,1.2,length(vec2(ax,(lp.y-.9)*1.3)))); alb=mix(alb,vec3(.045,.025,.025),lash*.95); }
+#if HERO!=8
   if(q.x>6.2) alb=mix(alb,vec3(.80,.38,.28),.25);
+#endif
 #endif
  }
  else if(M==1){ float st=ns(vec3(atan(lp.x-TIE.x,lp.y-TIE.y)*46.,length(lp-TIE)*.12,2.)); 
@@ -554,7 +592,10 @@ vec4 shade(vec2 uv){
   float fy=lp.y+.1*(lp.z+2.); alb=mix(C[4]*1.25,vec3(.22,.13,.08),smoothstep(-5.,5.5,fy)*(.75+.35*ns(lp*7.)));   // skin showing through at the bottom of the fade
 #endif
   spec=HERO==0?.2:.12; gl=14.; }
- else if(M==2){ alb=C[0]*(.85+.3*fbm(p*.5+8.)); spec=HERO>2&&HERO!=5?.28:.10; gl=HERO>2&&HERO!=5?16.:9.;
+ else if(M==2){ alb=C[0]*(.85+.3*fbm(p*.5+8.)); spec=HERO>2&&HERO!=5&&HERO!=8?.28:.10; gl=HERO>2&&HERO!=5&&HERO!=8?16.:9.;
+#if HERO==8&&(PART==0||PART==2||PART==6||PART==7)
+  alb=C[2]*(.85+.3*fbm(p*.5+8.));   // cap and trousers are navy, the shirt is light blue
+#endif
 #if HERO==0
   // black ink strokes on the white cloth
 #if PART==1
@@ -659,6 +700,10 @@ vec4 shade(vec2 uv){
  }
  else if(M==18){ alb=mix(vec3(.90,.58,.12),vec3(.16,.09,.04),smoothstep(-2.8,-5.,lp.y)*.8); spec=.7; gl=40.; }
  else if(M==19){ alb=HERO==0?vec3(.86,.85,.83):vec3(.74,.78,.84); spec=1.; gl=60.; met=.12; }
+ else if(M==25){ // bright safety vest with silver reflecting bands
+  float s=min(abs(lp.y-6.5)-1.7,abs(lp.y-16.)-1.7); s=min(s,max(abs(q.x-7.2)-1.5,16.-lp.y)); alb=mix(vec3(.62,.86,.035)*(.88+.22*fbm(p*.6)),vec3(.86,.89,.92),smoothstep(.12,-.12,s)); alb=mix(alb,vec3(.42,.60,.02),smoothstep(.3,.1,abs(s-.35))*.6); spec=mix(.12,.8,smoothstep(.12,-.12,s)); gl=12.; }
+ else if(M==26){ // chequered cap band
+  float a=atan(lp.x,lp.z+.9)*18./PI; vec3 h=lp-vec3(0,5.3,-.9); h.yz=rot(-.12)*h.yz; float c=sign(sin(a*PI))*sign(sin((h.y-.3)*PI/1.6)); alb=mix(vec3(.88),C[7],smoothstep(-.1,.1,c)); spec=.12; }
  else if(M==21){ alb=vec3(.93,.38,.60); spec=.1; }
  else if(M==22){ alb=vec3(.85,.32,.36); spec=.6; gl=40.; sss=1.; }
  else if(M==23){ alb=vec3(.20,.03,.04); spec=.3; }
@@ -700,13 +745,14 @@ const HEROES = {
   kit: { H: 4, hy: 0.68, col: [[.185,.065,.56],[.74,.74,.82],[.72,.74,.92],[.80,.80,.86],[.80,.34,.075],[.36,.105,.018],[.16,.66,.10],[.92,.13,.42]] },
   fireman: { H: 5, hy: 0.72, col: [[.42,.27,.085],[.018,.018,.020],[.7,.8,.1],[.020,.019,.022],[.78,.49,.35],[.085,.038,.018],[.12,.36,.62],[.8,.5,.1]] },
   sprocket: { H: 6, hy: 0.66, col: [[.045,.20,.70],[.05,.07,.10],[.95,.42,.04],[.5,.54,.6],[.7,.74,.8],[.9,.4,.04],[.10,.86,1.0],[.95,.38,.03]] },
-  owlivia: { H: 7, hy: 0.5, col: [[.026,.050,.27],[.016,.022,.095],[.8,.5,.1],[.80,.55,.24],[.34,.18,.085],[.20,.095,.040],[.98,.46,.03],[.8,.5,.1]] } };
+  owlivia: { H: 7, hy: 0.5, col: [[.026,.050,.27],[.016,.022,.095],[.8,.5,.1],[.80,.55,.24],[.34,.18,.085],[.20,.095,.040],[.98,.46,.03],[.8,.5,.1]] },
+  officer: { H: 8, hy: 0.72, col: [[.23,.42,.72],[.016,.016,.019],[.022,.036,.105],[.84,.84,.82],[.40,.205,.115],[.020,.015,.013],[.16,.075,.028],[.022,.07,.36]] } };
 // box is [x0, y0, x1, y1] in the game's units (y grows downwards), r = pixels per unit
 const EXTRA = {   // carried or bendy pieces
   floyd: { item: [-48, -5, 48, 5] }, kenji: { item: [-21, -6, 52, 9] }, juniper: { item: [-49, -11, 49, 9], bend: [-64, -7, 5, 7] },
   rover: { item: [-9, -5, 6, 20], bend: [-32, -5, 5, 5] }, kit: { bend: [-71, -6, 6, 6] }, fireman: { item: [-10, -32, 11, 24], bend: [-6, -4, 11, 25] },
-  sprocket: { item: [-13, -23, 13, 24] }, owlivia: { item: [-17, -5, 9, 50] } };
-const HEADBOX = { floyd: [-14, -18, 15, 13], kenji: [-13, -15, 13, 13], juniper: [-13, -17, 15, 13], rover: [-12, -16, 21, 14], kit: [-15, -19, 16, 13], fireman: [-20, -19, 15, 13], sprocket: [-13, -20, 13, 10], owlivia: [-14, -19, 14, 12] };
+  sprocket: { item: [-13, -23, 13, 24] }, owlivia: { item: [-17, -5, 9, 50] }, officer: { item: [-13, -5, 14, 5] } };
+const HEADBOX = { floyd: [-14, -18, 15, 13], kenji: [-13, -15, 13, 13], juniper: [-13, -17, 15, 13], rover: [-12, -16, 21, 14], kit: [-15, -19, 16, 13], fireman: [-20, -19, 15, 13], sprocket: [-13, -20, 13, 10], owlivia: [-14, -19, 14, 12], officer: [-15, -19, 18, 13] };
 function partsOf(id) {
   const hb = HEADBOX[id], hy = HEROES[id].hy, L = [
     { n: "head", P: 0, box: hb, r: 8.5, yaw: hy }, { n: "headBlink", P: 0, box: hb, r: 8.5, yaw: hy, blink: 1 },
