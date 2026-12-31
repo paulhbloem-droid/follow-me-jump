@@ -124,6 +124,21 @@ vec2 pelvisD(vec3 p){
  r=U(r,ell(p-vec3(1.2,2.6,7.6),vec3(2.,2.3,1.6))+.08*sin(p.y*4.+p.x*2.),10.); r=U(r,ell(p-vec3(-1.7,3.4,7.3),vec3(2.5,1.5,1.1)),10.); r=U(r,ell(p-vec3(4.,3.5,6.9),vec3(2.5,1.5,1.1)),10.);
  return r;
 }
+#ifdef GRIP
+#define CURL .34
+#define CURLS .8
+#else
+#define CURL .16
+#define CURLS 0.
+#endif
+// a relaxed hand (GRIP: closed round a handlebar, for the 3D riders): palm towards +z, thumb towards +x (the front of the body), fingers curling in more towards the little finger
+float bareHand(vec3 p){
+ float h=cone(p*vec3(1,1,1.2),vec3(0,-13.5,0),vec3(.05,-17.,0),1.95,2.1); h=smin(h,bx(p-vec3(.05,-19.,0),vec3(2.45,2.7,1.15),1.05),1.3);
+ h=smin(h,ell(p-vec3(1.5,-18.2,.8),vec3(1.2,2.2,1.05)),.8);
+ for(int i=0;i<4;i++){ float k=float(i),L=i==0?5.1:i==1?5.7:i==2?5.3:4.1,x=1.86-k*1.22,c=CURL+.09*k*(1.-CURLS); vec3 a=vec3(x,-20.9-(i==1?.35:i==2?.2:i==3?-.4:0.),-.1),u=vec3(.05-.02*k,-cos(c),sin(c)),b=a+u*L*.47; c+=.42+CURLS+.05*k; u=vec3(-.03,-cos(c),sin(c)); vec3 m=b+u*L*.31; c+=.32+CURLS*.9; u=vec3(-.05,-cos(c),sin(c)); vec3 e=m+u*L*.2;
+  float g=min(cone(p,a,b,.80,.70),min(cone(p,b,m,.71,.62),cone(p,m,e,.62,.52))); g=smin(g,length(p-b-vec3(0,0,-.03))-.70,.35); g=smin(g,cone(p,a+vec3(0,1.6,-.1),a+vec3(0,-.2,-.16),.6,.74),.6); h=smin(h,g,.3); }
+ float t=min(cone(p,vec3(1.7,-17.3,.7),vec3(3.05,-19.7,1.1),1.05,.86),min(cone(p,vec3(3.05,-19.7,1.1),vec3(3.45,-21.6,1.25),.84,.76),cone(p,vec3(3.45,-21.6,1.25),vec3(3.4,-22.9,1.2),.76,.6)));
+ return smin(h,t,.55); }
 vec2 map(vec3 p){
 #if PART<4
  float c=cos(yaw),s=sin(yaw); p.xz=mat2(c,s,-s,c)*p.xz; 
@@ -144,9 +159,11 @@ vec2 map(vec3 p){
  float d=cone(p,vec3(0,0,0),vec3(0,-6,0),2.85,2.8); d-=.3*sin(p.y*1.6+p.x)*ns(p*.3); vec2 r=vec2(max(d,-p.y-5.),2.);
  float b=cone(p,vec3(0,-4.6,0),vec3(0,-15.4,0),3.0,2.2); b=max(b,abs(p.y+10.)-5.6); r=U(r,b,3.);
  for(int i=0;i<3;i++){ float y=-5.2-float(i)*4.6; r=U(r,max(cone(p,vec3(0,-4.6,0),vec3(0,-15.4,0),3.4,2.55),abs(p.y-y)-.5),i==1?7.:5.); }
- float h=cone(p,vec3(0,-14,0),vec3(0,-17.6,0),1.6,1.5); h=smin(h,ell(p-vec3(.2,-19.6,0),vec3(2.3,2.8,1.6)),1.2);
- for(int i=0;i<4;i++){ float x=1.95-float(i)*1.22; vec3 a=vec3(x,-21.4+.12*float(i*i),.5),m=vec3(x+.35,-23.9+.22*float(i*i),1.1),e=vec3(x+.2,-25.3+.35*float(i*i),-.2); h=smin(h,min(cone(p,a,m,.78,.7),cone(p,m,e,.7,.55)),.28); }
- h=smin(h,min(cone(p,vec3(1.6,-18.2,1.),vec3(3.5,-20.6,1.4),.95,.8),cone(p,vec3(3.5,-20.6,1.4),vec3(3.7,-22.9,1.3),.8,.6)),.5);
+ vec3 q=(p-vec3(0,-14.,0))/.92+vec3(0,-14.,0);   // a slimmer hand: the near one turns its palm to the body, on the far one we see the palm
+ #ifndef FARSIDE
+ q.z=-q.z;
+ #endif
+ float h=(bareHand(q)+.1)*.92;
  return U(r,h,0.);
 #elif PART==6
  // thigh
@@ -308,6 +325,7 @@ const PARTS = [
   { n: "pelvis", P: 2, box: [-12, -7, 13, 15], r: 6.5, yaw: 0.6 },
   { n: "uarm", P: 4, box: [-6, -6, 6, 25], r: 6.5 },
   { n: "farm", P: 5, box: [-5, -5, 6, 27], r: 7.5 },
+  { n: "farmFar", P: 5, box: [-5, -5, 6, 27], r: 7.5, far: 1 },
   { n: "thigh", P: 6, box: [-9, -8, 9, 36], r: 6.5 },
   { n: "shin", P: 7, box: [-7, -5, 6, 31], r: 6.5 },
   { n: "panel", P: 10, box: [-10, -2, 10, 23], r: 6.5 },
@@ -323,7 +341,7 @@ async function bake(SS, dark) {
   const vs = "#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0,1); }", fs = document.getElementById("fs").textContent.replace(/^\s*/, "");
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   for (const p of list) {
-    const pr = gl.createProgram(), def = "#version 300 es\n#define PART " + p.P + "\n#define SS " + SS + "\n#define BLINK " + (p.blink || 0) + "\n#define OPEN " + (p.open || 0);
+    const pr = gl.createProgram(), def = "#version 300 es\n#define PART " + p.P + "\n#define SS " + SS + "\n#define BLINK " + (p.blink || 0) + "\n#define OPEN " + (p.open || 0) + (p.far ? "\n#define FARSIDE" : "");
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs.replace("#version 300 es", def)]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(p.n + gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
     gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr); gl.useProgram(pr); const u = n => gl.getUniformLocation(pr, n);
     cv.width = p.w; cv.height = p.h; gl.viewport(0, 0, p.w, p.h);
