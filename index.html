@@ -660,6 +660,7 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
     <p class="sect">Pick a game</p>
     <div class="pick games" role="group" aria-label="Choose a game">
       <button class="gchoice" data-game="free" aria-pressed="true" style="--c:#fff3c4"><i aria-hidden="true">🏃</i>Free play</button>
+      <button class="gchoice" data-game="race" aria-pressed="false" style="--c:#ffb9b0"><i aria-hidden="true">🏁</i>Bike racing</button>
       <button class="gchoice" data-game="rescue" aria-pressed="false" style="--c:#b8f0e6"><i aria-hidden="true">🐶</i>Rescue</button>
       <button class="gchoice" data-game="safari" aria-pressed="false" style="--c:#ffc56b"><i aria-hidden="true">🦁</i>Safari</button>
       <button class="gchoice" data-game="road" aria-pressed="false" style="--c:#cfeeb8"><i aria-hidden="true">🚗</i>Road Trip</button>
@@ -783,6 +784,10 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
       <section id="infoSafari">
         <h2>🦁 African Safari</h2>
         <p>Hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
+      </section>
+      <section id="infoRace">
+        <h2>🏁 Bike racing</h2>
+        <p>Race motorbikes on Kingfisher Ring in 3D. Borrow a race bike for free, then just ride, beat the clock or race the bots. Follow the arrows on the track: when they turn red, it's time to brake. Tap 🗺️ for more tracks on dirt, snow and water. To race your friends, tap <b>Play with friends</b> and pick <b>3D race</b>.</p>
       </section>
       <section id="infoRoad">
         <h2>🚗 Road Trip</h2>
@@ -15343,11 +15348,11 @@ const nudge = {
 // ---------- 3D test drive (Paul, 2026-12-31: a 3D version of free cruise, one bike and one place first). The world and the riding are in 3d/cruise.js, fetched only when opened ----------
 const cruise3d = {
   open: false, want: false, garage: false, mod: null, run: null,   // garage: open the bike garage first (3d/garage.js)
-  async start(garage) {
+  async start(garage, place) {   // place: go straight to one place, such as the race circuit
     if (this.open) return; const run = this.run = {}; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; el.classList.toggle("team", race3d.live); crashMark();
     try {
       this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open || this.run !== run) return;
-      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: HEROES[hero].name, garage: !!garage, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
+      await this.mod.start({ el, hero, place: race3d.live ? null : place, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: HEROES[hero].name, garage: !!garage, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
     } catch (e) { if (!this.open || this.run !== run) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D test drive needs the internet the first time." : "The 3D test drive could not start on this device."); }
   },
   close() { this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); },
@@ -15787,7 +15792,7 @@ function worldButtons(box, onPick, pickedIdx) {
 }
 function cqRow() { worldButtons(cqStagesBox, i => { cqPick = i; sfx.pop(); cqRow(); }, cqPick); }
 document.getElementById("goCoin").addEventListener("click", () => { cq.world = cqPick; begin("coin"); });
-const GAMES = { free: ["Play", "go"], coin: ["Play Coin Quest", "goCoin"], rescue: ["Play Rescue", "goRescue"], safari: ["Play Safari", "goSafari"], road: ["Play Road Trip", "goRoad"], maze: ["Play Maze", "goMaze"],
+const GAMES = { free: ["Play", "go"], race: ["Play Bike Racing"], coin: ["Play Coin Quest", "goCoin"], rescue: ["Play Rescue", "goRescue"], safari: ["Play Safari", "goSafari"], road: ["Play Road Trip", "goRoad"], maze: ["Play Maze", "goMaze"],
   sky: ["Play Sky", "goSky"], simon: ["Play Simon Says", "goSimon"], parkour: ["Play Parkour", "goParkour"], survivor: ["Play Survivor", "goSurv"] };
 let pickedGame = "free";
 try { const g = localStorage.getItem("fmj-game"); if (GAMES[g]) pickedGame = g; } catch (e) {}
@@ -15804,7 +15809,7 @@ function pickGame(g, quiet) {
 }
 document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
 document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; cruise3d.garage = !!b.dataset.garage; road.save(); pickGame("road"); }));
-document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start(cruise3d.garage) : document.getElementById(GAMES[pickedGame][1]).click());
+document.getElementById("play").addEventListener("click", () => pickedGame === "race" ? cruise3d.start(false, "circuit") : pickedGame === "road" && cruise3d.want ? cruise3d.start(cruise3d.garage) : document.getElementById(GAMES[pickedGame][1]).click());
 pickGame(pickedGame, true);
 function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
 requestAnimationFrame(centreChoices);

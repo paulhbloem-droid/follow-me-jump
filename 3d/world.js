@@ -33,7 +33,7 @@ export const PLACES = {
     pond: { x: 22, z: -95, r: 15, y: 0, deep: 0.98 }, trees: 820, rocks: 110, ramps: [] },
   stunt: { norace: 1, name: "Stunt park", icon: "🛹", say: "Smooth tarmac for wheelies and donuts, with ramps and quarter pipes", star: ["donut", "knee", "seat", "nohand", "drag1", "drag2"], tar: 1, trees: 420, rocks: 40, clear: 112, start: [-62, 34, 0],
     ramps: [[-7, 0, 0, 7, 9, 2.2, 1.5, 14, 9], [-78, 0, Math.PI, 15, 6, 3.2, 2.3, 4, 3], [78, 0, 0, 15, 6, 3.2, 2.3, 4, 3], [-30, -24, 0, 3.4, 8, 2.3, 1.7, 0.8, 1], [-14, -24, 0, 4.2, 1, 2, 1, 3, 10], [34, -24, Math.PI, 3.4, 8, 2.3, 1.7, 0.8, 1], [18, -24, Math.PI, 4.2, 1, 2, 1, 3, 10].slice(0, 9), [50, 18, 1.57, 4, 6, 1.7, 1.6, 0.8, 6], [-46, 14, 2.4, 3.4, 7, 1.9, 1.6, 1, 6]] },
-  circuit: { name: "Race circuit", icon: "🏁", say: "Kingfisher Ring: brake, lean in and race. Race bikes are free to borrow", star: ["seat", "knee"], race: 1, tarmac: 1, loop: true, wide: 21, trees: 520, rocks: 0, jumps: [], ramps: [], path: C1.path() },
+  circuit: { name: "Race circuit", icon: "🏁", say: "Motorbike racing on Kingfisher Ring. Race bikes are free to borrow", star: ["seat", "knee"], race: 1, tarmac: 1, loop: true, wide: 21, trees: 520, rocks: 0, jumps: [], ramps: [], path: C1.path() },
   slalom: { name: "Slalom", icon: "🚩", say: "Swing through every gate on the way down", star: ["whip", "spin"], ...SLALOM },
   pipe: { name: "Half pipe", icon: "🌙", say: "Ride up one wall, fly, and come down again", star: ["flip", "spin", "cancan", "double"], ...PIPE },
   jumps: { name: "Big jumps", icon: "🚀", say: "Five jumps down the hill, each one bigger", star: ["super", "double", "heels"], ...JUMPS },
