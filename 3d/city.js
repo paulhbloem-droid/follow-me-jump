@@ -261,7 +261,7 @@ export async function open(S, solid, small) {
   return { tick, chase, cars, cops, folk, offence, C, pulled,
     near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); return both; },
     cam(x, z, a, el, dist) { const c = -Math.cos(a) * Math.cos(el), s = -Math.sin(a) * Math.cos(el); for (let d = 0.6; d < dist + 0.6; d += 0.3) if (wallAt(x + c * d, z + s * d)) return Math.max(1.3, d - 0.7); return dist; },
-    input(IN) { if (!chase.stop) return IN; IN.x = 0; IN.wheelie = false; IN.go = (S.b.f || 0) > 1 ? -1 : 0; return IN; },
+    input(IN) { if (!chase.stop) return IN; IN.x = 0; IN.auto = 1; IN.wheelie = false; IN.go = (S.b.f || 0) > 1 ? -1 : 0; return IN; },
     end() { hud.end(); } };
 }
 
