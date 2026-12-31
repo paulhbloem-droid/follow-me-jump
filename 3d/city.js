@@ -5,6 +5,7 @@
 import * as Taxi from "./taxi.js";
 import * as Police from "./police.js";
 import * as Gps from "./gps.js";
+import * as Found from "./found.js";
 import * as T from "./three.js";
 import { PLACES, SIZE, HALF, SUN, height, rng } from "./world.js";
 import { load, skin, fine } from "./bikes.js";
@@ -151,7 +152,7 @@ function build(S, scene, solid, small) {
   put(new T.CylinderGeometry(0.07, 0.1, 1, 8), metal, post, true); put(cube, metal, bar); put(cube, std({ color: 0x14161a, roughness: 0.6 }), head, true);
   const disc = new T.CylinderGeometry(0.115, 0.115, 0.05, 12); disc.rotateX(Math.PI / 2); const lm = put(disc, new T.MeshBasicMaterial({ color: 0xffffff }), lights), on = [[1.5, 0.03, 0.02], [1.4, 0.55, 0.01], [0.01, 0.95, 0.22]].map(c => new T.Color(...c)), dim = [[0.12, 0.01, 0.01], [0.1, 0.06, 0.005], [0.005, 0.08, 0.025]].map(c => new T.Color(...c)); let was = "";
   const setLights = t => { let key = ""; for (let j = 1; j < NL - 1; j++) for (let i = 1; i < NL - 1; i++) key += light(i, j, 0, t) + light(i, j, 1, t); if (key === was) return; was = key; lights.forEach((q, n) => { const s = light(q.i, q.j, q.axis, t); lm.setColorAt(n, (s === q.k ? on : dim)[q.k]); }); lm.instanceColor.needsUpdate = true; };
-  if (!small) { const [c, g] = canvas(512, 256), l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, "#1c4fb0"); l.addColorStop(1, "#0f2c66"); g.fillStyle = l; g.fillRect(0, 0, 512, 256); g.fillStyle = "#ffc526"; g.font = "800 74px 'Baloo 2', Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("FOLLOW ME", 256, 92, 480); g.fillText("JUMP", 256, 174); const b = C.box.filter(q => q.h < 22 && q.h > 13).slice(0, 7), L = b.map(q => ({ x: q.x, z: q.z, y: y0 + q.h + 3.4, a: Math.PI / 4 * (1 + 2 * ((q.x * 3 + q.z) & 3)), sx: 9, sy: 4.5, sz: 0.3 })); put(cube, std({ map: tex(c, 1) }), L); put(cube, metal, L.map(q => ({ ...q, y: y0 + q.y - 5.2, sx: 0.4, sy: 3 }))); }
+  if (!small) { const [c, g] = canvas(512, 256), l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, "#1c4fb0"); l.addColorStop(1, "#0f2c66"); g.fillStyle = l; g.fillRect(0, 0, 512, 256); g.fillStyle = "#ffc526"; g.font = "800 74px 'Baloo 2', Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("CATCH ME", 256, 92, 480); g.fillText("IF YOU CAN", 256, 174, 480); const b = C.box.filter(q => q.h < 22 && q.h > 13).slice(0, 7), L = b.map(q => ({ x: q.x, z: q.z, y: y0 + q.h + 3.4, a: Math.PI / 4 * (1 + 2 * ((q.x * 3 + q.z) & 3)), sx: 9, sy: 4.5, sz: 0.3 })); put(cube, std({ map: tex(c, 1) }), L); put(cube, metal, L.map(q => ({ ...q, y: y0 + q.y - 5.2, sx: 0.4, sy: 3 }))); }
   // the fountain in the middle of the square
   { const b = C.blocks.find(q => q.kind === "plaza"), stone = std({ color: 0xb8b0a0, roughness: 0.9 }), one = (g, m, y) => { const q = new T.Mesh(g, m); q.position.set(b.x, y0 + y, b.z); q.receiveShadow = true; all.add(q); }; one(new T.CylinderGeometry(3.4, 3.6, 0.7, 28), stone, 0.35); one(new T.CylinderGeometry(3, 3, 0.05, 28), std({ color: 0x2c6a80, roughness: 0.05, envMapIntensity: 1.4 }), 0.7); one(new T.CylinderGeometry(0.3, 0.5, 1.8, 12), stone, 1.1); one(new T.CylinderGeometry(1.2, 0.4, 0.3, 20), stone, 2.0); solid.push({ x: b.x, z: b.z, r: 3.6, kind: "bale" }); C.fountain = b; }
   return { setLights };
@@ -268,6 +269,7 @@ export async function open(S, solid, small) {
   const taxi = Taxi.open({ S, C, folk, newPerson, walkAt, hiddenFrom, chase, crowdOf, pm, models: M, SHOPS, net: { line, nearLine, node, DIR, STEP, NL, edgeId } });
   const law = S.police ? Police.open({ S, C, cars, clear, hiddenFrom, siren, route: taxi.route, lead: taxi.lead, quiet: taxi.quiet, words: taxi.words, net: { line, nearLine, node, DIR, STEP, NL, edgeId } }) : null;   // you are the police
   const gps = S.gps = Gps.open({ S, C, chase, taxi, law, clear, map: hud.map, net: { line, nearLine, STEP, NL, ROAD, cops } });   // the big map and the trip you choose on it
+  const found = S.found = Found.open({ S, C, taxi, chase, off, small });   // bikes and skateboards along the street to swap to
   const boxes = []; let inJ = "", pave = 0, quick = 0;
   function tick(dt) {
     const b = S.b; look(); if (b !== ride) { ride = b; if (chase.on || chase.stop) { hud.stop(null); chase.stop = null; calm(); } chase.rest = Math.max(chase.rest, 4); }
@@ -277,7 +279,7 @@ export async function open(S, solid, small) {
     const fast = [{ x: b.x, z: b.z, vx: b.vx, vz: b.vz, me: 1 }]; if (S.p && S.p.car) for (const o of [1.5, -1.5]) fast.push({ x: b.x + Math.cos(b.a) * o, z: b.z + Math.sin(b.a) * o, vx: b.vx, vz: b.vz, me: 1 }); for (const c of hot) fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v }); for (const c of cops) if (c.mode === "home") fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v });
     if (law) fast.push(...law.fast());
     for (const p of folk) { walk(p, dt, fast); if (!p.wait && hyp(p.x - b.x, p.z - b.z) > (p.guest ? 60 : 125) && hiddenFrom(p.x, p.z)) { if (p.guest) p.off = true; else settle(p); } }
-    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt); gps.tick(dt);
+    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt); gps.tick(dt); found.tick(dt);
     B.setLights(S.t);
     // road rules
     chase.rest = Math.max(0, chase.rest - dt); chase.more -= dt; const road = onRoad(b.x, b.z); quick = b.ground && pv > FAST && Math.max(Math.abs(b.x), Math.abs(b.z)) < 194 ? quick + dt : 0; if (quick > 0.6) offence("speed"); pave = b.ground && pv > 6 && onPave(b.x, b.z) && !C.runs.some(([x, z, a]) => { const dx = b.x - x, dz = b.z - z; return Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) < 32 && Math.abs(dz * Math.cos(a) - dx * Math.sin(a)) < 3; }) ? pave + dt : 0; if (pave > 1.1) offence("pave");
@@ -318,10 +320,10 @@ export async function open(S, solid, small) {
     return { id: "cab", car: true, beacon: S.police ? (b, r) => { const a = top.geometry.attributes.aPaint; a.array[0] = b; a.array[1] = r; a.needsUpdate = true; } : null, far: 1.55, r: 0.9, wide: 62, back: Q.b, ski: false, root, yaw, tip, spin, wheelie, bike, body, arm, steer, low, wb, wf, axis: new T.Vector3(0, 1, 0), steerWheels(a) { for (const w of wheels) { if (w.front) w.g.rotation.y = a; w.m.rotation.z = wb.rotation.z * 31.5 / Q.y; } }, setPaint() {}, setFit() {}, dress() {}, tick() {}, heat() {}, dispose() { root.removeFromParent(); } };
   }
   return { get guest() { return !!taxi.job && taxi.job.hop >= 1; }, taxi, law, cab, tick, chase, cars, cops, folk, offence, C, pulled,
-    near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); return both; },
+    near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); for (const q of found.boxes) both.push(q); return both; },
     cam(x, z, a, el, dist) { const c = -Math.cos(a) * Math.cos(el), s = -Math.sin(a) * Math.cos(el); for (let d = 0.6; d < dist + 0.6; d += 0.3) if (wallAt(x + c * d, z + s * d)) return Math.max(1.3, d - 0.7); return dist; },
     input(IN) { if (!chase.stop) return IN; IN.x = 0; IN.auto = 1; IN.wheelie = false; IN.go = (S.b.f || 0) > 1 ? -1 : 0; return IN; },
-    end() { gps.stop(); taxi.end(); if (law) law.end(); hud.end(); } };
+    end() { gps.stop(); found.end(); taxi.end(); if (law) law.end(); hud.end(); } };
 }
 
 // ----- on the screen: speed sign, chase bar, map, and the friendly officer's card -----
@@ -345,6 +347,7 @@ function makeHud(S) {
       const pin = (q, face) => { let dx = q.x - b.x, dz = q.z - b.z; const l = hyp(dx, dz), r = 98; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = face === 2 ? "#2f8bff" : face ? "#ffc526" : "#fff"; x.strokeStyle = face === 2 ? "#fff" : "#23304a"; x.lineWidth = 2.5; x.beginPath(); x.arc(dx, dz, 7.5, 0, 7); x.fill(); x.stroke(); x.fillStyle = face === 2 ? "#fff" : face ? "#23304a" : "#e08a00"; x.beginPath(); x.arc(dx, dz, 3, 0, 7); x.fill(); };
       if (taxi.way) { x.lineJoin = x.lineCap = "round"; for (const [w, c] of [[8, "#23304a"], [5, "#ffc526"]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); taxi.way.P.forEach((q, n) => x[n ? "lineTo" : "moveTo"](q[0] - b.x, q[1] - b.z)); x.stroke(); } pin(taxi.job.to, 0); } else for (const p of taxi.wait) pin(p.stop, 1);
       if (S.gps && S.gps.way) { Gps.trail(x, S.gps.way.P.map(q => [q[0] - b.x, q[1] - b.z]), 6, "#fff", "#2f8bff"); const q = S.gps.end; pin({ x: q[0], z: q[1] }, 2); }
+      if (S.found) for (const q of S.found.rides) { let dx = q.x - b.x, dz = q.z - b.z; const l = hyp(dx, dz), r = 100; if (l > r) { if (!q.own) continue; dx *= r / l; dz *= r / l; } x.fillStyle = q.own ? "#fff" : "#37d0c0"; x.strokeStyle = q.own ? "#12857a" : "#23304a"; x.lineWidth = q.own ? 4 : 2; x.beginPath(); x.arc(dx, dz, 5.5, 0, 7); x.fill(); x.stroke(); }   // rides to swap to are green; your own shows wherever it is
       if (chase.on) for (const c of cops) if (c.mode === "chase") { let dx = c.x - b.x, dz = c.z - b.z; const l = hyp(dx, dz), r = 100; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = S.t * 4 % 1 < 0.5 ? "#2a6bff" : "#ff3030"; x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(dx, dz, 7, 0, 7); x.fill(); x.stroke(); }
       x.rotate(b.a); x.fillStyle = "#fff"; x.strokeStyle = "#15171b"; x.lineWidth = 2; x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, 8); x.lineTo(-4, 0); x.lineTo(-8, -8); x.closePath(); x.fill(); x.stroke(); },
     chase(c) { if (!c || c.stop) { ch.hidden = true; return; } const hold = c.hold > 0.1, s = hold ? "Keep moving!" : (c.lost > 0.3 ? "Stay hidden! " : "Get away! ") + "⭐".repeat(c.heat); ch.hidden = false; if (t.textContent !== "🚨 " + s) t.textContent = "🚨 " + s; ch.classList.toggle("near", hold); bar.style.width = Math.round(100 * clamp(hold ? c.hold / 2 : c.lost / 4, 0, 1)) + "%"; },
