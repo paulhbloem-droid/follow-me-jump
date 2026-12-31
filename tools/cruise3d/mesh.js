@@ -65,7 +65,7 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     const W = O(read("tools/wheels/sculpt.html")), def = (L, r) => HEAD + `#define VEH 6\n#define LAYER ${L}\n#define SPLIT 0\n#define WK 8\n#define SS 1\n#define FARW 0\n#define WR ${r}.0\n#define R0 31.0\n#define R1 32.0\n`, vals = { C0: [.010, .010, .012], C1: [.02, .10, .85] };
     save("volt.bin", await run([
       { n: "body", src: def(0, 31) + wheels(W, "not"), vals, box: [-112, 18, -20, 64, 112, 20], h: .7, tris: 15000 },
-      { n: "bars", src: def(0, 31) + wheels(W, "only"), vals, box: [38, 50, -31, 116, 128, 31], h: .6, tris: 5500 },
+      { n: "bars", src: def(0, 31) + wheels(W, "only"), vals, box: [24, 50, -31, 116, 128, 31], h: .6, tris: 6200 },
       { n: "arm", src: def(2, 31) + wheels(W), vals, box: [-74, 20, -16, 6, 54, 16], h: .7, tris: 2600 },
       { n: "fork", src: def(2, 31) + wheels(W), vals, box: [50, 22, -16, 82, 72, 16], h: .6, tris: 1800 },
       { n: "wheelB", src: def(3, 31) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .55, tris: 6500 },
