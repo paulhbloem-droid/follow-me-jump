@@ -1394,8 +1394,10 @@ const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino
 const nextHero = h => HERO_ORDER[(HERO_ORDER.indexOf(h) + 1) % HERO_ORDER.length];
 // Floyd, Nia, Nia Black Edition and Red Dino need a PIN (Paul, 2026-12-09 and 2026-12-31), all the same one. Only a salted hash of it is kept here.
 // It is asked once for each hero on each device, then remembered. Kenji is the starting hero while they are locked.
-const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt", PIN_HEROES = ["floyd", "nia", "niablack", "dino"], OPEN_HERO = "kenji";
-const PIN_HASH_OF = { dino: "1qffqw9" }, heroPinHash = h => PIN_HASH_OF[h] || FLOYD_PIN_HASH;   // Red Dino has his own PIN (Paul, 2026-12-31); phones that unlocked him with the old one ask once more
+const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt", PIN_HEROES = ["floyd", "nia", "niablack", "dino", "azure"], OPEN_HERO = "kenji";
+// Red Dino has his own PIN, both Nias share a 3-digit one, Azure Flames uses Floyd's (Paul, 2026-12-31); phones that unlocked them with an older PIN ask once more
+const PIN_HASH_OF = { dino: "1qffqw9", nia: "1y00x71", niablack: "1y00x71" }, PIN_LEN_OF = { nia: 3, niablack: 3 };
+const heroPinHash = h => PIN_HASH_OF[h] || FLOYD_PIN_HASH, heroPinLen = h => PIN_LEN_OF[h] || FLOYD_PIN_LEN;
 const pinHash = pin => { let h = 2166136261; for (const c of "fmj-floyd:" + pin) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const pinKey = h => h === "floyd" ? "fmj-floyd-key" : "fmj-key-" + h;   // Floyd keeps his first key, so phones already unlocked stay unlocked
 const heroOpen = {};
@@ -1407,7 +1409,7 @@ try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } cat
 if (heroLocked(hero)) hero = OPEN_HERO;
 const pinLock = document.getElementById("pinLock"), pinDots = document.getElementById("pinDots"), pinMsg = document.getElementById("pinMsg");
 let pinTyped = "", pinFor = "floyd";
-function pinDraw() { pinDots.innerHTML = Array.from({ length: FLOYD_PIN_LEN }, (_, i) => '<i class="' + (i < pinTyped.length ? "on" : "") + '"></i>').join(""); }
+function pinDraw() { pinDots.innerHTML = Array.from({ length: heroPinLen(pinFor) }, (_, i) => '<i class="' + (i < pinTyped.length ? "on" : "") + '"></i>').join(""); }
 function askHeroPin(h) { pinFor = h; pinTyped = ""; document.getElementById("pinTitle").textContent = HEROES[h].name + " is locked"; pinMsg.textContent = "Type the secret PIN to play as " + HEROES[h].name + "."; pinDraw(); pinLock.hidden = false; }
 const markLocks = () => document.querySelectorAll(".choice").forEach(b => b.classList.toggle("locked", heroLocked(b.dataset.hero)));
 document.getElementById("pinKeys").addEventListener("click", e => {
@@ -1415,9 +1417,9 @@ document.getElementById("pinKeys").addEventListener("click", e => {
   const v = k.dataset.k;
   if (v === "c") { pinLock.hidden = true; return; }
   if (v === "x") { pinTyped = pinTyped.slice(0, -1); pinDraw(); return; }
-  if (pinTyped.length >= FLOYD_PIN_LEN) return;
+  if (pinTyped.length >= heroPinLen(pinFor)) return;
   pinTyped += v; pinDraw();
-  if (pinTyped.length < FLOYD_PIN_LEN) return;
+  if (pinTyped.length < heroPinLen(pinFor)) return;
   if (pinHash(pinTyped) === heroPinHash(pinFor)) {
     const h = pinFor; heroOpen[h] = true;
     try { localStorage.setItem(pinKey(h), heroPinHash(h)); } catch (_) {}
