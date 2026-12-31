@@ -84,7 +84,7 @@ export function open({ S, C, taxi, chase, off, small }) {
   }
   return { tick, giveBack, ready, rides, boxes, swap, get own() { return rides.find(q => q.own); }, icon: iconOf, name: nameOf, end() { gone = true; btn.remove(); window.removeEventListener("keydown", key); plane.dispose(); for (const k in badges) { badges[k].map.dispose(); badges[k].dispose(); } } };
 }
-const CSS = `#c3d .c3swap { position: absolute; z-index: 2; left: var(--il); top: calc(var(--tt) + 86px); min-height: 48px; max-width: min(300px, calc(100% - var(--il) - var(--ir) - 116px)); margin: 0; padding: 4px 16px; border: 2.5px solid #23304a; border-radius: 24px; background: #ffc526; color: #23304a; box-shadow: 0 2px 8px rgba(0,0,0,.35); font-family: var(--display); font-weight: 800; font-size: 17px; line-height: 1.15; text-align: left; text-shadow: none; -webkit-text-stroke: 0; touch-action: none; }
-#c3d .c3swap[hidden], #c3d.garage .c3swap, #c3d:not(.ready) .c3swap { display: none; }
+export const CSS = `#c3d .c3swap { position: absolute; z-index: 2; left: var(--il); top: calc(var(--tt) + 86px); min-height: 48px; max-width: min(300px, calc(100% - var(--il) - var(--ir) - 116px)); margin: 0; padding: 4px 16px; border: 2.5px solid #23304a; border-radius: 24px; background: #ffc526; color: #23304a; box-shadow: 0 2px 8px rgba(0,0,0,.35); font-family: var(--display); font-weight: 800; font-size: 17px; line-height: 1.15; text-align: left; text-shadow: none; -webkit-text-stroke: 0; touch-action: none; }
+#c3d .c3swap[hidden], #c3d.garage .c3swap, #c3d.picking .c3swap, #c3d:not(.ready) .c3swap { display: none; }
 @media (max-height: 480px) { #c3d .c3swap { top: calc(var(--tt) + 36px); min-height: 44px; } }
 @media (min-width: 700px) and (min-height: 600px) { #c3d .c3swap { min-height: 58px; font-size: 21px; padding: 6px 22px; border-radius: 29px; } }`;
