@@ -25,16 +25,26 @@ float floydHair(vec3 p){ float v=p.y-.12*p.z, k=smoothstep(2.,9.,v); float ro=at
  for(int i=0;i<15;i++){ float f=float(i)/14., x=mix(-6.2,6.,f), r1=fract(sin(float(i)*12.99)*43758.5), r2=fract(sin(float(i)*78.23)*12543.7), r3=fract(sin(float(i)*39.4)*9731.3); vec3 a=vec3(x*.82,11.6-.045*x*x-r1*.8,3.2-r3*2.4), b=vec3(x+.9*(r2-.3),12.4-.05*x*x+r1*1.2,8.6-.05*x*x+r2), c=vec3(x+1.8*(r3-.25),6.9-.02*x*x-2.2*r2,9.3-.085*x*x+r1*.5); d=smin(d,lock(p,a,b,c,1.25,.14),.55); }
  for(int i=0;i<12;i++){ float r1=fract(sin(float(i)*51.7)*23421.6), r2=fract(sin(float(i)*17.3)*6543.2), x=mix(-4.6,4.6,r1), z=mix(-6.,3.,float(i)/11.); vec3 a=vec3(x,11.3-.06*x*x-.02*z*z,z), b=a+vec3((r2-.5)*2.,1.7,1.6), c=a+vec3((r2-.5)*4.,.9,3.6); d=smin(d,lock(p,a,b,c,1.15,.12),.6); }
  return d; }
+// Azure Flames: a shaggy mop of tapering locks from the crown, short over the brow, longer at the sides and the neck
+float azureEnd(float a){ float c=cos(a); return c>0.?mix(-2.6,4.2,smoothstep(.25,.8,c)):mix(-2.6,-7.2,smoothstep(0.,-.7,c)); }
+float azureHair(vec3 p){ float d=ell(p-vec3(0,4.5,-1.4),vec3(7.75,8.2,9.0)); d=smax(d,-(p.y-mix(6.8,-3.,smoothstep(4.,-2.5,p.z))),1.);
+ for(int j=0;j<3;j++){ int n=j==0?21:j==1?17:11; for(int i=0;i<n;i++){ float k=float(i)+float(j)*37., r1=fract(sin(k*12.99+1.)*43758.5), r2=fract(sin(k*78.23+2.)*12543.7), r3=fract(sin(k*39.4+3.)*9731.3), a=(float(i)+.5*float(j)+.7*(r1-.5))/float(n)*6.2832, e=azureEnd(a)+float(j)*2.1+(r2-.5)*2.4, out1=1.13+.05*float(j)+.08*r3; vec2 u=vec2(sin(a)*7.5,cos(a)*8.8), w=vec2(cos(a),-sin(a))*(r3-.5)*3.2;
+  vec3 A=vec3(u.x*.34,12.-.25*float(2-j),u.y*.34-1.2), B=vec3(u.x*out1,10.2+float(j)*1.1,u.y*out1-1.2), C=vec3(u.x*(out1+.05)+w.x,e,u.y*(out1+.05)-1.2+w.y); d=smin(d,lock(p,A,B,C,1.55,.12),.35); } }
+ return d; }
 vec2 map(vec3 p){ vec2 r=mapB(p);
 #if PART==0
+#if HERO==9
+ r=U(r,azureHair(p),30.);
+#else
  r=U(r,floydHair(p),30.);
+#endif
 #endif
  return r; }
 `;
 function heroes(src) {
   const id = src.indexOf("vec4 shade("), cut = between(src, "vec3 L=normalize(key)", AO); let head = src.slice(0, id); const j = head.indexOf("vec2 map(vec3 p){"); if (j < 0) throw new Error("no map");
-  head = head.slice(0, j) + "\n#if HERO==0\n" + FLOYD + "#define map mapB\n#endif\n" + head.slice(j).replace("float bmap(", "\n#undef map\nfloat bmap(");
-  return head + LOOK + cut + " if(M==30){ alb=vec3(.15,.078,.038)*(.55+.9*ns(vec3(atan(p.x,p.z+1.5)*30.,p.y*.5,p.z*.6))); spec=.2; gl=14.; met=0.; glow=0.; } me=met; ro=M==4?.12:" + ROUGH + "; return glow>0.?C[6]*1.7:alb; }\n" + MAIN; }
+  head = head.slice(0, j) + "\n#if HERO==0||HERO==9\n" + FLOYD + "#define map mapB\n#endif\n" + head.slice(j).replace("float bmap(", "\n#undef map\nfloat bmap(");
+  return head + LOOK + cut + " if(M==30){ alb=vec3(.15,.078,.038)*(.55+.9*ns(vec3(atan(p.x,p.z+1.5)*30.,p.y*.5,p.z*.6))); spec=.2; gl=14.; met=0.; glow=0.;\n#if HERO==9 && PART==0\n { float a=atan(p.x,p.z+1.2), e=azureEnd(a), st=ns(vec3(a*26.,p.y*.35,p.z*.5)), t=(p.y-e)/(11.5-e)+(st-.5)*.34; vec3 ice=mix(vec3(.36,.66,.98),vec3(.80,.84,.90),smoothstep(-.05,.35,t)); alb=mix(ice,vec3(.022,.020,.022),smoothstep(.5,.72,t))*(.62+.6*st); }\n#endif\n } me=met; ro=M==4?.12:" + ROUGH + "; return glow>0.?C[6]*1.7:alb; }\n" + MAIN; }
 function nia(src) { const id = src.indexOf("vec4 shade("); return src.slice(0, id) + LOOK + between(src, "vec3 L=normalize(key)", AO) + " me=M==5||M==6?1.:0.; ro=M==4?.12:M==8?.08:M==1?.5:" + ROUGH + "; return alb; }\n" + MAIN; }
 function beasts(src) { const id = src.indexOf("vec4 shade("); return src.slice(0, id) + LOOK + " vec3 q=vec3(p.xy,abs(p.z));" + between(src, " vec3 L=normalize(key),alb;", AO) + " me=0.; ro=M==4?.1:" + ROUGH + "; return alb; }\n" + MAIN; }
 function dino(src, n) { const id = src.indexOf("vec4 shade("); return src.slice(0, id).replace("uniform int NSP;", "const int NSP=" + n + ";") + LOOK + between(src, " vec3 alb; float spec=.16,gl=22.;", AO) + " me=0.; ro=m.y>3.5&&m.y<4.5?.1:" + ROUGH + "; return alb; }\n" + MAIN; }
@@ -99,13 +109,13 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     save("parts.bin", await run([...[["street", 20, 2600], ["knobbly", 21, 6000], ["spokes", 22, 4200], ["star", 23, 2400], ["disc", 24, 2400]].map(([n, k, tris]) => ({ n, z: ZW, src: def(k) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris })),
       { n: "guards", z: ZB, src: def(30) + wheels(W), vals, box: [24, 108, -36, 54, 132, 36], h: .5, tris: 1800 }, { n: "mud", z: ZB, src: def(31) + wheels(W), vals, box: [-40, -4, -13, 40, 40, 13], h: .5, tris: 2200 } ]));
   }
-  const ALL = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"], ids = want === "all" || want === "heroes" ? ALL : want.split(",").filter(k => ALL.includes(k)), one = process.env.ONLY && process.env.ONLY.split(",");
+  const ALL = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "azure", "ptero", "spino", "raptor", "galli"], ids = want === "all" || want === "heroes" ? ALL : want.split(",").filter(k => ALL.includes(k)), one = process.env.ONLY && process.env.ONLY.split(",");
   const V3 = [.4, .8, .5], quad = o => { const q = []; for (let i = 0; i < o.length; i += 4) q.push([o[i], o[i + 1], o[i + 2], o[i + 3]]); return q; }, up = (b, d) => [b[0] - 2, -b[3] - 2, -d, b[2] + 2, -b[1] + 2, d];   // the picture's box (y down) to a block of space (y up)
   const H = O(read("tools/heroes/sculpt.html")), HT = tables("tools/heroes/sculpt.html", "HEROES,EXTRA"), N = O(read("tools/nia/sculpt.html")), B = O(read("tools/beasts/sculpt.html")), BT = tables("tools/beasts/sculpt.html", "BEASTS,partsOf,cat,hex"), D = O(read("tools/dino/sculpt.html")), DT = tables("tools/dino/sculpt.html", "PARTS,BODY,SKULL,JAW,SPIKES,cat");
   const GRIP = n => n === "farm" ? "#define FARSIDE\n#define GRIP\n" : "";   // riders.js turns the forearm so that this side of the hand comes down on the handlebar, fingers closed round it
   const LIMBS = [["torso", 1, [-20, -8, -15, 20, 49, 15], .5, 4500], ["pelvis", 2, [-19, -19, -16, 19, 9, 17], .5, 2400], ["uarm", 4, [-10, -26, -10, 10, 10, 10], .45, 1000], ["farm", 5, [-7, -29, -7, 8, 7, 9], .3, 3000], ["thigh", 6, [-11, -37, -10, 11, 10, 10], .5, 1100], ["shin", 7, [-10, -32, -9, 10, 8, 9], .45, 1300], ["foot", 8, [-8, -7, -7, 15, 7, 7], .45, 900]];
   await Promise.all(ids.map(async id => { let L;
-    if (HT.HEROES[id]) { const h = HT.HEROES[id], vals = { C: h.col, "C[0]": h.col, key: V3, yaw: 0 }, J = ([n, P, box, st, tris, err]) => ({ n, src: HEAD + `#define HERO ${h.H}\n#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n#define DEPTH 0\n` + GRIP(n) + heroes(H), vals, box, h: st, tris, err }), e = HT.EXTRA[id];
+    if (HT.HEROES[id]) { const h = HT.HEROES[id], vals = { C: h.col, "C[0]": h.col, key: V3, yaw: 0 }, J = ([n, P, box, st, tris, err]) => ({ n, src: HEAD + `#define HERO ${h.H}\n#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n#define DEPTH 0\n` + GRIP(n) + heroes(H), vals, box, h: st, tris, err }), e = HT.EXTRA[id] || {};
       L = [["head", 0, [-19, -16, -20, 19, 22, 24], .28, 7000], ...LIMBS]; if (e.item) L.push(["item", 9, up(e.item, 9), id === "owlivia" ? .35 : .5, id === "owlivia" ? 2600 : id === "rover" ? 500 : 1500]); if (e.bend) L.push(["bend", 10, up(e.bend, 7), .45, id === "juniper" ? 2600 : 900]); L = L.map(J); }
     else if (id.startsWith("nia")) { const vals = { key: V3, yaw: 0, dark: id === "nia" ? 0 : 1 }; L = [["head", 0, [-15, -16, -17, 15, 18, 16], .26, 7500], ...LIMBS, ["panel", 10, [-11, -24, -5, 11, 3, 7], .45, 700], ["plait", 11, [-5, -5, -3, 5, 5, 3], .35, 260], ["sword", 9, [-20, -7, -5, 54, 7, 5], .4, 1300]].map(([n, P, box, st, tris]) => ({ n, src: HEAD + `#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n` + GRIP(n) + nia(N), vals, box, h: st, tris })); }
     else if (id === "dino") { const T = { body: 7000, tail: 4200, skull: 6500, jaw: 2600, thigh: 1500, shin: 800, ankle: 700, foot: 1500, claw: 500, arm: 500, hand: 1200 }, Z = { 0: 24, 1: 15, 2: 13, 3: 14 };
