@@ -1351,19 +1351,23 @@ const HEROES = { floyd: { name: "Floyd", power: "FUSION!", btn: "Fusion" }, dino
   ptero: { name: "Skyla", power: "SKY POWER!", btn: "Screech" }, spino: { name: "Finn", power: "SPLASH POWER!", btn: "Water jet" },
   raptor: { name: "Boing", power: "BOUNCE POWER!", btn: "Claws" }, galli: { name: "Dash", power: "SPEED POWER!", btn: "Rock kick" } };
 const nextHero = h => HERO_ORDER[(HERO_ORDER.indexOf(h) + 1) % HERO_ORDER.length];
-// Floyd needs a PIN. Only a salted hash of the PIN is kept here, and once it is typed right this device stays unlocked.
-const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt";
+// Floyd, Nia, Nia Black Edition and Red Dino need a PIN (Paul, 2026-12-09 and 2026-12-31), all the same one. Only a salted hash of it is kept here.
+// It is asked once for each hero on each device, then remembered. Kenji is the starting hero while they are locked.
+const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt", PIN_HEROES = ["floyd", "nia", "niablack", "dino"], OPEN_HERO = "kenji";
 const pinHash = pin => { let h = 2166136261; for (const c of "fmj-floyd:" + pin) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
-let floydOpen = false;
-try { floydOpen = localStorage.getItem("fmj-floyd-key") === FLOYD_PIN_HASH; } catch (e) {}
-const heroLocked = h => h === "floyd" && !floydOpen, switchTo = h => { const n = nextHero(h); return heroLocked(n) ? nextHero(n) : n; };   // switchTo: who the Switch button brings next
-let hero = "floyd", artReady = false;
+const pinKey = h => h === "floyd" ? "fmj-floyd-key" : "fmj-key-" + h;   // Floyd keeps his first key, so phones already unlocked stay unlocked
+const heroOpen = {};
+for (const h of PIN_HEROES) { try { heroOpen[h] = localStorage.getItem(pinKey(h)) === FLOYD_PIN_HASH; } catch (e) {} }
+const heroLocked = h => PIN_HEROES.includes(h) && !heroOpen[h];
+const switchTo = h => { let n = nextHero(h); for (let i = 0; i < HERO_ORDER.length && heroLocked(n); i++) n = nextHero(n); return n; };   // switchTo: who the Switch button brings next
+let hero = OPEN_HERO, artReady = false;
 try { const h = localStorage.getItem("fmj-hero"); if (HEROES[h]) hero = h; } catch (e) {}
-if (heroLocked(hero)) hero = "nia";
+if (heroLocked(hero)) hero = OPEN_HERO;
 const pinLock = document.getElementById("pinLock"), pinDots = document.getElementById("pinDots"), pinMsg = document.getElementById("pinMsg");
-let pinTyped = "";
+let pinTyped = "", pinFor = "floyd";
 function pinDraw() { pinDots.innerHTML = Array.from({ length: FLOYD_PIN_LEN }, (_, i) => '<i class="' + (i < pinTyped.length ? "on" : "") + '"></i>').join(""); }
-function askFloydPin() { pinTyped = ""; pinMsg.textContent = "Type the secret PIN to play as Floyd."; pinDraw(); pinLock.hidden = false; }
+function askHeroPin(h) { pinFor = h; pinTyped = ""; document.getElementById("pinTitle").textContent = HEROES[h].name + " is locked"; pinMsg.textContent = "Type the secret PIN to play as " + HEROES[h].name + "."; pinDraw(); pinLock.hidden = false; }
+const markLocks = () => document.querySelectorAll(".choice").forEach(b => b.classList.toggle("locked", heroLocked(b.dataset.hero)));
 document.getElementById("pinKeys").addEventListener("click", e => {
   const k = e.target.closest("button"); if (!k) return;
   const v = k.dataset.k;
@@ -1373,20 +1377,20 @@ document.getElementById("pinKeys").addEventListener("click", e => {
   pinTyped += v; pinDraw();
   if (pinTyped.length < FLOYD_PIN_LEN) return;
   if (pinHash(pinTyped) === FLOYD_PIN_HASH) {
-    floydOpen = true;
-    try { localStorage.setItem("fmj-floyd-key", FLOYD_PIN_HASH); } catch (_) {}
-    document.querySelectorAll('.choice[data-hero="floyd"]').forEach(b => b.classList.remove("locked"));
+    const h = pinFor; heroOpen[h] = true;
+    try { localStorage.setItem(pinKey(h), FLOYD_PIN_HASH); } catch (_) {}
+    markLocks();
     pinMsg.textContent = "Unlocked!";
-    setTimeout(() => { pinLock.hidden = true; setHero("floyd"); }, 450);
+    setTimeout(() => { pinLock.hidden = true; setHero(h); }, 450);
   } else {
     pinMsg.textContent = "Oops, wrong PIN. Try again!";
     pinDots.classList.remove("shake"); void pinDots.offsetWidth; pinDots.classList.add("shake");
     setTimeout(() => { pinTyped = ""; pinDraw(); }, 400);
   }
 });
-document.querySelectorAll('.choice[data-hero="floyd"]').forEach(b => b.classList.toggle("locked", !floydOpen));
+markLocks();
 function setHero(h) {
-  if (heroLocked(h)) { askFloydPin(); return; }
+  if (heroLocked(h)) { askHeroPin(h); return; }
   hero = h;
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
   document.getElementById("nametag").textContent = HEROES[h].name;
