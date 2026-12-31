@@ -1,4 +1,4 @@
-// node tools/cruise3d/mesh.js [bike|wheels|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
+// node tools/cruise3d/mesh.js [bike|max|street|wheels|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
 // Needs meshoptimizer (npm i meshoptimizer@1.3.0 somewhere, and point NODE_PATH at its node_modules). Colours, metal and shine come from the same sculptures as the 2D pictures.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), zlib = require("zlib"), os = require("os"), crypto = require("crypto");
 const page = fs.readFileSync(path.join(__dirname, "mesh.html"), "utf8");
@@ -75,6 +75,20 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
       { n: "wheelF", z: ZW, src: def(4, 32) + wheels(W), vals, box: [-34, -34, -9, 34, 34, 9], h: .55, tris: 6500 }
     ]));
   }
+  const NEW = {   // bikes that only exist in 3D: tools/cruise3d/bikes.glsl. look: factory colours that differ from the Volt's
+    max: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.62,.63,.66)" }, vals: { C0: [.011, .011, .013], C1: [.9, .9, .9] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 9: 7, 5: 7 } },
+    street: { wk: 41, look: { "vec3(.90,.42,.08)": "vec3(.96,.20,.012)", "k.a=vec3(.032)*(.5+ns(p*7.))": "k.a=vec3(.96,.20,.012)", "vec3(.92,.22,.015)": "vec3(.05,.05,.06)" }, vals: { C0: [.012, .012, .014], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH, 2: 0 }, arm: { 17: 7, 8: 3 } } };
+  for (const id in NEW) if (want === "all" || want.split(",").includes(id)) {
+    const N = NEW[id], G = fs.readFileSync(path.join(__dirname, "bikes.glsl"), "utf8").split(/^\/\/== (\w+)\n/m), part = n => { const i = G.indexOf(n); if (i < 0) throw new Error("no " + n + " in bikes.glsl"); return G[i + 1]; }; let W = O(read("tools/wheels/sculpt.html")); const i = W.indexOf("#elif VEH==6\n") + 13, j = W.indexOf("#elif VEH==5\n", i); W = W.slice(0, i) + part(id) + W.slice(j); W = W.replace("#elif WK>=20\n", () => part("wheels") + "#elif WK>=20\n"); for (const k in N.look) { if (!W.includes(k)) throw new Error("the sculpture changed: " + k); W = W.replace(k, () => N.look[k]); }
+    const def = (L, r) => HEAD + `#define VEH 6\n#define LAYER ${L}\n#define SPLIT 0\n#define WK ${N.wk}\n#define SS 1\n#define FARW 0\n#define WR ${r}.0\n#define R0 31.0\n#define R1 32.0\n`, vals = N.vals;
+    let L = [
+      { n: "body", z: N.body, src: def(0, 31) + wheels(W, "not"), vals, box: [-104, 18, -20, 58, 126, 20], h: .7, tris: 14000 },
+      { n: "bars", z: N.bars, src: def(0, 31) + wheels(W, "only"), vals, box: [24, 50, -34, 116, 132, 34], h: .6, tris: 7000 },
+      { n: "arm", z: N.arm, src: def(2, 31) + wheels(W), vals, box: [-74, 20, -16, 6, 56, 16], h: .65, tris: 2800 },
+      { n: "fork", z: N.arm, src: def(2, 31) + wheels(W), vals, box: [50, 22, -16, 82, 74, 16], h: .6, tris: 2000 },
+      { n: "wheelB", z: ZW, src: def(3, 31) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris: id === "max" ? 9000 : 4600 },
+      { n: "wheelF", z: ZW, src: def(4, 32) + wheels(W), vals, box: [-34, -34, -9, 34, 34, 9], h: .5, tris: id === "max" ? 9000 : 4600 }];
+    save(id + ".bin", await run(L)); }
   if (want === "all" || want === "wheels") {   // the garage's tyres, rims (radius 31, scaled to fit), hand guards and mud guard, for every bike
     const W = O(read("tools/wheels/sculpt.html")), def = k => HEAD + `#define VEH 6\n#define LAYER 3\n#define SPLIT 0\n#define WK ${k}\n#define SS 1\n#define FARW 0\n#define WR 31.0\n#define R0 31.0\n#define R1 32.0\n`, vals = { C0: [.010, .010, .012], C1: [.02, .10, .85] };
     save("parts.bin", await run([...[["street", 20, 2600], ["knobbly", 21, 6000], ["spokes", 22, 4200], ["star", 23, 2400], ["disc", 24, 2400]].map(([n, k, tris]) => ({ n, z: ZW, src: def(k) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris })),

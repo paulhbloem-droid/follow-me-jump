@@ -1,0 +1,52 @@
+// The bikes that only exist in the 3D drive. mesh.js puts each block in the place of the Volt's (VEH 6) in tools/wheels/sculpt.html, and the wheels next to its wheels.
+// Every bike keeps the Volt's axles (-62,31 and 72,32), steering line, grips (33,121.5), seat height (about 88 at x=-20) and foot pegs (-3,27), so that every rider fits. Lines marked /*steer*/ turn with the bars.
+//== wheels
+#elif WK==40
+ // knobbly tyre, light wire spokes, black rim and hub (MAX)
+ float t=length(vec2(max(abs(L-(WR-6.6))-1.5,0.),p.z)*vec2(1.,.80))-4.0; { float k=2.*PI/30.,ro=floor(a/k),b=(mod(a,k)-k*.5)*L; float kn=bx(vec3(b,L-(WR-1.9),abs(p.z)-1.3),vec3(1.5,1.9,.95),.3); float b2=(mod(a+k*.5,k)-k*.5)*L; vec3 e=vec3(b2,L-(WR-3.),abs(p.z)-4.5); e.yz=rot(.5)*e.yz; kn=min(kn,bx(e,vec3(1.4,2.1,.9),.3)); t=min(t,kn*.85); } r=U(r,t*.85,RUB);
+ r=U(r,max(abs(L-(WR-11.6))-1.3,abs(p.z)-3.8)-.4,PLA); r=U(r,spokes(p,5.,WR-12.6,16.,.5,.4),ENAM); r=U(r,disc(p,4.4,5.2,1.),PLA);
+ float dk=max(abs(L-9.0)-2.4,abs(p.z-4.6)-.4); dk=max(dk,-(length(vec2((mod(a+.314,.628)-.314)*L,L-9.4))-.95)); r=U(r,dk,CHR); r=U(r,disc(p,2.2,6.8,.6),CHR);
+#elif WK==41
+ // smooth street tyre and a solid black disc wheel (the orange street bike)
+ float t=length(vec2(max(abs(L-(WR-5.4))-1.6,0.),p.z)*vec2(1.,.70))-4.3; t+=.3*smoothstep(.5,.2,abs(mod(a*9./PI+abs(p.z)*.16,1.)-.5)*L*PI/9.)*smoothstep(WR-3.6,WR-2.,L)*smoothstep(1.2,2.,abs(p.z)); r=U(r,t*.9,RUB);
+ { float z=3.4+1.5*smoothstep(WR-11.,3.,L)-.5*smoothstep(1.,.0,abs(L-(WR-13.))); float w=max(L-(WR-9.6),abs(p.z)-z)-.4; r=U(r,w*.8,PLA); } for(int i=0;i<6;i++){ float g=float(i)*PI/3.; r=U(r,disc(p-vec3(cos(g)*8.,sin(g)*8.,0),1.1,5.6,.4),CHR); } r=U(r,disc(p,3.2,6.4,1.),DARK); r=U(r,disc(p,1.7,7.2,.5),CHR);
+//== max
+ vec3 A=vec3(-62,31,0),F=vec3(72,32,0);
+ #if LAYER==2
+ float sw=ext(P7(p.xy,vec2[7](vec2(-68,34),vec2(-40,41),vec2(-8,48),vec2(-1,41),vec2(-8,35),vec2(-40,31),vec2(-68,28)))-1.,abs(p.z)-6.8,2.,1.); sw=max(sw,-ext(P4(p.xy,vec2[4](vec2(-44,34.6),vec2(-18,41.),vec2(-18,39),vec2(-44,33.6)))-.6,p.z,20.,.3)); r=U(r,sw,DARK); r=U(r,disc(p-A,2.4,10.4,.6),CHR); r=U(r,ext(P4(p.xy,vec2[4](vec2(-14,46),vec2(-28,50),vec2(-30,46),vec2(-16,42)))-1.,p.z,5.,1.),DARK);
+ { float g=min(seg(p.xy,A.xy+vec2(0,7.),vec2(-2,42.)),seg(p.xy,A.xy-vec2(0,7.),vec2(-2,32.4))); r=U(r,max(g-.8,abs(p.z+5.8)-.8),CHAIN); }
+ float lg=ext(P7(p.xy,vec2[7](vec2(66,30),vec2(67,40),vec2(58,62),vec2(61,68),vec2(69,64),vec2(77,42),vec2(77,30)))-1.,abs(p.z)-8.6,2.9,1.4); r=U(r,lg,PLA); r=U(r,bx(q-F-vec3(-8.,5,5.6),vec3(3.,4.6,2.),1.),DARK); r=U(r,disc(p-F,2.4,12.2,.6),CHR);
+ #else
+/*steer*/ r=U(r,tube(q,vec3(63.6,57,8.6),vec3(44.6,111,8.6),3.5),GOLD); r=U(r,bx(vec3(rot(.34)*(p.xy-vec2(55.4,81.4)),p.z),vec3(4.6,2.6,12.2),1.),DARK); r=U(r,bx(vec3(rot(.34)*(p.xy-vec2(46.6,105.6)),p.z),vec3(4.6,1.8,12.2),.9),DARK); r=U(r,tube(p,vec3(49,82,0),vec3(41,103,0),3.2),DARK);
+ // slim frame and motor behind one big flat panel
+ r=U(r,ext(P6(p.xy,vec2[6](vec2(-12,30),vec2(30,25),vec2(46,40),vec2(50,84),vec2(36,90),vec2(-14,76)))-1.,p.z,5.6,1.6),PLA); r=U(r,disc(p-vec3(0,41,0),10.,9.6,1.6),ALU); r=U(r,disc(p-vec3(0,41,9.6),6.4,1.2,.6),DARK); for(int i=0;i<5;i++){ float g=float(i)*PI*.4; r=U(r,length(q-vec3(cos(g)*8.2,41.+sin(g)*8.2,9.6))-.8,CHR); }
+ r=U(r,ext(P5(p.xy,vec2[5](vec2(-12,27),vec2(34,22.6),vec2(47,36),vec2(39,31),vec2(-8,32)))-.8,p.z,8.4,1.),PLA);
+ { float o=P9(p.xy,vec2[9](vec2(-32,86),vec2(-22,64),vec2(2,55),vec2(12,31),vec2(36,29),vec2(48,45),vec2(53,72),vec2(51,86),vec2(36,97)))-1.; float z=9.4+1.4*smoothstep(-24.,24.,p.x)-1.6*smoothstep(5.,0.,-o); float d=ext(o,p.z,z,.9); float se=min(seg(p.xy,vec2(-14,82),vec2(47,90)),seg(p.xy,vec2(8,56),vec2(50,52))); d+=.55*smoothstep(.7,.1,se); r=U(r,d*.85,PAINT); }
+ r=U(r,cap(p,vec3(-27,46,0),vec3(-17,76,0),1.7),CHR); r=U(r,sp(p,vec3(-26.4,48,0),vec3(-18.6,71,0),4.6,1.2,6.),SPRING); r=U(r,cap(q,vec3(-12,70,5),vec3(-60,92,4.6),1.5),DARK);
+ // flat seat and a short tail that points up
+ float se2=ext(P8(p.xy,vec2[8](vec2(-60,96),vec2(-44,91),vec2(-20,87.6),vec2(12,89),vec2(39,100),vec2(42,96),vec2(10,83),vec2(-46,86)))-1.2,p.z,5.4,2.2); r=U(r,se2,SEAT);
+ float ta=ext(P7(p.xy,vec2[7](vec2(-98,121),vec2(-74,107),vec2(-56,95),vec2(-30,87),vec2(-24,78),vec2(-48,81),vec2(-78,99)))-.8,p.z,2.4+5.4*smoothstep(-98.,-44.,p.x),1.); ta+=.5*smoothstep(.7,.1,seg(p.xy,vec2(-86,110.6),vec2(-38,85.6))); r=U(r,ta*.9,PAINT); r=U(r,bx(vec3(rot(-.5)*(p.xy-vec2(-91,112.2)),p.z),vec3(3.4,.9,2.2),.5),TAIL);
+/*steer*/ { float t=clamp((p.x-44.)/68.,0.,1.); float y=87.+5.*sin(t*2.2)-t*t*25.; float w=mix(8.8,.8,t*t*.6+.4*t); float g=max(abs(p.y-y-.22*(w-abs(p.z)))*.85-mix(1.7,.8,t),max(44.-p.x,p.x-112.)); g=max(g,abs(p.z)-w)-.4; r=U(r,g*.7,PAINT); }
+/*steer*/ r=U(r,ext(P6(p.xy,vec2[6](vec2(47,127),vec2(53,125),vec2(60,104),vec2(63,92),vec2(57,89),vec2(49,108)))-.9,p.z,7.6-1.4*smoothstep(112.,126.,p.y)-1.6*smoothstep(98.,88.,p.y),1.2),PAINT); r=U(r,bx(vec3(rot(.28)*(p.xy-vec2(62.4,97.6)),p.z),vec3(1.5,4.8,4.6),1.),ENAM);
+/*steer*/ r=U(r,cap(q,vec3(44,108,4),vec3(43,117,4),1.8),DARK); r=U(r,cap(q,vec3(43,118,0),vec3(40,121,10),1.7),DARK); r=U(r,cap(q,vec3(40,121,10),vec3(32,121.5,25),1.7),DARK); r=U(r,cap(q,vec3(36,121.3,17),vec3(30,121.5,29),2.7)+.15*sin(p.z*4.),RUB); r=U(r,bx(p-vec3(43,120,0),vec3(3.,2.4,7.),1.2),PLA); r=U(r,cap(q,vec3(43,120,14),vec3(39,117.4,25),.8),ALU); r=U(r,bx(q-vec3(40,121,13.4),vec3(2.4,2.2,1.6),.8),PLA);
+ r=U(r,bx(q-vec3(-3,27,14),vec3(4.4,1.1,3.8),.6),ALU);
+ #endif
+//== street
+ vec3 A=vec3(-62,31,0),F=vec3(72,32,0);
+ #if LAYER==2
+ r=U(r,tube(q,vec3(-63,31,8.4),vec3(-8,51,7.4),2.1),PU); r=U(r,tube(q,vec3(-63,31,8.4),vec3(-4,33,7.4),2.1),PU); r=U(r,tube(q,vec3(-10,51,7.4),vec3(-4,33,7.4),2.),PU); r=U(r,cap(p,vec3(-9,50,-7.4),vec3(-9,50,7.4),2.2),PU); r=U(r,bx(q-A-vec3(-.6,0,8.4),vec3(4.,3.2,1.5),1.),PU); r=U(r,disc(p-A,2.2,11.,.5),CHR);
+ { float g=min(seg(p.xy,A.xy+vec2(0,6.4),vec2(-2,41.)),seg(p.xy,A.xy-vec2(0,6.4),vec2(-2,32.4))); r=U(r,max(g-.7,abs(p.z+5.4)-.7),CHAIN); }
+ r=U(r,tube(q,F+vec3(-.6,-2,8.6),vec3(61.8,62,8.6),4.),GOLD); r=U(r,bx(q-F-vec3(0,0,8.8),vec3(4.4,5.,3.),1.6),GOLD); r=U(r,disc(p-F,2.6,12.8,.7),DARK); r=U(r,bx(q-F-vec3(-8.6,5,5.4),vec3(2.8,4.4,1.8),1.),DARK);
+ #else
+/*steer*/ r=U(r,tube(q,vec3(63.6,57,8.6),vec3(46.2,106.6,8.6),3.4),GOLD); for(int i=0;i<2;i++){ vec2 c=i==0?vec2(56,79.6):vec2(48.4,101.2); r=U(r,bx(vec3(rot(.34)*(p.xy-c),p.z),vec3(4.8,2.2,12.6),1.),DARK); } r=U(r,tube(p,vec3(50,80,0),vec3(43,100,0),3.4),DARK);
+ // open tube frame
+ { float d=1e3; vec3 h=vec3(46,91,3.4),b=vec3(-16,86,7.6); d=min(d,tube(q,h,b,2.2)); d=min(d,cap(q,vec3(50,80,3.),vec3(43.6,40,6.),1.5)); d=min(d,cap(q,vec3(43.6,40,6.),vec3(27,24.6,6.6),1.5)); d=min(d,tube(q,b+vec3(4,-1,0),vec3(-14,60,7.8),2.2)); d=min(d,tube(q,vec3(-15,62,7.8),vec3(14,25,7.4),2.4)); d=min(d,tube(q,vec3(4,85,7.8),vec3(-13,56,7.8),2.1)); d=min(d,tube(q,vec3(12,25,7.2),vec3(26,24,6.6),2.4)); d=min(d,tube(q,vec3(-15,64,7.8),vec3(-76,98,5.6),2.)); d=min(d,tube(q,b,vec3(-46,90,6.6),1.9)); d=min(d,tube(q,vec3(-46,90,6.6),vec3(-78,99,5.6),1.9)); d=min(d,tube(q,vec3(-46,90,6.6),vec3(-40,78,6.8),1.7)); d=min(d,cap(p,vec3(-77,98.6,-5.6),vec3(-77,98.6,5.6),2.)); d=min(d,cap(p,vec3(24,24.4,-6.6),vec3(24,24.4,6.6),2.4)); d=min(d,cap(p,vec3(-15,63,-7.8),vec3(-15,63,7.8),2.2)); r=U(r,d,PU); }
+ { float o=P8(p.xy,vec2[8](vec2(-6,83),vec2(42,85),vec2(46,66),vec2(37,33),vec2(28,28),vec2(17,28),vec2(6,42),vec2(-9,62)))-1.2; float d=ext(o,p.z,5.9+1.6*smoothstep(0.,8.,-o),1.2); d+=.5*smoothstep(.7,.1,min(seg(p.xy,vec2(4,60),vec2(42,63)),seg(p.xy,vec2(10,42),vec2(38,45)))); r=U(r,d*.85,PAINT); }
+ r=U(r,disc(p-vec3(-4,42,0),9.4,7.,1.4),DARK); r=U(r,disc(p-vec3(-4,42,7.),5.,1.2,.5),CHR); r=U(r,cap(p,vec3(-30,50,0),vec3(-18,74,0),1.5),CHR); r=U(r,sp(p,vec3(-28.6,52,0),vec3(-19.6,70,0),4.2,1.1,5.),SPRING);
+ // stepped seat
+ float se=ext(P9(p.xy,vec2[9](vec2(-82,106),vec2(-76,109),vec2(-52,104),vec2(-38,93),vec2(-14,90),vec2(12,91),vec2(33,95),vec2(32,91),vec2(-46,92)))-1.4,p.z,8.4-2.8*smoothstep(-10.,30.,p.x),2.4); r=U(r,se,SEAT); r=U(r,bx(p-vec3(-82.6,102,0),vec3(1.,1.6,5.),.5),TAIL);
+ // square front plate, tall bars, orange grips
+/*steer*/ { vec3 k=vec3(rot(.30)*(p.xy-vec2(61.6,90)),p.z); float o=max(bx2(k.yz,vec2(12.6,9.4),.6),(abs(k.y)+abs(k.z)-17.6)*.7071); float d=max(o,abs(k.x)-1.3)-.4; r=U(r,d,PAINT); r=U(r,cap(q,vec3(54,94,6),vec3(61,94,6),1.4),DARK); r=U(r,cap(q,vec3(57,84,6),vec3(63,85,6),1.4),DARK); r=U(r,bx(k-vec3(1.6,-7.4,0),vec3(.6,1.5,5.),.5),LAMP); }
+/*steer*/ r=U(r,cap(q,vec3(46,102,4.6),vec3(43,119.6,8.6),2.),DARK); r=U(r,cap(q,vec3(43,119.8,8.6),vec3(34,121.5,20),1.8),DARK); r=U(r,cap(p,vec3(43,118.4,-6),vec3(43,118.4,6),3.),PLA); r=U(r,cap(q,vec3(35.6,121.2,17.6),vec3(30,121.5,29),2.8)+.14*sin(p.z*4.),GRIP); r=U(r,disc((q-vec3(36,121.2,17.)).xyz,4.,.9,.5),GRIP); r=U(r,cap(q,vec3(42,120,13.6),vec3(39,117.6,25),.8),ALU); r=U(r,bx(q-vec3(40,120.4,13.),vec3(2.4,2.4,1.8),.8),PLA);
+ r=U(r,bx(q-vec3(-3,27,14),vec3(4.6,1.3,4.),.6),ALU); r=U(r,cap(q,vec3(6,27,6),vec3(-3,27,12),1.6),DARK);
+ #endif
