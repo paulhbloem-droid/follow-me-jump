@@ -4,6 +4,7 @@
 // world.js asks PL.city for land (heights), glsl (the look of the ground) and trees; cruise.js calls plan(), paint(), then open(S), which gives { tick, near, cam, input, end }.
 import * as Taxi from "./taxi.js";
 import * as Police from "./police.js";
+import * as Gps from "./gps.js";
 import * as T from "./three.js";
 import { PLACES, SIZE, HALF, SUN, height, rng } from "./world.js";
 import { load, skin, fine } from "./bikes.js";
@@ -231,7 +232,8 @@ export async function open(S, solid, small) {
 
   // --- one moment ---
   const taxi = Taxi.open({ S, C, folk, newPerson, walkAt, hiddenFrom, chase, crowdOf, pm, models: M, SHOPS, net: { line, nearLine, node, DIR, STEP, NL, edgeId } });
-  const law = S.police ? Police.open({ S, C, cars, clear, hiddenFrom, siren, route: taxi.route, lead: taxi.lead, words: taxi.words, net: { line, nearLine, node, DIR, STEP, NL, edgeId } }) : null;   // you are the police
+  const law = S.police ? Police.open({ S, C, cars, clear, hiddenFrom, siren, route: taxi.route, lead: taxi.lead, quiet: taxi.quiet, words: taxi.words, net: { line, nearLine, node, DIR, STEP, NL, edgeId } }) : null;   // you are the police
+  const gps = S.gps = Gps.open({ S, C, chase, taxi, law, clear, map: hud.map, net: { line, nearLine, STEP, NL, ROAD, cops } });   // the big map and the trip you choose on it
   const boxes = []; let inJ = "", pave = 0, quick = 0;
   function tick(dt) {
     const b = S.b; look(); if (b !== ride) { ride = b; if (chase.on || chase.stop) { hud.stop(null); chase.stop = null; calm(); } chase.rest = Math.max(chase.rest, 4); }
@@ -241,7 +243,7 @@ export async function open(S, solid, small) {
     const fast = [{ x: b.x, z: b.z, vx: b.vx, vz: b.vz, me: 1 }]; if (S.p && S.p.car) for (const o of [1.5, -1.5]) fast.push({ x: b.x + Math.cos(b.a) * o, z: b.z + Math.sin(b.a) * o, vx: b.vx, vz: b.vz, me: 1 }); for (const c of hot) fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v }); for (const c of cops) if (c.mode === "home") fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v });
     if (law) fast.push(...law.fast());
     for (const p of folk) { walk(p, dt, fast); if (!p.wait && hyp(p.x - b.x, p.z - b.z) > (p.guest ? 60 : 125) && hiddenFrom(p.x, p.z)) { if (p.guest) p.off = true; else settle(p); } }
-    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt);
+    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt); gps.tick(dt);
     B.setLights(S.t);
     // road rules
     chase.rest = Math.max(0, chase.rest - dt); chase.more -= dt; const road = onRoad(b.x, b.z); quick = b.ground && pv > FAST && Math.max(Math.abs(b.x), Math.abs(b.z)) < 194 ? quick + dt : 0; if (quick > 0.6) offence("speed"); pave = b.ground && pv > 6 && onPave(b.x, b.z) ? pave + dt : 0; if (pave > 1.1) offence("pave");
@@ -284,7 +286,7 @@ export async function open(S, solid, small) {
     near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); return both; },
     cam(x, z, a, el, dist) { const c = -Math.cos(a) * Math.cos(el), s = -Math.sin(a) * Math.cos(el); for (let d = 0.6; d < dist + 0.6; d += 0.3) if (wallAt(x + c * d, z + s * d)) return Math.max(1.3, d - 0.7); return dist; },
     input(IN) { if (!chase.stop) return IN; IN.x = 0; IN.auto = 1; IN.wheelie = false; IN.go = (S.b.f || 0) > 1 ? -1 : 0; return IN; },
-    end() { taxi.end(); if (law) law.end(); hud.end(); } };
+    end() { gps.stop(); taxi.end(); if (law) law.end(); hud.end(); } };
 }
 
 // ----- on the screen: speed sign, chase bar, map, and the friendly officer's card -----
@@ -300,14 +302,14 @@ const CSS = `#c3d .c3city { position: absolute; pointer-events: none; z-index: 1
 #c3d.garage .c3city, #c3d.garage .c3chase, #c3d:not(.ready) .c3city { display: none; }`;
 function makeHud(S) {
   if (!document.getElementById("c3cityCss")) { const s = document.createElement("style"); s.id = "c3cityCss"; s.textContent = CSS; document.head.appendChild(s); }
-  const el = S.o.el, box = document.createElement("div"), cv = document.createElement("canvas"), lim = document.createElement("div"), ch = document.createElement("div"), t = document.createElement("span"), bar = document.createElement("b"); box.className = "c3city"; cv.width = cv.height = 300; cv.setAttribute("aria-hidden", "true"); lim.className = "c3lim"; lim.textContent = LIMIT; lim.setAttribute("aria-label", "Speed limit " + LIMIT); box.append(cv, lim); ch.className = "c3chase"; ch.hidden = true; ch.append(bar, t); el.append(box, ch); el.classList.add("cityon"); let card = null, wait = 0, over = false;
-  const [m, g] = canvas(960), k = 2, P = v => (v + 240) * k; g.fillStyle = "#6f9a4e"; g.fillRect(0, 0, 960, 960); g.fillStyle = "#c9c4b8"; g.fillRect(P(-192), P(-192), 384 * k, 384 * k); for (const b of C.blocks) if (b.kind === "park") { g.fillStyle = "#7fb35a"; g.fillRect(P(b.x - 24), P(b.z - 24), 48 * k, 48 * k); } g.fillStyle = "#8d8678"; for (const b of C.box) g.fillRect(P(b.x - b.w), P(b.z - b.l), b.w * 2 * k, b.l * 2 * k); g.fillStyle = "#4b4f58"; for (let n = 0; n < NL; n++) { g.fillRect(P(line(n) - ROAD), P(-187.5), 15 * k, 375 * k); g.fillRect(P(-187.5), P(line(n) - ROAD), 375 * k, 15 * k); }
-  for (const [x, z, a, w, up, h, , top, dn] of C.ramps) { g.save(); g.translate(P(x), P(z)); g.rotate(a); g.fillStyle = "#ffc526"; g.strokeStyle = "#23304a"; g.lineWidth = 3; const l = Math.max(12, (up + top + dn) * k); g.beginPath(); g.rect(-up * k, -w * k, l, w * 2 * k); g.fill(); g.stroke(); g.restore(); }
+  const el = S.o.el, box = document.createElement("div"), cv = document.createElement("canvas"), lim = document.createElement("div"), ch = document.createElement("div"), t = document.createElement("span"), bar = document.createElement("b"); box.className = "c3city"; cv.width = cv.height = 300; cv.setAttribute("aria-hidden", "true"); const btn = document.createElement("button"); btn.type = "button"; btn.className = "c3mini"; btn.setAttribute("aria-label", "Open the map"); btn.append(cv); lim.className = "c3lim"; lim.textContent = LIMIT; lim.setAttribute("aria-label", "Speed limit " + LIMIT); box.append(btn, lim); ch.className = "c3chase"; ch.hidden = true; ch.append(bar, t); el.append(box, ch); el.classList.add("cityon"); let card = null, wait = 0, over = false;
+  const [m, g] = canvas(960), k = 2, P = v => (v + 240) * k; g.fillStyle = "#6f9a4e"; g.fillRect(0, 0, 960, 960); g.setTransform(k, 0, 0, k, 480, 480); Gps.sketch(g, C, { line, NL, ROAD });
   const x = cv.getContext("2d");
-  return {
+  return { map: btn,
     tick(dt, b, chase, cops, taxi) { const o = hyp(b.vx, b.vz) > FAST; if (o !== over) { over = o; lim.classList.toggle("over", o); } wait -= dt; if (wait > 0) return; wait = 0.08; const z = 1.35; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#6f9a4e"; x.fillRect(0, 0, 300, 300); x.translate(150, 150); x.rotate(-S.ca - Math.PI / 2); x.scale(z / k * 1.0, z / k); x.drawImage(m, -P(b.x), -P(b.z)); x.scale(k, k);
-      const pin = (q, face) => { let dx = q.x - b.x, dz = q.z - b.z; const l = hyp(dx, dz), r = 98; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = face ? "#ffc526" : "#fff"; x.strokeStyle = "#23304a"; x.lineWidth = 2.5; x.beginPath(); x.arc(dx, dz, 7.5, 0, 7); x.fill(); x.stroke(); x.fillStyle = face ? "#23304a" : "#e08a00"; x.beginPath(); x.arc(dx, dz, 3, 0, 7); x.fill(); };
+      const pin = (q, face) => { let dx = q.x - b.x, dz = q.z - b.z; const l = hyp(dx, dz), r = 98; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = face === 2 ? "#2f8bff" : face ? "#ffc526" : "#fff"; x.strokeStyle = face === 2 ? "#fff" : "#23304a"; x.lineWidth = 2.5; x.beginPath(); x.arc(dx, dz, 7.5, 0, 7); x.fill(); x.stroke(); x.fillStyle = face === 2 ? "#fff" : face ? "#23304a" : "#e08a00"; x.beginPath(); x.arc(dx, dz, 3, 0, 7); x.fill(); };
       if (taxi.way) { x.lineJoin = x.lineCap = "round"; for (const [w, c] of [[8, "#23304a"], [5, "#ffc526"]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); taxi.way.P.forEach((q, n) => x[n ? "lineTo" : "moveTo"](q[0] - b.x, q[1] - b.z)); x.stroke(); } pin(taxi.job.to, 0); } else for (const p of taxi.wait) pin(p.stop, 1);
+      if (S.gps && S.gps.way) { Gps.trail(x, S.gps.way.P.map(q => [q[0] - b.x, q[1] - b.z]), 6, "#fff", "#2f8bff"); const q = S.gps.end; pin({ x: q[0], z: q[1] }, 2); }
       if (chase.on) for (const c of cops) if (c.mode === "chase") { let dx = c.x - b.x, dz = c.z - b.z; const l = hyp(dx, dz), r = 100; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = S.t * 4 % 1 < 0.5 ? "#2a6bff" : "#ff3030"; x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(dx, dz, 7, 0, 7); x.fill(); x.stroke(); }
       x.rotate(b.a); x.fillStyle = "#fff"; x.strokeStyle = "#15171b"; x.lineWidth = 2; x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, 8); x.lineTo(-4, 0); x.lineTo(-8, -8); x.closePath(); x.fill(); x.stroke(); },
     chase(c) { if (!c || c.stop) { ch.hidden = true; return; } const hold = c.hold > 0.1, s = hold ? "Keep moving!" : (c.lost > 0.3 ? "Stay hidden! " : "Get away! ") + "⭐".repeat(c.heat); ch.hidden = false; if (t.textContent !== "🚨 " + s) t.textContent = "🚨 " + s; ch.classList.toggle("near", hold); bar.style.width = Math.round(100 * clamp(hold ? c.hold / 2 : c.lost / 4, 0, 1)) + "%"; },
