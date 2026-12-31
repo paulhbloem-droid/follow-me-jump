@@ -3,6 +3,7 @@
 // Nobody ever gets hurt (Paul's rule): people always leap clear, cars only bump, and the police stop you with a friendly word and a small coin fine.
 // world.js asks PL.city for land (heights), glsl (the look of the ground) and trees; cruise.js calls plan(), paint(), then open(S), which gives { tick, near, cam, input, end }.
 import * as Taxi from "./taxi.js";
+import * as Police from "./police.js";
 import * as T from "./three.js";
 import { PLACES, SIZE, HALF, SUN, height, rng } from "./world.js";
 import { load, skin, fine } from "./bikes.js";
@@ -182,6 +183,7 @@ export async function open(S, solid, small) {
   function pursue(c) { c.mode = "chase"; c.stuck = c.back = 0; c.cross = null; c.spot = null; c.goal = null; }
   function call(n) { for (const c of cops.filter(q => q.mode !== "chase").sort((a, b) => hyp(a.x - S.b.x, a.z - S.b.z) - hyp(b.x - S.b.x, b.z - S.b.z)).slice(0, n)) { if (hyp(c.x - S.b.x, c.z - S.b.z) > 110 && hiddenFrom(c.x, c.z, 60)) { const k = { ...c }; if (place(c, true)) c.v = 14; else Object.assign(c, k); } pursue(c); } }
   function offence(k) {
+    if (S.police) return;   // the police may hurry
     did = { k, t: S.t }; if (chase.stop || chase.rest > 0) return; if (!chase.on) { const c = cops.find(watch); if (!c) return; Object.assign(chase, { on: true, heat: 1, lost: 0, hold: 0, t: 0, why: k, more: 7 }); pursue(c); S.say("🚨 " + WHY[k][0] + " The police want you to stop!", 2600); siren(1); hud.chase(chase); return; }
     if (chase.more <= 0 && chase.heat < 3 && cops.some(c => c.mode === "chase" && hyp(c.x - S.b.x, c.z - S.b.z) < 55)) { chase.heat++; chase.more = 14; chase.why = k; call(1); S.say("🚨 " + WHY[k][0] + " More police are coming!", 2200); }
   }
@@ -229,15 +231,17 @@ export async function open(S, solid, small) {
 
   // --- one moment ---
   const taxi = Taxi.open({ S, C, folk, newPerson, walkAt, hiddenFrom, chase, crowdOf, pm, models: M, SHOPS, net: { line, nearLine, node, DIR, STEP, NL, edgeId } });
+  const law = S.police ? Police.open({ S, C, cars, clear, hiddenFrom, siren, route: taxi.route, lead: taxi.lead, words: taxi.words, net: { line, nearLine, node, DIR, STEP, NL, edgeId } }) : null;   // you are the police
   const boxes = []; let inJ = "", pave = 0, quick = 0;
   function tick(dt) {
     const b = S.b; look(); if (b !== ride) { ride = b; if (chase.on || chase.stop) { hud.stop(null); chase.stop = null; calm(); } chase.rest = Math.max(chase.rest, 4); }
-    const pv = hyp(b.vx, b.vz), me = { x: b.x, z: b.z, a: Math.atan2(b.vz, b.vx), half: S.p && S.p.car ? 2.2 : 1, w: S.p && S.p.car ? 0.9 : 0.4, v: pv, me: 1 }; if (pv < 1) me.a = b.a; const walkers = folk.filter(p => onRoad(p.x, p.z)).map(p => ({ x: p.x, z: p.z, half: 0.4, w: 0.5, v: 0 })), all = cars.concat(cops.filter(c => c.mode !== "hide"), [me], walkers), hot = cops.filter(c => c.mode === "chase");
+    const pv = hyp(b.vx, b.vz), me = { x: b.x, z: b.z, a: Math.atan2(b.vz, b.vx), half: S.p && S.p.car ? 2.2 : 1, w: S.p && S.p.car ? 0.9 : 0.4, v: pv, me: 1 }; if (pv < 1) me.a = b.a; const walkers = folk.filter(p => onRoad(p.x, p.z)).map(p => ({ x: p.x, z: p.z, half: 0.4, w: 0.5, v: 0 })), all = cars.concat(cops.filter(c => c.mode !== "hide"), [me], walkers, law ? law.others() : none), hot = cops.filter(c => c.mode === "chase");
     for (const c of cars) { drive(c, dt, all); c.honk = Math.max(0, c.honk - dt); for (const h of hot) if (hyp(h.x - c.x, h.z - c.z) < 26 && h.v > 6) c.siren = 1.2; if (c.v < 1 && hyp(b.x - c.x, b.z - c.z) < 6 && pv < 1 && c.stuck > 2.5 && (b.x - c.x) * Math.cos(c.a) + (b.z - c.z) * Math.sin(c.a) > 0) { toot(c); } if ((hyp(c.x - b.x, c.z - b.z) > 165 || c.stuck > 14) && hiddenFrom(c.x, c.z)) place(c, true); }
     for (const c of cops) { if (c.mode === "lane") { drive(c, dt, all); c.pitch = 0; if ((hyp(c.x - b.x, c.z - b.z) > 190 || c.stuck > 14) && hiddenFrom(c.x, c.z)) place(c, true); } else if (c.mode === "chase") hunt(c, dt, all); else if (c.mode === "home") home(c, dt, all); else { c.t += dt; if (c.t > (hyp(c.x - b.x, c.z - b.z) > 150 ? 6 : 60) && hiddenFrom(c.x, c.z, 70)) hide(c); } }
     const fast = [{ x: b.x, z: b.z, vx: b.vx, vz: b.vz, me: 1 }]; if (S.p && S.p.car) for (const o of [1.5, -1.5]) fast.push({ x: b.x + Math.cos(b.a) * o, z: b.z + Math.sin(b.a) * o, vx: b.vx, vz: b.vz, me: 1 }); for (const c of hot) fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v }); for (const c of cops) if (c.mode === "home") fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v });
+    if (law) fast.push(...law.fast());
     for (const p of folk) { walk(p, dt, fast); if (!p.wait && hyp(p.x - b.x, p.z - b.z) > (p.guest ? 60 : 125) && hiddenFrom(p.x, p.z)) { if (p.guest) p.off = true; else settle(p); } }
-    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); taxi.tick(dt);
+    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt);
     B.setLights(S.t);
     // road rules
     chase.rest = Math.max(0, chase.rest - dt); chase.more -= dt; const road = onRoad(b.x, b.z); quick = b.ground && pv > FAST && Math.max(Math.abs(b.x), Math.abs(b.z)) < 194 ? quick + dt : 0; if (quick > 0.6) offence("speed"); pave = b.ground && pv > 6 && onPave(b.x, b.z) ? pave + dt : 0; if (pave > 1.1) offence("pave");
@@ -250,7 +254,7 @@ export async function open(S, solid, small) {
     if (chase.stop) { chase.stop.t += dt; const k = Math.exp(-6 * dt); b.vx *= k; b.vz *= k; }
     // what can be bumped into right now
     boxes.length = 0; for (const L of [cars, cops, dyn]) for (const c of L) if (Math.abs(c.x - b.x) < 14 && Math.abs(c.z - b.z) < 14) boxes.push({ box: 1, x: c.x, z: c.z, a: -c.a, w: c.half - 0.25, l: c.w - 0.12, h: c.h, kind: "car" });
-    hud.tick(dt, b, chase, cops, taxi); show(dt);
+    hud.tick(dt, b, chase, cops, law || taxi); show(dt);
   }
   // --- drawing: only what is in view, simple shapes far away ---
   function car(c) {
@@ -261,21 +265,21 @@ export async function open(S, solid, small) {
   }
   function person(k, x, y, z, a, s, ph, up, go, q) { if (!inView(x, z, 1.6)) return; const d = hyp(x - S.cam.position.x, z - S.cam.position.z); if (d > 110) return; const P = pool[k]; if (P.n >= 40) return; D.position.set(x, height(x, z) + y, z); D.rotation.set(0, -a, 0); D.scale.setScalar(s * U); D.updateMatrix(); P.m.setMatrixAt(P.n, D.matrix); const n = P.n++ * 4; P.at[0].array.set(q.cA, n); P.at[0].array[n + 3] = ph % 1; P.at[1].array.set(q.cB, n); P.at[1].array[n + 3] = up; P.at[2].array.set(q.cD, n); P.at[2].array[n + 3] = go; P.at[3].array.set(q.cF, n); if (d < 60 && pool.dark.n < 110) { D.position.y = height(x, z) + 0.03; D.rotation.set(0, 0, 0); D.scale.set(0.9, 1, 0.9); D.updateMatrix(); pool.dark.m.setMatrixAt(pool.dark.n++, D.matrix); } }
   const percy = { cA: new Float32Array(3).fill(1), cB: new Float32Array(3), cD: new Float32Array(3), cF: new Float32Array(3) }; rgb("#141b33", percy.cB, 0); rgb("#e8b48a", percy.cD, 0); rgb("#4a2f1a", percy.cF, 0); const sleeve = new Float32Array(3); rgb("#ffffff", percy.cA, 0);
-  function show() { for (const c of cars) car(c); for (const c of cops) car(c); for (const c of dyn) car(c); for (const p of folk) person(p.k, p.x, p.y, p.z, p.a, p.s, p.ph, p.up, p.go, p); taxi.person(person); if (chase.stop) { const q = chase.stop; person("cop", q.x, 0, q.z, q.a, 1.04, q.t * 0.4, q.t < 1.4 ? 0.9 * sm(0, 0.3, q.t) * (1 - sm(1, 1.4, q.t)) : 0, 0, percy); } for (const k in pool) pool[k].done(); }
+  function show() { for (const c of cars) car(c); for (const c of cops) car(c); for (const c of dyn) car(c); for (const p of folk) person(p.k, p.x, p.y, p.z, p.a, p.s, p.ph, p.up, p.go, p); if (law) law.person(person, percy); else taxi.person(person); if (chase.stop) { const q = chase.stop; person("cop", q.x, 0, q.z, q.a, 1.04, q.t * 0.4, q.t < 1.4 ? 0.9 * sm(0, 0.3, q.t) * (1 - sm(1, 1.4, q.t)) : 0, 0, percy); } for (const k in pool) pool[k].done(); }
   const both = []; 
   look(); show();
   // the taxi you drive yourself. It has the same handles as a bike, so the riding code can treat it like one; the driver sits behind dark glass
   function cab() {
     const N = () => new T.Group(), root = N(), yaw = N(), tip = N(), spin = N(), wheelie = N(), bike = N(), body = N(), arm = N(), steer = N(), low = N(), wb = N(), wf = N(), Q = CARS.taxi; bike.scale.setScalar(U); root.add(yaw); yaw.add(tip); tip.add(spin); spin.add(wheelie); wheelie.add(bike); bike.add(body, arm, low); arm.add(wb); low.add(wf); steer.position.set(57, 76, 0); body.add(steer);
-    const one = (geo, to) => { const P = crowdOf(to, geo, cm, 1, ["aPaint"]); P.m.setMatrixAt(0, new T.Matrix4()); P.m.instanceMatrix.needsUpdate = true; P.m.count = 1; P.m.receiveShadow = true; rgb("#f2b518", P.at[0].array, 0); P.at[0].needsUpdate = true; return P.m; }; one(M.taxi, body);
+    const one = (geo, to) => { const P = crowdOf(to, geo, cm, 1, ["aPaint"]); P.m.setMatrixAt(0, new T.Matrix4()); P.m.instanceMatrix.needsUpdate = true; P.m.count = 1; P.m.receiveShadow = true; rgb("#f2b518", P.at[0].array, 0); P.at[0].needsUpdate = true; return P.m; }; const top = one(S.police ? M.police : M.taxi, body); if (S.police) top.geometry.attributes.aPaint.array.fill(0);
     const wheels = [[Q.f, 1], [Q.f, -1], [Q.b, 1], [Q.b, -1]].map(([x, s]) => { const g = N(), m = one(M.wheel, g); g.position.set(x, Q.y, s * 62); bike.add(g); return { g, m, front: x > 0 }; });
-    return { id: "cab", car: true, far: 1.55, r: 0.9, wide: 62, back: Q.b, ski: false, root, yaw, tip, spin, wheelie, bike, body, arm, steer, low, wb, wf, axis: new T.Vector3(0, 1, 0), steerWheels(a) { for (const w of wheels) { if (w.front) w.g.rotation.y = a; w.m.rotation.z = wb.rotation.z * 31.5 / Q.y; } }, setPaint() {}, setFit() {}, dress() {}, tick() {}, heat() {}, dispose() { root.removeFromParent(); } };
+    return { id: "cab", car: true, beacon: S.police ? (b, r) => { const a = top.geometry.attributes.aPaint; a.array[0] = b; a.array[1] = r; a.needsUpdate = true; } : null, far: 1.55, r: 0.9, wide: 62, back: Q.b, ski: false, root, yaw, tip, spin, wheelie, bike, body, arm, steer, low, wb, wf, axis: new T.Vector3(0, 1, 0), steerWheels(a) { for (const w of wheels) { if (w.front) w.g.rotation.y = a; w.m.rotation.z = wb.rotation.z * 31.5 / Q.y; } }, setPaint() {}, setFit() {}, dress() {}, tick() {}, heat() {}, dispose() { root.removeFromParent(); } };
   }
-  return { taxi, cab, tick, chase, cars, cops, folk, offence, C, pulled,
+  return { taxi, law, cab, tick, chase, cars, cops, folk, offence, C, pulled,
     near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); return both; },
     cam(x, z, a, el, dist) { const c = -Math.cos(a) * Math.cos(el), s = -Math.sin(a) * Math.cos(el); for (let d = 0.6; d < dist + 0.6; d += 0.3) if (wallAt(x + c * d, z + s * d)) return Math.max(1.3, d - 0.7); return dist; },
     input(IN) { if (!chase.stop) return IN; IN.x = 0; IN.auto = 1; IN.wheelie = false; IN.go = (S.b.f || 0) > 1 ? -1 : 0; return IN; },
-    end() { taxi.end(); hud.end(); } };
+    end() { taxi.end(); if (law) law.end(); hud.end(); } };
 }
 
 // ----- on the screen: speed sign, chase bar, map, and the friendly officer's card -----
