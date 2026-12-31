@@ -73,7 +73,7 @@ export function open({ S, C, folk, newPerson, walkAt, hiddenFrom, chase, crowdOf
 
   // --- one moment ---
   function tick(dt) {
-    const b = S.b, v = hyp(b.vx, b.vz), slow = v < 2.6 && b.ground; rest = Math.max(0, rest - dt);
+    const b = S.b, v = hyp(b.vx, b.vz), slow = v < 2.6 && b.ground && !b.fall; rest = Math.max(0, rest - dt);
     for (const p of wait.slice()) if (hyp(p.x - b.x, p.z - b.z) > 190 && hiddenFrom(p.x, p.z)) drop(p);
     if (!job && !rest && wait.length < 3) invite(S.t < 4);
     if (!job) {
