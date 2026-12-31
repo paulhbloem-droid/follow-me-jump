@@ -1,7 +1,7 @@
 // The water of the 3D drive (Paul, 2026-12-31: "Let's do water as well"): waves, the sea you see, the trail behind a boat, floating ramps, buoys.
 // The waves are one sum of swells, worked out the same way here (to ride on) and on the graphics chip (to look at), so a boat always sits on the water you see.
 import * as T from "./three.js";
-import { PL, height, SUN, G, track, begin, rng } from "./world.js";
+import { PL, height, SUN, G, track, begin, rng, cutAt } from "./world.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, DEEP = 2.6;
 export const sea = { t: 0 };
 // swells: height in metres, length in metres, which way
@@ -57,10 +57,10 @@ export function makeWake(scene) {
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h || w; return [c, c.getContext("2d")]; }, tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
 export function seaThings(g, solid) {
   const std = o => new T.MeshStandardMaterial(Object.assign({ roughness: 0.55, envMapIntensity: 0.8 }, o)), add = (geo, m, x, y, z, p) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; (p || g).add(q); return q; }, bob = [];
-  g.time = { value: 0 }; g.flags = []; const buoy = (x, z, c, big) => bob.push({ x, z, c, s: big ? 1.5 : 1 });
+  g.time = { value: 0 }; g.flags = []; const buoy = (x, z, c, big) => cutAt(x, z) && cutAt(x, z).d < 4 ? 0 : bob.push({ x, z, c, s: big ? 1.5 : 1 });
   // the course: red buoys on the left, green ones on the right, and gates to ride through
   const last = track.length ? track[track.length - 1].s : 0, s0 = begin();
-  if (PL.gates) { g.gates = []; for (let i = 0; i < PL.gates; i++) { const s = 40 + (last - (PL.loop ? 20 : 80)) * i / PL.gates, q = track.find(t => t.s >= s); if (!q) continue; g.gates.push({ x: q.x, z: q.z, tx: q.tx, tz: q.tz, w: PL.gate || 6 }); for (const sd of [-1, 1]) buoy(q.x - q.tz * sd * (PL.gate || 6), q.z + q.tx * sd * (PL.gate || 6), i % 2 ? 2 : 3, 1); } }
+  if (PL.gates) { g.gates = []; for (let i = 0; i < PL.gates; i++) { const s = 40 + (last - (PL.loop ? 20 : 80)) * i / PL.gates, q = track.find(t => t.s >= s); if (!q) continue; g.gates.push({ s: q.s, x: q.x, z: q.z, tx: q.tx, tz: q.tz, w: PL.gate || 6 }); for (const sd of [-1, 1]) buoy(q.x - q.tz * sd * (PL.gate || 6), q.z + q.tx * sd * (PL.gate || 6), i % 2 ? 2 : 3, 1); } }
   else { let n = 0; for (const q of track) if (q.s > n) { n += 26; if (Math.hypot(q.x - s0.x, q.z - s0.z) < 14) continue; for (const sd of [-1, 1]) buoy(q.x - q.tz * sd * PL.wide, q.z + q.tx * sd * PL.wide, sd < 0 ? 0 : 1); } }
   for (const b of bob) solid.push({ x: b.x, z: b.z, r: 0.4 * b.s, kind: "buoy" });
   { const L = []; for (const [r, y] of [[0.02, -0.55], [0.34, -0.5], [0.46, -0.2], [0.46, 0.12], [0.33, 0.34], [0.2, 0.75], [0.13, 1.12], [0.02, 1.2]]) L.push({ x: r, y }); const parts = [[lathe(L, 18), null], [new T.CylinderGeometry(0.47, 0.47, 0.13, 18), 0xf6f6f2]], cols = [0xd8281e, 0x14914a, 0xffa51f, 0xffd21f];

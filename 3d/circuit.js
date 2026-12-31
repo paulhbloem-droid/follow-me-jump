@@ -1,17 +1,18 @@
 // The race circuit of the 3D drive (Paul, 2026-12-31: "Can we add a moto GP track with relevant bikes too"): tarmac, kerbs, gravel, pits and grandstands.
 // Our own circuit, "Kingfisher Ring", with our own signs: no real race series, teams or sponsors. world.js calls the functions here for the place with race: 1.
 import * as T from "./three.js";
+import { COURSES } from "./courses.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const HW = 6;   // half the width of the tarmac, in metres
 // corners in driving order: x, z, radius. Straight lines and round bends between them
-const CORNERS = [[186, 150, 36], [178, 52, 30], [96, 72, 27], [98, -28, 30], [182, -62, 27], [168, -168, 42], [24, -172, 46], [30, -84, 26], [-46, -72, 27], [-62, -168, 38], [-182, -162, 46], [-178, -24, 58], [-72, 4, 25], [-82, 72, 24], [-184, 66, 34], [-190, 150, 36]];
+const CORNERS = COURSES.circuit.corners;
 export function path() {   // points about 5 m apart, starting halfway along the start straight
   const n = CORNERS.length, out = [[0, 150]], line = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(l / 6)); for (let i = 1; i <= k; i++) out.push([mix(a[0], b[0], i / k), mix(a[1], b[1], i / k)]); }; let at = out[0];
   for (let i = 0; i < n; i++) { const p = CORNERS[(i + n - 1) % n], c = CORNERS[i], q = CORNERS[(i + 1) % n], u = [p[0] - c[0], p[1] - c[1]], v = [q[0] - c[0], q[1] - c[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), a = Math.acos((u[0] * v[0] + u[1] * v[1]) / lu / lv), r = c[2], t = r / Math.tan(a / 2), A = [c[0] + u[0] / lu * t, c[1] + u[1] / lu * t], B = [c[0] + v[0] / lv * t, c[1] + v[1] / lv * t], h = r / Math.sin(a / 2), w = [u[0] / lu + v[0] / lv, u[1] / lu + v[1] / lv], lw = Math.hypot(...w), O = [c[0] + w[0] / lw * h, c[1] + w[1] / lw * h];
     line(at, A); let a0 = Math.atan2(A[1] - O[1], A[0] - O[0]), d = Math.atan2(B[1] - O[1], B[0] - O[0]) - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); const k = Math.max(2, Math.round(Math.abs(d) * r / 5)); for (let j = 1; j <= k; j++) out.push([O[0] + Math.cos(a0 + d * j / k) * r, O[1] + Math.sin(a0 + d * j / k) * r]); at = B; }
   line(at, out[0]); out.pop(); return out;
 }
-export function rough(x, z, fbm) { const e = Math.max(Math.abs(x), Math.abs(z)); return 4 + fbm(x / 170 + 3, z / 170 + 8, 2) * 11 * (1 - 0.85 * sm(90, 135, z)) + sm(206, 238, e) * (16 + 22 * fbm(x / 50 + 9, z / 50, 2)); }   // gentle ups and downs, flat by the pits, hills all round the edge
+export function rough(x, z, fbm) { const e = Math.max(Math.abs(x), Math.abs(z)); return 4 + fbm(x / 170 + 3, z / 170 + 8, 2) * 11 * (1 - 0.85 * sm(90, 135, z)) + sm(326, 358, e) * (16 + 22 * fbm(x / 50 + 9, z / 50, 2)); }   // gentle ups and downs, flat by the pits, hills all round the edge
 
 // which side of the track is the outside of a bend, and how strongly (-1..1), a little before and after it too. Worked out once
 export function bends(track) {
