@@ -4,8 +4,8 @@
 import * as T from "./three.js";
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), PI = Math.PI;
 const K = 1.2;   // riders are drawn a little bigger than the bike's own units
-export const HEROES = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"];
-const HEAD = { floyd: 1.12, nia: 1.14, niablack: 1.14, kenji: 1.12, juniper: 1.14, rover: 1.22, kit: 1.22, fireman: 1.12, officer: 1.1, sprocket: 1.16, owlivia: 1.2 };
+export const HEROES = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "azure", "ptero", "spino", "raptor", "galli"];
+const HEAD = { floyd: 1.12, nia: 1.14, niablack: 1.14, kenji: 1.12, juniper: 1.14, rover: 1.22, kit: 1.22, fireman: 1.12, officer: 1.1, sprocket: 1.16, owlivia: 1.2, azure: 1.12 };
 // dinos: size, hips on the seat, how far the body, neck and head tip up, length of thigh, shin and ankle, hip and shoulder joints, base of the neck, neck length, tail (length, curve)
 const DINO = {
   dino: { k: 0.78, hip: [-17, 101], pitch: 0.42, head: -0.42, leg: [26, 22, 14], at: [2, 0, 9.5], arm: [34, 4, 11], skull: [54, 38], tail: [112, 17, 6, 0.16] },

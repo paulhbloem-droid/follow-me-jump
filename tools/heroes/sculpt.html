@@ -336,14 +336,32 @@ vec2 pawHand(vec3 p,float g){
  for(int i=0;i<4;i++){ float x=1.95-float(i)*1.22; vec3 a=vec3(x,-21.4+.12*float(i*i),.5),m=vec3(x+.35,-23.9+.22*float(i*i),1.1),e=vec3(x+.2,-25.3+.35*float(i*i),-.2); h=smin(h,min(cone(p,a,m,.78+g*.5,.7+g*.5),cone(p,m,e,.7+g*.5,.55+g*.5)),.28); }
  h=smin(h,min(cone(p,vec3(1.6,-18.2,1.),vec3(3.5,-20.6,1.4),.95+g*.5,.8+g*.5),cone(p,vec3(3.5,-20.6,1.4),vec3(3.7,-22.9,1.3),.8+g*.5,.6+g*.5)),.5);
  return vec2(h,14.); }
-// a bare, relaxed hand: palm towards +z, thumb towards +x (the front of the body), fingers curling in more towards the little finger
+#ifdef GRIP
+#define CURL .34
+#define CURLS .8
+#else
+#define CURL .16
+#define CURLS 0.
+#endif
+// a relaxed hand (GRIP: closed round a handlebar, for the 3D riders): palm towards +z, thumb towards +x (the front of the body), fingers curling in more towards the little finger
 float bareHand(vec3 p){
  float h=cone(p*vec3(1,1,1.2),vec3(0,-13.5,0),vec3(.05,-17.,0),1.95,2.1); h=smin(h,bx(p-vec3(.05,-19.,0),vec3(2.45,2.7,1.15),1.05),1.3);
  h=smin(h,ell(p-vec3(1.5,-18.2,.8),vec3(1.2,2.2,1.05)),.8);
- for(int i=0;i<4;i++){ float k=float(i),L=i==0?5.1:i==1?5.7:i==2?5.3:4.1,x=1.86-k*1.22,c=.16+.09*k; vec3 a=vec3(x,-20.9-(i==1?.35:i==2?.2:i==3?-.4:0.),-.1),u=vec3(.05-.02*k,-cos(c),sin(c)),b=a+u*L*.47; c+=.42+.05*k; u=vec3(-.03,-cos(c),sin(c)); vec3 m=b+u*L*.31; c+=.32; u=vec3(-.05,-cos(c),sin(c)); vec3 e=m+u*L*.2;
+ for(int i=0;i<4;i++){ float k=float(i),L=i==0?5.1:i==1?5.7:i==2?5.3:4.1,x=1.86-k*1.22,c=CURL+.09*k*(1.-CURLS); vec3 a=vec3(x,-20.9-(i==1?.35:i==2?.2:i==3?-.4:0.),-.1),u=vec3(.05-.02*k,-cos(c),sin(c)),b=a+u*L*.47; c+=.42+CURLS+.05*k; u=vec3(-.03,-cos(c),sin(c)); vec3 m=b+u*L*.31; c+=.32+CURLS*.9; u=vec3(-.05,-cos(c),sin(c)); vec3 e=m+u*L*.2;
   float g=min(cone(p,a,b,.80,.70),min(cone(p,b,m,.71,.62),cone(p,m,e,.62,.52))); g=smin(g,length(p-b-vec3(0,0,-.03))-.70,.35); g=smin(g,cone(p,a+vec3(0,1.6,-.1),a+vec3(0,-.2,-.16),.6,.74),.6); h=smin(h,g,.3); }
  float t=min(cone(p,vec3(1.7,-17.3,.7),vec3(3.05,-19.7,1.1),1.05,.86),min(cone(p,vec3(3.05,-19.7,1.1),vec3(3.45,-21.6,1.25),.84,.76),cone(p,vec3(3.45,-21.6,1.25),vec3(3.4,-22.9,1.2),.76,.6)));
  return smin(h,t,.55); }
+// the hand turned the right way: on the near arm the palm faces the body, so we see its back; on the far arm we see the palm
+vec2 sideHand(vec3 p,float g){
+#ifndef FARSIDE
+ p.z=-p.z;
+#endif
+#if HERO==6 && !defined(GRIP)
+ return pawHand(p,g);
+#else
+ return vec2(bareHand(p)-g*.45,14.);
+#endif
+}
 vec2 map(vec3 p){
 #if PART<4
  p.xz=rot(yaw)*p.xz;
@@ -387,7 +405,7 @@ vec2 map(vec3 p){
 #elif PART==5
  // forearm, bracer or cuff, and a gloved hand
 #if HERO==6
- vec2 r=vec2(cone(p,vec3(0,1,0),vec3(0,-4,0),2.6,2.6)+.15*sin(p.y*4.),9.); r=U(r,bx(p-vec3(0,-9.4,0),vec3(4.2,6.2,4.1),2.6),13.); r=U(r,bx(p-vec3(0,-12.6,0),vec3(4.5,1.1,4.4),.9),8.); vec2 h=pawHand(p,.3); h.x=max(h.x,-(abs(mod(p.y+.6,1.9)-.95)-.07)); return U(r,h.x,6.);
+ vec2 r=vec2(cone(p,vec3(0,1,0),vec3(0,-4,0),2.6,2.6)+.15*sin(p.y*4.),9.); r=U(r,bx(p-vec3(0,-9.4,0),vec3(4.2,6.2,4.1),2.6),13.); r=U(r,bx(p-vec3(0,-12.6,0),vec3(4.5,1.1,4.4),.9),8.); vec2 h=sideHand(p,.3); h.x=max(h.x,-(abs(mod(p.y+.6,1.9)-.95)-.07)); return U(r,h.x,6.);
 #else
  float d=cone(p,vec3(0,0,0),vec3(0,-6,0),3.35+.4*ml,3.3+.3*ml); 
  #if HERO==9
@@ -401,13 +419,13 @@ vec2 map(vec3 p){
  #endif
  d-=.3*sin(p.y*1.6+p.x)*ns(p*.3)*(ANIMAL?.5:1.); vec2 r=vec2(max(d,-p.y-6.),2.);
  #if HERO==5
- float sl=cone(p,vec3(0,1,0),vec3(0,-13.5,0),5.,4.7); sl-=.25*sin(p.y*1.3+p.x)*ns(p*.3); r=U(r,max(sl,-p.y-14.),2.); r=U(r,max(sl-.3,abs(p.y+11.)-1.6)-.1,16.); vec2 h=pawHand(p,.5); return U(r,h.x,14.);
+ float sl=cone(p,vec3(0,1,0),vec3(0,-13.5,0),5.,4.7); sl-=.25*sin(p.y*1.3+p.x)*ns(p*.3); r=U(r,max(sl,-p.y-14.),2.); r=U(r,max(sl-.3,abs(p.y+11.)-1.6)-.1,16.); vec2 h=sideHand(p,.5); return U(r,h.x,14.);
  #elif HERO>2
- float sl=cone(p,vec3(0,-2,0),vec3(0,-15,0),3.5+.3*ml,2.7+.3*ml); r=U(r,max(sl,-p.y-12.),2.); float gl=cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.3+.2*ml,2.7+.2*ml); gl=max(gl,p.y+10.8); r=U(r,gl,14.); r=U(r,max(cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.7+.2*ml,3.),abs(p.y+11.1)-.75)-.1,HERO==4?7.:HERO==8?14.:5.); vec2 h=pawHand(p,.35); return U(r,h.x,14.);
+ float sl=cone(p,vec3(0,-2,0),vec3(0,-15,0),3.5+.3*ml,2.7+.3*ml); r=U(r,max(sl,-p.y-12.),2.); float gl=cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.3+.2*ml,2.7+.2*ml); gl=max(gl,p.y+10.8); r=U(r,gl,14.); r=U(r,max(cone(p,vec3(0,-10.6,0),vec3(0,-16.5,0),4.7+.2*ml,3.),abs(p.y+11.1)-.75)-.1,HERO==4?7.:HERO==8?14.:5.); vec2 h=sideHand(p,.35); return U(r,h.x,14.);
  #else
  float b=cone(p,vec3(0,-4.6,0),vec3(0,-15.4,0),3.7+.3*ml,2.7+.3*ml); b=max(b,abs(p.y+10.)-5.6); r=U(r,b,HERO==0?5.:3.);
  for(int i=0;i<3;i++){ float y=-5.2-float(i)*4.6; r=U(r,max(cone(p,vec3(0,-4.6,0),vec3(0,-15.4,0),4.1+.3*ml,3.1+.3*ml),abs(p.y-y)-.5),HERO==0?9.:HERO==1?6.:5.); }
- vec2 h=pawHand(p,.25); return U(r,h.x,14.);
+ vec2 h=sideHand(p,.25); return U(r,h.x,14.);
  #endif
 #endif
 #elif PART==6
@@ -827,7 +845,7 @@ function partsOf(id) {
     { n: "thigh", P: 6, box: [-9, -8, 9, 36], r: 6 }, { n: "shin", P: 7, box: [-8, -6, 8, 31], r: 6 }, { n: "foot", P: 8, box: [-7, -5, 14, 6], r: 6.5 }];
   if (id !== "floyd" && id !== "kenji" && id !== "juniper") L.push({ n: "headOpen", P: 0, box: hb, r: 8.5, yaw: hy, open: 1 });   // the masked ninjas' mouths don't show
   if (id === "azure") for (const p of L) if (p.n === "shin") p.box = [-10, -8, 10, 31];   // wide trouser legs
-  if (id === "azure") L.push({ n: "farmFar", P: 5, box: [-6, -6, 7, 28], r: 7, far: 1 });   // bare hands: the far one shows its palm
+  L.push({ n: "farmFar", P: 5, box: [-6, -6, 7, 28], r: 7, far: 1 });   // the far hand shows its palm
   if (!EXTRA[id]) return L;
   if (EXTRA[id].item) L.push({ n: "item", P: 9, box: EXTRA[id].item, r: 6 });
   if (EXTRA[id].bend) L.push({ n: "bend", P: 10, box: EXTRA[id].bend, r: 6 });
