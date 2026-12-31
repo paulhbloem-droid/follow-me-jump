@@ -42,7 +42,7 @@ export function makeFall(S, e) {
     },
     // from one ride to another (found.js): the rider, who was at w, runs to the ride that stands ready and climbs on
     change(b, w, a) {
-      R = S.R; F = b.fall = { st: "run", u: 0, t: 0, k: 0, small: true, x: w.x, y: w.y, z: w.z, a, th: 0, ro: 0, back: false, ph: 0, top: w.y, side: 1, keep: true, nx: Math.cos(b.a), nz: Math.sin(b.a), a0: [0, 0], x0: w.x, y0: w.y, z0: w.z }; R.st.hip = [-20, 97, 0]; e.scene.add(rag); rag.add(R.g); R.g.position.copy(piv).negate();
+      R = S.R; F = b.fall = { st: "run", u: 0, t: 0, k: 0, small: true, x: w.x, y: w.y, z: w.z, a, th: 0, ro: 0, back: false, ph: 0, top: w.y, side: 1, keep: true, far: 1, nx: Math.cos(b.a), nz: Math.sin(b.a), a0: [0, 0], x0: w.x, y0: w.y, z0: w.z }; if (R.st) R.st.hip = [-20, 97, 0]; e.scene.add(rag); rag.add(R.g); R.g.position.copy(piv).negate();
     },
     // moves the rider; the bike is moved by the ride itself. True when they are back on
     step(b, dt) {
@@ -53,7 +53,7 @@ export function makeFall(S, e) {
         if (F.hit && !wet) { const q = Math.exp(-(F.n ? 3 : 4.5) * dt); F.vx *= q; F.vz *= q; if (F.t > F.T) { F.vx *= Math.exp(-6 * dt); F.vz *= Math.exp(-6 * dt); if (Math.hypot(F.vx, F.vz) < 0.4 || F.t > F.T + 0.6) { F.vx = F.vz = 0; go("down"); } } }
         const u = clamp(F.t / F.T, 0, 1), k = 1 - Math.pow(1 - u, 1.6); F.th = mix(F.f0[0], F.goal, k); F.ro = mix(F.f0[1], F.rgoal, smooth(u)); if (F.t > 6) go("down"); return false;
       }
-      const sea = wet && st !== "mount", hold = h => { F.y += (gy + h - F.y) * ease(12, dt); };
+      const sea = wet && st !== "mount", hold = h => { F.y += (gy + h - F.y) * ease(12, dt); if (F.y < gy + h - 0.45) F.y = gy + h - 0.45; };
       if (st === "float") { F.th = mix(F.a0[0], Math.round(F.a0[0] / (2 * PI)) * 2 * PI, smooth(clamp(F.u / 0.5, 0, 1))); F.ro *= Math.exp(-6 * dt); F.y += (gy + HIGH.tread + 0.05 * Math.sin(F.t * 4) - F.y) * ease(5, dt); if (F.u > 0.7 + 0.7 * F.k) { F.th = 0; if (F.k > 0.3) S.say("I'm okay! 👍", 1300); go("run"); } return false; }
       if (st === "down") { const u = F.small ? 1 : smooth(clamp((F.u - 0.12) / 0.4, 0, 1)); if (!F.small) { F.th = mix(F.a0[0], flat(), u); F.ro = mix(F.a0[1], 0, u); } hold(mix(HIGH.lie, HIGH.sit, u)); if (F.u > (F.small ? 0.5 : 0.7 + 0.4 * F.k)) go("rise"); return false; }
       if (st === "rise") { const u = smooth(clamp(F.u / 0.4, 0, 1)), full = flat(); F.th = mix(F.a0[0], full, u); F.ro = mix(F.a0[1], 0, u); F.y = gy + mix(F.y0 - gy, stand, u); if (u >= 1) { F.th = 0; if (F.k > 0.3) S.say("I'm okay! 👍", 1300); go(F.k > 0.3 ? "wave" : "run"); } return false; }
@@ -61,7 +61,7 @@ export function makeFall(S, e) {
       if (st === "run") {   // back to the nearer side of the ride
         const wide = S.p.wide ? 1 : S.sea ? 0.95 : 0.62, c = Math.cos(b.a), s = Math.sin(b.a), d1 = -(F.x - b.x) * s + (F.z - b.z) * c, sd = F.sd || (F.sd = d1 >= 0 ? 1 : -1), bx = b.x - s * sd * wide - c * 0.2, bz = b.z + c * sd * wide - s * 0.2, dx = bx - F.x, dz = bz - F.z, d = Math.hypot(dx, dz), v = Math.min(Math.max(sea ? 4.6 : 6.8, (F.d0 = F.d0 || d) / 1.9), Math.max(1.8, d * 2.6)) * (F.u > 3 ? 1.8 : 1), m = Math.min(d, v * dt);
         F.near = d < 1.3; if (d > 0.02) { F.x += dx / d * m; F.z += dz / d * m; if (d > 0.4) F.a += turn(Math.atan2(dz, dx) - F.a) * ease(10, dt); } if (d > 1) out(); F.ph += v * dt * (sea ? 2.4 : 2.9); F.vis = clamp(d * 2, 0, 1); hold(sea ? HIGH.swim : HIGH.run); F.th += ((sea && d > 0.5 ? B ? 0 : -1.2 : 0) - F.th) * ease(6, dt);
-        if ((d < 0.25 && Math.abs(b.lean) < 0.3) || F.u > 6) { go("mount"); } return false;
+        if ((d < 0.25 && (Math.abs(b.lean) < 0.3 || F.u > 3)) || F.u > 6) { go("mount"); } return false;
       }
       return F.u > 0.5;
     },
