@@ -1,5 +1,5 @@
 import rasterio,numpy as np,os
-from data import CX,CY
+from data import CX,CY,HS
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 os.environ['GDAL_DISABLE_READDIR_ON_OPEN']='EMPTY_DIR'
@@ -26,5 +26,5 @@ def mosaic(h,res):
             if e>a and g>c: im[py+c:py+g,px+a:px+e]=d[c:g,a:e]
     print(h,len(T),'miss',miss); return im
 import sys
-if sys.argv[1]=='near': np.save('p25.npy',mosaic(800,0.25))
-else: np.save('pfar.npy',mosaic(3200,10))
+if sys.argv[1]=='near': np.save('p50.npy',mosaic(HS,0.5))
+else: np.save('pfar.npy',mosaic(6400,10))
