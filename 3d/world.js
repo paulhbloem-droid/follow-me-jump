@@ -44,7 +44,7 @@ export const PLACES = {
   // on the water. swell: height, length and direction of the waves; islands: x, z, size, height; floats: floating ramps x, z, which way, half width, length, height
   bay: { star: ["super", "flip", "whip", "indy"], loop: true, wide: 9, trees: 370, rocks: 80, ramps: [], jumps: [],
     sea: { swell: [[0.16, 23, 0.5], [0.1, 14, 1.3], [0.06, 8.5, -0.4], [0.05, 6, 2.1]] }, ...long("bay") },
-  lake: { star: ["donut", "method", "spin"], norace: 1, wide: 9, trees: 330, rocks: 70, ramps: [], jumps: [], start: [0, 60, -0.6], light: [-150, 60], jetty: [-22, 92, -1.57, 20],
+  lake: { star: ["donut", "method", "spin"], norace: 1, fresh: 1, wide: 9, trees: 330, rocks: 70, ramps: [], jumps: [], start: [0, 60, -0.6], light: [-150, 60], jetty: [-22, 92, -1.57, 20],
     sea: { swell: [[0.06, 15, 0.7], [0.04, 8, 1.8], [0.03, 5, -0.5]] }, islands: [[-30, 128, 54, 9], [70, -30, 30, 9], [-70, -40, 34, 11], [150, 90, 44, 14], [-150, 60, 30, 8], [10, -150, 48, 13], [160, -120, 40, 12], [-170, -150, 46, 14]], shoals: [[36, 34], [-24, 6], [20, -76], [110, 20], [-110, 6], [92, -96], [-96, -104], [-70, 70]] },
   river: { craft: ["ski", "stand", "jetboat"], star: ["donut", "spin", "barrel", "whip"], loop: false, wide: 10, river: 10, flow: 1.6, finish: 1, gates: 34, gate: 5.6, trees: 1180, rocks: 290, ramps: [], jumps: [],
     sea: { swell: [[0.07, 7, 0.4], [0.05, 4.2, 1.9], [0.03, 2.9, -0.8]] }, islands: [], ...long("river") },
