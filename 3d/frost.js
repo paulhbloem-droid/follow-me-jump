@@ -1,6 +1,7 @@
 // The frozen lake of the 3D drive: clear ice to slide on, snow banks and kickers to jump, islands, fishing huts and a frozen waterfall.
 // world.js calls the functions here for the place with ice: 1.
 import * as T from "./three.js";
+import { LINES, bank, props } from "./skates.js";   // the rink and the curling sheet
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const ICE = 1;   // how high the ice lies
 const SHORE = a => 176 + 26 * Math.sin(2 * a + 0.6) + 17 * Math.sin(3 * a + 2) + 8 * Math.sin(5 * a), FALL = [24, -1];   // the shore; where the waterfall is
@@ -15,7 +16,7 @@ export function rough(x, z, fbm, noise) {
   const w = Math.abs(x - FALL[0]) + noise(x / 7, z / 7) * 3; if (z < 0 && w < 62 && s > 0) h = Math.max(h, ICE + (25 + 5 * noise(x / 13, z / 13)) * sm(6.5, 10, s + noise(x / 4, z / 6) * 1.4) * (1 - sm(34, 62, w)));
   if (s < 4) { for (const [X, Z, R, H] of ISLES) { const d = Math.hypot(x - X, z - Z) + noise(x / 8 + X, z / 8) * 4; if (d < R) h = Math.max(h, ICE + H * sm(R, R * 0.35, d) * (1 + 0.35 * noise(x / 5, z / 5))); }
     for (const [X, Z, a, L, W, H] of BANKS) { const dx = x - X, dz = z - Z, u = dx * Math.cos(a) + dz * Math.sin(a), v = dz * Math.cos(a) - dx * Math.sin(a) + 3 * Math.sin(u / 11); if (Math.abs(u) < L && Math.abs(v) < W * 2.6) h = Math.max(h, ICE + H * Math.exp(-((v / W) ** 2)) * (1 - sm(L * 0.5, L, Math.abs(u))) - 0.03); } }
-  return h;
+  return h + bank(x, z);
 }
 export const iceAt = (y, e) => 1 - sm(ICE + 0.05, ICE + 0.2, y + e * 0.05);
 // the ice as a picture: red the cracks, green how milky it is, blue small bubbles
@@ -30,7 +31,8 @@ export function tile(canvas, rng) {
 // clear dark ice with cracks at two depths, bubbles, wind-blown snow, and the sky shining in it at a low angle
 export const GROUND = `{ float ic=smoothstep(.25,.75,sp.b); vec3 V=normalize(cameraPosition-vP); vec2 par=V.xz/max(V.y,.12); vec3 a0=texture2D(dT,q*.052).rgb, a1=texture2D(dT,(q-min(length(par),2.5)*normalize(par+1e-4)*.22)*.037+.41).rgb, a2=texture2D(dT,q.yx*.0091+.2).rgb;
  float mk=smoothstep(.04,.30,a2.g+.6*a1.g-.02); vec3 ice=mix(vec3(.018,.085,.115),vec3(.10,.27,.32),mk); ice+=vec3(.16,.32,.36)*a1.r*.8; ice+=vec3(.50,.62,.66)*a0.r*.6; ice+=vec3(.20,.30,.32)*texture2D(dT,q*.21).b*.5*(1.-smoothstep(8.,30.,length(vViewPosition)));
- float sn=smoothstep(.10,.20,a2.g*.55+a0.g*.35+.05*sin(q.x*.21+q.y*.11)-.035); sn*=.86; float fr=pow(1.-clamp(V.y,0.,1.),4.); ice=mix(ice,vec3(.50,.64,.82),fr*.82); ice=mix(ice,gr*.98,sn);
+ float sn=smoothstep(.10,.20,a2.g*.55+a0.g*.35+.05*sin(q.x*.21+q.y*.11)-.035); sn*=.86; ${LINES}
+ float fr=pow(1.-clamp(V.y,0.,1.),4.); ice=mix(ice,vec3(.50,.64,.82),fr*.82); ice=mix(ice,gr*.98,sn);
  float rs=smoothstep(.42,.6,slope); if(rs>0.){ float u=dot(texture2D(gT,vec2(q.x*.11+q.y*.05,vP.y*.21)).rgb,vec3(.333)), v=dot(texture2D(gT,vec2(q.x*.031,vP.y*.075+.3)).rgb,vec3(.333)), w=.5+.5*sin(vP.y*1.3+q.x*.05+14.*v+5.*u), m=dot(texture2D(gT,vec2(q.x*.017+.2,vP.y*.045)).rgb,vec3(.333)); gr=mix(gr,vec3(.19,.20,.23)*(.2+2.*u)*(.3+2.6*v)*(.7+.5*w)+vec3(.62,.68,.76)*smoothstep(.60,.78,w*.35+u*.7+m*1.1-.22)*.7,rs*(1.-ic)); }
  di=ice; iceK=ic*(1.-sn*.9); k=max(k*(1.-ic),ic); wetK=0.; }`;
 export function things(g, W, solid, put) {
@@ -41,6 +43,7 @@ export function things(g, W, solid, put) {
       const [gx, gz] = [x, z]; walls.push({ x: gx, y: y + h + 0.24 * k, z: gz, a, rz: 0, sx: w * 0.55, sy: 0.5 * k, sz: l * 0.98, c: cols[i % 5] }); let p = at(w * 0.28, -l * 0.25); pipes.push({ x: p[0], y: y + h + 1 * k, z: p[1], sx: 0.09, sy: 1.1, sz: 0.09 }); p = at(-w * 0.12, l / 2 + 0.03); doors.push({ x: p[0], y: y + 0.92 * k, z: p[1], a, sx: 0.8 * k, sy: 1.6 * k, sz: 0.05 }); for (const q of [-1, 1]) { p = at(q * (w / 2 + 0.02), 0.2); panes.push({ x: p[0], y: y + 1.25 * k, z: p[1], a, sx: 0.04, sy: 0.55 * k, sz: 0.75 * k }); } solid.push({ x, z, r: Math.hypot(w, l) / 2 * 0.86, kind: "barn" }); shade(x, z, 1.9 * k, 0.45); };
   [[34, 74, 0.4], [41, 80, 1.5], [30, 84, 2.6], [-60, 62, 0.9], [-66, 69, -0.5], [92, 14, 0.2], [58, -40, 1.1], [-88, -86, 0.6]].forEach(([x, z, a], i) => hut(x, z, a, i, 1)); { const a = 0.42; hut(-52, 170, a, 0, 2.3); }   // the last one is the boathouse
   const wm = put(box, std({ map: wood }), walls, true); walls.forEach((q, i) => wm.setColorAt(i, new T.Color(q.c))); put(box, dark, roofs, true); put(box, snow, caps, true); put(new T.CylinderGeometry(1, 1, 1, 10), dark, pipes, true); put(box, std({ map: wood, color: 0x6b4a30 }), doors); put(box, std({ color: 0xffd894, emissive: 0xffb84a, emissiveIntensity: 0.55, roughness: 0.3 }), panes);
+  props(g, W, solid);
   // a jetty that waits for summer
   { const pl = [], po = [], X = -36, Z = 168, a = -1.36, c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 26; i++) { const u = i * 0.62; pl.push({ x: X + c * u, y: ICE + 0.82, z: Z + s * u, a: -a, sx: 0.56, sy: 0.08, sz: 2.2 }); if (i % 5 === 0) for (const q of [-1, 1]) po.push({ x: X + c * u - s * q, y: ICE + 0.5, z: Z + s * u + c * q, sx: 0.12, sy: 1.7, sz: 0.12 }); if (i % 3 === 0) solid.push({ x: X + c * u, z: Z + s * u, r: 1.15, kind: "fence" }); } put(box, std({ map: wood, color: 0xa58a6c }), pl, true); put(new T.CylinderGeometry(1, 1, 1, 9), std({ map: wood, color: 0x70563c }), po, true); put(box, snow, pl.filter((_, i) => i % 7 > 1).map(q => ({ ...q, y: q.y + 0.07, sz: 1.2 + R() * 0.8, sx: 0.64 }))); }
   // ridges where the ice has broken and pushed up into blue slabs
