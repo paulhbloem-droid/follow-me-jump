@@ -9,7 +9,7 @@ import { TURBO, power } from "./mods.js";
 import { HEROES, makeRider, poseRider, neckOf } from "./riders.js";
 const { G, height, surface, SUN, HALF } = W, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), V = (x, y, z) => new T.Vector3(x, y, z), U = 1 / 80;   // 80 of the game's units are one metre
 // top speeds in metres a second. The Volt does 120 km/h on the track (Paul, 2026-12-31), and every ride that costs coins is at least as fast on its own ground
-const TOP = { track: 33.1, grass: 25, mud: 15, water: 6 }, FOUR = { track: 34, grass: 28, mud: 23, water: 13 }, SNOW = { wheels: { track: 22, grass: 14 }, ski: { track: 34, grass: 27 }, board: { track: 25, grass: 20 } }, SKI = { track: 17, grass: 17, mud: 11, water: 5 },   // on snow, wheels dig in
+const TOP = { track: 33.4, grass: 33.4, mud: 17, water: 6 }, FOUR = { track: 34, grass: 34, mud: 24, water: 13 }, SNOW = { wheels: { track: 33.4, grass: 33.4 }, ski: { track: 35, grass: 35 }, board: { track: 25, grass: 20 } }, SKI = { track: 17, grass: 17, mud: 11, water: 5 },   // on snow, wheels dig in
   GRAV = 12.5;
 let S = null;   // everything about the ride that is open now
 
@@ -56,20 +56,21 @@ function step(dt, IN) {
   // the turbo needs a moment of full power to wake up; letting go lets the air out
   if (pw.turbo) { const on = b.ground && go > 0.7 && !b.donut; b.spool = on ? (b.spool || 0) + dt : Math.max(0, (b.spool || 0) - dt * 3); b.boost = clamp((b.boost || 0) + (b.spool > 0.7 ? dt * 1.6 : -dt * 3.5), 0, 1); if (b.boost > 0.6 && !b.full) { b.full = true; } if (b.full && b.boost < 0.55) { b.full = false; b.pop = 1; S.snd.puff(); } } b.pop = Math.max(0, (b.pop || 0) - dt * 4);
   if (b.ground) {
-    const want = go > 0 ? go : 0; if (want) f += want * (board ? 8 : 12.5) * pw.pull * (1 + (TURBO.pull - 1) * (b.boost || 0)) * Math.max(0, 1 - Math.pow(Math.max(0, f) / (top * (board ? 1 : 1.04) * (0.35 + 0.65 * want)), board ? 1 : 1.6)) * dt + (f > top ? -(f - top) * 1.4 * dt : 0); else f -= f * (board ? 0.07 : 0.35) * dt; if (f > top) f -= (f - top) * 1.2 * dt;
+    const want = go > 0 ? go : 0; if (want) { const f0 = f; f += want * (board ? 8 : 18) * pw.pull * (1 + (TURBO.pull - 1) * (b.boost || 0)) * Math.max(0, 1 - Math.pow(Math.max(0, f) / (top * (board ? 1 : 1.13) * (0.35 + 0.65 * want)), board ? 1 : 3)) * dt + (f > top ? -(f - top) * 1.4 * dt : 0); if (!board && f0 <= top) f = Math.min(f, top); } else f -= f * (board ? 0.07 : 0.35) * dt; if (f > top) f -= (f - top) * 1.2 * dt;
     if (go < -0.15) { if (f > 0.4) f -= 17 * -go * dt; else f = Math.max(f - 7 * dt, -3.4 * -go); }
     f -= GRAV * (board ? 0.85 : 0.62) * (slope > 0 && go > 0 && !board ? pw.hill : 1) * slope / Math.sqrt(1 + slope * slope) * dt * (Math.abs(f) < 0.5 && !go && Math.abs(slope) < 0.25 ? 0 : 1); if (!go && Math.abs(f) < 0.25 && Math.abs(slope) < 0.25) f *= Math.exp(-6 * dt);
     l *= Math.exp(-(b.surf === "mud" ? 2.6 : b.surf === "grass" ? 5.5 : 4.2) * (IN.drift ? 0.45 : 1) * dt);
   }
-  if (b.ground && !board && Math.abs(f) > 18) f -= Math.sign(f) * (Math.abs(f) - 18) * Math.abs(IN.x) * 3 * dt;   // a hard turn takes off speed, so fast bikes still get round the bends
-  const v = Math.abs(f), rate = v < 0.3 ? 0 : Math.min(v / 2.4, (15.5 + Math.max(0, v - 20) * 0.9) / Math.max(5, v)) * Math.sign(f); const yv = IN.x * (b.ground ? rate : 1.1 * Math.sign(f || 1)); b.yawV += (yv - b.yawV) * ease(b.ground ? 9 : 2.5, dt); b.a += b.yawV * dt;
+  if (b.ground && !board && Math.abs(f) > 25) f -= Math.sign(f) * (Math.abs(f) - 25) * IN.x * IN.x * 1.4 * dt;   // a hard turn takes off speed, so fast bikes still get round the bends
+  const v = Math.abs(f), rate = v < 0.3 ? 0 : Math.min(v / 2.4, (15.5 + Math.max(0, v - 14) * 1.7) / Math.max(5, v)) * Math.sign(f); const yv = IN.x * (b.ground ? rate : 1.1 * Math.sign(f || 1)); b.yawV += (yv - b.yawV) * ease(b.ground ? 9 : 2.5, dt); b.a += b.yawV * dt;
   const c2 = Math.cos(b.a), s2 = Math.sin(b.a); if (b.ground) { b.vx = c2 * f - s2 * l; b.vz = s2 * f + c2 * l; } b.f = f; b.l = l;
   // the edge of the world: the hills turn you round gently
   const ex = Math.max(Math.abs(b.x), Math.abs(b.z)); if (ex > HALF - 26) { const k = (ex - HALF + 26) / 14, d = Math.hypot(b.x, b.z); b.vx -= b.x / d * k * 22 * dt; b.vz -= b.z / d * k * 22 * dt; if (S.t - b.turnBack > 6) { b.turnBack = S.t; S.say("That's the edge of the map. Turn round!", 2200); } if (ex > HALF - 8) { const q = (HALF - 8) / ex; b.x *= q; b.z *= q; } }
   b.x += b.vx * dt; b.z += b.vz * dt; const g2 = height(b.x, b.z), hN = (height(b.x + c2 * e, b.z + s2 * e) + height(b.x - c2 * e, b.z - s2 * e)) / 2, floor = Math.max(g2, hN), r = (floor - (b.floor == null ? floor : b.floor)) / dt; b.floor = floor;
   b.vy -= GRAV * dt; b.y += b.vy * dt;
+  const calm = !board && W.PL.path && !/umps/.test(W.PL.name);   // at full speed a small jump should not throw you over the next bend; the places made for big jumps still do
   if (b.y <= floor || (wasG && b.vy - r < 1.0 && b.y - floor < 0.14)) {
-    const imp = r - b.vy; if (!wasG && b.air > 0.16) land(imp); b.y = floor; if (b.vy < r || wasG) b.vy = clamp(r, -14, 13); if (wasG) b.susV -= clamp(imp - GRAV * dt, -3, 6) * 0.55; b.ground = true; b.air = 0;
+    const imp = r - b.vy; if (!wasG && b.air > 0.16) land(imp); b.y = floor; if (b.vy < r || wasG) b.vy = clamp(!calm || r < 7 ? r : 7 + (r - 7) * 0.35, -14, 13); if (wasG) b.susV -= clamp(imp - GRAV * dt, -3, 6) * 0.55; b.ground = true; b.air = 0;
   } else { if (wasG) { b.off = { v, t: S.t, x: b.x, z: b.z }; if (W.PL.pipe && Math.abs(b.x) > 10 && Math.abs(b.x) < 18 && b.x * b.vx > 0) { b.vy = Math.min(9.6, b.vy * 0.8); if (b.vy > 2.5) b.vx = -Math.sign(b.x) * Math.max(0.4, (Math.abs(b.x) - 12.3) * GRAV / 2 / b.vy); } } b.ground = false; b.air += dt; }
   if (W.PL.oval) { const [A, B] = W.PL.oval, k = Math.hypot(b.x / (A - 0.6), b.z / (B - 0.6)); if (k > 1) { const nx = -b.x / (A * A), nz = -b.z / (B * B), l = Math.hypot(nx, nz); b.x /= k; b.z /= k; hit(b, nx / l, nz / l, 1, "fence"); } }
   if (W.PL.pipe && !b.ground && Math.abs(b.x) > 9 && Math.abs(b.x) < 24 && b.off && b.air > 0.1) { const to = Math.atan2(b.vz, b.vx); b.a += Math.atan2(Math.sin(to - b.a), Math.cos(to - b.a)) * ease(3.2, dt); }   // the half pipe brings you back in
