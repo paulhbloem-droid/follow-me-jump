@@ -1379,10 +1379,11 @@ const nextHero = h => HERO_ORDER[(HERO_ORDER.indexOf(h) + 1) % HERO_ORDER.length
 // Floyd, Nia, Nia Black Edition and Red Dino need a PIN (Paul, 2026-12-09 and 2026-12-31), all the same one. Only a salted hash of it is kept here.
 // It is asked once for each hero on each device, then remembered. Kenji is the starting hero while they are locked.
 const FLOYD_PIN_LEN = 4, FLOYD_PIN_HASH = "1rik9vt", PIN_HEROES = ["floyd", "nia", "niablack", "dino"], OPEN_HERO = "kenji";
+const PIN_HASH_OF = { dino: "1qffqw9" }, heroPinHash = h => PIN_HASH_OF[h] || FLOYD_PIN_HASH;   // Red Dino has his own PIN (Paul, 2026-12-31); phones that unlocked him with the old one ask once more
 const pinHash = pin => { let h = 2166136261; for (const c of "fmj-floyd:" + pin) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const pinKey = h => h === "floyd" ? "fmj-floyd-key" : "fmj-key-" + h;   // Floyd keeps his first key, so phones already unlocked stay unlocked
 const heroOpen = {};
-for (const h of PIN_HEROES) { try { heroOpen[h] = localStorage.getItem(pinKey(h)) === FLOYD_PIN_HASH; } catch (e) {} }
+for (const h of PIN_HEROES) { try { heroOpen[h] = localStorage.getItem(pinKey(h)) === heroPinHash(h); } catch (e) {} }
 const heroLocked = h => PIN_HEROES.includes(h) && !heroOpen[h];
 const switchTo = h => { let n = nextHero(h); for (let i = 0; i < HERO_ORDER.length && heroLocked(n); i++) n = nextHero(n); return n; };   // switchTo: who the Switch button brings next
 let hero = OPEN_HERO, artReady = false;
@@ -1401,9 +1402,9 @@ document.getElementById("pinKeys").addEventListener("click", e => {
   if (pinTyped.length >= FLOYD_PIN_LEN) return;
   pinTyped += v; pinDraw();
   if (pinTyped.length < FLOYD_PIN_LEN) return;
-  if (pinHash(pinTyped) === FLOYD_PIN_HASH) {
+  if (pinHash(pinTyped) === heroPinHash(pinFor)) {
     const h = pinFor; heroOpen[h] = true;
-    try { localStorage.setItem(pinKey(h), FLOYD_PIN_HASH); } catch (_) {}
+    try { localStorage.setItem(pinKey(h), heroPinHash(h)); } catch (_) {}
     markLocks();
     pinMsg.textContent = "Unlocked!";
     setTimeout(() => { pinLock.hidden = true; setHero(h); }, 450);
