@@ -1625,7 +1625,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => [...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "cruise.js", "riders.js", "bikes.js", "garage.js", "volt.bin", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
+  ...["three.js", "world.js", "cruise.js", "riders.js", "bikes.js", "garage.js", "volt.bin", "max.bin", "street.bin", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
