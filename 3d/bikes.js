@@ -14,7 +14,7 @@ export const BIKES = {
   street: { name: "Ember", price: 350, file: "street.bin", text: "", number: "", colours: { body: "#1d1d20", letters: "#f4f5f7", forks: "#f7c860", spring: "#404045", wheels: "#303136", grips: "#fb7c1c", frame: "#fb7c1c", seat: "#35353a", tyres: "#222224" }, side: [22, 71, 7.75, 40, 10, 0], plates: null, front: [63.6, 92, 0, 12, 12, -0.3], pivot: [57, 76], bars: [0, 0, 0], tail: [8, 6, 0] }
 };
 
-export const SHOP = false;   // off: everything in the garage is free and no coins are shown. Turn on once landed tricks pay coins (S.earn in cruise.js)
+export const SHOP = true;   // false: everything in the garage is free and no coins are shown
 export const PRICES = { "finish.metal": 50, "finish.glitter": 80, "tyre.street": 40, "tyre.knobbly": 60, "rim.spokes": 60, "rim.star": 80, "rim.disc": 80, "guards": 50, "mud": 40, "flag": 30, "glow": 120 };   // paint, matt, names and numbers are free
 export const partOf = (k, v) => !SHOP || v == null || v === false ? "" : PRICES[k] ? k : PRICES[k + "." + v] ? k + "." + v : "";   // the name in PRICES of a choice in fit, or "" when it is free
 export const priceOf = id => BIKES[id].price || 300, sellFor = id => Math.floor(priceOf(id) / 2);
@@ -24,6 +24,7 @@ let memo = null; const clampCoins = n => Math.max(0, Math.min(999999, Math.round
 export const cleanName = t => String(t).toUpperCase().replace(/[^\p{L}\p{N} !?&.\-]/gu, "").replace(/^ +/, "").slice(0, 8), cleanNumber = t => String(t).replace(/[^0-9]/g, "").slice(0, 2);
 export function saved() {
   let d = memo; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} const words = a => Array.isArray(a) ? [...new Set(a.filter(q => typeof q === "string"))] : null, old = !d || !words(d.parts), o = { bike: "volt", paint: {}, fit: {}, coins: d && Number.isFinite(d.coins) ? clampCoins(d.coins) : 0, bikes: words(d && d.bikes) || [], parts: words(d && d.parts) || [] };
+  if (old && d && typeof d.bike === "string") o.bikes.push(...new Set(["volt", d.bike]));   // and so does the bike they were riding
   if (!o.bikes.some(b => Object.hasOwn(BIKES, b))) o.bikes.push("volt"); const have = SHOP ? o.bikes.filter(b => Object.hasOwn(BIKES, b)) : Object.keys(BIKES); o.bike = d && have.includes(d.bike) ? d.bike : have[0];
   for (const id in BIKES) { const p = d && d.paint && d.paint[id] || {}, f = d && d.fit && d.fit[id] || {}, P = o.paint[id] = {}, F = o.fit[id] = {};
     for (const z of ZONES) if (z && HEX.test(p[z])) P[z] = p[z]; if (typeof f.name === "string") F.name = cleanName(f.name); if (typeof f.number === "string") F.number = cleanNumber(f.number);
