@@ -8,6 +8,8 @@ export const INFO = {
   mud: { name: "Mud run", icon: "🛞", say: "Mud, logs, a water crossing and big rollers. Made for the quad", short: "Mud, logs and water" },
   stunt: { name: "Stunt park", icon: "🛹", say: "Smooth tarmac for wheelies and donuts, with ramps and quarter pipes", short: "Wheelies, donuts and ramps" },
   circuit: { name: "Kingfisher Ring", icon: "🏁", say: "The motorbike race circuit: brake, lean in and race. Race bikes are free to borrow", short: "The motorbike race circuit" },
+  gulf: { name: "Gulf Harbour", icon: "⛵", say: "The real Gulf Harbour, Whangaparāoa, at its true size: the marina, the canals and every street", short: "The real marina and streets" },
+  gulfsea: { name: "Gulf Harbour marina", icon: "⛵", say: "The real Gulf Harbour from the water: up the canals, round the berths and out into the bay", short: "The real canals and berths" },
   slalom: { name: "Slalom", icon: "🚩", say: "Swing through every gate on the way down", short: "Swing through the gates" },
   pipe: { name: "Half pipe", icon: "🌙", say: "Ride up one wall, fly, and come down again", short: "Up the wall and fly" },
   jumps: { name: "Big jumps", icon: "🚀", say: "Five jumps down the hill, each one bigger", short: "Five jumps, each one bigger" },
@@ -22,7 +24,7 @@ export const INFO = {
   swell: { name: "Wave run", icon: "🌊", say: "Big rolling waves. Ride through the gates and jump off the tops", short: "Big rolling waves" }
 };
 const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]]];
-const RIDE = [["🏙️", "City", ["city", "circuit"]], ["🏍️", "Dirt", ["dirt", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["bay", "lake", "river", "swell"]]];
+const RIDE = [["🏙️", "Roads", ["city", "circuit", "gulf"]], ["🏍️", "Dirt", ["dirt", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["bay", "lake", "river", "swell", "gulfsea"]]];
 export const tabsOf = race => race ? RACE : RIDE;
 const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");
 // draws the tabs and the places of the open tab into box; ui: window.fmjUi (index.html). done(id) when a place is tapped
