@@ -19,7 +19,7 @@ function target(w, h, n) {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, w, h); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); T.push(t); }
   gl.drawBuffers(T.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); gl.viewport(0, 0, w, h); return T;
 }
-const uni = (P, v) => { for (const k in v) { const u = gl.getUniformLocation(P, k), x = v[k]; if (!u) continue; if (!Array.isArray(x)) gl.uniform1f(u, x); else if (Array.isArray(x[0])) gl.uniform3fv(u, x.flat()); else gl["uniform" + x.length + "f"](u, ...x); } };
+const uni = (P, v) => { for (const k in v) { const u = gl.getUniformLocation(P, k), x = v[k]; if (!u) continue; if (!Array.isArray(x)) gl.uniform1f(u, x); else if (Array.isArray(x[0])) gl["uniform" + x[0].length + "fv"](u, x.flat()); else gl["uniform" + x.length + "f"](u, ...x); } };
 // src has GRID and SURF variants. box: [x0,y0,z0,x1,y1,z1], h: size of a grid step
 function mesh(src, vals, box, h) {
   if (!gl) start();
