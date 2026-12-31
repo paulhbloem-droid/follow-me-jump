@@ -1,4 +1,4 @@
-# Follow Me Jump
+# Catch Me If You Can
 
 Pilot kids' game. Pick a hero (Floyd the white ninja, Nia the black belt water ninja, or Red Dino) and hold the phone like a doll: the hero walks, runs, jumps, slides, flies and uses a special power, with a cartoon sound for each move.
 
