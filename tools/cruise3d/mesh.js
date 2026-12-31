@@ -111,7 +111,7 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     if (id === "jet") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-138, -2, -50, 138, 122, 50], 26000); box("bars", [24, 88, -36, 62, 130, 36], 4200); L[0].h = .95; }
     if (id === "foil") { L = L.filter(q => q.n === "body"); box("body", [-76, -76, -56, 80, 12, 56], 12000); L[0].h = .55; }
     if (id === "hydro") { L = L.filter(q => q.n === "body" || q.n === "bars" || q.n === "arm"); box("body", [-72, -64, -64, 74, 104, 64], 19000); box("bars", [26, -50, -34, 118, 128, 34], 8000); box("arm", [-20, 16, -24, 14, 50, 24], 3200); L[2].n = "crank"; L[0].h = .8; }
-    if (id === "boat") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-236, -4, -92, 194, 146, 92], 38000); box("bars", [0, 70, -24, 50, 118, 24], 2600); L[0].h = 1.4; }
+    if (id === "boat") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-236, -4, -92, 194, 146, 92], 38000); box("bars", [0, 70, -24, 50, 118, 24], 2600); L[0].h = 1.4; L[0].cw = 4; }
     save(id + ".bin", await run(L)); }
   if (want === "all" || want === "wheels") {   // the garage's tyres, rims (radius 31, scaled to fit), hand guards and mud guard, for every bike
     const W = O(read("tools/wheels/sculpt.html")), def = k => HEAD + `#define VEH 6\n#define LAYER 3\n#define SPLIT 0\n#define WK ${k}\n#define SS 1\n#define FARW 0\n#define WR 31.0\n#define R0 31.0\n#define R1 32.0\n`, vals = { C0: [.010, .010, .012], C1: [.02, .10, .85] };
