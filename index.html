@@ -15805,7 +15805,7 @@ const GROUPS = {
   race: { name: "Race", icon: "🏁", pic: "circuit", say: "Bikes, snow and boats" }, ride: { name: "Free ride", icon: "🏍️", pic: "downhill", say: "City, tricks and trails", solo: true },
   adventure: { name: "Adventures", icon: "🧭", pic: "safari", say: "Explore and find things", games: ["rescue", "safari", "road", "maze", "free"] }, challenge: { name: "Challenges", icon: "🏆", pic: "parkour", say: "Levels and puzzles", games: ["coin", "sky", "parkour", "survivor", "simon"] }
 };
-const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."city dirt downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea".split(" ")];   // for offline play: every one of these files must exist
+const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."city dirt dunes downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea".split(" ")];   // for offline play: every one of these files must exist
 const HERO_TABS = [["🥷", "Ninjas"], ["🧑‍🚒", "Helpers"], ["🐶", "Animals"], ["🦖", "Dinos"]];
 const $id = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const tap = (b, act) => { b.type = "button"; b.addEventListener("click", () => { initAudio(); sfx.pop(); act(); }); return b; };
