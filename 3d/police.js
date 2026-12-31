@@ -12,7 +12,7 @@ const PAINT = ["#d8281e", "#f2b518", "#19a05a", "#7a35e0", "#ff7a1a"], SORRY = [
 const hyp = Math.hypot, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const NEAR = 18, HOLD = 3.2;   // stay this close (m) for this long (s) and the rider gives up
 
-export function open({ S, C, cars, clear, hiddenFrom, siren, route, lead, words, net }) {
+export function open({ S, C, cars, clear, hiddenFrom, siren, route, lead, quiet, words, net }) {
   const { line, nearLine, node, DIR, STEP, NL, edgeId } = net, R = Math.random, el = S.o.el, group = new T.Group(), riders = []; S.scene.add(group); let mat = null;
   const free = (i, j, d) => { const a = i + DIR[d][0], b = j + DIR[d][1]; return a >= 0 && b >= 0 && a < NL && b < NL && !C.closed.has(edgeId(i, j, d)); };
   let r = null, rest = 5, level = 0, way = null, look = 0, guide = null, wail = 0, hold = 0, last = -1, card = null, on = false, goal = null;
@@ -55,11 +55,11 @@ export function open({ S, C, cars, clear, hiddenFrom, siren, route, lead, words,
   function lights() { const t = (S.t * 4) % 1, blue = on && t < 0.5 ? 1 : 0, red = on && t >= 0.5 ? 1 : 0; if (!S.p) return; if (S.p.beacon) S.p.beacon(blue, red); else if (!S.p.car) lamps.forEach((m, k) => { if (m.parent !== S.p.body) S.p.body.add(m); m.material.color.setHex(k ? red ? 0xff3020 : 0x4a0c0a : blue ? 0x3a7cff : 0x0c1c4a); }); }
 
   function tick(dt) {
-    const b = S.b, v = hyp(b.vx, b.vz); lights(); if (!r) { rest -= dt; on = false; S.arrows.show(false, S.t, dt, S.cam); if (rest < 0) { rest = 1; call(); } return; }
+    const b = S.b, v = hyp(b.vx, b.vz); lights(); if (!r) { rest -= dt; on = false; quiet(dt); if (rest < 0) { rest = 1; call(); } return; }
     const d = hyp(r.x - b.x, r.z - b.z); r.t += dt;
     if (r.mode !== "word") { if (r.mode === "stop" && r.v === 0) aside(b, dt); else { ride(dt, b, d); if (r.mode !== "calm") aside(b, dt); } } r.y = mix(r.y, height(r.x, r.z), ease(18, dt)); r.top = Math.max(r.top, r.mode === "run" ? r.v : 0); if (r.v < 0.5) r.lean = mix(r.lean, 0.06, ease(5, dt)); r.f.set(r.x, r.y, r.z, r.a, r.lean, 0, r.roll);
-    if (r.mode === "calm") { on = false; S.arrows.show(false, S.t, dt, S.cam); if (hiddenFrom(r.x, r.z, 40) || r.t > 14 && d > 60) over(); return; }
-    if (r.mode === "word") { r.word += dt; on = true; S.arrows.show(false, S.t, dt, S.cam); if (r.word > 1.5 && d > 14) ok(); return; }
+    if (r.mode === "calm") { on = false; quiet(dt); if (hiddenFrom(r.x, r.z, 40) || r.t > 14 && d > 60) over(); return; }
+    if (r.mode === "word") { r.word += dt; on = true; quiet(dt); if (r.word > 1.5 && d > 14) ok(); return; }
     const sees = d < 70 && clear(b.x, b.z, r.x, r.z); if (sees && !r.seen && d < 55) { r.seen = true; r.t = 0; S.say("🚨 There! Stay close to " + r.name + ".", 2200); } on = r.seen && d < 110;
     if (on) for (const c of cars) if (hyp(c.x - b.x, c.z - b.z) < 26) c.siren = 1.2; wail -= dt; if (on && wail < 0) { wail = 0.44; if (r.mode === "run") siren(0.55); }
     if (r.mode === "run") {
