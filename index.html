@@ -338,8 +338,9 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 #c3d [data-k].on, #c3d [data-k][aria-pressed="true"] { background: rgba(74,84,232,.95); border-color: #fff; } #c3d .c3arrow.on { background: rgba(255,255,255,.5); }
 #c3d .c3speed { position: absolute; left: 50%; bottom: var(--ib); transform: translateX(-50%); width: min(340px, calc(100vw - 480px)); color: #fff; font-family: var(--display); font-weight: 800; font-size: 14px; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.8); pointer-events: none; } #c3d .c3speed b { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
 #c3d .c3pow { height: 18px; margin-top: 4px; border: 2px solid rgba(255,255,255,.8); border-radius: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), rgba(0,0,0,.55) calc(5% - 2px) 5%), rgba(20,24,34,.5); overflow: hidden; } #c3d .c3pow i { display: block; height: 100%; width: 0; overflow: hidden; background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 5px), #9fd8ff; opacity: .9; }
-@media (orientation: portrait) and (max-width: 699px) { #c3d .c3tricks { right: var(--ir); } #c3d .c3tricks [data-k] { width: auto; height: 38px; font-size: 11.5px; } #c3d .c3say { top: calc(env(safe-area-inset-top, 0px) + 158px); } #c3d .c3speed { width: 84px; left: calc(var(--il) + 2 * var(--r) + 8px + (100vw - var(--il) - var(--ir) - 5 * var(--r) - 24px) / 2); bottom: calc(var(--ib) + var(--b) * 1.28 + var(--w) + 16px); font-size: 11px; } #c3d .c3speed b { font-size: 26px; } #c3d .c3pow { height: 11px; } }
-@media (max-width: 379px) and (orientation: portrait) { #c3d { --b: 58px; --r: 40px; } #c3d .c3speed { width: 74px; } }
+@media (orientation: portrait) and (max-width: 699px) { #c3d .c3tricks { right: var(--ir); } #c3d .c3tricks [data-k] { width: auto; height: 38px; font-size: 11.5px; } #c3d { --r: 42px; } #c3d .c3round { font-size: 9px; } #c3d .c3coins.c3coins { top: calc(env(safe-area-inset-top, 0px) + 154px); } #c3d .c3say { top: calc(env(safe-area-inset-top, 0px) + 198px); } #c3d .c3speed { width: 74px;  bottom: calc(var(--ib) + var(--b) * 1.28 + var(--w) + 16px); font-size: 11px; } #c3d .c3speed b { font-size: 26px; } #c3d .c3pow { height: 11px; } }
+@media (max-width: 379px) and (orientation: portrait) { #c3d { --b: 58px; --r: 38px; } #c3d .c3speed { width: 66px; } }
+#c3d.garage .c3side, #c3d.garage .c3tricks, #c3d.garage .c3speed, #c3d.garage .c3wait { display: none !important; }
 @media (max-height: 359px) { #c3d { --b: 54px; --w: 38px; --r: 40px; } #c3d .c3tricks [data-k] { height: 31px; } }
 @media (min-width: 700px) and (min-height: 600px) { #c3d { --b: 104px; --w: 60px; --r: 66px; --il: max(24px, env(safe-area-inset-left, 0px)); --ir: max(24px, env(safe-area-inset-right, 0px)); --ib: calc(env(safe-area-inset-bottom, 0px) + 26px); } #c3d .c3side, #c3d .c3row { gap: 12px; } #c3d .c3wide { font-size: 23px; } #c3d .c3round { font-size: 13.5px; } #c3d .c3round.e { font-size: 26px; } #c3d .c3tricks { grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 9px; top: calc(env(safe-area-inset-top, 0px) + 18px); } #c3d .c3tricks [data-k] { width: 66px; height: 50px; font-size: 13.5px; } #c3d .c3speed { width: min(380px, calc(100vw - 560px)); font-size: 18px; } #c3d .c3speed b { font-size: 46px; } #c3d .c3pow { height: 24px; } }
 @media (min-width: 700px) and (min-height: 600px) and (max-width: 900px) { #c3d .c3speed { bottom: calc(var(--ib) + var(--b) * 1.28 + var(--w) + 24px); width: 240px; } }
@@ -591,7 +592,7 @@ HAND</button><button data-k="nofeet" aria-label="No feet" aria-pressed="false">N
 FEET</button><button data-k="cross" aria-label="Cross legs" aria-pressed="false">CROSS</button><button data-k="saddle" aria-label="Side-saddle" aria-pressed="false">SADDLE</button><button data-k="drag1" aria-label="Drag one foot" aria-pressed="false">DRAG</button><button data-k="drag2" aria-label="Drag both feet" aria-pressed="false">2
 DRAG</button><button data-k="heels" aria-label="Heel clicker">HEELS</button><button data-k="super" aria-label="Superman">SUPER
 MAN</button><button data-k="flip" aria-label="Backflip">FLIP</button><button data-k="spin" aria-label="Full spin">SPIN</button><button data-k="donut" aria-label="Donuts" aria-pressed="false">DONUT</button></div>
-  <div class="c3side l"><div class="c3row"><button id="c3Horn" class="c3round e" aria-label="Horn">📣</button><button id="c3Home" class="c3round e" aria-label="Back to the start">🏁</button></div><button class="c3wide w" data-k="wheelie">WHEELIE</button><div class="c3row"><button class="c3arrow" data-k="l" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(-90 12 12)" d="M12 2 22 12.5H16V22H8V12.5H2Z"/></svg></button><button class="c3arrow" data-k="r" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(90 12 12)" d="M12 2 22 12.5H16V22H8V12.5H2Z"/></svg></button></div></div>
+  <div class="c3side l"><div class="c3row"><button id="c3Horn" class="c3round e" aria-label="Horn">📣</button><button id="c3Home" class="c3round e" aria-label="Back to the start">🏁</button><button id="c3Garage" class="c3round e" aria-label="Bike garage">🔧</button></div><button class="c3wide w" data-k="wheelie">WHEELIE</button><div class="c3row"><button class="c3arrow" data-k="l" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(-90 12 12)" d="M12 2 22 12.5H16V22H8V12.5H2Z"/></svg></button><button class="c3arrow" data-k="r" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(90 12 12)" d="M12 2 22 12.5H16V22H8V12.5H2Z"/></svg></button></div></div>
   <div class="c3speed"><b>0</b> km/h<div class="c3pow" aria-hidden="true"><i></i></div></div>
   <div class="c3side r"><div class="c3row"><button class="c3round v" data-k="view">VIEW</button><button class="c3round" data-k="camera">CAMERA</button><button id="c3Exit" class="c3round x">EXIT</button></div><button class="c3wide j" data-k="jump">JUMP</button><div class="c3row"><button class="c3arrow brake" data-k="d" aria-label="Brake"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 2 22 12.5H16V22H8V12.5H2Z"/></svg></button><button class="c3arrow go" data-k="u" aria-label="Ride"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(0 12 12)" d="M12 2 22 12.5H16V22H8V12.5H2Z"/></svg></button></div></div>
 </div>
@@ -678,6 +679,7 @@ MAN</button><button data-k="flip" aria-label="Backflip">FLIP</button><button dat
         <button class="pchoice rchoice" data-cruise="0" aria-pressed="true"><i aria-hidden="true">🧸</i>Road trip</button>
         <button class="pchoice rchoice" data-cruise="1" aria-pressed="false"><i aria-hidden="true">🧭</i>Free cruise</button>
         <button class="pchoice rchoice" data-cruise="1" data-d3="1" aria-pressed="false"><i aria-hidden="true">🏍️</i>3D test drive</button>
+        <button class="pchoice rchoice" data-cruise="1" data-d3="1" data-garage="1" aria-pressed="false"><i aria-hidden="true">🔧</i>Bike garage</button>
       </div>
     </div>
     <div class="opt" data-for="parkour" hidden>
@@ -1623,7 +1625,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => [...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "cruise.js", "riders.js", "volt.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
+  ...["three.js", "world.js", "cruise.js", "riders.js", "bikes.js", "garage.js", "volt.bin", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -14906,18 +14908,19 @@ Object.assign(real, {   // small things on the road (already standing at their s
 });
 // ---------- 3D test drive (Paul, 2026-12-31: a 3D version of free cruise, one bike and one place first). The world and the riding are in 3d/cruise.js, fetched only when opened ----------
 const cruise3d = {
-  open: false, want: false, mod: null,
-  async start() {
+  open: false, want: false, garage: false, mod: null,   // garage: open the bike garage first (3d/garage.js)
+  async start(garage) {
     if (this.open) return; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; crashMark();
     try {
       this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open) return;
-      await this.mod.start({ el, hero, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, tone, hiss, sfx: road.sfx } });
+      await this.mod.start({ el, hero, garage: !!garage, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, tone, hiss, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
     } catch (e) { if (!this.open) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D test drive needs the internet the first time." : "The 3D test drive could not start on this device."); }
   },
   leave(t) { if (!this.open) return; this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
 };
 for (const k of ["c3Exit", "c3Quit"]) document.getElementById(k).addEventListener("click", () => { sfx.pop(); cruise3d.leave(); });
 document.getElementById("c3Home").addEventListener("click", () => { sfx.pop(); cruise3d.mod.reset(); });
+document.getElementById("c3Garage").addEventListener("click", () => { sfx.pop(); cruise3d.mod.openTheGarage(); });
 document.getElementById("c3Horn").addEventListener("click", () => { initAudio(); cruise3d.mod.horn(); });
 document.getElementById("rd3d").addEventListener("click", () => cruise3d.start());
 function frame(now) {
@@ -15341,13 +15344,13 @@ function pickGame(g, quiet) {
   document.querySelectorAll("#introCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; });
   if (g === "parkour") pkRow();
   if (g === "coin") cqRow();
-  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise && !!c.dataset.d3 === cruise3d.want)));
-  document.getElementById("playLabel").textContent = g === "road" && cruise3d.want ? "Play 3D Test Drive" : g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
+  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise && !!c.dataset.d3 === cruise3d.want && (!cruise3d.want || !!c.dataset.garage === cruise3d.garage))));
+  document.getElementById("playLabel").textContent = g === "road" && cruise3d.want ? (cruise3d.garage ? "Open Bike Garage" : "Play 3D Test Drive") : g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
   if (!quiet) sfx.pop();
 }
 document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
-document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; road.save(); pickGame("road"); }));
-document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start() : document.getElementById(GAMES[pickedGame][1]).click());
+document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; cruise3d.garage = !!b.dataset.garage; road.save(); pickGame("road"); }));
+document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start(cruise3d.garage) : document.getElementById(GAMES[pickedGame][1]).click());
 pickGame(pickedGame, true);
 function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
 requestAnimationFrame(centreChoices);
