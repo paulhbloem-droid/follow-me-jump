@@ -8,7 +8,7 @@ import { load, skin } from "./bikes.js";
 const hyp = Math.hypot, PI = Math.PI, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const Y0 = 2.14, U = 1 / 80;   // the height of the pavement; 80 units of a model are one metre
 export const KIND = { "3,3": "fair", "1,1": "site", "3,2": "skate", "1,2": "market" };   // blocks without houses, by their place in the city
-const FAIR = [72, 72], SITE = [-72, -72], SKATE = [72, 0], MARKET = [-72, 0], HEDGE = [-72, 82];   // the middle of each (HEDGE: a corner of the park "1,3")
+export const FAIR = [72, 72], MARKET = [-72, 0]; const SITE = [-72, -72], SKATE = [72, 0], HEDGE = [-72, 82];   // the middle of each (HEDGE: a corner of the park "1,3")
 export const RAMPS = [[SKATE[0] + 17.5, 11, 0, 5.4, 5, 2.1, 2.1, 2.6, 0.8], [SKATE[0] - 17.5, 11, PI, 5.4, 5, 2.1, 2.1, 2.6, 0.8], [SKATE[0] - 1.5, 11, 0, 3.6, 5, 1.3, 1.3, 3, 5]];   // the skate park: a quarter pipe at both ends and a box to jump in the middle. Same numbers as the ramps in world.js
 export const TOWN = (i, j) => i === 0 || j === 4 && i < 2 ? "old" : j === 0 || i === 4 && j < 2 ? "bright" : j === 4 || i === 4 ? "green" : "centre";   // which part of town a block is in
 export function dip(x, z) {   // bowls and heaps: added to the height of the ground
