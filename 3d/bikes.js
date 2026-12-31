@@ -42,6 +42,7 @@ export function saved() {
 }
 export function save(o) { if (!SHOP) o = { bike: o.bike, paint: o.paint, fit: o.fit }; try { localStorage.setItem(KEY, JSON.stringify(o)); memo = null; return true; } catch (e) { memo = JSON.parse(JSON.stringify(o)); return false; } }   // a device that can't save keeps it until the page closes
 export function earn(n) { if (!SHOP) return 0; const o = saved(); o.coins = clampCoins(o.coins + (Number.isFinite(n) ? Math.max(0, n) : 0)); save(o); return o.coins; }   // coins for a landed trick; gives back the new total
+export function fine(n) { if (!SHOP) return { took: 0 }; const o = saved(), took = Math.min(o.coins, Math.max(0, Math.floor(Number.isFinite(n) ? n : 0))); o.coins = clampCoins(o.coins - took); save(o); return { took, coins: o.coins }; }   // the police of the city: never more than you have, and never a bike or a part
 
 // ----- models -----
 export async function load(name) {
