@@ -36,6 +36,9 @@ export const priceOf = id => BIKES[id].free ? 0 : BIKES[id].price || 300, sellFo
 let memo = null, memoG = null, rider = "me"; const clampCoins = n => Math.max(0, Math.min(999999, Math.round(n))), HEX = /^#[0-9a-f]{6}$/i, KEY = "fmj-bikes", KEY2 = "fmj-garages", object = q => q && typeof q === "object" && !Array.isArray(q) ? q : {}, read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 export const BUILDS = 12;   // how many builds a hero can keep of one bike
 export const setRider = h => { rider = String(h || "me"); };   // whose garage it is; start() in cruise.js says so
+// which ride suits which place (Paul, 2026-12-31: "Vehicles need to be checked against tracks. You can't ride a JetSki on a dirt track"). q: a row of PLACES. Every chooser, the garage and the races ask this one rule.
+// water craft: only on water, and only those named in q.craft if the place names any; snow bikes: only on snow; race bikes: only on tarmac; every other bike and the quad: anywhere on land
+export const suits = (id, q) => { const D = BIKES[id]; if (!D) return false; if (D.kind === "water") return !!q.sea && (!q.craft || q.craft.includes(D.craft)); if (q.sea) return false; return D.ski ? !!q.snow : D.kind === "race" ? !!(q.tarmac || q.tar) : true; };
 export const canRide = id => !BIKES[id].only || BIKES[id].only.includes(rider), starter = () => Object.keys(BIKES).filter(b => BIKES[b].free && BIKES[b].kind !== "water" && canRide(b)).sort((a, b) => !BIKES[a].only - !BIKES[b].only)[0];
 export const cleanName = t => String(t).toUpperCase().replace(/[^\p{L}\p{N} !?&.\-]/gu, "").replace(/^ +/, "").slice(0, 10), cleanNumber = t => String(t).replace(/[^0-9]/g, "").slice(0, 2);
 export const cleanBuild = t => String(t).replace(/[^\p{L}\p{N} !?&.'\-]/gu, "").replace(/^ +/, "").slice(0, 14);
