@@ -6,10 +6,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Catch Me">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!-- phones hold on to the name and icon they saved: when either changes, raise the number after ?v= here and in manifest.webmanifest -->
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <meta name="theme-color" content="#5b4636">
 <style>
 /* our own copies of the lettering, so it works without internet too (both are SIL Open Font License) */
@@ -1694,7 +1694,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => [...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "cruise.js", "city.js", "taxi.js", "police.js", "gps.js", "found.js", "city.bin", "riders.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
+  ...["three.js", "world.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "cruise.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "gulf.bin", "gulf.webp", "found.js", "life.js", "life.bin", "city.bin", "riders.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -15805,7 +15805,7 @@ const GROUPS = {
   race: { name: "Race", icon: "🏁", pic: "circuit", say: "Bikes, snow and boats" }, ride: { name: "Free ride", icon: "🏍️", pic: "downhill", say: "City, tricks and trails", solo: true },
   adventure: { name: "Adventures", icon: "🧭", pic: "safari", say: "Explore and find things", games: ["rescue", "safari", "road", "maze", "free"] }, challenge: { name: "Challenges", icon: "🏆", pic: "parkour", say: "Levels and puzzles", games: ["coin", "sky", "parkour", "survivor", "simon"] }
 };
-const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."city dirt downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell".split(" ")];   // for offline play: every one of these files must exist
+const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."city dirt downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea".split(" ")];   // for offline play: every one of these files must exist
 const HERO_TABS = [["🥷", "Ninjas"], ["🧑‍🚒", "Helpers"], ["🐶", "Animals"], ["🦖", "Dinos"]];
 const $id = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const tap = (b, act) => { b.type = "button"; b.addEventListener("click", () => { initAudio(); sfx.pop(); act(); }); return b; };

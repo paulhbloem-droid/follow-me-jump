@@ -5,7 +5,7 @@ import { PL, height, SUN, G, track, begin, rng, cutAt } from "./world.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, DEEP = 2.6;
 export const sea = { t: 0 };
 // swells: height in metres, length in metres, which way
-const swells = () => PL.sea.swell.map(([a, l, d]) => { const k = Math.PI * 2 / l; return { a, x: Math.cos(d) * k, z: Math.sin(d) * k, w: Math.sqrt(9.81 * k) * 0.8 }; });
+const swells = () => (PL.sea ? PL.sea.swell : PL.waves).map(([a, l, d]) => { const k = Math.PI * 2 / l; return { a, x: Math.cos(d) * k, z: Math.sin(d) * k, w: Math.sqrt(9.81 * k) * 0.8 }; });
 let W = null, of = null; const list = () => { if (of !== PL) { of = PL; W = swells(); } return W; };
 export function wave(x, z) { const L = list(), k = sm(0, DEEP, -height(x, z)); let h = 0; if (k > 0) for (const q of L) h += q.a * (2 * Math.exp(Math.sin(q.x * x + q.z * z - q.w * sea.t) - 1) - 0.93); return h * k; }
 // floating ramps: [x, z, which way, half width, length, height]
@@ -22,7 +22,7 @@ function ripples() {   // a tile of small ripples: their slope in red and green,
   const t = new T.DataTexture(o, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 export function makeSea(sky, fog, glsl, small) {
-  const L = list(), rings = small ? 96 : 130, seg = small ? 128 : 180, pos = [0, 0, 0], idx = []; for (let i = 1; i <= rings; i++) { const r = 0.55 * i + 640 * Math.pow(i / rings, 5); for (let j = 0; j < seg; j++) { const a = j / seg * 6.28318; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
+  const L = list(), rings = small ? 96 : 130, seg = small ? 128 : 180, pos = [0, 0, 0], idx = []; for (let i = 1; i <= rings; i++) { const r = 0.55 * i + (PL.map ? 3200 : 640) * Math.pow(i / rings, PL.map ? 6 : 5); for (let j = 0; j < seg; j++) { const a = j / seg * 6.28318; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
   for (let j = 0; j < seg; j++) { idx.push(0, 1 + (j + 1) % seg, 1 + j); for (let i = 0; i < rings - 1; i++) { const a = 1 + i * seg + j, b = 1 + i * seg + (j + 1) % seg; idx.push(a, b, a + seg, b, b + seg, a + seg); } } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const f = v => v.toFixed(5), sum = L.map(q => `{ float p=dot(p0,vec2(${f(q.x)},${f(q.z)}))-${f(q.w)}*time, e=2.*exp(sin(p)-1.); h+=${f(q.a)}*(e-.93); d+=${f(q.a)}*e*cos(p)*vec2(${f(q.x)},${f(q.z)}); }`).join("\n"), peak = L.reduce((s, q) => s + q.a, 0);
   const U = { hTex: { value: G.tex }, at: { value: { x: 0, y: 0 } }, time: { value: 0 }, rip: { value: ripples() }, sky: { value: sky }, eye: { value: new T.Vector3() }, fogC: { value: fog.color }, fogN: { value: fog.near }, fogF: { value: fog.far } };
@@ -31,9 +31,9 @@ void main(){ vec2 p0=position.xz+at; float h=0.; vec2 d=vec2(0.); ${sum}
  float bed=max(abs(p0.x),abs(p0.y))>HALF?${PL.river ? '9.' : '-7.'}:hAt(p0), k=smoothstep(0.,${DEEP.toFixed(2)},-bed); P=vec3(p0.x,h*k,p0.y); K=vec3(d*k,h*k/${f(peak)}); vec4 v=viewMatrix*vec4(P,1.); fd=-v.z; gl_Position=projectionMatrix*v; }`,
     fragmentShader: "uniform sampler2D hTex; uniform sampler2D rip; uniform sampler2D sky; uniform float time; uniform vec3 eye; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying vec3 P; varying vec3 K; varying float fd;\n" + glsl + NOISE + `
 void main(){ vec2 q=P.xz; float far=length(P-eye), bed=max(abs(q.x),abs(q.y))>HALF?${PL.river ? '9.' : '-7.'}:hAt(q), dp=P.y-bed; if(dp<-.05) discard;
- vec3 r1=texture2D(rip,q*.071+time*vec2(.011,.017)).xyz, r2=texture2D(rip,q.yx*.19-time*vec2(.021,.013)).xyz, r3=texture2D(rip,q*.017+time*vec2(-.004,.006)).xyz; vec3 t4=texture2D(rip,q*.47+time*vec2(-.03,.041)).xyz; vec2 r4=t4.xy-.5; vec2 s=(r1.xy-.5)*.42+(r2.xy-.5)*.5/(1.+far*.03)+(r3.xy-.5)*.34+r4*.42/(1.+far*.07); s*=.62/(1.+far*.006);
+ vec3 r1=texture2D(rip,q*.071+time*vec2(.011,.017)).xyz, r2=texture2D(rip,q.yx*.19-time*vec2(.021,.013)).xyz, r3=texture2D(rip,q*.017+time*vec2(-.004,.006)).xyz; vec3 t4=texture2D(rip,q*.47+time*vec2(-.03,.041)).xyz; vec2 r4=t4.xy-.5; vec2 s=(r1.xy-.5)*.42+(r2.xy-.5)*.5/(1.+far*.03)+(r3.xy-.5)*.34+r4*.42/(1.+far*.07); s*=${PL.map ? ".34" : ".62"}/(1.+far*${PL.map ? ".012" : ".006"});
  vec3 n=normalize(vec3(-K.x-s.x,1.,-K.y-s.y)), V=normalize(eye-P); float c=max(dot(n,V),.02), F=.02+.98*pow(1.-c,5.); F*=1./(1.+far*.0012);
- vec3 R=reflect(-V,n); R.y=abs(R.y)+.015; R=normalize(R); vec2 u=vec2(atan(R.z,R.x)/6.2831853+.5,asin(clamp(R.y,-1.,1.))/3.14159265+.5); vec3 ref=textureLod(sky,u,0.).rgb*1.05;
+ vec3 R=reflect(-V,n); R.y=abs(R.y)${PL.map ? "*.8+.24" : "+.015"}; R=normalize(R); vec2 u=vec2(atan(R.z,R.x)/6.2831853+.5,asin(clamp(R.y,-1.,1.))/3.14159265+.5); vec3 ref=${PL.map ? "min(textureLod(sky,u,1.5+min(3.,far*.02)).rgb,vec3(.72,.80,.9))*.9" : "textureLod(sky,u,0.).rgb*1.05"};
  vec3 sun=vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)}); float sp=pow(max(dot(R,sun),0.),340.)*7.+pow(max(dot(R,sun),0.),40.)*.22;
  float dk=1.-exp(-max(dp,0.)*.42); vec3 w=mix(vec3(.10,.52,.50),vec3(.006,.105,.19),dk); w+=vec3(.02,.17,.15)*max(0.,K.z)*(.4+.6*pow(max(dot(normalize(V.xz+1e-4),-normalize(sun.xz)),0.),2.)); w*=.72+.35*max(dot(n,sun),0.);
  float al=clamp(1.-exp(-max(dp,0.)*1.35)+F,0.,1.);
