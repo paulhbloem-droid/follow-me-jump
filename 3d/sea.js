@@ -1,7 +1,7 @@
 // The water of the 3D drive (Paul, 2026-12-31: "Let's do water as well"): waves, the sea you see, the trail behind a boat, floating ramps, buoys.
 // The waves are one sum of swells, worked out the same way here (to ride on) and on the graphics chip (to look at), so a boat always sits on the water you see.
 import * as T from "./three.js";
-import { PL, height, SUN, G, track, begin, rng, cutAt } from "./world.js";
+import { PL, LIGHT, height, SUN, G, track, begin, rng, cutAt } from "./world.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, DEEP = 2.6;
 export const sea = { t: 0 };
 // swells: height in metres, length in metres, which way
@@ -33,7 +33,7 @@ void main(){ vec2 p0=position.xz+at; float h=0.; vec2 d=vec2(0.); ${sum}
 void main(){ vec2 q=P.xz; float far=length(P-eye), bed=max(abs(q.x),abs(q.y))>HALF?${PL.river ? '9.' : '-7.'}:hAt(q), dp=P.y-bed; if(dp<-.05) discard;
  vec3 r1=texture2D(rip,q*.071+time*vec2(.011,.017)).xyz, r2=texture2D(rip,q.yx*.19-time*vec2(.021,.013)).xyz, r3=texture2D(rip,q*.017+time*vec2(-.004,.006)).xyz; vec3 t4=texture2D(rip,q*.47+time*vec2(-.03,.041)).xyz; vec2 r4=t4.xy-.5; vec2 s=(r1.xy-.5)*.42+(r2.xy-.5)*.5/(1.+far*.03)+(r3.xy-.5)*.34+r4*.42/(1.+far*.07); s*=${PL.map ? ".34" : ".62"}/(1.+far*${PL.map ? ".012" : ".006"});
  vec3 n=normalize(vec3(-K.x-s.x,1.,-K.y-s.y)), V=normalize(eye-P); float c=max(dot(n,V),.02), F=.02+.98*pow(1.-c,5.); F*=1./(1.+far*.0012);
- vec3 R=reflect(-V,n); R.y=abs(R.y)${PL.map ? "*.8+.24" : "+.015"}; R=normalize(R); vec2 u=vec2(atan(R.z,R.x)/6.2831853+.5,asin(clamp(R.y,-1.,1.))/3.14159265+.5); vec3 ref=${PL.map ? "min(textureLod(sky,u,1.5+min(3.,far*.02)).rgb,vec3(.72,.80,.9))*.9" : "textureLod(sky,u,0.).rgb*1.05"};
+ vec3 R=reflect(-V,n); R.y=abs(R.y)${PL.map ? "*.8+.24" : "+.015"}; R=normalize(R); vec2 u=vec2(atan(R.z,R.x)/6.2831853+.5,asin(clamp(R.y,-1.,1.))/3.14159265+.5); vec3 ref=${PL.map ? `min(textureLod(sky,u,1.5+min(3.,far*.02)).rgb,vec3(${LIGHT.hz ? ".95,.78,.70" : ".72,.80,.9"}))*.9` : "textureLod(sky,u,0.).rgb*1.05"};
  vec3 sun=vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)}); float sp=pow(max(dot(R,sun),0.),340.)*7.+pow(max(dot(R,sun),0.),40.)*.22;
  float dk=1.-exp(-max(dp,0.)*.42); vec3 w=mix(vec3(.10,.52,.50),vec3(.006,.105,.19),dk); w+=vec3(.02,.17,.15)*max(0.,K.z)*(.4+.6*pow(max(dot(normalize(V.xz+1e-4),-normalize(sun.xz)),0.),2.)); w*=.72+.35*max(dot(n,sun),0.);
  float al=clamp(1.-exp(-max(dp,0.)*1.35)+F,0.,1.);
