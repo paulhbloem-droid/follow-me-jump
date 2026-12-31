@@ -46,7 +46,7 @@ export function open(S, K) {
 
   // --- the two buttons ---
   if (!document.getElementById("c3foundCss")) { const s = document.createElement("style"); s.id = "c3foundCss"; s.textContent = CSS; document.head.appendChild(s); }
-  const pill = document.createElement("button"); pill.type = "button"; pill.className = "c3swap shore"; pill.hidden = true; el.append(pill); const round = document.createElement("button"); round.type = "button"; round.id = "c3Swap"; round.className = "c3round e"; round.textContent = "🔁"; round.setAttribute("aria-label", "Change your ride"); el.querySelector("#c3Garage").before(round);
+  const pill = document.createElement("button"); pill.type = "button"; pill.className = "c3swap"; pill.hidden = true; el.append(pill); const round = document.createElement("button"); round.type = "button"; round.id = "c3Swap"; round.className = "c3round e"; round.textContent = "🔁"; round.setAttribute("aria-label", "Change your ride"); el.querySelector("#c3Garage").before(round);
   const press = e => { e.preventDefault(); e.stopPropagation(); choose(); }, key = e => { if (e.code === "KeyE" && !close) choose(); }; pill.addEventListener("click", press); round.addEventListener("click", press); window.addEventListener("keydown", key);
   function offer(kind) { if (kind === now) return; now = kind; pill.hidden = !kind; if (kind) pill.textContent = kind === "water" ? "🌊 Take to the water" : "🏍️ Back on land"; }
   return {

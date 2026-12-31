@@ -55,6 +55,14 @@ for r in full:
         m=raster([q.buffer(WID[r['class']]/2+1.6)])>0.4; zz,xx=np.nonzero(m); t=np.clip(((xx-HX-e0[0])*u[0]+(zz-HX-e0[1])*u[1])/np.linalg.norm(e1-e0),0,1); v=h0+(h1-h0)*t; H[zz,xx]=np.maximum(H[zz,xx],v); bridged[zz,xx]=1; print('bridge',nm,r['class'],round(q.length),round(h0,1),round(h1,1))
 # roads a little smoother than the raw heights
 rm=raster([r['g'].buffer(r['w']/2+1.5) for r in roads if r['c'] not in('footway','path','steps','track')])*(~sea|bridged); sm=ni.gaussian_filter(np.where(sea&~bridged,2,H),2.2); k=ni.gaussian_filter(rm,1); H=np.where(sea&~bridged,H,H*(1-k)+sm*k)
+# and level from side to side: the ground beside the middle line gets the height of the middle line, and runs out into the slope
+from scipy.spatial import cKDTree
+pp=[];ph=[];pw=[]
+for r in roads:
+    if r['c']=='steps' or r['b']: continue
+    L_=r['g'].length; n_=max(2,int(L_)+1); q=np.array([r['g'].interpolate(t).coords[0] for t in np.linspace(0,L_,n_)]); h_=ni.map_coordinates(H,[q[:,1]+HX,q[:,0]+HX],order=1,mode='nearest'); pp.append(q); ph.append(ni.gaussian_filter1d(h_,3,mode='nearest')); pw.append(np.full(n_,r['w']/2))
+pp=np.concatenate(pp); ph=np.concatenate(ph); pw=np.concatenate(pw); near_=raster([r['g'].buffer(r['w']/2+5) for r in roads if r['c']!='steps' and not r['b']])>0; zz,xx=np.nonzero(near_&~sea&(bridged==0)); d_,i_=cKDTree(pp).query(np.stack([xx-HX,zz-HX],1),k=6)
+o_=d_-pw[i_]; b_=o_.min(1); wt=np.exp(-((o_-b_[:,None])/.7)**2)*np.exp(-(d_-d_.min(1)[:,None])**2/4); lv=(ph[i_]*wt).sum(1)/wt.sum(1); kk=np.clip((5-b_)/3,0,1); kk=kk*kk*(3-2*kk); print('levelled',len(zz),'most',np.abs((lv-H[zz,xx])*(b_<0)).max()); H[zz,xx]=H[zz,xx]*(1-kk)+lv*kk
 xs=(np.arange(HN+1)*CELL-HS); X,Z=np.meshgrid(xs,xs)
 f3=ni.uniform_filter(H,3); sm_=ni.uniform_filter((sea&~bridged).astype(np.float32),3); lo=np.where(sea&~bridged,H,np.nan)
 g=at(f3,X,Z); isw=at((sea&~bridged).astype(np.uint8),X,Z)>0; hv=np.where(isw,at(H,X,Z),np.maximum(0.4,np.where(at(sm_,X,Z)>0.05,at(ni.maximum_filter(np.where(sea&~bridged,-9,H),3),X,Z),g)))
