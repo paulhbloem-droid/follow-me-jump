@@ -1,6 +1,6 @@
 {
-  "name": "Follow Me Jump",
-  "short_name": "Follow Me Jump",
+  "name": "Catch Me If You Can",
+  "short_name": "Catch Me",
   "description": "A kids' hero game: jump, run and fly through your own world.",
   "start_url": "./",
   "scope": "./",
