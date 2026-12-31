@@ -1,4 +1,4 @@
-// node tools/cruise3d/mesh.js [bike|max|street|quad|snow|jet|foil|wheels|city|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
+// node tools/cruise3d/mesh.js [bike|base|max|street|quad|snow|jet|foil|wheels|city|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
 // Needs meshoptimizer (npm i meshoptimizer@1.3.0 somewhere, and point NODE_PATH at its node_modules). Colours, metal and shine come from the same sculptures as the 2D pictures.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), zlib = require("zlib"), os = require("os"), crypto = require("crypto");
 const page = fs.readFileSync(path.join(__dirname, "mesh.html"), "utf8");
@@ -87,6 +87,7 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
   }
   const NEW = {   // bikes that only exist in 3D: tools/cruise3d/bikes.glsl. look: factory colours that differ from the Volt's
     max: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.62,.63,.66)" }, vals: { C0: [.011, .011, .013], C1: [.9, .9, .9] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 9: 7, 5: 7 } },
+    base: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.05,.05,.06)" }, vals: { C0: [.86, .88, .91], C1: [.02, .02, .03] }, body: { ...ZB }, bars: { ...ZH }, arm: { 9: 7 } },
     street: { wk: 41, look: { "vec3(.90,.42,.08)": "vec3(.96,.20,.012)", "k.a=vec3(.032)*(.5+ns(p*7.))": "k.a=vec3(.96,.20,.012)", "vec3(.92,.22,.015)": "vec3(.05,.05,.06)" }, vals: { C0: [.012, .012, .014], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH, 2: 0 }, arm: { 17: 7, 8: 3 } },
     quad: { wk: 42, look: { "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.60, .018, .010], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH }, arm: { 4: 7 } },
     snow: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.03,.22,.75)", "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.74, .80, .88], C1: [.03, .22, .75] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 0: 1, 2: 9, 15: 4, 17: 7 } },
@@ -101,8 +102,8 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
       { n: "bars", z: N.bars, src: def(0, 31) + wheels(W, "only"), vals, box: [24, 50, -34, 116, 132, 34], h: .6, tris: 7000 },
       { n: "arm", z: N.arm, src: def(2, 31) + wheels(W), vals, box: [-74, 20, -16, 6, 56, 16], h: .65, tris: 2800 },
       { n: "fork", z: N.arm, src: def(2, 31) + wheels(W), vals, box: [50, 22, -16, 82, 74, 16], h: .6, tris: 2000 },
-      { n: "wheelB", z: ZW, src: def(3, 31) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris: id === "max" ? 9000 : 4600 },
-      { n: "wheelF", z: ZW, src: def(4, 32) + wheels(W), vals, box: [-34, -34, -9, 34, 34, 9], h: .5, tris: id === "max" ? 9000 : 4600 }];
+      { n: "wheelB", z: ZW, src: def(3, 31) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris: ["max", "base"].includes(id) ? 9000 : 4600 },
+      { n: "wheelF", z: ZW, src: def(4, 32) + wheels(W), vals, box: [-34, -34, -9, 34, 34, 9], h: .5, tris: ["max", "base"].includes(id) ? 9000 : 4600 }];
     const box = (n, b, tris) => { const q = L.find(q => q.n === n); q.box = b; if (tris) q.tris = tris; };
     if (id === "quad") { L = L.filter(q => q.n !== "fork"); box("body", [-104, 20, -50, 116, 108, 50], 24000); box("bars", [24, 84, -34, 66, 132, 34]); box("arm", [-76, 18, -32, 4, 52, 32]); for (const n of ["wheelB", "wheelF"]) box(n, n === "wheelB" ? [-33, -33, -13, 33, 33, 13] : [-34, -34, -13, 34, 34, 13], 7000); }
     if (id === "snow") { L = L.filter(q => !q.n.startsWith("wheel")); box("arm", [-128, -2, -15, 6, 58, 15], 11000); box("fork", [20, -3, -16, 126, 74, 16], 4500); }
