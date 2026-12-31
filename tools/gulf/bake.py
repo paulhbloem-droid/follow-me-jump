@@ -165,7 +165,7 @@ for r in sorted(wat,key=lambda r:r['g'].area):
             xx,zz=np.meshgrid(np.arange(-HS,HS,3),np.arange(-HS,HS,3)); m=shapely.contains_xy(p,xx,zz); lv=float(np.percentile(at(dem,xx[m],zz[m]),20)); 
             if lv<.25: continue
             seen.append(p); q=p.simplify(1.2); tr=[t for t in shapely.constrained_delaunay_triangles(q).geoms]; ponds.append((lv+.12,[[v for pt in t.exterior.coords[:3] for v in pt[:2]] for t in tr])); print('pond',(r.get('names') or {}).get('primary'),round(p.area),round(lv,2))
-            pm=raster([p.buffer(-2)],HN+1,HS+CELL/2)>.6; hv[pm]=np.minimum(hv[pm],lv-1.1)
+            rr=[r['g'].buffer(r['w']/2+2.4) for r in roads if r['g'].intersects(p)]; on=raster(rr,HN+1,HS+CELL/2)>.3 if rr else np.zeros((HN+1,HN+1),bool); pm=(raster([p.buffer(-2)],HN+1,HS+CELL/2)>.6)&~on; hv[pm]=np.minimum(hv[pm],lv-1.1); on&=raster([p.buffer(3)],HN+1,HS+CELL/2)>.3; hv[on]=np.maximum(hv[on],lv+.5)   # a road over the water keeps dry
 # ---- the land all round, 12.8 km wide
 f=np.load('far.npy')+OFF; f=np.where(np.isnan(f),-6,f); FN=128; fh=0; fmed=np.median(f.reshape(128,8,128,8).transpose(0,2,1,3).reshape(128,128,64),2); fh=np.where(fmed<.2,-6,fmed)
 pf=np.load('pfar.npy').astype(np.float32).reshape(128,10,128,10,3).mean((1,3)); pf[pf.sum(2)<30]=(86,98,62)
