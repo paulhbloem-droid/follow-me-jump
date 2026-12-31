@@ -10,6 +10,8 @@ let W = null, of = null; const list = () => { if (of !== PL) { of = PL; W = swel
 export function wave(x, z) { const L = list(), k = sm(0, DEEP, -height(x, z)); let h = 0; if (k > 0) for (const q of L) h += q.a * (2 * Math.exp(Math.sin(q.x * x + q.z * z - q.w * sea.t) - 1) - 0.93); return h * k; }
 // floating ramps: [x, z, which way, half width, length, height]
 export function ramp(x, z) { let h = -9; for (const [X, Z, A, w, l, H] of PL.floats || []) { const dx = x - X, dz = z - Z; if (dx * dx + dz * dz > l * l) continue; const c = Math.cos(A), s = Math.sin(A), a = (dx * c + dz * s) / l + 0.5, b = Math.abs(dz * c - dx * s); if (a < 0 || a > 1 || b > w) continue; h = Math.max(h, -0.25 + (H + 0.25) * Math.pow(a, 1.5)); } return h; }
+// the way out from under a ramp: from the point (x, z) on it to its nearest wall; gives the direction out and how far
+export function wayOut(x, z) { for (const [X, Z, A, w, l] of PL.floats || []) { const dx = x - X, dz = z - Z, c = Math.cos(A), s = Math.sin(A), a = dx * c + dz * s, b = dz * c - dx * s; if (Math.abs(a) > l / 2 || Math.abs(b) > w) continue; const side = w - Math.abs(b), end = l / 2 - a, k = b < 0 ? -1 : 1; return end < side ? [c, s, end] : [-s * k, c * k, side]; } return null; }
 export const top = (x, z) => Math.max(height(x, z), wave(x, z), ramp(x, z));
 export const kindAt = (x, z) => { const g = height(x, z), w = wave(x, z), r = ramp(x, z); return g > w && g > r ? "sand" : r > w ? "ramp" : "water"; };
 
