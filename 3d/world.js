@@ -60,8 +60,8 @@ export let PL = PLACES.dirt, POND = PL.pond, BARN = PL.barn;
 export function setPlace(id) { PL = PLACES[id] || PLACES.dirt; CELL = PL.cell || 0.75; N = PL.grid || 640; SIZE = N * CELL; HALF = SIZE / 2; GRID = grid(); GLSL = GRID + hat(); POND = PL.pond || FAR; BARN = PL.barn || FAR; }
 // the time of day (fishing trips). SUN is one vector shared by the sky, the sea, the shadows and the grass, so it is changed in place; call it after setPlace and before anything is built
 const SKIES = { day: { at: [-0.52, 0.74, 0.43], fog: 0x9dbbdc, sky: 0xb9d2f2, sun: 0xfff0d8, power: 3.5 },
-  dawn: { at: [-0.88, 0.27, 0.40], fog: 0xdcbda4, sky: 0xcfc6d8, sun: 0xffd09a, power: 3.3, hz: ".98,.70,.46", up: ".15,.31,.66", glow: "1.,.52,.20", cloud: "1.,.86,.74", shade: ".62,.56,.66" },
-  dusk: { at: [0.90, 0.20, -0.38], fog: 0xcf9d8a, sky: 0xb9a8cc, sun: 0xffb070, power: 3.1, hz: ".95,.56,.38", up: ".13,.20,.50", glow: "1.,.38,.12", cloud: "1.,.72,.56", shade: ".50,.42,.58" } };
+  dawn: { at: [0.88, 0.27, 0.40], fog: 0xdcbda4, sky: 0xcfc6d8, sun: 0xffd09a, power: 3.3, hz: ".98,.70,.46", up: ".15,.31,.66", glow: "1.,.52,.20", cloud: "1.,.86,.74", shade: ".62,.56,.66" },
+  dusk: { at: [-0.90, 0.20, -0.38], fog: 0xcf9d8a, sky: 0xb9a8cc, sun: 0xffb070, power: 3.1, hz: ".95,.56,.38", up: ".13,.20,.50", glow: "1.,.38,.12", cloud: "1.,.72,.56", shade: ".50,.42,.58" } };
 export let LIGHT = SKIES.day; export function setLight(id) { LIGHT = SKIES[id] || SKIES.day; SUN.set(...LIGHT.at).normalize(); return LIGHT; }
 const skyOf = s => LIGHT.hz ? s.replace("vec3(.56,.71,.88)", "vec3(" + LIGHT.hz + ")").replace("vec3(.055,.20,.60)", "vec3(" + LIGHT.up + ")").replace("vec3(.55,.42,.26)*pow(sd,7.)*.35", "vec3(" + LIGHT.glow + ")*pow(sd,5.)*.6").replace("vec3(1.,.98,.94)", "vec3(" + LIGHT.cloud + ")").replace("vec3(.58,.64,.74)", "vec3(" + LIGHT.shade + ")") : s;
 export { CREDIT } from "./gulf.js";
