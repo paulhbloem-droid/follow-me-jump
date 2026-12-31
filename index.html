@@ -5864,7 +5864,7 @@ const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
-    ride.reset(); mvfx.reset(); fladder.reset(); impact.reset(); iceGround.p = null; crackGround.reset(); this.pens = []; this.fullHintAt = 0;
+    ride.reset(); mvfx.reset(); fladder.reset(); impact.reset(); nudge.reset(); iceGround.p = null; crackGround.reset(); this.pens = []; this.fullHintAt = 0;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
     if (this.mode === "survivor") {
@@ -6384,7 +6384,7 @@ const game = {
     if (this.mode === "rescue") for (const pn of this.pens || []) drawPen(pn, now, true);
     for (const sp of this.spots) drawSpot(sp, now, this.pups.find(p => p.hidden && Math.abs(p.x - sp.x) < 5 && p.y === sp.y));
   },
-  drawFront(now, dt) { if (this.mode === "simon") return; if (this.mode === "coin") { cq.drawFront(now); return; } if (this.mode === "road") { road.drawFront(now); return; } if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.carry != null && !p.saved) drawPuppy(p, now); }); if (this.mode === "rescue") drawPenArrow(now); }
+  drawFront(now, dt) { if (this.mode === "simon") return; if (this.mode === "coin") { cq.drawFront(now); return; } if (this.mode === "road") { road.drawFront(now); return; } if (this.mode === "maze") { maze.drawFront(now); return; } if (this.mode === "sky") { sky.drawFront(now); return; } if (this.mode === "safari") { saf.drawFront(now, dt || 0.016); return; } if (this.mode === "parkour") { pk.drawFront(now); return; } if (this.mode === "survivor") surv.drawFront(now, dt || 0.016); this.pups.forEach(p => { if (p.carry != null && !p.saved) drawPuppy(p, now); }); }
 };
 // ---------- Team Survivor: 5 co-op challenge stages ----------
 // Original kid-friendly team challenges in the style of TV survival-competition games:
@@ -7382,18 +7382,6 @@ function drawPen(pn, now, front) {
     ctx.fillStyle = "#c58a4a"; ctx.beginPath(); ctx.rect(cx - hw, gy - 13 * s, hw * 2, 4 * s); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
-}
-function drawPenArrow(now) {
-  // carrying an animal and no pen in sight? an arrow at the edge points to the nearest one
-  const c = game.carrying(net.myId || "me"); if (!c) return;
-  const pn = game.nearestPen(game.x); if (!pn) return;
-  const s = S(), sx = (pn.x - game.cam) * s; if (sx > 0 && sx < W) return;
-  const left = sx <= 0, x = left ? 46 : W - 46, y = H * 0.45 + Math.sin(now / 200) * 6;
-  ctx.save(); ctx.translate(x, y); ctx.scale(left ? -1 : 1, 1);
-  ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-26, -10); ctx.lineTo(4, -10); ctx.lineTo(4, -22); ctx.lineTo(28, 0); ctx.lineTo(4, 22); ctx.lineTo(4, 10); ctx.lineTo(-26, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle = "#23304a"; ctx.font = "900 13px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Safe pen", x, y + 40);
 }
 function drawSpot(sp, now, pet) {
   const s = S(), x = (sp.x - game.cam) * s, gy = groundY() - sp.y * s;
@@ -8512,8 +8500,8 @@ const pk = {
     if (this.bot) this.bot.mode === "follow" ? sideBtn("buddyBtn", "✋", "Wait") : sideBtn("buddyBtn", "👋", "Come");
   },
   // the obstacle you have reached that still needs the team, and where its spots are
-  findJob() {
-    const E = this.els, x = game.x, old = this.bot.job, l = [];
+  findJob() {   // also used by the nudge arrows, with or without a buddy
+    const E = this.els, x = game.x, old = this.bot && this.bot.job, l = [];
     for (const g of E.gates) if (!g.open) {
       if (g.obj) { l.push({ o: g.obj, kind: g.kind, from: g.from, to: g.plat.x }); continue; }   // drum, raft, drawbridge
       const spots = g.kind === "switch" ? E.plates.filter(p => p.gate === g).map(p => ({ x: p.x + p.w / 2, y: p.y })) : E.crystals.filter(c => c.gate === g).map(c => ({ x: c.x, y: 0 }));
@@ -11647,13 +11635,6 @@ const road = {
     this.put(q.x, 12, 1, () => { ctx.fillStyle = "rgba(20,26,44,.25)"; ctx.beginPath(); ctx.ellipse(0, 1, 40, 6, 0, 0, 7); ctx.fill(); const hop = now < q.fleeUntil ? Math.abs(Math.sin(now / 70)) * 12 : 0; ctx.translate(0, -hop); ctx.scale(q.dir, 1); C.draw(ctx, t); });
     if (now < q.fleeUntil && now - q.fleeUntil > -2600) this.put(q.x, -92, 1, () => rdText(ctx, "!", 0, 0, 34, "#ff4a4a"));
   },
-  drawHint(now) {   // an arrow at the edge of the screen: soon in the first areas, much later in the hard ones, straight away at a shut gate
-    const a = this.area; if (a < 0 || this.cleared || this.cruise) return; const s = S();
-    const wait = 9000 + a * 5500; if (now - this.lastFind < wait && !this.open[a]) return;
-    let tx, ic; if (this.open[a]) { tx = (a + 1) * RD_W; ic = "🚦"; } else { const l = this.finds(a).filter(q => !q.gone).sort((p, q) => Math.abs(p.x - game.x) - Math.abs(q.x - game.x))[0]; if (!l) return; tx = l.x; ic = RD_AREAS[a].find; }
-    const sx = (tx - game.cam) * s; if (sx > 30 && sx < W - 30) return;
-    const r = sx > W / 2, x = r ? W - 46 : 46, y = H * 0.42 + Math.sin(now / 200) * 4; ctx.save(); ctx.translate(x + Math.sin(now / 160) * 4 * (r ? 1 : -1), y); rdShape(ctx, "#ffd23f", r ? [[-30, -20], [10, -20], [36, 0], [10, 20], [-30, 20]] : [[30, -20], [-10, -20], [-36, 0], [-10, 20], [30, 20]], 3); rdText(ctx, ic, r ? -6 : 6, 1, 24, "#000"); ctx.restore();
-  },
   drawPets(q, now, front) {
     if (!this.animals || (q.st === 2 && now - q.t0 > 9000)) return;
     const A = RD_AREAS[q.i], t = q.st ? (now - q.t0) / 1000 : 0, cols = PETS[A.pets].cols;
@@ -11666,7 +11647,6 @@ const road = {
   drawFront(now) {
     for (const q of this.cross) if (Math.abs(q.x - game.cam - W / S() / 2) < W / S()) this.drawPets(q, now, true);
     if (now < this.stinkUntil) { ctx.save(); ctx.strokeStyle = "rgba(130,190,60,.8)"; ctx.lineWidth = 3; ctx.lineCap = "round"; for (let k = 0; k < 4; k++) { const x = charX() - 50 * S() + k * 32 * S(), y = groundY() - (game.y + 90 + (now / 14 + k * 23) % 60) * S(); ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + 8, y - 8, x - 8, y - 16, x, y - 26); ctx.stroke(); } ctx.restore(); }
-    this.drawHint(now);
     const s = S(), sn = RD_AREAS[6], a = this.blend(game.x), k = (a.A === sn ? 1 - a.u : 0) + (a.B === sn && a.A !== sn ? a.u : 0);
     if (k > 0.05) { ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.85 * k; for (let i = 0; i < 46; i++) { const v = 40 + rdRand(i) * 60, y = (rdRand(i + 50) * H + time * v) % H, x = ((rdRand(i + 7) * W * 1.4 + Math.sin(time + i) * 20 - worldX * (0.4 + rdRand(i) * 0.5)) % (W + 20) + W + 20) % (W + 20) - 10; ctx.beginPath(); ctx.arc(x, y, (2 + rdRand(i + 3) * 3) * s / this.zoom() * 0.8, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
     if ((tornadoUntil > now || now < this.boostUntil) && Math.abs(game.vx) > 200) { ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 7; i++) { const y = groundY() - (20 + i * 34) * s, x = (rdRand(i + Math.floor(time * 14)) * W); ctx.moveTo(x, y); ctx.lineTo(x - game.face * 70 * s, y); } ctx.stroke(); }
@@ -15141,6 +15121,178 @@ Object.assign(real, {   // small things on the road (already standing at their s
     ctx.fillStyle = this.at(p, x, gy, s * 0.6); ctx.beginPath(); ctx.ellipse(x, gy + 4 * s, 104 * s, 16 * s, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#d8b24a"; ctx.lineWidth = 3 * s; ctx.stroke(); for (let k = 0; k < 9; k++) { const a = Math.PI * (k + 0.5) / 9, q = x + Math.cos(a) * 104 * s, y = gy + 14 * s + Math.sin(a) * 16 * s; this.glow(q, y, 11 * s, "#ffe6a0", (Math.floor(time * 3) + k) % 2 ? 0.8 : 0.3); this.orb(q, y, 2.6 * s, "#ffe08a"); } return true;
   }
 });
+// ---------- nudge arrows: which way to go ----------
+// Paul (2026-12-31): "When a player should follow a course or be navigated somewhere, provide nudge arrows to keep them on track".
+// Three gold chevrons beside the hero light up one after another towards the way on. A single one bobs above a spot to stop at.
+// They show for the first few seconds, after about a second the wrong way, and when nobody gets any further for a while.
+// Heading the right way fades them out. The 3D drive (3d/) draws its own in the same look.
+// Hidden things stay hidden: in the searching games they only say which way is on. No course, no arrows: free play, free cruise, Simon Says.
+const nudge = {
+  key: "", hold: 0, wrong: 0, near: 0, movedAt: 0, a: 0, g: null, last: 0, fresh: true, told: new Set(), cloud: 0, sweep: 1, camp: false,
+  reset() { this.key = ""; this.hold = 0; this.wrong = 0; this.a = 0; this.g = null; this.fresh = true; this.told.clear(); this.cloud = 0; this.sweep = 1; this.camp = false; },
+  // Where to go now, or null when there is nothing to point at. x, y: the place. spot: stop there (chevron above it, h over its foot).
+  // soft: looking around is part of the game, so going back is fine and a nudge takes longer. once: only at the start. always: until you are there.
+  goal(now) {
+    const g = game, f = { rescue: "rescue", parkour: "parkour", survivor: "survivor", safari: "safari", maze: "maze", sky: "sky", coin: "coin", road: "road" }[g.mode];
+    return f ? this["to_" + f](g, now) : null;
+  },
+  to_rescue(g) {
+    if (g.carrying(net.myId || "me")) { const p = g.nearestPen(g.x); return p && { key: "pen", x: p.x, y: 0, h: 95, spot: true, always: true, label: "Safe pen" }; }
+    if (!g.pups.length || g.pups.every(p => p.saved)) return null;
+    if (g.x > g.end - 260) this.sweep = -1; else if (g.x < 260) this.sweep = 1;   // been all the way? then the rest is back the other way
+    return { key: "look" + this.sweep, x: this.sweep > 0 ? g.end : 0, soft: true };
+  },
+  to_parkour(g) {
+    const E = pk.els; if (!E || pk.cleared || g.zip || g.x >= g.end - 140) return null;
+    const me = net.myId || "me", others = pk.bodies().filter(b => b.id !== me && !b.me), j = pk.findJob(), at = (x, w, y) => Math.abs(g.x - x) < w && Math.abs(g.y - y) < 14;
+    const spot = (key, x, y, h) => ({ key: key + Math.round(j ? j.from : x), x, y, h: h || 60, spot: true });
+    if (j) {
+      const o = j.o;
+      if (j.spots) {
+        const r = j.kind === "switch" ? 43 : 95, mine = pk.bot && pk.bot.job === j ? j.spot : null; if (j.spots.some(p => at(p.x, r, p.y))) return null;   // in place: wait for the team
+        const free = j.spots.filter(p => !(mine && mine.x === p.x) && !others.some(b => Math.abs(b.x - p.x) < r && Math.abs(b.y - p.y) < 14)); if (!free.length) return null;
+        const p = free.reduce((a, b) => Math.abs(b.x - g.x) < Math.abs(a.x - g.x) ? b : a); return spot("sp" + Math.round(p.x) + "_", p.x, p.y, j.kind === "crystal" ? 130 : 60);
+      }
+      if (j.kind === "push") return { key: "push" + E.blocks.indexOf(o), x: o.plat.x + 300 };   // keep walking against it
+      if (j.kind === "drum") return g.x > o.x && g.x < o.x + o.w ? null : spot("drum", o.x + o.w / 2, 0, 90);
+      if (j.kind === "raft") { const p = o.plat; return g.x > p.x && g.x < p.x + p.w ? null : spot("raft", p.x + p.w / 2, 0, 90); }
+      if (j.kind === "bridge") {
+        if (g.x > o.pit.x + o.pit.w) return spot("lever", o.lever, 0, 90);
+        const P = E.plates.filter(p => p.gate === o.gate).map(p => p.x + p.w / 2); if (P.some(x => at(x, 43, 0))) return null;
+        const free = P.filter(x => !others.some(b => Math.abs(b.x - x) < 43)), bot = pk.bot && pk.bot.job === j && !j.swap;   // your buddy is on its way to the button
+        return free.length && !bot ? spot("plate", free[0], 0) : o.ext > 0.9 ? spot("lever", o.lever, 0, 90) : null;
+      }
+      if (j.kind === "lift") {
+        const { R, L, cliff, lever } = o, mid = R.x + R.w / 2; if (g.y > cliff.h - 14 && g.x > L.x) return spot("lever", lever.x, cliff.h, 90);
+        if (at(mid, R.w / 2 + 8, R.h) || at(L.x + L.w / 2, L.w / 2 + 8, L.h)) return null;
+        const load = others.filter(b => Math.abs(b.x - mid) < R.w / 2 + 8).length, full = load >= pk.need() - 1 || (pk.bot && pk.bot.job === j && !j.swap);
+        return full ? spot("ride", L.x + L.w / 2, L.h) : spot("weight", mid, R.h);
+      }
+    }
+    const v = E.lifts.find(l => l.vine.down && g.x > l.R.x - 260 && g.x < l.cliff.x && g.y < l.vine.top - 4);
+    if (v) return { key: "vine" + v.vine.x, x: v.vine.x, y: 0, h: 150, spot: true, up: Math.abs(g.x - v.vine.x) < 40 };
+    const t = E.tramps.find(t => g.x > t.x - 260 && g.x < t.wall.x && g.y < 5); if (t) return { key: "tramp" + t.x, x: t.x + t.w / 2, y: 0, h: 80, spot: true };
+    return { key: "go", x: g.end - 60 };
+  },
+  to_survivor(g) {
+    const st = surv.st; if (!st || st.won) return null;
+    const me = surv.myId(), others = surv.team().filter(h => h.id !== me), s = surv.stage;
+    const pick = (l, w) => {   // one place for each hero: mine is the nearest one that nobody is on
+      if (l.some(p => surv.on(g, p.x, w, p.h))) return null; const free = l.filter(p => !others.some(o => surv.on(o, p.x, w, p.h))); if (!free.length) return null;
+      const p = free.reduce((a, b) => Math.abs(b.x - g.x) < Math.abs(a.x - g.x) ? b : a); return { key: "pl" + p.x, x: p.x, y: p.h, h: 60, spot: true };
+    };
+    if (st.ph === "finish") return g.x > g.end - 230 ? null : { key: "fin", x: g.end - 110 };
+    if (s === 1) {
+      const l = st.ch.filter(c => !c[2]); if (!l.length) return null;
+      if (l.some(c => c[1] > 0 && Math.abs(c[0] - g.x) < 150)) return { key: "camp", x: surv.camp + 60 };   // carrying it: off to camp
+      const c = l.reduce((a, b) => Math.abs(b[0] - g.x) < Math.abs(a[0] - g.x) ? b : a); return Math.abs(c[0] - g.x) < 110 ? null : { key: "ch" + st.ch.indexOf(c), x: c[0], y: 0, h: 90, spot: true };
+    }
+    if (s === 2) return surv.plateSets[+st.ph[4]] ? pick(surv.plateSets[+st.ph[4]].slice(0, Math.min(st.n, 6)), 64) : null;
+    if (s === 3) {
+      if (st.ph === "cross") return g.x > surv.water.b ? null : { key: "cross", x: surv.water.b + 60 };
+      const P = surv.pads, a = P[0] - 90, b = P[P.length - 1] + 90; return st.ph === "show" || (g.x > a && g.x < b) ? null : { key: "pads", x: (a + b) / 2 };   // which pad is for the players to remember
+    }
+    if (s === 4) {
+      if (st.ph === "stoke") return Math.abs(g.x - surv.pit) < 190 ? null : { key: "pit", x: surv.pit, y: 0, h: 110, spot: true };
+      if (st.bd.some(b => b[2] === 2 && b[3] === me)) return { key: "bring", x: surv.pit, y: 0, h: 110, spot: true };
+      const l = g.spots.filter((_, i) => !st.sp[i]); if (!l.length) return null;   // the sticks are hidden: only say where there is more to search
+      const n = l.reduce((a, b) => Math.abs(b.x - g.x) < Math.abs(a.x - g.x) ? b : a); return { key: "search", x: n.x, soft: true };
+    }
+    if (st.ph === "hold") return pick(surv.pillars.slice(0, Math.min(st.n, 6)).map(p => ({ x: p.x + p.w / 2, h: p.h })), 68);
+    const T = surv.tiles, a = T[0] - 100, b = T[T.length - 1] + 100; return g.x > a && g.x < b ? null : { key: "tiles", x: (a + b) / 2 };
+  },
+  to_safari(g) {
+    if (saf.cleared) return null; const miss = SA_ALBUM.filter(k => !saf.album[k]), at = g.x >= g.end - 260;
+    if (at) this.camp = true;
+    if (!miss.length) return at ? null : { key: "camp", x: g.end - 150 };
+    if (!this.camp) return { key: "go", x: g.end - 150, soft: true };
+    const l = saf.an.filter(a => miss.includes(a.kind)).map(a => a.x).concat(miss.includes("hippo") ? saf.hippos.map(h => h.x) : []); if (!l.length) return null;   // been to camp with gaps in the album: back to look for them
+    const x = l.reduce((a, b) => Math.abs(b - g.x) < Math.abs(a - g.x) ? b : a); return Math.abs(x - g.x) < 300 ? null : { key: "back", x, soft: !at };
+  },
+  to_maze(g) {
+    if (!maze.on || maze.cleared) return null; const cur = maze.roomOf(g.x), r = maze.R[cur], last = maze.R.length - 1; if (!r) return null;
+    const miss = maze.gearList().filter(q => !maze.gears[q.n]), here = miss.find(q => q.room === cur);
+    if (here) return { key: "gear" + here.n, x: here.x, y: here.y, soft: true };
+    if (!miss.length && cur === last) return !maze.open ? { key: "gate", x: r.gate.x - 40 } : g.x > r.gate.x + r.gate.w + 20 ? null : { key: "out", x: r.a + r.q.exit };
+    const want = i => !miss.length ? i === last : i !== last && (maze.seen[i] ? miss.some(q => q.room === i) : true);   // the nearest tunnel nobody has been in yet, or one with a gear left behind
+    const from = { [cur]: null }, line = [cur];
+    for (const i of line) {
+      if (i !== cur && want(i)) { const d = from[i]; return { key: "door" + cur + "_" + i, x: r.a + d.x, y: 0, h: 150, spot: true, soft: !!miss.length }; }
+      for (const d of MZ_ROOMS[i].doors) if (!(d.to[0] in from)) { from[d.to[0]] = from[i] || d; line.push(d.to[0]); }
+    }
+    return null;
+  },
+  to_sky(g) {
+    if (sky.cleared) return null; const c = sky.standing(g); if (c) this.cloud = c.i;
+    const n = sky.C[this.cloud + 1]; return n ? { key: "go", x: n.x + n.w / 2, y: n.h, tilt: true } : null;
+  },
+  to_coin(g) {
+    if (cq.cleared || cq.slide || cq.warping || !cq.pole) return null;
+    if (cq.inRoom(g.x)) { const p = cq.room && cq.room.exit; return p ? { key: "cave", x: p.x + p.w / 2, y: p.h, h: 95, spot: true, soft: true } : null; }
+    return cq.done.has(cq.me()) ? null : { key: "go", x: cq.pole.x };
+  },
+  to_road(g, now) {
+    const a = road.area; if (a < 0 || road.cleared || road.cruise || road.panelOpen) return null;
+    if (road.open[a]) return g.x > RD_END + 60 ? null : { key: "gate" + a, x: a === RD_AREAS.length - 1 ? RD_END + 200 : (a + 1) * RD_W + 60, icon: a === RD_AREAS.length - 1 ? "🏁" : "🚦" };
+    // looking for too long (much longer in the harder places), or standing at the shut gate: this way to the next one, never the exact place
+    if (now - road.lastFind >= 9000 + a * 5500) {
+      const s = S(), l = road.finds(a).filter(q => !q.gone); if (!l.length) return null; const q = l.reduce((p, q) => Math.abs(q.x - g.x) < Math.abs(p.x - g.x) ? q : p), sx = (q.x - g.cam) * s;
+      return sx > 30 && sx < W - 30 ? null : { key: "find", x: q.x, icon: RD_AREAS[a].find, always: true };
+    }
+    return { key: "drive" + a, x: (a + 1) * RD_W, once: true };
+  },
+  // ----- when to show it -----
+  step(now) {
+    const dt = Math.min(0.1, (now - this.last) / 1000 || 0); this.last = now;
+    const g = game, play = g.on && !g.won && !mvfx.busy(now), q = play ? this.goal(now) : null; let show = false;
+    if (q) {
+      const d = q.x - g.x, dir = d < 0 ? -1 : 1;
+      if (q.key !== this.key) { if (q.soft ? this.fresh : !this.told.has(q.key)) this.hold = now + 4500; this.told.add(q.key); this.key = q.key; this.fresh = false; this.movedAt = now; this.wrong = 0; this.near = Math.abs(d); }
+      const v = g.vx * dir, far = Math.abs(d); this.wrong = v < -60 ? this.wrong + dt : v > 60 ? 0 : this.wrong;
+      if (far < this.near - 40 || (q.soft && far > this.near + 40)) { this.near = far; this.movedAt = now; }   // really getting somewhere, not just hopping about in one place
+      else if (far > this.near + 150) this.near = far;   // turned back, or fell and floated back to a flag: count from here
+      const lost = !q.once && ((!q.soft && this.wrong > 1) || now - this.movedAt > (q.soft ? 9000 : q.spot ? 3500 : 5000));
+      if (lost) this.hold = Math.max(this.hold, now + 700);
+      show = q.always || now < this.hold; q.dir = dir; this.g = q;
+    } else if (!play) this.a = 0;
+    this.a += ((show ? 1 : 0) - this.a) * (1 - Math.exp(-dt * (show ? 9 : 5)));
+    if (this.a < 0.02 && !show) this.g = null;
+  },
+  // ----- the look -----
+  pics: null,
+  bake() {   // one gold chevron and its light, painted once
+    const mk = (n, fn) => { const c = document.createElement("canvas"); c.width = c.height = n * 3; const x = c.getContext("2d"); x.scale(3, 3); x.translate(n / 2, n / 2); x.lineJoin = x.lineCap = "round"; fn(x); return c; };
+    const path = (x, k) => { x.beginPath(); for (const [a, b] of [[-15, -21], [-3, -21], [14, 0], [-3, 21], [-15, 21], [2, 0]]) x.lineTo(a * k, b * k); x.closePath(); };
+    const chev = mk(60, x => {
+      path(x, 1); x.shadowColor = "rgba(10,16,34,.55)"; x.shadowBlur = 9; x.shadowOffsetY = 6; x.strokeStyle = "#23304a"; x.lineWidth = 9; x.stroke(); x.shadowColor = "transparent";
+      const g = x.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, "#fff3b8"); g.addColorStop(0.42, "#ffc526"); g.addColorStop(1, "#e08a00"); x.fillStyle = g; x.strokeStyle = g; x.lineWidth = 3; path(x, 1); x.fill(); x.stroke();
+      x.lineWidth = 2.2; x.strokeStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.moveTo(-13, -20); x.lineTo(-4, -20); x.lineTo(11.5, -1); x.stroke();   // light catching the top edge
+      x.strokeStyle = "rgba(120,60,0,.45)"; x.beginPath(); x.moveTo(11.5, 2); x.lineTo(-4, 20); x.lineTo(-13, 20); x.stroke();   // shade under the lower one
+    });
+    const glow = mk(80, x => { const g = x.createRadialGradient(0, 0, 4, 0, 0, 40); g.addColorStop(0, "rgba(255,214,80,.75)"); g.addColorStop(1, "rgba(255,190,40,0)"); x.fillStyle = g; x.fillRect(-40, -40, 80, 80); });
+    return { chev, glow };
+  },
+  chev(x, y, r, k, a, lit) {
+    const P = this.pics || (this.pics = this.bake()); ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    if (lit > 0.02) { ctx.globalAlpha = a * lit; ctx.drawImage(P.glow, -40, -40, 80, 80); }
+    ctx.rotate(r); ctx.globalAlpha = a * (0.42 + 0.58 * lit); const z = 60 * (1 + lit * 0.1); ctx.drawImage(P.chev, -z / 2, -z / 2, z, z); ctx.restore();
+  },
+  draw(now) {
+    this.step(now); const q = this.g; if (!q || this.a < 0.02) return;
+    const s = S(), k = Math.max(0.8, Math.min(1.25, Math.min(W, H) / 390)), sx = (q.x - game.cam) * s, a = this.a, road1 = game.mode === "road", cx = charX(), foot = groundY() - game.y * s;
+    if (q.up) { for (let i = 0; i < 3; i++) this.chev(Math.min(W - 40, cx + 62 * s), foot - 60 * s - i * 27 * k, -Math.PI / 2, k, a, this.lit(now, i)); return; }
+    if (q.spot && sx > 24 && sx < W - 24) {   // it is in view: a chevron bobs above it
+      const y = Math.max(70, groundY() - ((q.y || 0) + q.h) * s - Math.abs(Math.sin(now / 260)) * 12 * k); this.chev(sx, y, Math.PI / 2, k * 1.1, a, 0.55 + 0.45 * Math.sin(now / 130)); if (q.label) this.text(q.label, sx, y - 32 * k, a); return;
+    }
+    const out = (road1 ? road.V().len / 2 + 60 : saf.K() ? 150 : BIG_TAIL[hero] ? 120 : 82) * s, r = q.tilt ? Math.max(-0.8, Math.min(0.8, Math.atan2(game.y - q.y, Math.abs(q.x - game.x)))) : 0, len = 54 * k + (q.icon ? 34 * k : 0);
+    let x = cx + q.dir * (out + 14 * k); x = q.dir > 0 ? Math.min(W - 26 * k - len, x) : Math.max(26 * k + len, x); const y = Math.max(96, foot - (road1 ? 96 : ({ sky: 132, safari: 130 }[game.mode] || 92) + saf.seat()) * s);
+    if (q.icon) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "#23304a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 17 * k, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#000"; ctx.font = Math.round(20 * k) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.icon, x, y + 1); ctx.restore(); x += q.dir * 38 * k; }
+    for (let i = 0; i < 3; i++) this.chev(x + q.dir * Math.cos(r) * i * 27 * k, y + Math.sin(r) * i * 27 * k, q.dir > 0 ? r : Math.PI - r, k, a, this.lit(now, i));
+    if (q.label) this.text(q.label, x + q.dir * 27 * k, y + 42 * k, a);
+  },
+  lit(now, i) { const u = ((now / 900 - i * 0.2) % 1 + 1) % 1; return u < 0.5 ? Math.sin(u * 2 * Math.PI) : 0; },   // one after another, about once a second
+  text(t, x, y, a) { ctx.save(); ctx.globalAlpha = a; ctx.font = "900 14px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.strokeText(t, x, y); ctx.fillStyle = "#23304a"; ctx.fillText(t, x, y); ctx.restore(); }
+};
 // ---------- 3D test drive (Paul, 2026-12-31: a 3D version of free cruise, one bike and one place first). The world and the riding are in 3d/cruise.js, fetched only when opened ----------
 const cruise3d = {
   open: false, want: false, garage: false, mod: null,   // garage: open the bike garage first (3d/garage.js)
@@ -15212,7 +15364,7 @@ function drawFrame(now) {
   if (game.on && game.mode === "parkour" && pk.bot && pk.bot.riding) pk.drawBot(now);   // so does a buddy riding you
   pete.drawFront(now);
   if (net.talking) talkBubble(charX(), groundY() - pose.y * S() - tagH(hero) * S(), now, null);
-  if (game.on) game.drawFront(now, dt);
+  if (game.on) { game.drawFront(now, dt); nudge.draw(now); }
   stepBalls(dt, now);
   drawParticles(dt);
   ctx.restore();
@@ -15615,7 +15767,7 @@ function lobbyModeUi() {
   }
 }
 document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
-if (/[?&]debug\b/.test(location.search)) window.fmj = { veil, smash, real, pete, crackGround, iceGround, impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, cq, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { nudge, veil, smash, real, pete, crackGround, iceGround, impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, cq, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("lobbyBack").addEventListener("click", () => { scout.stop(); lobby.hidden = true; introCard.hidden = false; });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
