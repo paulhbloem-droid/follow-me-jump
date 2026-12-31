@@ -62,5 +62,5 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
   const path = url.pathname.slice(BASE.length);
   if (req.mode === "navigate" && (path === "" || path === "index.html")) e.respondWith(page(e));
-  else if (!url.search && /^(art|fonts|icons)\//.test(path)) e.respondWith(file(req));   // with a "?" it is the page saving files: straight to the server
+  else if (!url.search && /^(art|fonts|icons|3d)\//.test(path)) e.respondWith(file(req));   // with a "?" it is the page saving files: straight to the server
 });
