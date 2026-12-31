@@ -328,6 +328,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 #c3d .c3bar { width: min(260px, 70vw); height: 18px; border: 3px solid #fff; border-radius: 99px; overflow: hidden; } #c3d .c3bar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .2s; }
 #c3d .c3top { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; gap: 8px; align-items: center; pointer-events: none; }
 #c3d .c3top button { pointer-events: auto; white-space: nowrap; min-height: 44px; padding: 0 14px; font-size: 16px; border-radius: 14px; }
+@media (max-width: 480px) { #c3d.ready .c3top button span { display: none; } #c3d .c3top button { padding: 0 11px; min-width: 44px; } }
 #c3d .c3speed { margin-left: auto; white-space: nowrap; font-family: var(--display); font-weight: 800; font-size: 15px; color: #fff; background: rgba(23,32,52,.55); border-radius: 14px; padding: 4px 12px; line-height: 1.1; } #c3d .c3speed b { font-size: 26px; font-variant-numeric: tabular-nums; }
 #c3d .c3say { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); transform: translateX(-50%); width: max-content; max-width: min(420px, 84vw); box-sizing: border-box; padding: 6px 16px; background: var(--card); border: 3px solid var(--ink); border-radius: 18px; font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.2; text-align: center; pointer-events: none; }
 #c3d .c3joy { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2.5px solid rgba(255,255,255,.65); touch-action: none; }
@@ -576,7 +577,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 <div id="c3d" hidden role="dialog" aria-modal="true" aria-label="3D test drive">
   <div class="c3view"></div>
   <div class="c3load"><span>Building the dirt track…</span><div class="c3bar"><i></i></div></div>
-  <div class="c3top"><button id="c3Exit">✕ Leave</button><button id="c3Home" class="c3act">🏁 Start</button><button id="c3Horn" class="c3act" aria-label="Horn">📣</button><div class="c3speed"><b>0</b> km/h</div></div>
+  <div class="c3top"><button id="c3Exit" aria-label="Leave">✕<span> Leave</span></button><button id="c3Home" class="c3act" aria-label="Back to the start">🏁<span> Start</span></button><button id="c3Garage" class="c3act" aria-label="Bike garage">🔧</button><button id="c3Horn" class="c3act" aria-label="Horn">📣</button><div class="c3speed"><b>0</b> km/h</div></div>
   <div class="c3say" role="status" hidden></div>
   <div class="c3joy" id="c3L" aria-label="Ride and steer"><span class="jl jl-u">Ride</span><span class="jl jl-l">◀</span><span class="jl jl-r">▶</span><span class="jl jl-d">Brake</span><div class="knob"></div></div>
   <div class="c3joy" id="c3R" aria-label="Jump and tricks"><span class="jl jl-u">Jump</span><span class="jl jl-l">Flip</span><span class="jl jl-r">Spin</span><span class="jl jl-d">Wheelie</span><div class="knob"></div></div>
@@ -664,6 +665,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
         <button class="pchoice rchoice" data-cruise="0" aria-pressed="true"><i aria-hidden="true">🧸</i>Road trip</button>
         <button class="pchoice rchoice" data-cruise="1" aria-pressed="false"><i aria-hidden="true">🧭</i>Free cruise</button>
         <button class="pchoice rchoice" data-cruise="1" data-d3="1" aria-pressed="false"><i aria-hidden="true">🏍️</i>3D test drive</button>
+        <button class="pchoice rchoice" data-cruise="1" data-d3="1" data-garage="1" aria-pressed="false"><i aria-hidden="true">🔧</i>Bike garage</button>
       </div>
     </div>
     <div class="opt" data-for="parkour" hidden>
@@ -1609,7 +1611,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => [...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "cruise.js", "riders.js", "volt.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
+  ...["three.js", "world.js", "cruise.js", "riders.js", "bikes.js", "garage.js", "volt.bin", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -14892,19 +14894,20 @@ Object.assign(real, {   // small things on the road (already standing at their s
 });
 // ---------- 3D test drive (Paul, 2026-12-31: a 3D version of free cruise, one bike and one place first). The world and the riding are in 3d/cruise.js, fetched only when opened ----------
 const cruise3d = {
-  open: false, want: false, mod: null, joy: null,
-  async start() {
+  open: false, want: false, garage: false, mod: null, joy: null,   // garage: open the bike garage first (3d/garage.js)
+  async start(garage) {
     if (this.open) return; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; crashMark();
     if (!this.joy) this.joy = { l: makeJoy("c3L"), r: makeJoy("c3R") };
     try {
       this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open) return;
-      await this.mod.start({ el, hero, joy: this.joy, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, tone, hiss, sfx: road.sfx } });
+      await this.mod.start({ el, hero, joy: this.joy, garage: !!garage, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, tone, hiss, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
     } catch (e) { if (!this.open) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D test drive needs the internet the first time." : "The 3D test drive could not start on this device."); }
   },
   leave(t) { if (!this.open) return; this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
 };
 document.getElementById("c3Exit").addEventListener("click", () => { sfx.pop(); cruise3d.leave(); });
 document.getElementById("c3Home").addEventListener("click", () => { sfx.pop(); cruise3d.mod.reset(); });
+document.getElementById("c3Garage").addEventListener("click", () => { sfx.pop(); cruise3d.mod.openTheGarage(); });
 document.getElementById("c3Horn").addEventListener("click", () => { initAudio(); cruise3d.mod.horn(); });
 document.getElementById("rd3d").addEventListener("click", () => cruise3d.start());
 function frame(now) {
@@ -15328,13 +15331,13 @@ function pickGame(g, quiet) {
   document.querySelectorAll("#introCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; });
   if (g === "parkour") pkRow();
   if (g === "coin") cqRow();
-  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise && !!c.dataset.d3 === cruise3d.want)));
-  document.getElementById("playLabel").textContent = g === "road" && cruise3d.want ? "Play 3D Test Drive" : g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
+  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise && !!c.dataset.d3 === cruise3d.want && (!cruise3d.want || !!c.dataset.garage === cruise3d.garage))));
+  document.getElementById("playLabel").textContent = g === "road" && cruise3d.want ? (cruise3d.garage ? "Open Bike Garage" : "Play 3D Test Drive") : g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
   if (!quiet) sfx.pop();
 }
 document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
-document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; road.save(); pickGame("road"); }));
-document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start() : document.getElementById(GAMES[pickedGame][1]).click());
+document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; cruise3d.garage = !!b.dataset.garage; road.save(); pickGame("road"); }));
+document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start(cruise3d.garage) : document.getElementById(GAMES[pickedGame][1]).click());
 pickGame(pickedGame, true);
 function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
 requestAnimationFrame(centreChoices);
