@@ -1,5 +1,5 @@
 // Cars, a wheel and people for the city of the 3D drive (3d/city.js). Built by: node tools/cruise3d/mesh.js city
-// x is forwards, y up, z to the side; 80 units are one metre. KIND: 0 family car, 1 small car, 2 van, 3 police car, 4 taxi, 5 bus, 6 wheel, 7 person with short hair, 8 person with long hair, 9 police officer.
+// x is forwards, y up, z to the side; 80 units are one metre. KIND: 0 family car, 1 small car, 2 van, 3 police car, 4 taxi, 5 bus, 6 wheel, 7 person with short hair, 8 person with long hair, 9 police officer, 10 recovery truck with its bed slid down to the road (the front end of the bed is at x=0, 168 high; the tail touches the road at x=-592).
 // The zone (ZN) says what gets the car's own paint (1), and what moves or gets its own colour on a person: 1 top, 2 trousers, 3 skin, 4 hair, 5 sleeve, 6 arm and hand, 7 shoe.
 precision highp float;
 layout(location=0) out vec4 O;
@@ -118,6 +118,38 @@ vec2 map(vec3 p){
 #elif KIND==6
 vec2 map(vec3 p){ float L=length(p.xy),a=atan(p.y,p.x); vec2 r=vec2(1e3,0); r=U(r,length(max(vec2(abs(L-22.)-2.2,abs(p.z)-7.),0.))-1.8,3.); r=U(r,max(abs(L-18.2)-1.,abs(p.z)-7.6)-.4,4.); r=U(r,max(L-18.,abs(p.z)-2.),2.);
  float k=2.*PI/5.,b=mod(a+k*.5,k)-k*.5; r=U(r,max(max(abs(b*L)-3.,L-18.),abs(abs(p.z)-5.6)-1.5)-.4,4.); r=U(r,disc(p,5.,7.6,1.),4.); return r; }
+#elif KIND==10
+#define TH .2766
+float cabS(vec2 p){ return P8(p,vec2[8](vec2(52,46),vec2(50,160),vec2(62,171),vec2(196,171),vec2(222,162),vec2(262,102),vec2(273,88),vec2(274,40))); }
+float cabW(vec2 p){ float d=P4(p,vec2[4](vec2(122,106),vec2(124,154),vec2(205,154),vec2(240,106))); return d; }
+vec2 bedUV(vec3 p){ vec2 q=p.xy-vec2(0,168); return vec2(q.x*cos(TH)+q.y*sin(TH),-q.x*sin(TH)+q.y*cos(TH)); }
+vec2 map(vec3 p){
+ float z=abs(p.z); vec2 r=vec2(1e3,0); vec3 q=vec3(p.xy,z); vec2 b=bedUV(p); vec3 B=vec3(b,z);
+ // the bed: steel deck, low rails, two beams and cross bars under it
+ float d=bx(B-vec3(-308,-4.5,0),vec3(308,4.5,106),1.); d+=.5*smoothstep(.8,0.,abs(mod(b.x,77.)-38.))*step(-1.5,b.y); r=U(r,smax(d,-p.y,1.),13.);
+ r=U(r,smax(bx(B-vec3(-300,-2.,105),vec3(300,7.5,3.4),1.6),-p.y,1.),4.); r=U(r,bx(B-vec3(-270,-16,36),vec3(250,8.,5.),1.),2.);
+#if !FAR
+ r=U(r,max(bx(vec3(mod(b.x,77.)-38.5,b.y+13.,p.z),vec3(3.5,5.,100.),1.),max(b.x+20.,-b.x-540.)),2.);
+#endif
+ r=U(r,smax(bx(B-vec3(-612,-5.,60),vec3(5.,4.5,30.),1.),-p.y,1.),6.); if(b.x>-590.&&b.x<-20.) r=U(r,bx(vec3(mod(b.x+30.,140.)-70.,b.y+2.5,z-108.6),vec3(5.,2.4,1.),.6),12.);
+ // chassis, axles, tank, tool box, the ram that tips the bed
+ r=U(r,bx(q-vec3(0,60,34),vec3(252,9.,5.),1.),2.); r=U(r,cone(q,vec3(-215,34,0),vec3(-215,34,80),7.,7.),2.); r=U(r,cone(q,vec3(205,34,0),vec3(205,34,70),6.,6.),2.);
+ r=U(r,cone(q,vec3(30,62,20),vec3(-70,92,20),6.5,6.5),2.); r=U(r,cone(q,vec3(-70,92,20),vec3(-150,116,20),3.6,3.6),4.);
+ r=U(r,bx(q-vec3(-60,54,82),vec3(46,17.,18.),3.),14.); r=U(r,bx(p-vec3(26,86,0),vec3(10.,16.,30.),3.),2.); r=U(r,abs(length(p.xy-vec2(26,104))-9.)-2.+max(0.,z-20.),4.);
+ // wheels: twins at the back
+ for(int i=0;i<2;i++){ float X=i==0?-215.:205., in0=i==0?56.:62., W=i==0?22.:12.; vec3 w=q-vec3(X,33,in0+W); float L=length(w.xy); float t=max(length(max(vec2(abs(L-26.)-4.5,abs(w.z)-W+3.),0.))-2.5,-1e3); r=U(r,t,3.); float hub=max(L-22.5,abs(w.z)-W+(L>18.?1.:5.)); hub=min(hub,max(L-8.,abs(w.z)-W-(i==0?-2.:3.))); r=U(r,hub,4.); }
+ { float a=abs(length(p.xy-vec2(-215,33))-40.)-1.3; r=U(r,max(max(a,z-104.),max(54.-z,40.-p.y)),2.); }
+ // the cab
+ float w=86.-4.*smoothstep(100.,172.,p.y)-5.*smoothstep(200.,276.,p.x); float c=ext(cabS(p.xy),p.z,w,10.); float gl=cabW(p.xy); c+=1.1*smoothstep(1.,-1.,gl)*step(64.,z);
+ float ac=length(p.xy-vec2(205,33)); 
+#if !FAR
+ c=smax(c,-max(ac-41.,56.-z),2.);
+#endif
+ float seam=max(abs(max(max(116.-p.x,p.x-250.),p.y-162.)+1.)-.9,46.-p.y); c+=.8*smoothstep(.8,-.4,seam)*step(60.,z); r=U(r,c*.85,0.);
+ r=U(r,bx(p-vec3(272,48,0),vec3(8.,10.,84.),3.),7.); r=U(r,bx(p-vec3(272.5,82,0),vec3(3.,8.,48.),2.),2.); r=U(r,bx(q-vec3(270.5,82,66),vec3(4.,8.,14.),3.),5.); r=U(r,bx(p-vec3(280.5,46,0),vec3(1.4,4.6,17.),.6),11.);
+ r=U(r,bx(q-vec3(236,126,97),vec3(3.,17.,7.),2.6),2.); r=U(r,cone(q,vec3(236,142,80),vec3(236,144,96),1.8,1.8),2.); r=U(r,bx(q-vec3(130,96,85),vec3(8.,1.8,2.6),1.),2.);
+ r=U(r,bx(p-vec3(92,173.5,0),vec3(8.,3.,60.),1.5),2.); r=U(r,bx(q-vec3(92,180,38),vec3(8.,5.6,21.),2.6),15.); r=U(r,bx(p-vec3(92,179,0),vec3(6.,4.,15.),2.),7.);
+ return r; }
 #else
 // ----- people, 1.7 m tall, standing with the arms a little out -----
 vec2 map(vec3 p){
@@ -171,6 +203,10 @@ vec3 look(vec3 p,vec3 n,inout float me,inout float ro){
  if(m>.5) ZN=0.;
  if(m>.5&&m<1.5){ a=vec3(.030,.042,.052)*(.9+.9*smoothstep(80.,115.,p.y)); ro=.07; } else if(m>1.5&&m<2.5){ a=vec3(.022,.023,.026); ro=.55; } else if(m>2.5&&m<3.5){ a=vec3(.02); ro=.8; if(min(length(p.xy-vec2(FX,WY)),length(p.xy-vec2(BX,WY)))<WY*.66){ a=vec3(.13,.135,.15); ro=.4; } } else if(m>4.5&&m<5.5){ a=vec3(.80,.84,.88); ro=.08; me=.35; } else if(m>5.5&&m<6.5){ a=vec3(.52,.012,.010); ro=.12; } else if(m>6.5&&m<7.5){ a=vec3(.82,.83,.85); ro=.4; } else if(m>7.5&&m<8.5){ a=vec3(.02,.12,.95); ro=.12; ZN=2.; } else if(m>8.5&&m<9.5){ a=vec3(.90,.02,.02); ro=.12; ZN=3.; } else if(m>9.5&&m<10.5){ a=vec3(.98,.70,.06); ro=.3; if(abs(p.x+14.)>6.&&p.y>115.&&p.y<123.&&z<18.) a=vec3(.03); } else if(m>10.5){ a=vec3(.86); ro=.4; if(abs(p.y-(p.x>0.?40.:(KIND==1||KIND==2)?58.:62.))<2.4&&mod(p.z+20.,5.6)>1.8&&z<13.5) a=vec3(.03); }
  if(m>4.5&&m<5.5&&fract(p.z*.09)<.16) a*=.5;
+#elif KIND==10
+ if(m<.5){ ZN=1.; ro=.26; a=vec3(.95); if(z>64.&&cabW(p.xy)<0.) m=1.; if(p.y>104.&&p.y<160.&&z<72.&&n.x>.35) m=1.; if(p.x<54.&&p.y>118.&&p.y<154.&&z<52.) m=1.; if(p.y>84.&&p.y<92.&&z>60.&&p.x<250.) { ZN=0.; a=vec3(.88); } if(m>.5) ZN=0.; }
+ if(m>.5&&m<1.5){ a=vec3(.030,.042,.052)*(.9+.9*smoothstep(104.,158.,p.y)); ro=.07; } else if(m>1.5&&m<2.5){ a=vec3(.022,.023,.026); ro=.55; } else if(m>2.5&&m<3.5){ a=vec3(.018); ro=.85; } else if(m>3.5&&m<4.5){ a=vec3(.60,.62,.65); me=.8; ro=.32; } else if(m>4.5&&m<5.5){ a=vec3(.80,.84,.88); ro=.08; me=.35; } else if(m>5.5&&m<6.5){ a=vec3(.52,.012,.010); ro=.12; } else if(m>6.5&&m<7.5){ a=vec3(.82,.83,.85); ro=.4; } else if(m>10.5&&m<11.5){ a=vec3(.86); ro=.4; if(abs(p.y-46.)<2.4&&mod(p.z+20.,5.6)>1.8&&z<13.5) a=vec3(.03); } else if(m>11.5&&m<12.5){ a=vec3(.95,.38,.02); ro=.15; } else if(m>14.5){ a=vec3(.98,.42,.02); ro=.15; ZN=4.; } else if(m>13.5){ a=vec3(.42,.44,.47); me=.7; ro=.4; }
+ else if(m>12.5){ vec2 b=bedUV(p); a=vec3(.33,.345,.36)*(.8+.4*ns(p*.05)); me=.55; ro=.5; if(b.y>-1.5){ float wear=ns(vec3(b.x*.03,p.z*.22,3.)); a*=.72+.5*wear; vec2 g=fract(vec2(b.x+p.z,b.x-p.z)/13.)-.5; a*=1.+.35*step(abs(g.x)*3.+abs(g.y),.42); if(z>92.&&z<100.) a=mix(vec3(.75,.50,.02),a,.25*wear); if(b.x<-586.) a=mod(floor((p.z+b.x*.6)/13.),2.)<.5?vec3(.70,.03,.02):vec3(.85,.85,.82); } }
 #elif KIND==6
  if(m<3.5&&m>2.5){ a=vec3(.018); ro=.85; } else if(m>3.5){ a=vec3(.60,.62,.65); me=.9; ro=.28; } else { a=vec3(.02); ro=.6; }
 #else
