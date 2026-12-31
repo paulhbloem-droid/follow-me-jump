@@ -75,7 +75,7 @@ sandp=raster([loc(r['g']) for r in load('land') if r['class']=='beach'],HN,HS)
 grey=(sat<.13)&(mx>75)&(mx<205)&(hc<1.2); grey=ni.binary_opening(grey,iterations=1)
 cls=np.zeros((HN,HN),np.uint8); cls[ni.binary_closing(grey,iterations=1)&(hc<1.5)]=1; cls[(hc>2.6)]=3; cls[sandp>.4]=2; cls[park>.5]=1; cls[road>.45]=1; cls[roof>.5]=3; cls[seaC]=2
 # ---- the photo on the ground, WP wide; the sea bed is painted over with sand, because the real water is drawn on top
-P=np.asarray(Image.fromarray(photo).resize((WP,WP),Image.LANCZOS),np.float32); sp=np.asarray(Image.fromarray(np.uint8((sea&~bridged)[20:-20,20:-20]*255)).resize((WP,WP),Image.BILINEAR),np.float32)/255; n1=ni.gaussian_filter(rng.normal(size=(WP,WP)),6); n1/=n1.std(); sandc=np.array([120,112,88.])+n1[...,None]*7; P=P*(1-sp[...,None])+sandc*sp[...,None]; Image.fromarray(np.uint8(np.clip(P,0,255))).save('gulf.webp',quality=58,method=6)
+P=np.asarray(Image.fromarray(photo).resize((WP,WP),Image.LANCZOS),np.float32); sp=np.asarray(Image.fromarray(np.uint8((sea&~bridged)[20:-20,20:-20]*255)).resize((WP,WP),Image.BILINEAR),np.float32)/255; n1=ni.gaussian_filter(rng.normal(size=(WP,WP)),6); n1/=n1.std(); sandc=np.array([120,112,88.])+n1[...,None]*7; P=P*(1-sp[...,None])+sandc*sp[...,None]; Image.fromarray(np.uint8(np.clip(P,0,255))).save('gulf2.webp',quality=58,method=6)
 # ---- houses as boxes with a roof: each outline is covered by up to 5 rectangles
 def rects(p):
     p=p.simplify(.4); o=p.minimum_rotated_rectangle
@@ -209,7 +209,7 @@ parts['far']=b''.join(struct.pack('<hH',q(fh[j,i]),R5(pf[j,i])) for j in range(1
 head={'v':2,'zero':[CX,CY],'half':HS,'grid':HN,'names':names,'n':{}} ; off=0
 for k_,v in parts.items(): head['n'][k_]=[off,len(v)]; off+=len(v); print(k_,len(v))
 hj=json.dumps(head,ensure_ascii=False).encode(); hj+=b' '*((4-(len(hj)%4))%4)
-open('gulf.bin','wb').write(struct.pack('<I',len(hj))+hj+b''.join(parts.values())); import os; print('bin',os.path.getsize('gulf.bin'),'webp',os.path.getsize('gulf.webp'),names)
+open('gulf2.bin','wb').write(struct.pack('<I',len(hj))+hj+b''.join(parts.values())); import os; print('bin',os.path.getsize('gulf2.bin'),'webp',os.path.getsize('gulf2.webp'),names)
 # picture to check by eye
 im=Image.fromarray(np.uint8(np.clip(P,0,255))).resize((2*HS,2*HS)); d=ImageDraw.Draw(im)
 def rc(x,z,A,w,l,col): ca,sa=np.cos(A),np.sin(A); d.polygon([(HS+x+a*ca-b_*sa,HS+z+a*sa+b_*ca) for a,b_ in((-w,-l),(w,-l),(w,l),(-w,l))],outline=col)
