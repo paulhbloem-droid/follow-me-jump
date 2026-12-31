@@ -319,12 +319,30 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 #rdTrade { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 160px); transform: translateX(-50%); width: min(80vw, 300px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; background: #fff3c4; border: 4px solid var(--ink); border-radius: 22px; padding: 8px 12px 14px; box-shadow: 0 6px 0 var(--ink); animation: knockIn .35s ease-out; }
 #rdTrade canvas { width: 156px; height: 99px; } #rdTrade p { margin: 0; font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.1; }
 #rdTrade .krow { display: flex; gap: 8px; margin-top: 4px; } #rdTradeYes { background: #7ee08a; font-size: 20px; } #rdTradeNo { font-size: 14px; }
+/* 3D test drive (Free cruise): fills the screen, see 3d/cruise.js */
+#c3d { position: fixed; inset: 0; z-index: 70; background: #17263f; overflow: hidden; touch-action: none; }
+#c3msg { position: fixed; z-index: 71; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translateX(-50%); width: max-content; max-width: 86vw; margin: 0; padding: 8px 16px; background: var(--card); border: 3px solid var(--ink); border-radius: 16px; font-weight: 800; text-align: center; } #c3msg[hidden],
+#c3d[hidden], #c3d [hidden] { display: none !important; }
+#c3d .c3view { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; } #c3d.ready .c3view { opacity: 1; } #c3d canvas { display: block; touch-action: none; }
+#c3d .c3load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #fff; font-family: var(--display); font-weight: 800; font-size: 24px; } #c3d.ready .c3load { display: none; }
+#c3d .c3bar { width: min(260px, 70vw); height: 18px; border: 3px solid #fff; border-radius: 99px; overflow: hidden; } #c3d .c3bar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .2s; }
+#c3d .c3top { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+#c3d .c3top button { pointer-events: auto; white-space: nowrap; min-height: 44px; padding: 0 14px; font-size: 16px; border-radius: 14px; }
+#c3d .c3speed { margin-left: auto; white-space: nowrap; font-family: var(--display); font-weight: 800; font-size: 15px; color: #fff; background: rgba(23,32,52,.55); border-radius: 14px; padding: 4px 12px; line-height: 1.1; } #c3d .c3speed b { font-size: 26px; font-variant-numeric: tabular-nums; }
+#c3d .c3say { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); transform: translateX(-50%); width: max-content; max-width: min(420px, 84vw); box-sizing: border-box; padding: 6px 16px; background: var(--card); border: 3px solid var(--ink); border-radius: 18px; font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.2; text-align: center; pointer-events: none; }
+#c3d .c3joy { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2.5px solid rgba(255,255,255,.65); touch-action: none; }
+#c3d:not(.ready) .c3joy, #c3d:not(.ready) .c3speed, #c3d:not(.ready) .c3act { display: none; }
+#c3L { left: max(18px, env(safe-area-inset-left, 0px)); } #c3R { right: max(18px, env(safe-area-inset-right, 0px)); }
+#c3d .c3joy .knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); opacity: .9; pointer-events: none; } #c3R .knob { background: #e3d4ff; }
+#c3d .c3joy .jl { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.85); font-size: 12px; }
+@media (min-width: 700px) and (min-height: 600px) { #c3d .c3joy { width: 176px; height: 176px; bottom: 40px; } #c3L { left: 40px; } #c3R { right: 40px; } #c3d .c3joy .knob { width: 74px; height: 74px; margin: -37px 0 0 -37px; } #c3d .c3joy .jl { font-size: 15px; } }
 #rdPanel { position: fixed; z-index: 35; inset: 0; background: rgba(35,48,74,.45); display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(10px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(10px, env(safe-area-inset-left, 0px)); }
 #rdPanel > div { margin: auto; width: 100%; max-width: 420px; box-sizing: border-box; background: var(--card); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); padding: 10px 0 14px; display: flex; flex-direction: column; gap: 6px; }
 #rdPanel h2 { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; margin: 0; flex: 1; } #rdPanel .rdHead { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
 #rdPts { font-family: var(--display); font-weight: 800; font-size: 15px; background: #ffe08a; border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; }
 #rdAnimals { min-height: 44px; padding: 0 12px; border-radius: 999px; font-size: 15px; background: #bfe6a4; } #rdAnimals[aria-pressed="false"] { background: #e6e9ef; }
 #rdClose { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; }
+#rd3d { margin: 0 14px; min-height: 44px; background: #b8f0e6; } #rd3d[hidden] { display: none; }
 #rdModes { display: flex; gap: 8px; padding: 0 14px; } #rdModes button { flex: 1; min-height: 44px; padding: 0 6px; font-size: 16px; border-radius: 14px; background: #e6e9ef; } #rdModes button[aria-pressed="true"] { background: #ffe08a; }
 #rdMap { position: relative; margin: 0 14px; background: #bfe6a4; border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; } #rdMap svg { display: block; width: 100%; }
 .rdStop { position: absolute; transform: translate(-50%, -50%); width: 112px; min-height: 50px; padding: 2px 4px 3px; display: flex; flex-direction: column; align-items: center; background: var(--c); border-width: 2.5px; border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
@@ -335,8 +353,8 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 .rdCar { flex: none; width: 122px; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: center; background: #e3f3ff; } .rdCar canvas { width: 104px; height: 66px; } .rdCar b { font-size: 15px; line-height: 1.1; } .rdCar small { font-size: 11px; line-height: 1.15; }
 .rdCar.lock { background: #e6e9ef; } .rdCar[aria-pressed="true"] { background: #ffe08a; box-shadow: 0 0 0 3px var(--sun), 0 3px 0 3px var(--ink); } .rdCar.no { animation: pinshake .4s; }
 @media (orientation: landscape) and (max-height: 520px) { #rdTrade { top: 60px; }
-  #rdPanel > div { max-width: 800px; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 6px 0; } #rdMap { grid-row: 1 / 5; grid-column: 1; margin-right: 0; }
-  #rdPanel .rdHead, #rdModes { grid-column: 2; } #rdCars { grid-column: 2; flex-wrap: wrap; max-height: 170px; overflow-y: auto; } }
+  #rdPanel > div { max-width: 800px; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 6px 0; } #rdMap { grid-row: 1 / 6; grid-column: 1; margin-right: 0; }
+  #rdPanel .rdHead, #rdModes, #rd3d { grid-column: 2; } #rdCars { grid-column: 2; flex-wrap: wrap; max-height: 170px; overflow-y: auto; } }
 /* start screen: swipe rows (hero, game, options), one Play button, how-to text behind (i) */
 #introCard, #intro .sub { max-width: 440px; gap: 8px; padding: 14px 0 18px; }
 #intro .card > :not(.pick):not(.opt) { margin-inline: 16px; }
@@ -547,10 +565,21 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
   <div>
     <div class="rdHead"><h2 id="rdMapTitle">Road map</h2><button id="rdAnimals" aria-pressed="true">🐾 Animals: On</button><button id="rdClose" aria-label="Close">✕</button></div>
     <div id="rdModes" role="group" aria-label="Road trip or free cruise"><button id="rdTripBtn" aria-pressed="true">🧸 Road trip</button><button id="rdCruiseBtn" aria-pressed="false">🧭 Free cruise</button></div>
+    <button id="rd3d" class="small" hidden>🏍️ Try the 3D test drive</button>
     <div id="rdMap"></div>
     <div class="rdHead"><h2>My garage</h2><span id="rdPts"></span></div>
     <div id="rdCars"></div>
   </div>
+</div>
+
+<p id="c3msg" role="status" hidden></p>
+<div id="c3d" hidden role="dialog" aria-modal="true" aria-label="3D test drive">
+  <div class="c3view"></div>
+  <div class="c3load"><span>Building the dirt track…</span><div class="c3bar"><i></i></div></div>
+  <div class="c3top"><button id="c3Exit">✕ Leave</button><button id="c3Home" class="c3act">🏁 Start</button><button id="c3Horn" class="c3act" aria-label="Horn">📣</button><div class="c3speed"><b>0</b> km/h</div></div>
+  <div class="c3say" role="status" hidden></div>
+  <div class="c3joy" id="c3L" aria-label="Ride and steer"><span class="jl jl-u">Ride</span><span class="jl jl-l">◀</span><span class="jl jl-r">▶</span><span class="jl jl-d">Brake</span><div class="knob"></div></div>
+  <div class="c3joy" id="c3R" aria-label="Jump and tricks"><span class="jl jl-u">Jump</span><span class="jl jl-l">Flip</span><span class="jl jl-r">Spin</span><span class="jl jl-d">Wheelie</span><div class="knob"></div></div>
 </div>
 
 <div id="win" hidden>
@@ -634,6 +663,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
       <div class="pick pets" role="group" aria-label="Road trip or free cruise">
         <button class="pchoice rchoice" data-cruise="0" aria-pressed="true"><i aria-hidden="true">🧸</i>Road trip</button>
         <button class="pchoice rchoice" data-cruise="1" aria-pressed="false"><i aria-hidden="true">🧭</i>Free cruise</button>
+        <button class="pchoice rchoice" data-cruise="1" data-d3="1" aria-pressed="false"><i aria-hidden="true">🏍️</i>3D test drive</button>
       </div>
     </div>
     <div class="opt" data-for="parkour" hidden>
@@ -729,6 +759,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
         <h2>🚗 Road Trip</h2>
         <p>Drive through 8 places, from Sunny Town over the mountains to the Big City. In each place, find all the hidden things to open the gate to the next one. Look up high, slow down next to hiding places, bump open crates and catch the birds. Every place is harder to search than the last.</p>
         <p><b>Free cruise:</b> every vehicle and every place is open, with nothing to find. Tap <b>Map</b> to pick a vehicle and drive anywhere, even on the Dirt Bike Track and the Muddy Mountain Trail.</p>
+        <p><b>3D test drive:</b> ride the Volt dirt bike anywhere you like in 3D, with the camera behind you. Left stick: <b>up to ride, sideways to steer, down to brake</b> or go backwards. Right stick: <b>up to jump</b>, and in the air <b>left to flip</b>, <b>right to spin</b> or <b>down for a heel clicker</b>. On the ground, hold it <b>down for a wheelie</b>. Drag the picture to look around.</p>
         <p>Jump over anything in the way, honk at animals on the road, and always stop at a paw crossing.</p>
         <p>Do tricks for bonus points! In the air, push the right stick <b>left to flip</b>, <b>right to twist</b> or <b>down for your vehicle's own trick</b>. On the road, hold the left stick <b>down for a wheelie</b>. Do more than one trick in a jump for a combo, use the ramps for big air, and mix them up: the same jump twice in a row is worth half.</p>
         <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, electric dirt bike, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
@@ -1577,7 +1608,8 @@ const scenePic = p => "art/" + p + ".webp";
 // every picture the game can ask for, for saving a copy to play without internet. Built from the art tables, so new art is picked up by itself
 window.fmjFiles = () => [...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
-  ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n)))];
+  ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
+  ...["three.js", "world.js", "cruise.js", "volt.bin", "kenji.bin"].map(f => "3d/" + f)];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -11407,7 +11439,7 @@ const road = {
     this.garage();
   },
   garage() {
-    document.getElementById("rdPts").textContent = this.cruise ? "Pick any!" : this.pts + " points";
+    document.getElementById("rd3d").hidden = !this.cruise || net.on; document.getElementById("rdPts").textContent = this.cruise ? "Pick any!" : this.pts + " points";
     const row = document.getElementById("rdCars"); row.textContent = ""; let cur = null;
     RD_WHEELS.forEach((V, i) => {
       const ok = this.cruise || V.need <= this.pts, b = document.createElement("button"), c = document.createElement("canvas"); b.className = "rdCar" + (ok ? "" : " lock"); b.setAttribute("aria-pressed", String(i === this.veh)); c.width = 208; c.height = 132; this.thumb(c, i, !ok);
@@ -14858,9 +14890,27 @@ Object.assign(real, {   // small things on the road (already standing at their s
     ctx.fillStyle = this.at(p, x, gy, s * 0.6); ctx.beginPath(); ctx.ellipse(x, gy + 4 * s, 104 * s, 16 * s, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#d8b24a"; ctx.lineWidth = 3 * s; ctx.stroke(); for (let k = 0; k < 9; k++) { const a = Math.PI * (k + 0.5) / 9, q = x + Math.cos(a) * 104 * s, y = gy + 14 * s + Math.sin(a) * 16 * s; this.glow(q, y, 11 * s, "#ffe6a0", (Math.floor(time * 3) + k) % 2 ? 0.8 : 0.3); this.orb(q, y, 2.6 * s, "#ffe08a"); } return true;
   }
 });
+// ---------- 3D test drive (Paul, 2026-12-31: a 3D version of free cruise, one bike and one place first). The world and the riding are in 3d/cruise.js, fetched only when opened ----------
+const cruise3d = {
+  open: false, want: false, mod: null, joy: null,
+  async start() {
+    if (this.open) return; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; crashMark();
+    if (!this.joy) this.joy = { l: makeJoy("c3L"), r: makeJoy("c3R") };
+    try {
+      this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open) return;
+      await this.mod.start({ el, joy: this.joy, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, tone, hiss, sfx: road.sfx } });
+    } catch (e) { if (!this.open) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D test drive needs the internet the first time." : "The 3D test drive could not start on this device."); }
+  },
+  leave(t) { if (!this.open) return; this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
+};
+document.getElementById("c3Exit").addEventListener("click", () => { sfx.pop(); cruise3d.leave(); });
+document.getElementById("c3Home").addEventListener("click", () => { sfx.pop(); cruise3d.mod.reset(); });
+document.getElementById("c3Horn").addEventListener("click", () => { initAudio(); cruise3d.mod.horn(); });
+document.getElementById("rd3d").addEventListener("click", () => cruise3d.start());
 function frame(now) {
-  real.tidy(now);
   requestAnimationFrame(frame);
+  if (cruise3d.open) { lastT = now; return; }   // the 3D view has the screen to itself
+  real.tidy(now);
   try { drawFrame(now); }
   catch (e) {
     if (frameErrs++ < 5) console.error("frame", e);
@@ -14944,7 +14994,7 @@ function checkSensor() {
 }
 
 // crash note upkeep, and what Settings shows about the last crash
-function crashMark() { if (M.started && document.visibilityState === "visible") crash.mark({ g: game.on ? game.mode : "free", h: hero, n: net.on ? 1 : 0, cam: camOn ? 1 : 0 }); }
+function crashMark() { if (M.started && document.visibilityState === "visible") crash.mark({ g: cruise3d.open ? "3d" : game.on ? game.mode : "free", h: hero, n: net.on ? 1 : 0, cam: camOn ? 1 : 0 }); }
 setInterval(crashMark, 1000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") crash.clear(); });
 window.addEventListener("pagehide", () => crash.clear());
@@ -15278,13 +15328,13 @@ function pickGame(g, quiet) {
   document.querySelectorAll("#introCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; });
   if (g === "parkour") pkRow();
   if (g === "coin") cqRow();
-  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise)));
-  document.getElementById("playLabel").textContent = g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
+  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise && !!c.dataset.d3 === cruise3d.want)));
+  document.getElementById("playLabel").textContent = g === "road" && cruise3d.want ? "Play 3D Test Drive" : g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
   if (!quiet) sfx.pop();
 }
 document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
-document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; road.save(); pickGame("road"); }));
-document.getElementById("play").addEventListener("click", () => document.getElementById(GAMES[pickedGame][1]).click());
+document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; road.save(); pickGame("road"); }));
+document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start() : document.getElementById(GAMES[pickedGame][1]).click());
 pickGame(pickedGame, true);
 function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
 requestAnimationFrame(centreChoices);
@@ -15374,7 +15424,7 @@ const verEl = document.getElementById("appVer");
 const verText = t => { const d = new Date(t); return isNaN(d) ? "" : "Version " + d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 if (verEl) verEl.textContent = verText(document.lastModified);
 async function checkUpdate() {
-  const intro = document.getElementById("intro"); if (location.protocol === "file:" || !intro || intro.hidden) return;   // only on the start screen, never mid-game
+  const intro = document.getElementById("intro"); if (location.protocol === "file:" || !intro || intro.hidden || !document.getElementById("c3d").hidden) return;   // only on the start screen, never mid-game
   try {
     const r = await fetch(location.pathname + "?check=" + Date.now(), { method: "HEAD", cache: "no-store" });
     const lm = r.ok && r.headers.get("last-modified"); if (!lm) return;
