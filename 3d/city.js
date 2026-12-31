@@ -5,6 +5,7 @@
 import * as Taxi from "./taxi.js";
 import * as Police from "./police.js";
 import * as Gps from "./gps.js";
+import * as Found from "./found.js";
 import * as T from "./three.js";
 import { PLACES, SIZE, HALF, SUN, height, rng } from "./world.js";
 import { load, skin, fine } from "./bikes.js";
@@ -234,6 +235,7 @@ export async function open(S, solid, small) {
   const taxi = Taxi.open({ S, C, folk, newPerson, walkAt, hiddenFrom, chase, crowdOf, pm, models: M, SHOPS, net: { line, nearLine, node, DIR, STEP, NL, edgeId } });
   const law = S.police ? Police.open({ S, C, cars, clear, hiddenFrom, siren, route: taxi.route, lead: taxi.lead, quiet: taxi.quiet, words: taxi.words, net: { line, nearLine, node, DIR, STEP, NL, edgeId } }) : null;   // you are the police
   const gps = S.gps = Gps.open({ S, C, chase, taxi, law, clear, map: hud.map, net: { line, nearLine, STEP, NL, ROAD, cops } });   // the big map and the trip you choose on it
+  const found = S.found = Found.open({ S, C, taxi, chase, off, small });   // bikes and skateboards along the street to swap to
   const boxes = []; let inJ = "", pave = 0, quick = 0;
   function tick(dt) {
     const b = S.b; look(); if (b !== ride) { ride = b; if (chase.on || chase.stop) { hud.stop(null); chase.stop = null; calm(); } chase.rest = Math.max(chase.rest, 4); }
@@ -243,7 +245,7 @@ export async function open(S, solid, small) {
     const fast = [{ x: b.x, z: b.z, vx: b.vx, vz: b.vz, me: 1 }]; if (S.p && S.p.car) for (const o of [1.5, -1.5]) fast.push({ x: b.x + Math.cos(b.a) * o, z: b.z + Math.sin(b.a) * o, vx: b.vx, vz: b.vz, me: 1 }); for (const c of hot) fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v }); for (const c of cops) if (c.mode === "home") fast.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v });
     if (law) fast.push(...law.fast());
     for (const p of folk) { walk(p, dt, fast); if (!p.wait && hyp(p.x - b.x, p.z - b.z) > (p.guest ? 60 : 125) && hiddenFrom(p.x, p.z)) { if (p.guest) p.off = true; else settle(p); } }
-    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt); gps.tick(dt);
+    for (let n = folk.length; n--;) if (folk[n].off) folk.splice(n, 1); if (law) law.tick(dt); else taxi.tick(dt); gps.tick(dt); found.tick(dt);
     B.setLights(S.t);
     // road rules
     chase.rest = Math.max(0, chase.rest - dt); chase.more -= dt; const road = onRoad(b.x, b.z); quick = b.ground && pv > FAST && Math.max(Math.abs(b.x), Math.abs(b.z)) < 194 ? quick + dt : 0; if (quick > 0.6) offence("speed"); pave = b.ground && pv > 6 && onPave(b.x, b.z) ? pave + dt : 0; if (pave > 1.1) offence("pave");
@@ -283,10 +285,10 @@ export async function open(S, solid, small) {
     return { id: "cab", car: true, beacon: S.police ? (b, r) => { const a = top.geometry.attributes.aPaint; a.array[0] = b; a.array[1] = r; a.needsUpdate = true; } : null, far: 1.55, r: 0.9, wide: 62, back: Q.b, ski: false, root, yaw, tip, spin, wheelie, bike, body, arm, steer, low, wb, wf, axis: new T.Vector3(0, 1, 0), steerWheels(a) { for (const w of wheels) { if (w.front) w.g.rotation.y = a; w.m.rotation.z = wb.rotation.z * 31.5 / Q.y; } }, setPaint() {}, setFit() {}, dress() {}, tick() {}, heat() {}, dispose() { root.removeFromParent(); } };
   }
   return { get guest() { return !!taxi.job && taxi.job.hop >= 1; }, taxi, law, cab, tick, chase, cars, cops, folk, offence, C, pulled,
-    near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); return both; },
+    near(x, z, still) { both.length = 0; for (const q of still) both.push(q); for (const q of C.by[Math.floor((x - E0) / STEP) + "," + Math.floor((z - E0) / STEP)] || none) both.push(q); for (const q of boxes) both.push(q); for (const q of found.boxes) both.push(q); return both; },
     cam(x, z, a, el, dist) { const c = -Math.cos(a) * Math.cos(el), s = -Math.sin(a) * Math.cos(el); for (let d = 0.6; d < dist + 0.6; d += 0.3) if (wallAt(x + c * d, z + s * d)) return Math.max(1.3, d - 0.7); return dist; },
     input(IN) { if (!chase.stop) return IN; IN.x = 0; IN.auto = 1; IN.wheelie = false; IN.go = (S.b.f || 0) > 1 ? -1 : 0; return IN; },
-    end() { gps.stop(); taxi.end(); if (law) law.end(); hud.end(); } };
+    end() { gps.stop(); found.end(); taxi.end(); if (law) law.end(); hud.end(); } };
 }
 
 // ----- on the screen: speed sign, chase bar, map, and the friendly officer's card -----
@@ -310,6 +312,7 @@ function makeHud(S) {
       const pin = (q, face) => { let dx = q.x - b.x, dz = q.z - b.z; const l = hyp(dx, dz), r = 98; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = face === 2 ? "#2f8bff" : face ? "#ffc526" : "#fff"; x.strokeStyle = face === 2 ? "#fff" : "#23304a"; x.lineWidth = 2.5; x.beginPath(); x.arc(dx, dz, 7.5, 0, 7); x.fill(); x.stroke(); x.fillStyle = face === 2 ? "#fff" : face ? "#23304a" : "#e08a00"; x.beginPath(); x.arc(dx, dz, 3, 0, 7); x.fill(); };
       if (taxi.way) { x.lineJoin = x.lineCap = "round"; for (const [w, c] of [[8, "#23304a"], [5, "#ffc526"]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); taxi.way.P.forEach((q, n) => x[n ? "lineTo" : "moveTo"](q[0] - b.x, q[1] - b.z)); x.stroke(); } pin(taxi.job.to, 0); } else for (const p of taxi.wait) pin(p.stop, 1);
       if (S.gps && S.gps.way) { Gps.trail(x, S.gps.way.P.map(q => [q[0] - b.x, q[1] - b.z]), 6, "#fff", "#2f8bff"); const q = S.gps.end; pin({ x: q[0], z: q[1] }, 2); }
+      if (S.found) for (const q of S.found.rides) { let dx = q.x - b.x, dz = q.z - b.z; const l = hyp(dx, dz), r = 100; if (l > r) { if (!q.own) continue; dx *= r / l; dz *= r / l; } x.fillStyle = q.own ? "#fff" : "#37d0c0"; x.strokeStyle = q.own ? "#12857a" : "#23304a"; x.lineWidth = q.own ? 4 : 2; x.beginPath(); x.arc(dx, dz, 5.5, 0, 7); x.fill(); x.stroke(); }   // rides to swap to are green; your own shows wherever it is
       if (chase.on) for (const c of cops) if (c.mode === "chase") { let dx = c.x - b.x, dz = c.z - b.z; const l = hyp(dx, dz), r = 100; if (l > r) { dx *= r / l; dz *= r / l; } x.fillStyle = S.t * 4 % 1 < 0.5 ? "#2a6bff" : "#ff3030"; x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(dx, dz, 7, 0, 7); x.fill(); x.stroke(); }
       x.rotate(b.a); x.fillStyle = "#fff"; x.strokeStyle = "#15171b"; x.lineWidth = 2; x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, 8); x.lineTo(-4, 0); x.lineTo(-8, -8); x.closePath(); x.fill(); x.stroke(); },
     chase(c) { if (!c || c.stop) { ch.hidden = true; return; } const hold = c.hold > 0.1, s = hold ? "Keep moving!" : (c.lost > 0.3 ? "Stay hidden! " : "Get away! ") + "⭐".repeat(c.heat); ch.hidden = false; if (t.textContent !== "🚨 " + s) t.textContent = "🚨 " + s; ch.classList.toggle("near", hold); bar.style.width = Math.round(100 * clamp(hold ? c.hold / 2 : c.lost / 4, 0, 1)) + "%"; },
