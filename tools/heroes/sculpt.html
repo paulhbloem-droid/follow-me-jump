@@ -336,6 +336,14 @@ vec2 pawHand(vec3 p,float g){
  for(int i=0;i<4;i++){ float x=1.95-float(i)*1.22; vec3 a=vec3(x,-21.4+.12*float(i*i),.5),m=vec3(x+.35,-23.9+.22*float(i*i),1.1),e=vec3(x+.2,-25.3+.35*float(i*i),-.2); h=smin(h,min(cone(p,a,m,.78+g*.5,.7+g*.5),cone(p,m,e,.7+g*.5,.55+g*.5)),.28); }
  h=smin(h,min(cone(p,vec3(1.6,-18.2,1.),vec3(3.5,-20.6,1.4),.95+g*.5,.8+g*.5),cone(p,vec3(3.5,-20.6,1.4),vec3(3.7,-22.9,1.3),.8+g*.5,.6+g*.5)),.5);
  return vec2(h,14.); }
+// a bare, relaxed hand: palm towards +z, thumb towards +x (the front of the body), fingers curling in more towards the little finger
+float bareHand(vec3 p){
+ float h=cone(p*vec3(1,1,1.2),vec3(0,-13.5,0),vec3(.05,-17.,0),1.95,2.1); h=smin(h,bx(p-vec3(.05,-19.,0),vec3(2.45,2.7,1.15),1.05),1.3);
+ h=smin(h,ell(p-vec3(1.5,-18.2,.8),vec3(1.2,2.2,1.05)),.8);
+ for(int i=0;i<4;i++){ float k=float(i),L=i==0?5.1:i==1?5.7:i==2?5.3:4.1,x=1.86-k*1.22,c=.16+.09*k; vec3 a=vec3(x,-20.9-(i==1?.35:i==2?.2:i==3?-.4:0.),-.1),u=vec3(.05-.02*k,-cos(c),sin(c)),b=a+u*L*.47; c+=.42+.05*k; u=vec3(-.03,-cos(c),sin(c)); vec3 m=b+u*L*.31; c+=.32; u=vec3(-.05,-cos(c),sin(c)); vec3 e=m+u*L*.2;
+  float g=min(cone(p,a,b,.80,.70),min(cone(p,b,m,.71,.62),cone(p,m,e,.62,.52))); g=smin(g,length(p-b-vec3(0,0,-.03))-.70,.35); g=smin(g,cone(p,a+vec3(0,1.6,-.1),a+vec3(0,-.2,-.16),.6,.74),.6); h=smin(h,g,.3); }
+ float t=min(cone(p,vec3(1.7,-17.3,.7),vec3(3.05,-19.7,1.1),1.05,.86),min(cone(p,vec3(3.05,-19.7,1.1),vec3(3.45,-21.6,1.25),.84,.76),cone(p,vec3(3.45,-21.6,1.25),vec3(3.4,-22.9,1.2),.76,.6)));
+ return smin(h,t,.55); }
 vec2 map(vec3 p){
 #if PART<4
  p.xz=rot(yaw)*p.xz;
@@ -358,7 +366,8 @@ vec2 map(vec3 p){
  #endif
  #if HERO==9
  { // short loose sleeve over a bare arm
- vec2 r=vec2(d-.0,0.); float sl=cone(p,vec3(0,0,0),vec3(.2,-12.5,0),5.3,5.5); sl=smin(sl,length(p-vec3(0,-.6,0))-5.3,2.); sl-=.32*sin(p.y*1.1+p.x*.8+2.6*ns(p*.25))*ns(p*.2+2.); sl=smax(sl,-p.y-12.+.12*p.x,.3); sl=max(sl,-max(cone(p,vec3(0,-9,0),vec3(.2,-14,0),4.7,4.9),-(-p.y-10.5))); r=U(r,sl,2.); r=U(r,max(abs(cone(p,vec3(0,0,0),vec3(.2,-12.5,0),5.55,5.75))-.12,abs(p.y+10.9-.12*p.x)-.14),7.); return r; }
+ d=length(p-vec3(0,-.6,0))-4.3; d=smin(d,cone(p,vec3(0,-2,0),vec3(0,-19.6,0),3.9,3.),3.); d=smin(d,ell(p-vec3(1.1,-9.6,0),vec3(3.4,6.4,3.3)),2.); d=smin(d,ell(p-vec3(-1.,-8.6,0),vec3(3.2,6.6,3.2)),2.);
+ vec2 r=vec2(d,0.); float sl=cone(p,vec3(0,0,0),vec3(.2,-12.5,0),4.8,5.15); sl=smin(sl,length(p-vec3(0,-.6,0))-4.8,2.); sl-=.32*sin(p.y*1.1+p.x*.8+2.6*ns(p*.25))*ns(p*.2+2.); sl=smax(sl,-p.y-12.+.12*p.x,.3); sl=max(sl,-max(cone(p,vec3(0,-9,0),vec3(.2,-14,0),4.35,4.55),-(-p.y-10.5))); r=U(r,sl,2.); r=U(r,max(abs(cone(p,vec3(0,0,0),vec3(.2,-12.5,0),5.05,5.4))-.12,abs(p.y+10.9-.12*p.x)-.14),7.); return r; }
  #endif
  d-=.24*sin(p.y*1.25+p.x*.7+2.6*ns(p*.25))*ns(p*.2+2.)*smoothstep(-2.,-7.,p.y)*(ANIMAL?.5:1.); vec2 r=vec2(d,2.);
  #if HERO==0
@@ -383,8 +392,12 @@ vec2 map(vec3 p){
  float d=cone(p,vec3(0,0,0),vec3(0,-6,0),3.35+.4*ml,3.3+.3*ml); 
  #if HERO==9
  { // bare forearm with a black riding band at the wrist, and a bare hand
- d=cone(p,vec3(0,0,0),vec3(0,-6,0),3.3,3.35); d=smin(d,ell(p-vec3(.4,-4.6,0),vec3(3.6,6.6,3.4)),2.5); d=smin(d,cone(p,vec3(0,-6,0),vec3(0,-16.,0),3.6,2.15),2.); vec2 h=pawHand(p,.12); d=smin(d,h.x,1.4); vec2 r=vec2(d,0.);
- r=U(r,max(cone(p,vec3(0,-12.6,0),vec3(0,-15.6,0),3.15,2.85),abs(p.y+14.)-1.5)-.12,3.); r=U(r,max(cone(p,vec3(0,-12.6,0),vec3(0,-15.6,0),3.32,3.02),abs(p.y+14.)-.3),8.); return r; }
+ #ifndef FARSIDE
+ p.z=-p.z;   // the near hand turns its palm to the body, so we see the back of it; on the far arm we see the palm
+ #endif
+ d=cone(p,vec3(0,0,0),vec3(.15,-15.5,0),3.05,1.95); d=smin(d,ell(p-vec3(.75,-4.6,0),vec3(2.75,6.4,2.9)),2.2); d=smin(d,ell(p-vec3(-.7,-4.2,.3),vec3(2.55,6.2,2.6)),1.8); d=smin(d,length(p-vec3(-1.5,.2,0))-1.75,1.2);
+ d=smin(d,bareHand(p),1.); vec2 r=vec2(d,0.);
+ float w=cone(p,vec3(.1,-11.6,0),vec3(.12,-15.2,0),2.78,2.42); r=U(r,max(w,abs(p.y+13.4)-1.25)-.12,3.); r=U(r,max(w-.12,abs(p.y+13.4)-.28)-.05,8.); return r; }
  #endif
  d-=.3*sin(p.y*1.6+p.x)*ns(p*.3)*(ANIMAL?.5:1.); vec2 r=vec2(max(d,-p.y-6.),2.);
  #if HERO==5
@@ -814,6 +827,7 @@ function partsOf(id) {
     { n: "thigh", P: 6, box: [-9, -8, 9, 36], r: 6 }, { n: "shin", P: 7, box: [-8, -6, 8, 31], r: 6 }, { n: "foot", P: 8, box: [-7, -5, 14, 6], r: 6.5 }];
   if (id !== "floyd" && id !== "kenji" && id !== "juniper") L.push({ n: "headOpen", P: 0, box: hb, r: 8.5, yaw: hy, open: 1 });   // the masked ninjas' mouths don't show
   if (id === "azure") for (const p of L) if (p.n === "shin") p.box = [-10, -8, 10, 31];   // wide trouser legs
+  if (id === "azure") L.push({ n: "farmFar", P: 5, box: [-6, -6, 7, 28], r: 7, far: 1 });   // bare hands: the far one shows its palm
   if (!EXTRA[id]) return L;
   if (EXTRA[id].item) L.push({ n: "item", P: 9, box: EXTRA[id].item, r: 6 });
   if (EXTRA[id].bend) L.push({ n: "bend", P: 10, box: EXTRA[id].bend, r: 6 });
@@ -837,7 +851,7 @@ function setupGL(cv) {
 function maker(gl, cv, id) {   // draws one part, w by h pixels, into the canvas
   const def0 = HEROES[id], vs = "#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0,1); }", fs = document.getElementById("fs").textContent.replace(/^\s*/, "");
   return (p, depth, w, h, SS) => {
-    const pr = gl.createProgram(), def = "#version 300 es\n#define HERO " + def0.H + "\n#define PART " + p.P + "\n#define SS " + SS + "\n#define DEPTH " + depth + "\n#define BLINK " + (p.blink || 0) + "\n#define OPEN " + (p.open || 0);
+    const pr = gl.createProgram(), def = "#version 300 es\n#define HERO " + def0.H + "\n#define PART " + p.P + "\n#define SS " + SS + "\n#define DEPTH " + depth + "\n#define BLINK " + (p.blink || 0) + "\n#define OPEN " + (p.open || 0) + (p.far ? "\n#define FARSIDE" : "");
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs.replace("#version 300 es", def)]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(id + " " + p.n + gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
     gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(id + " " + p.n + gl.getProgramInfoLog(pr)); gl.useProgram(pr); const u = n => gl.getUniformLocation(pr, n);
     cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
@@ -859,6 +873,9 @@ async function bake(SS, id, only) {
     // soft edge where the thigh melts into the hips
     if (p.n === "thigh" && id !== "sprocket") { const Y = v => p.y + (v - p.box[1]) * p.r, g = c2.createLinearGradient(0, Y(-7), 0, Y(1)); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
       c2.save(); c2.beginPath(); c2.rect(p.x, p.y, p.w, p.h); c2.clip(); c2.globalCompositeOperation = "destination-out"; c2.fillStyle = g; c2.fillRect(p.x, p.y, p.w, p.h); c2.restore(); }
+    // a bare elbow: the upper arm melts into the forearm under it
+    if (p.n === "uarm" && id === "azure") { const Y = v => p.y + (v - p.box[1]) * p.r, g = c2.createLinearGradient(0, Y(16.8), 0, Y(20.6)); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,1)");
+      c2.save(); c2.beginPath(); c2.rect(p.x, p.y, p.w, p.h); c2.clip(); c2.globalCompositeOperation = "destination-out"; c2.fillStyle = g; c2.fillRect(p.x, Y(16.8), p.w, p.h); c2.restore(); }
     meta[p.n] = [p.x, p.y, p.w, p.h, p.box[0], p.box[1], p.box[2] - p.box[0], p.box[3] - p.box[1]];
   }
   return { meta, w: AW, h: AH, webp: out.toDataURL("image/webp", 0.88), png: out.toDataURL("image/png") };
