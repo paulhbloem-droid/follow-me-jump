@@ -3,8 +3,8 @@
 // The bike and rider are the same sculptures as the 2D pictures, turned into 3D by tools/cruise3d/mesh.js. Nobody ever gets hurt: bumps only bounce you.
 import * as T from "./three.js";
 import * as W from "./world.js";
-import { load, flipZ, skin, makeBike, loadBike, saved } from "./bikes.js";
-import { openGarage } from "./garage.js";
+import { load, flipZ, skin, makeBike, loadBike, saved, earn } from "./bikes.js";
+import { openGarage, makePurse } from "./garage.js";
 import { HEROES, makeRider, poseRider, neckOf } from "./riders.js";
 const { G, height, surface, SUN, HALF } = W, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), V = (x, y, z) => new T.Vector3(x, y, z), U = 1 / 80;   // 80 of the game's units are one metre
 const TOP = { track: 25, grass: 20, mud: 12, water: 6 }, GRAV = 12.5;
@@ -86,7 +86,8 @@ export async function start(o) {
   if (S) return; const el = o.el, box = el.querySelector(".c3view"), say = (t, ms) => { const n = el.querySelector(".c3say"); n.textContent = t; n.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { n.hidden = true; }, ms || 1800); }, me = S = { o, say, t: 0, look: { x: 0, y: 0, on: false, idle: 9 }, near: () => [], fresh: true, tier: o.small ? { trees: 26, near: 42, grass: 3200, px: 1.15e6, dpr: 1.5 } : { trees: 44, near: 62, grass: 9000, px: 2.6e6, dpr: 2 } };
   const alive = () => { if (S !== me) throw new Error("closed"); }, bar = el.querySelector(".c3bar i"), tick = async k => { bar.style.width = Math.round(k * 100) + "%"; await new Promise(r => setTimeout(r)); alive(); };
   const ren = S.ren = new T.WebGLRenderer({ antialias: !o.small, powerPreference: "high-performance", stencil: false }); box.appendChild(ren.domElement); ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 0.92; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); if (S === me && !S.closing) { stop(); o.leave("The 3D view had to stop to save memory. You can open it again."); } });
-  if (o.garage) { await garage(true); alive(); }
+  const purse = makePurse(el), pay = o.earn || earn; S.earn = (n, what) => { const t = pay(n, what); purse.set(t, n); return t; }; S.purse = purse;   // S.earn(coins, { trick, name }) after a trick is landed
+  if (o.garage) { await garage(true); alive(); } purse.set(saved().coins);
   const mine = saved(), hero = HEROES.includes(o.hero) ? o.hero : "kenji", files = Promise.all([loadBike(mine.bike), load(hero + ".bin")]); files.catch(() => {}); await tick(0.02); await W.buildGround(tick); const solid = []; const scene = S.scene = new T.Scene(), cam = S.cam = new T.PerspectiveCamera(58, 1, 0.12, 900); scene.fog = new T.Fog(0x9dbbdc, 90, 760); await tick(0.72);
   const sky = S.sky = W.makeSky(ren, !o.small); scene.add(sky.dome); scene.environment = sky.env.texture; scene.environmentIntensity = 0.55; await tick(0.77);
   const hemi = new T.HemisphereLight(0xb9d2f2, 0x5a5636, 1.05), sun = S.sun = new T.DirectionalLight(0xfff0d8, 3.5); sun.castShadow = true; sun.shadow.mapSize.set(o.small ? 1024 : 2048, o.small ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -9; sc.right = sc.top = 9; sc.near = 5; sc.far = 70; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2; scene.add(hemi, sun, sun.target);
@@ -101,7 +102,7 @@ export async function start(o) {
 async function garage(first) {
   const me = S, el = me.o.el; if (me.garage) return; me.garage = true; el.classList.add("garage"); if (me.snd) me.snd.ride(null); let how;
   try { how = await openGarage({ el, ren: me.ren, small: me.o.small, first, sfx: me.o.snd.sfx, alive: () => S === me, onOpen: g => { me.shut = g; } }); } finally { me.shut = null; me.garage = false; el.classList.remove("garage"); }
-  if (S !== me) return; if (first) { if (how === "left") me.o.leave(); return; } const m = saved();
+  if (S !== me) return; me.purse.set(saved().coins); if (first) { if (how === "left") me.o.leave(); return; } const m = saved();
   if (m.bike !== me.p.id) { const M = await loadBike(m.bike); if (S !== me) return; const old = me.p; me.p = makeBike(M, m.bike, m.paint[m.bike], m.fit[m.bike]); me.p.body.add(me.R.g); me.scene.add(me.p.root); old.dispose(); } else me.p.dress(m.paint[m.bike], m.fit[m.bike]);
   me.size(); me.last = performance.now(); me.fresh = true;
 }
@@ -120,7 +121,7 @@ function controls(el, box) {
 export function reset() { if (S && S.b) { S.b = newRide(); S.ca = S.b.a; S.look.x = S.look.y = 0; S.fresh = true; S.cy = S.pyv = null; } }
 export function horn() { if (S && S.snd) S.snd.horn(); }
 export function stop() {
-  if (!S) return; const q = S; q.closing = true; S = null; if (q.shut) q.shut(); cancelAnimationFrame(q.raf); (q.off || []).forEach(f => f()); if (q.ro) q.ro.disconnect(); if (q.snd) q.snd.stop(); const seen = new Set(), kill = m => { if (!m || seen.has(m)) return; seen.add(m); for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) v.dispose(); } m.dispose(); };
+  if (!S) return; const q = S; q.closing = true; S = null; if (q.shut) q.shut(); if (q.purse) q.purse.remove(); cancelAnimationFrame(q.raf); (q.off || []).forEach(f => f()); if (q.ro) q.ro.disconnect(); if (q.snd) q.snd.stop(); const seen = new Set(), kill = m => { if (!m || seen.has(m)) return; seen.add(m); for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) v.dispose(); } m.dispose(); };
   if (q.scene) q.scene.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(kill); }); if (G.U) for (const k in G.U) G.U[k].value.dispose(); if (q.sky) { q.sky.env.dispose(); q.sky.tex.dispose(); } G.h = G.tex = G.nor = G.splat = G.U = G.sTex = null; W.track.length = 0;
   if (q.ren) { q.ren.dispose(); q.ren.forceContextLoss(); q.ren.domElement.remove(); q.ren.domElement.width = q.ren.domElement.height = 1; }   // give all the graphics memory back
 }

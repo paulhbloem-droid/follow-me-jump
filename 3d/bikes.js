@@ -1,27 +1,35 @@
 // The bikes of the 3D drive: their models, and everything the garage (garage.js) can change on them.
 // A new bike: add its sculpture to tools/wheels, its meshes to tools/cruise3d/mesh.js (body, bars, arm, fork, wheelB, wheelF) and an entry to BIKES.
 // Every point of a model knows its paint zone (ZONES, third byte of aE). paint = { zone: "#rrggbb" }; fit = { name, number, finish, tyre, rim, guards, mud, flag, glow }.
-// Anything missing from paint or fit keeps the factory look. Saved on the device in localStorage "fmj-bikes": { bike, paint: { id: paint }, fit: { id: fit } }.
+// Anything missing from paint or fit keeps the factory look. Saved on the device in localStorage "fmj-bikes": { bike, paint: { id: paint }, fit: { id: fit }, coins, bikes: [ids], parts: [names] }.
+// Coins (Paul, 2026-12-31): play coins earned with tricks in the 3D drive, spent in the garage. Never real money. A part is bought once and fits every bike; a sold bike gives half its price back and keeps its paint in case it is bought again.
 import * as T from "./three.js";
 const V = (x, y, z) => new T.Vector3(x, y, z), U = 1 / 80;   // 80 of the game's units are one metre
 export const ZONES = ["", "body", "letters", "forks", "spring", "wheels", "grips", "frame", "seat", "tyres"];
 export const FINISH = { gloss: [0.24, 0], matt: [0.82, 0], metal: [0.3, 0.92], glitter: [0.3, 0.55] }, TYRES = ["street", "knobbly"], RIMS = ["spokes", "star", "disc"];
 // colours: what each zone looks like from the factory (for the garage's buttons). side: the lettering [x, y, z, width, height, tilt]; plates: number plates on the sides [x, y, z, size]; front: the front plate [x, y, z, width, height, lean]; bars, tail: how far the hand guards and the flag move from where the Volt has them
 export const BIKES = {
-  volt: { name: "Volt", file: "volt.bin", text: "VOLT", number: "1", colours: { body: "#1b1b1e", letters: "#2f7bff", forks: "#f7c860", spring: "#f58220", wheels: "#303136", grips: "#26262a", frame: "#34353a", seat: "#35353a", tyres: "#222224" }, side: [26, 79.5, 12.1, 34, 8.5, 0.06], plates: [-22, 76, 9.7, 13], front: [64.4, 101, 0, 9.5, 10.5, -0.2], pivot: [57, 76], bars: [0, 0, 0], tail: [0, 0, 0] }
+  volt: { name: "Volt", price: 100, file: "volt.bin", text: "VOLT", number: "1", colours: { body: "#1b1b1e", letters: "#2f7bff", forks: "#f7c860", spring: "#f58220", wheels: "#303136", grips: "#26262a", frame: "#34353a", seat: "#35353a", tyres: "#222224" }, side: [26, 79.5, 12.1, 34, 8.5, 0.06], plates: [-22, 76, 9.7, 13], front: [64.4, 101, 0, 9.5, 10.5, -0.2], pivot: [57, 76], bars: [0, 0, 0], tail: [0, 0, 0] }
 };
 
+export const PRICES = { "finish.metal": 50, "finish.glitter": 80, "tyre.street": 40, "tyre.knobbly": 60, "rim.spokes": 60, "rim.star": 80, "rim.disc": 80, "guards": 50, "mud": 40, "flag": 30, "glow": 120 };   // paint, matt, names and numbers are free
+export const partOf = (k, v) => v == null || v === false ? "" : PRICES[k] ? k : PRICES[k + "." + v] ? k + "." + v : "";   // the name in PRICES of a choice in fit, or "" when it is free
+export const priceOf = id => BIKES[id].price || 300, sellFor = id => Math.floor(priceOf(id) / 2);
+
 // ----- what is saved -----
-const HEX = /^#[0-9a-f]{6}$/i, KEY = "fmj-bikes";
+let memo = null; const clampCoins = n => Math.max(0, Math.min(999999, Math.round(n))), HEX = /^#[0-9a-f]{6}$/i, KEY = "fmj-bikes";
 export const cleanName = t => String(t).toUpperCase().replace(/[^\p{L}\p{N} !?&.\-]/gu, "").replace(/^ +/, "").slice(0, 8), cleanNumber = t => String(t).replace(/[^0-9]/g, "").slice(0, 2);
 export function saved() {
-  let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} const o = { bike: d && Object.hasOwn(BIKES, d.bike) ? d.bike : "volt", paint: {}, fit: {} };
+  let d = memo; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} const words = a => Array.isArray(a) ? [...new Set(a.filter(q => typeof q === "string"))] : null, old = !d || !words(d.parts), o = { bike: "volt", paint: {}, fit: {}, coins: d && Number.isFinite(d.coins) ? clampCoins(d.coins) : 0, bikes: words(d && d.bikes) || [], parts: words(d && d.parts) || [] };
+  if (!o.bikes.some(b => Object.hasOwn(BIKES, b))) o.bikes.push("volt"); const have = o.bikes.filter(b => Object.hasOwn(BIKES, b)); o.bike = d && have.includes(d.bike) ? d.bike : have[0];
   for (const id in BIKES) { const p = d && d.paint && d.paint[id] || {}, f = d && d.fit && d.fit[id] || {}, P = o.paint[id] = {}, F = o.fit[id] = {};
     for (const z of ZONES) if (z && HEX.test(p[z])) P[z] = p[z]; if (typeof f.name === "string") F.name = cleanName(f.name); if (typeof f.number === "string") F.number = cleanNumber(f.number);
-    if (Object.hasOwn(FINISH, f.finish)) F.finish = f.finish; if (TYRES.includes(f.tyre)) F.tyre = f.tyre; if (RIMS.includes(f.rim)) F.rim = f.rim; for (const k of ["guards", "mud", "flag"]) if (f[k]) F[k] = true; if (HEX.test(f.glow)) F.glow = f.glow; }
+    if (Object.hasOwn(FINISH, f.finish)) F.finish = f.finish; if (TYRES.includes(f.tyre)) F.tyre = f.tyre; if (RIMS.includes(f.rim)) F.rim = f.rim; for (const k of ["guards", "mud", "flag"]) if (f[k]) F[k] = true; if (HEX.test(f.glow)) F.glow = f.glow;
+    for (const k in F) { const q = partOf(k, F[k]); if (q && !o.parts.includes(q)) { if (old) o.parts.push(q); else delete F[k]; } } }   // what was on a bike before there was a shop stays the rider's
   return o;
 }
-export function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+export function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); memo = null; return true; } catch (e) { memo = JSON.parse(JSON.stringify(o)); return false; } }   // a device that can't save keeps it until the page closes
+export function earn(n) { const o = saved(); o.coins = clampCoins(o.coins + (Number.isFinite(n) ? Math.max(0, n) : 0)); save(o); return o.coins; }   // coins for a landed trick; gives back the new total
 
 // ----- models -----
 export async function load(name) {
