@@ -28,9 +28,9 @@ export function makeSea(sky, fog, glsl, small) {
   const U = { hTex: { value: G.tex }, at: { value: { x: 0, y: 0 } }, time: { value: 0 }, rip: { value: ripples() }, sky: { value: sky }, eye: { value: new T.Vector3() }, fogC: { value: fog.color }, fogN: { value: fog.near }, fogF: { value: fog.far } };
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, transparent: true, vertexShader: "uniform sampler2D hTex;\n" + glsl + `uniform vec2 at; uniform float time; varying vec3 P; varying vec3 K; varying float fd;
 void main(){ vec2 p0=position.xz+at; float h=0.; vec2 d=vec2(0.); ${sum}
- float bed=max(abs(p0.x),abs(p0.y))>HALF?-7.:hAt(p0), k=smoothstep(0.,${DEEP.toFixed(2)},-bed); P=vec3(p0.x,h*k,p0.y); K=vec3(d*k,h*k/${f(peak)}); vec4 v=viewMatrix*vec4(P,1.); fd=-v.z; gl_Position=projectionMatrix*v; }`,
+ float bed=max(abs(p0.x),abs(p0.y))>HALF?${PL.river ? '9.' : '-7.'}:hAt(p0), k=smoothstep(0.,${DEEP.toFixed(2)},-bed); P=vec3(p0.x,h*k,p0.y); K=vec3(d*k,h*k/${f(peak)}); vec4 v=viewMatrix*vec4(P,1.); fd=-v.z; gl_Position=projectionMatrix*v; }`,
     fragmentShader: "uniform sampler2D hTex; uniform sampler2D rip; uniform sampler2D sky; uniform float time; uniform vec3 eye; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying vec3 P; varying vec3 K; varying float fd;\n" + glsl + NOISE + `
-void main(){ vec2 q=P.xz; float far=length(P-eye), bed=max(abs(q.x),abs(q.y))>HALF?-7.:hAt(q), dp=P.y-bed; if(dp<-.05) discard;
+void main(){ vec2 q=P.xz; float far=length(P-eye), bed=max(abs(q.x),abs(q.y))>HALF?${PL.river ? '9.' : '-7.'}:hAt(q), dp=P.y-bed; if(dp<-.05) discard;
  vec3 r1=texture2D(rip,q*.071+time*vec2(.011,.017)).xyz, r2=texture2D(rip,q.yx*.19-time*vec2(.021,.013)).xyz, r3=texture2D(rip,q*.017+time*vec2(-.004,.006)).xyz; vec3 t4=texture2D(rip,q*.47+time*vec2(-.03,.041)).xyz; vec2 r4=t4.xy-.5; vec2 s=(r1.xy-.5)*.42+(r2.xy-.5)*.5/(1.+far*.03)+(r3.xy-.5)*.34+r4*.42/(1.+far*.07); s*=.62/(1.+far*.006);
  vec3 n=normalize(vec3(-K.x-s.x,1.,-K.y-s.y)), V=normalize(eye-P); float c=max(dot(n,V),.02), F=.02+.98*pow(1.-c,5.); F*=1./(1.+far*.0012);
  vec3 R=reflect(-V,n); R.y=abs(R.y)+.015; R=normalize(R); vec2 u=vec2(atan(R.z,R.x)/6.2831853+.5,asin(clamp(R.y,-1.,1.))/3.14159265+.5); vec3 ref=textureLod(sky,u,0.).rgb*1.05;
@@ -60,7 +60,7 @@ export function seaThings(g, solid) {
   g.time = { value: 0 }; g.flags = []; const buoy = (x, z, c, big) => bob.push({ x, z, c, s: big ? 1.5 : 1 });
   // the course: red buoys on the left, green ones on the right, and gates to ride through
   const last = track.length ? track[track.length - 1].s : 0, s0 = begin();
-  if (PL.gates) { g.gates = []; for (let i = 0; i < PL.gates; i++) { const s = 40 + (last - (PL.loop ? 20 : 80)) * i / PL.gates, q = track.find(t => t.s >= s); if (!q) continue; g.gates.push({ x: q.x, z: q.z, tx: q.tx, tz: q.tz, w: 6 }); for (const sd of [-1, 1]) buoy(q.x - q.tz * sd * 6, q.z + q.tx * sd * 6, i % 2 ? 2 : 3, 1); } }
+  if (PL.gates) { g.gates = []; for (let i = 0; i < PL.gates; i++) { const s = 40 + (last - (PL.loop ? 20 : 80)) * i / PL.gates, q = track.find(t => t.s >= s); if (!q) continue; g.gates.push({ x: q.x, z: q.z, tx: q.tx, tz: q.tz, w: PL.gate || 6 }); for (const sd of [-1, 1]) buoy(q.x - q.tz * sd * (PL.gate || 6), q.z + q.tx * sd * (PL.gate || 6), i % 2 ? 2 : 3, 1); } }
   else { let n = 0; for (const q of track) if (q.s > n) { n += 26; if (Math.hypot(q.x - s0.x, q.z - s0.z) < 14) continue; for (const sd of [-1, 1]) buoy(q.x - q.tz * sd * PL.wide, q.z + q.tx * sd * PL.wide, sd < 0 ? 0 : 1); } }
   for (const b of bob) solid.push({ x: b.x, z: b.z, r: 0.4 * b.s, kind: "buoy" });
   { const L = []; for (const [r, y] of [[0.02, -0.55], [0.34, -0.5], [0.46, -0.2], [0.46, 0.12], [0.33, 0.34], [0.2, 0.75], [0.13, 1.12], [0.02, 1.2]]) L.push({ x: r, y }); const parts = [[lathe(L, 18), null], [new T.CylinderGeometry(0.47, 0.47, 0.13, 18), 0xf6f6f2]], cols = [0xd8281e, 0x14914a, 0xffa51f, 0xffd21f];
