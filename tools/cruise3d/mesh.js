@@ -1,4 +1,4 @@
-// node tools/cruise3d/mesh.js [bike|max|street|quad|snow|wheels|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
+// node tools/cruise3d/mesh.js [bike|max|street|quad|snow|jet|foil|wheels|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
 // Needs meshoptimizer (npm i meshoptimizer@1.3.0 somewhere, and point NODE_PATH at its node_modules). Colours, metal and shine come from the same sculptures as the 2D pictures.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), zlib = require("zlib"), os = require("os"), crypto = require("crypto");
 const page = fs.readFileSync(path.join(__dirname, "mesh.html"), "utf8");
@@ -89,7 +89,10 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     max: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.62,.63,.66)" }, vals: { C0: [.011, .011, .013], C1: [.9, .9, .9] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 9: 7, 5: 7 } },
     street: { wk: 41, look: { "vec3(.90,.42,.08)": "vec3(.96,.20,.012)", "k.a=vec3(.032)*(.5+ns(p*7.))": "k.a=vec3(.96,.20,.012)", "vec3(.92,.22,.015)": "vec3(.05,.05,.06)" }, vals: { C0: [.012, .012, .014], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH, 2: 0 }, arm: { 17: 7, 8: 3 } },
     quad: { wk: 42, look: { "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.60, .018, .010], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH }, arm: { 4: 7 } },
-    snow: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.03,.22,.75)", "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.74, .80, .88], C1: [.03, .22, .75] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 0: 1, 2: 9, 15: 4, 17: 7 } } };
+    snow: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.03,.22,.75)", "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.74, .80, .88], C1: [.03, .22, .75] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 0: 1, 2: 9, 15: 4, 17: 7 } },
+    // on the water: no wheels, no arms. The white hull is the "frame", the dark parts of the seat stay as they are
+    jet: { wk: 50, look: {}, vals: { C0: [.93, .30, .012], C1: [.012, .035, .16] }, body: { 0: 1, 1: 2, 7: 8, 14: 7 }, bars: { 1: 2, 2: 6 } },
+    foil: { wk: 51, look: {}, vals: { C0: [.80, .84, .88], C1: [.95, .22, .012] }, body: { 0: 1, 1: 2, 5: 7, 2: 8 } } };
   for (const id in NEW) if (want === "all" || want.split(",").includes(id)) {
     const N = NEW[id], G = fs.readFileSync(path.join(__dirname, "bikes.glsl"), "utf8").split(/^\/\/== (\w+)\n/m), part = n => { const i = G.indexOf(n); if (i < 0) throw new Error("no " + n + " in bikes.glsl"); return G[i + 1]; }; let W = O(read("tools/wheels/sculpt.html")); const i = W.indexOf("#elif VEH==6\n") + 13, j = W.indexOf("#elif VEH==5\n", i); W = W.slice(0, i) + (id === "snow" ? part(id) + part("max").split("\n #else\n")[1] : part(id)) + W.slice(j); W = W.replace("#elif WK>=20\n", () => part("wheels") + "#elif WK>=20\n"); for (const k in N.look) { if (!W.includes(k)) throw new Error("the sculpture changed: " + k); W = W.replace(k, () => N.look[k]); }
     const def = (L, r) => HEAD + `#define VEH 6\n#define LAYER ${L}\n#define SPLIT 0\n#define WK ${N.wk}\n#define SS 1\n#define FARW 0\n#define WR ${r}.0\n#define R0 31.0\n#define R1 32.0\n`, vals = N.vals;
@@ -103,6 +106,8 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     const box = (n, b, tris) => { const q = L.find(q => q.n === n); q.box = b; if (tris) q.tris = tris; };
     if (id === "quad") { L = L.filter(q => q.n !== "fork"); box("body", [-104, 20, -50, 116, 108, 50], 24000); box("bars", [24, 84, -34, 66, 132, 34]); box("arm", [-76, 18, -32, 4, 52, 32]); for (const n of ["wheelB", "wheelF"]) box(n, n === "wheelB" ? [-33, -33, -13, 33, 33, 13] : [-34, -34, -13, 34, 34, 13], 7000); }
     if (id === "snow") { L = L.filter(q => !q.n.startsWith("wheel")); box("arm", [-128, -2, -15, 6, 58, 15], 11000); box("fork", [20, -3, -16, 126, 74, 16], 4500); }
+    if (id === "jet") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-138, -2, -50, 138, 122, 50], 26000); box("bars", [24, 88, -36, 62, 130, 36], 4200); L[0].h = .95; }
+    if (id === "foil") { L = L.filter(q => q.n === "body"); box("body", [-76, -76, -56, 80, 12, 56], 12000); L[0].h = .55; }
     save(id + ".bin", await run(L)); }
   if (want === "all" || want === "wheels") {   // the garage's tyres, rims (radius 31, scaled to fit), hand guards and mud guard, for every bike
     const W = O(read("tools/wheels/sculpt.html")), def = k => HEAD + `#define VEH 6\n#define LAYER 3\n#define SPLIT 0\n#define WK ${k}\n#define SS 1\n#define FARW 0\n#define WR 31.0\n#define R0 31.0\n#define R1 32.0\n`, vals = { C0: [.010, .010, .012], C1: [.02, .10, .85] };
