@@ -329,6 +329,25 @@ float fins(vec3 p,vec3 a,vec3 b,float r,float n){ vec3 q=p-a,d=b-a; float L=leng
 /*steer*/ { float sp=az/28.; float cx=102.-5.*sp*sp, ch=6.4*sqrt(max(0.,1.-sp*sp*.96)); r=U(r,max(max(abs(x-cx)-ch,abs(p.y+43.6)-1.1),az-28.)*.6,PAINT); } r=U(r,ell(p-vec3(63,84,0),vec3(4.,3.4,4.6)),LAMP);
  }
  #endif
+//== standup
+ // stand-up jet ski (WK 56): narrow, no seat. The rider stands in the open tray behind (floor at y 27) and holds a handlebar on a long pole. The water line is at y 17
+ #if LAYER==0
+ { float x=p.x,az=q.z; float b=clamp((x-14.)/92.,0.,1.), W=29.*sqrt(max(0.,1.-b*b*.985))*(1.-.10*smoothstep(-50.,-108.,x)), up=b*b; float keel=2.+30.*up*up+9.*up, bot=keel+az*(.36+.55*b)-2.4*smoothstep(1.5,0.,abs(az-14.))*(1.-b); float gun=36.+12.*up;
+  float side=(az-W)*.82, end=max(-108.-x,x-107.); float hull=smax(smax(side,(bot-p.y)*.80,4.),smax(p.y-gun,end,3.),3.5);
+  float low=max(hull,p.y-(gun-8.)); r=U(r,low*.8,ENAM);
+  float deck=max(hull-.4,(gun-7.)-p.y); float tray=max(max(-120.-x,x-8.),max(27.-p.y,az-19.5))-1.4; low=max(low,-tray); deck=smax(deck,-tray,2.); r=U(r,deck*.8,PAINT);
+  float rub=max(abs(hull-.5)-1.3,abs(p.y-(gun-7.))-1.5)-.3; r=U(r,max(rub,-tray)*.7,PLA);
+  r=U(r,max(max(abs(x+50.)-57.,abs(p.y-26.9)-1.2),az-19.4)*.9+.3*step(.5,fract(x*.16+az*.05)),RUB);
+  // padded walls beside the feet, the bonnet in front
+  r=U(r,cap(q,vec3(-92,37.4,23.),vec3(2,38.4,24.4),2.6),DARK);
+  float o=P8(p.xy,vec2[8](vec2(2,30),vec2(6,54),vec2(20,66),vec2(44,68),vec2(66,62),vec2(98,48),vec2(103,40),vec2(90,34)))-2.; float hw=20.*sqrt(max(0.,1.-pow(clamp((x-14.)/92.,0.,1.),2.2)))-.18*max(0.,p.y-46.)+1.5; float hd=smax(o,(az-hw)*.85,6.); hd+=1.*smoothstep(1.5,.4,abs(az-.5*hw))*smoothstep(10.,26.,x); r=U(r,hd*.8,PAINT);
+  r=U(r,ell(q-vec3(88,51.4,7.),vec3(7.,2.4,3.4)),LAMP);
+  // the pole: two arms from the nose up to the handlebar
+  r=U(r,cap(q,vec3(80,60,5.4),vec3(49,109,4.2),2.5),PAINT2); r=U(r,cap(p,vec3(80,60,-8.),vec3(80,60,8.),3.4),DARK); r=U(r,cap(p,vec3(66,82,-5.),vec3(66,82,5.),1.8),CHR); r=U(r,cap(p,vec3(74,62,0),vec3(60,87,0),1.7),CHR);
+  r=U(r,disc((p-vec3(-108,18,0)).zyx,7.4,4.6,1.4),PLA); r=U(r,disc((p-vec3(-112.4,18,0)).zyx,4.8,2.8,1.),CHR); r=U(r,bx(q-vec3(-107.4,31.4,23.),vec3(1.5,1.7,3.4),.7),TAIL);
+/*steer*/ r=U(r,bx(p-vec3(44.6,115.4,0),vec3(6.6,5.,7.4),2.6),PAINT2); r=U(r,cap(q,vec3(43,118.6,4),vec3(33,121.5,20),2.3),DARK); r=U(r,cap(q,vec3(35.6,121.3,16.6),vec3(30,121.5,30),2.9)+.15*sin(p.z*4.),RUB); r=U(r,bx(p-vec3(38,122,0),vec3(3.4,2.6,8.),1.6),DARK);
+ }
+ #endif
 //== boat
  // three boats on one hull: WK 53 jet boat (Thunder), 54 ski boat (Breeze), 55 fishing boat (Pelican). 5 metres long, the water line is at y 20. The driver sits in the middle at (-22,71), the wheel is at (22,95)
  #if LAYER==0

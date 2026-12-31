@@ -115,6 +115,12 @@ const SIT = [-20, 97, 0], Q90 = Math.PI / 2, onBoard = (o = {}) => Object.assign
   helm: () => ({ hip: [-24, 72, 0], bend: 0.12, foot: [[27, 38, 12], [27, 38, -12]], knee: [0.35, 1], toe: 0.25 }),   // behind the wheel of a boat
   tow: () => onBoard({ hip: [-9, 58, -4], bend: 0.3, turn: 0.75, grab: [35, 82, -3], hand: [null, null] }),   // on the rope behind the ski boat
   fish: s => ({ hip: [-16, 99, s * 2], yaw: -s * 1.15, turn: 0.1, fyaw: -s * 1.15, bend: 0.12, foot: [[-2, 38, 7], [-12, 38, -7]], knee: [0.3, 0.2, s * 0.9], toe: 0 }),   // standing up, facing the side with the rod
+  // on the stand-up jet ski: there is no seat, the feet are in the tray
+  tray: () => ({ hip: [-30, 97, 0], bend: 0.42, foot: [[-14, 33, 8], [-38, 33, -8]], knee: [1, 0.2], toe: 0 }),
+  kneel: () => ({ hip: [-40, 74, 0], bend: 0.95, foot: [[-78, 38, 9], [-78, 38, -9]], knee: [1, -0.4], toe: -1.3, nose: -0.2 }),
+  oneleg: () => ({ hip: [-28, 98, 0], bend: 0.95, tip: 0.1, foot: [[-20, 33, 1], [-92, 112, -9]], knee: [0.8, -0.2], toe: -0.5, nose: -0.2 }),
+  crossed: () => ({ hip: [-28, 98, 0], bend: 0.36, foot: [[-24, 33, -6], [-12, 33, 7]], knee: [1, 0.2], toe: 0 }),
+  sideon: s => ({ hip: [-28, 97, 0], yaw: -s * 0.75, bend: 0.3, foot: [[-16, 33, 7], [-34, 33, -7]], knee: [0.8, 0.2], hand: s > 0 ? [[4, 26, 34], null] : [null, [4, 26, -34]] }),
   super: () => ({ hip: [-44, 140, 0], bend: 0.35, tip: 1.05, foot: [[-108, 152, 8], [-108, 148, -8]], knee: [0.2, -1], toe: -1.5, nose: -0.75 })
 };
 const BEAST = (k, id) => { const sole = { ptero: 3, dino: 6 }[id] || 8, low = k !== "board" && k !== "press"; return { hip: [-22, low ? 60 : 69, 0], foot: [[13, sole, 5], [-19, sole, -5]], knee: [1, 0.2], toe: 0, nose: low ? -0.25 : 0, hand: low ? [[14, -16, 6], [14, -16, -6]] : [[8, 2, 24], [8, 2, -24]] }; };
