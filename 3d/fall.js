@@ -40,6 +40,10 @@ export function makeFall(S, e) {
       const G = e.G, fall = Math.max(0.1, w.y - e.height(w.x, w.z)), air = (F.vy + Math.sqrt(F.vy * F.vy + 2 * G * fall)) / G; F.T = air + 0.15 + 0.55 * k; const n = small ? 0 : k > 0.72 ? 2 : k > 0.3 ? 1 : 0, s = F.back ? 1 : -1; F.goal = small ? 0 : B ? s * 2 * PI * n : s * (PI / 2 + 2 * PI * n); F.rgoal = B && !small ? side * 1.3 : 0; F.n = n; F.f0 = [F.th, F.ro];
       R.st.hip = [-20, 97, 0]; e.scene.add(rag); rag.add(R.g); R.g.position.copy(piv).negate(); return k;
     },
+    // from one ride to another (found.js): the rider, who was at w, runs to the ride that stands ready and climbs on
+    change(b, w, a) {
+      R = S.R; F = b.fall = { st: "run", u: 0, t: 0, k: 0, small: true, x: w.x, y: w.y, z: w.z, a, th: 0, ro: 0, back: false, ph: 0, top: w.y, side: 1, keep: true, nx: Math.cos(b.a), nz: Math.sin(b.a), a0: [0, 0], x0: w.x, y0: w.y, z0: w.z }; R.st.hip = [-20, 97, 0]; e.scene.add(rag); rag.add(R.g); R.g.position.copy(piv).negate();
+    },
     // moves the rider; the bike is moved by the ride itself. True when they are back on
     step(b, dt) {
       if (!F) return true; F.t += dt; F.u += dt; const wet = e.wet(F.x, F.z), gy = e.height(F.x, F.z), st = F.st;
