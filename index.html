@@ -2178,7 +2178,7 @@ function targetPose(now, dt) {
   else if (st === "walk" || st === "run" || st === "idle") {   // still moving when you let go: slow down through a jog and a walk, don't skate
     gaitInto(p, hero, state, speed, dt);
     const idx = Math.floor(state.phase / Math.PI), run = M.r > 0.5;
-    if (idx !== stepIdx) { stepIdx = idx; if (M.amp > 0.15 || tornadoOn(now)) tornadoOn(now) ? (idx % 3 === 0 && sfx.whirl()) : run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }   // a sound and a puff each time a foot comes down
+    if (idx !== stepIdx && !surfing(now)) { stepIdx = idx; if (M.amp > 0.15 || tornadoOn(now)) tornadoOn(now) ? (idx % 3 === 0 && sfx.whirl()) : run ? sfx.run(idx & 1) : sfx.walk(idx & 1); if (run) puff(charX() - 10, groundY(), 2); }   // a sound and a puff each time a foot comes down
   } else if (SPIN[st]) {
     // curl up tight into a ball and spin, open out with the legs reaching for the ground, then sink into the knees and stand
     stepBall(now, dt);
@@ -2275,6 +2275,7 @@ function targetPose(now, dt) {
   if ((st === "fusion" || st === "roar" || st === "chomp") && state.power !== "clawstrike" && state.power !== "tailsmash" && Math.abs(speed) > 25 && game.mode !== "road" && !ride.on && (netDrawing ? Math.abs(M.vy) < 5 : game.on ? game.ground : pose.y < 6 && !(p.y > 6))) { const q = {}; gaitInto(q, hero, state, speed, dt); legsOnly(p, q); }
   // on wheels in Road Trip: powers and jumps move the arms and face, but the hero stays seated with feet inside or on the pedals (Paul, 2026-12-30)
   if (st !== "ride" && game.on && game.mode === "road") { const q = road.riderPose(t, speed); for (const k of ["y", "rot", "sx", "sy", "legF", "legB", "kneeF", "kneeB"]) p[k] = q[k]; p.gw = p.hd = 0; }
+  if (surfing(now)) surfInto(p);
   if (kitYoyo()) { const Y = yoyoPhase(); p.armF = Y.trick === 3 ? 1.3 : Y.trick === 2 ? 0.55 + (Y.u > 0.78 ? 0.3 : 0) : 0.62 + 0.28 * Math.max(0, Math.sin((Y.u - 0.25) * Math.PI * 2)); }
   return p;
 }
@@ -2600,6 +2601,7 @@ function drawNia(now, gx, gy, s, elp) {
   const sink = airborne ? 0 : Math.max(0, -HIP + Math.min(0, pose.y) - Math.max(lF.low, lB.low));
   F.gs = F.gs >= 0 && sink >= 0 ? F.gs + (sink - F.gs) * 0.6 : sink || 0; F.gd = mixN(F.gs, pose.hd, gw);   // natural movement knows exactly how high the hips are
   ctx.save();
+  if (surfing(now)) { const R = surfRide(now), y = gy - pose.y * S(); ctx.translate(gx, y - R.lift * s); ctx.rotate(R.tilt); ctx.translate(-gx, -y); surfBoard(R, gx, y, s); }
   ctx.translate(gx, gy - pose.y * S()); ctx.scale(s, s); ctx.translate(0, HIP + F.gd + 14 * bc + (onDinoBack ? 18 : 0));
   ctx.rotate(pose.rot); ctx.scale(pose.sx, pose.sy);
   ctx.translate(0, -HIP);
@@ -3012,6 +3014,7 @@ function flexTarget(now, dino) {
     else if (st === "slide") { f.aF = 0.6; f.aB = 0.3; f.tA = 0.06; f.tL = -0.1; }
   }
   if (state.name === "dog") peteFlex(f, el, t);
+  if (surfing(now)) { const w = Math.sin(t * 4.3 + 1.2); f.tb = 0.24 + 0.04 * w; f.tw = -0.35; f.hd = -0.2 - 0.04 * w; f.kn = 0; f.eF = 0.3; f.eB = 0.3; f.bc = 0; }
   return f;
 }
 function breeze(t) {   // a gentle, gusty breeze (0..1) that keeps hair and cloth moving even when standing still
@@ -4044,6 +4047,17 @@ const FXT = {
       lit(o, c, 0.72 + (n - 0.4) * 0.95 - v * 0.1, k * smooth01(1, 0.6, e));
     }
   }); },
+  surfboard(dark) { return fxPaint("surfboard" + (dark ? 1 : 0), 256, 48, (u, v, o) => {   // a waxed, glossy board seen a little from above: pointed nose, round tail, wooden strip down the middle
+    const n = Math.max(0, u), b = Math.max(0, -u), cy = 0.3 - 0.62 * Math.pow(n, 2.6) - 0.1 * b * b, hw = 0.36 * Math.pow(Math.max(0, u > 0 ? 1 - Math.pow(u, 2.5) : 1 - Math.pow(-u, 6)), u > 0 ? 0.85 : 0.5), th = 0.24 * (1 - Math.pow(Math.abs(u), 5)), q = (v - cy) / (hw + 0.001), e = Math.abs(q);
+    const main = dark ? [34, 35, 42] : [244, 240, 228], band = dark ? [214, 164, 66] : [22, 150, 158], trim = dark ? [240, 208, 128] : [12, 82, 104];
+    if (v < cy) { if (e > 1.08) return; } else if (v > cy + hw + th) return;
+    const low = v > cy + hw, edge = smooth01(1.08, 0.92, v < cy ? e : 0) * smooth01(0, 0.05, cy + hw + th - v + 0.01);
+    if (low) { const k = (v - cy - hw) / th; lit(o, mixRgb(band, trim, 0.35), 1.12 - k * 0.72 + smooth01(0.2, 0.05, Math.abs(k - 0.22)) * 0.45, edge); return; }   // the rounded side, with light along its shoulder
+    let c = main; const wood = smooth01(0.1, 0.06, e), str = smooth01(0.06, 0.03, Math.abs(e - 0.62)), nose = smooth01(0.5, 0.515, u - 0.1 * (1 - e)), tail = smooth01(0.8, 0.815, -u);
+    c = mixRgb(c, band, Math.max(nose, tail)); c = mixRgb(c, trim, smooth01(0.02, 0.01, Math.abs(u - 0.1 * (1 - e) - 0.47)) ); c = mixRgb(c, band, str * (1 - nose)); c = mixRgb(c, [150 + 40 * fxNoise(u * 40, 3), 98, 52], wood * (1 - nose) * (1 - tail));
+    let l = 0.9 - q * 0.1 + smooth01(0.3, 0, Math.abs(q + 0.55 - 0.1 * Math.sin(u * 4))) * 0.32 + (fxFbm(u * 22, v * 6 + 9) - 0.5) * 0.1;   // sky shining on the lacquer
+    if (u > -0.74 && u < -0.46 && e < 0.74) { c = [48, 52, 60]; l = 0.75 + 0.35 * smooth01(0.3, 0.7, Math.abs(((u * 40) % 1 + 1) % 1 - 0.5) * 2); }   // grip pad under the back foot
+    lit(o, c, l, edge); }); },
   drop() { return fxPaint("drop", 32, 32, (u, v, o) => {   // a clear drop: dark at the top, light shining through at the bottom, one bright spark
     const d = Math.hypot(u, v); if (d > 1) return; const z = Math.sqrt(1 - d * d), sp = smooth01(0.34, 0.1, Math.hypot(u + 0.34, v + 0.4)), k = mixRgb([92, 158, 204], [228, 247, 255], clamp01(0.5 + v * 0.6)); lit(o, k, 0.85 + sp, smooth01(1, 0.86, d) * (0.62 + (1 - z) * 0.38 + sp)); }); },
   bubble(c) { c = fxRgb(c || "#8fe3ff"); return fxPaint("bubble" + c, 96, 96, (u, v, o) => {   // soap film: thin and clear in the middle, rainbow at the rim
@@ -4189,7 +4203,7 @@ function seaWave(x, y, h, s, a) {
   ctx.save(); path(); const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, "#a9e4ee"); g.addColorStop(0.3, "#4fb3cf"); g.addColorStop(0.7, "#1f7da8"); g.addColorStop(1, "#0f557f"); ctx.fillStyle = g; ctx.fill(); ctx.clip();
   const t = FXT.flow("water", "#2f94c4"), N = 9;   // water drawn up the back of the wave and over
   ctx.globalAlpha *= 0.5; for (let i = 0; i < N; i++) { const u = i / (N - 1), top = y - h * (0.16 + 0.98 * Math.sin(u * 1.62)); ctx.save(); ctx.translate(x - L + (L + h * 0.45) * u, y); ctx.transform(1, 0, 0.42 * u, 1, 0, 0); ctx.rotate(-Math.PI / 2); ctx.drawImage(t, (((-time * 210 + i * 41) % 256) + 256) % 256, 0, 62, 64, 0, -L * 0.13, (y - top) * 1.12, L * 0.3); ctx.restore(); }
-  const d = ctx.createLinearGradient(x + h * 0.1, 0, x + h * 0.6, 0); d.addColorStop(0, "rgba(6,44,78,0)"); d.addColorStop(0.25, "rgba(6,44,78,.5)"); d.addColorStop(1, "rgba(120,210,225,.15)"); ctx.fillStyle = d; ctx.fillRect(x + h * 0.05, y - h * 0.66, h * 0.7, h * 0.7);   // shade in the curl
+  const d = ctx.createRadialGradient(x + h * 0.36, y - h * 0.36, h * 0.12, x + h * 0.36, y - h * 0.36, h * 0.5); d.addColorStop(0, "rgba(6,44,78,.6)"); d.addColorStop(0.45, "rgba(6,44,78,.42)"); d.addColorStop(1, "rgba(6,44,78,0)"); ctx.fillStyle = d; ctx.fillRect(x - h * 0.2, y - h, h * 1.2, h * 1.04);   // shade in the curl
   ctx.restore();
   for (let i = 0; i < fxN(16); i++) { const u = i / fxN(16), j = fxRnd(i + 5), px = x - h * 0.35 + h * 0.92 * u, py = y - h * (0.95 + 0.12 * Math.sin(u * 3)) + (u > 0.75 ? h * (u - 0.75) * 1.5 : 0), z = h * (0.14 + 0.14 * j) * (1 + 0.2 * Math.sin(time * 9 + i)); stamp(FXT.puff("#ffffff", i), px, py + (j - 0.5) * h * 0.06, z * 1.3, z, i + time * 2, 0.92); }   // foam on the lip
   ctx.restore(); ctx.save(); ctx.globalAlpha *= a; spray(x + h * 0.45, y - h * 0.8, h * 0.42, 16, 0.95); spray(x + h * 0.55, y, h * 0.3, 9, 0.9); ctx.restore();
@@ -4665,13 +4679,35 @@ function heroFxPts(id, gx, gyl, s, el) {
   return { id, el, s, x: gx, y: gyl - 70 * s, mx: gx + (hero === "rover" ? 32 : 22) * s, my: gyl - 106 * s, ex: gx + 12 * s, ey: gyl - 116 * s,
     hx: gx + (FX[id] && FX[id].arms ? (FX[id].nozzle ? 62 : 50) : 44) * s, hy: gyl - (FX[id] && FX[id].arms ? 84 : 82) * s, base: groundY() };
 }
+// ---------- Wave surf: both Nias ride a surfboard on their wave (Paul, 2026-12-31) ----------
+const surfing = now => isNiaHero(hero) && tornadoUntil > now && (boostId === "surf" || (netDrawing && !boostId)) && (state.name === "run" || state.name === "jump" || state.name === "air");
+// how high the water carries the board, and how it tips: up on the wave as it comes, gently back down as it runs out
+function surfRide(now) {
+  const up = state.name === "run" ? ease01((now - state.since) / 350) : 1, end = netDrawing ? 1 : ease01((tornadoUntil - now) / 300), k = up * end, air = state.name !== "run";
+  return { k, lift: air ? 4 : (13 + 2.2 * Math.sin(time * 4.3) + 1.2 * Math.sin(time * 7.1 + 1)) * k, tilt: air ? -0.16 : (-0.07 + 0.045 * Math.sin(time * 4.3 + 1.2)) * k };
+}
+function surfInto(p) {   // standing sideways on the board: feet wide apart, knees bent, arms out for balance
+  const w = Math.sin(time * 4.3 + 1.2), c = 0.06 * Math.sin(time * 4.3), y = p.y || 0;
+  const lf = 0.82 + c, kf = 0.74 + c * 1.6, lb = -0.12 + c, kb = 0.74 + c * 1.6, foot = (a, k) => Math.cos(a) * 30 + Math.cos(a - k) * 26.5;
+  Object.assign(p, { y, rot: 0, sx: 1, sy: 1, gw: 1, hd: 56 - Math.max(foot(lf, kf), foot(lb, kb)), legF: lf, kneeF: kf, legB: lb, kneeB: kb, faF: 0, faB: 0, armF: -1.15 + 0.16 * w, armB: 1.35 - 0.16 * w, mouth: 1, eyes: 0 });
+}
+function surfScene(now, gx, gb, s, gr) {   // the wave curls over behind her while she rides down its face
+  const R = surfRide(now);
+  pool(gx + 20 * s, gb + 4 * s, 130 * s * gr, 9 * s, 0.8); seaWave(gx - 62 * s, gb + 1 * s, 74 * s * R.k, s, 0.97);
+  groundDust("#f2fbff", gx - 84 * s, gx + 40 * s, gb + 1 * s, 15 * s, 0.85 * R.k, 14); spray(gx - 66 * s, gb - 8 * s, 40 * s, 14, 0.95 * R.k);   // white water under the tail
+}
+function surfBoard(R, gx, gy, s) {   // drawn just before her, in the same tipped space, so her feet stay on it
+  stamp(FXT.surfboard(hero === "niablack"), gx + 17 * s, gy + 0.5 * s, 164 * s, 30.75 * s, 0, 1);
+  if (state.name === "run") spray(gx + 74 * s, gy + 4 * s, 20 * s, 8, 0.9 * R.k);   // the nose throws up a little water
+}
 function boostTrail(now) {
   // speed boosts: a streak of moving air behind the hero with a touch of their colour, and dust, water, flames or lights to match
-  const id = FX[boostId] && FX[boostId].kind === "boost" ? boostId : BOOST_OF[hero], d = FX[id] || { c: "#ffffff" }, dino = isDino(hero), s = S() * (hero === "dino" ? 0.95 * dinoZ() : dino ? 0.95 : 1.15), gx = charX(), gb = groundY(), gy = gb - pose.y * S(), gr = clamp01((now - state.since) / 300), run = boostId !== "sprint";
+  // running fast with the stick ("sprint") is not a power, so every hero just kicks up dust (Paul 2026-12-31)
+  const id = boostId === "sprint" ? null : FX[boostId] && FX[boostId].kind === "boost" ? boostId : BOOST_OF[hero], d = FX[id] || { c: "#ffffff" }, dino = isDino(hero), s = S() * (hero === "dino" ? 0.95 * dinoZ() : dino ? 0.95 : 1.15), gx = charX(), gb = groundY(), gy = gb - pose.y * S(), gr = clamp01((now - state.since) / 300), run = boostId !== "sprint";
   ctx.save(); const hh = dino ? 74 : 128, x0 = gx - (dino ? 42 : 8) * s;
   const c = mixRgb(fxRgb(d.c), [255, 255, 255], 0.5).map(Math.round), P = (y, w, L) => Array.from({ length: 9 }, (_, i) => [x0 - L * (1 - i / 8), y + Math.sin(i * 0.8 - time * 9) * 2.5 * s, w * (0.35 + 0.65 * i / 8)]);
   if (run) for (let i = 0; i < 4; i++) { const L = (120 + 60 * fxRnd(i + 2)) * s * gr, y = gy - (hh * (i + 0.6) / 4) * s; ctx.save(); ctx.globalAlpha = 0.6; stream(FXT.flow("wind", c), P(y, 19 * s, L), -1.9 - i * 0.2, 0.7 / s); ctx.restore(); }
-  if (/surf|swimsurge/.test(id)) { pool(gx - 70 * s, gb + 4 * s, 150 * s * gr, 8 * s, 0.75); ctx.save(); ctx.translate(gx, 0); ctx.scale(-1, 1); ctx.restore(); seaWave(gx + 4 * s, gb, (gb - gy < 8 ? 44 : 30) * s * gr, s, 0.96); spray(gx - 40 * s, gb - 10 * s, 42 * s, 14, 0.95); }
+  if (/surf|swimsurge/.test(id)) { pool(gx - 70 * s, gb + 4 * s, 150 * s * gr, 8 * s, 0.75); ctx.save(); ctx.translate(gx, 0); ctx.scale(-1, 1); ctx.restore(); if (surfing(now)) surfScene(now, gx, gb, s, gr); else { seaWave(gx + 4 * s, gb, (gb - gy < 8 ? 44 : 30) * s * gr, s, 0.96); spray(gx - 40 * s, gb - 10 * s, 42 * s, 14, 0.95); } }
   else {
     for (let i = 0; i < fxN(14); i++) { const q = fxRnd(i + 3), t = (time * (1.1 + q * 0.6) + q * 5) % 1, sm = id === "jet"; stamp(FXT.puff(sm ? "#c9c6c4" : "#d3c09a", i), x0 - (8 + 150 * t) * s, gb - (3 + (sm ? 26 : 20) * t * (0.5 + q)) * s, (13 + 40 * t) * s, (10 + 28 * t) * s, i + t * 3, 0.62 * (1 - t) * gr); }   // dust thrown up behind
     if (run && !/jet/.test(id)) for (let i = 0; i < 6; i++) { const q = fxRnd(i + 13), t = (time * 1.6 + q * 5) % 1; stamp(id === "bamboodash" || id === "leap" ? FXT.leaf("#6a9a42") : FXT.stone("#8a6a44", i), x0 - 130 * t * s, gb - Math.sin(t * 3.1) * (12 + 26 * q) * s, (id === "bamboodash" || id === "leap" ? 13 : 5) * s, 5.5 * s, t * 12 + i, 1 - t); }
@@ -13783,6 +13819,7 @@ const net = {
         f.sv = f.sv == null || !dt ? f.vx : f.sv + (f.vx - f.sv) * (1 - Math.exp(-dt * 14)); { const M = moveMem(state, f.sv, f.y, dt, now, hero), q = { gw: 0, hd: 0 }, n = state.name;   // friends walk, run and jump naturally too, worked out here so it stays smooth
           if (seat || saf.owns(f.rd) || game.mode === "road") {} else if (n === "walk" || n === "run") gaitInto(q, hero, state, f.sv, dt); else if (n === "idle") standInto(q, hero, state); else if (n === "air") airInto(q, hero, f.sv, M.vy); else if (n === "slide") slideInto(q, hero, state);
           else if ((n === "fusion" || n === "roar" || n === "chomp") && state.power !== "clawstrike" && state.power !== "tailsmash" && Math.abs(f.sv) > 25 && Math.abs(M.vy) < 5) { const g = {}; gaitInto(g, hero, state, f.sv, dt); legsOnly(q, g); }
+          if (!seat && surfing(now)) surfInto(q);
           const mk = moveK(1 - Math.exp(-dt * 16), M.on); for (const key in q) if (key !== "y" && key !== "mouth" && key !== "eyes") pose[key] += (q[key] - pose[key]) * mk; f.pose = Object.assign({}, pose); }
         onDinoBack = !!seat && !saf.owns(f.rd);
         const fm = f.mv ? mvfx.look(f.mv, now, f.hero) : null; mvfx.bend(fm);   // climbing in or on, like on their phone
