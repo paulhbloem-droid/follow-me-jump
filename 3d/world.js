@@ -3,6 +3,7 @@
 import * as T from "./three.js";
 import * as C1 from "./circuit.js";   // the race circuit
 import { seaThings } from "./sea.js";
+import { INFO } from "./pick.js";   // names, icons and what to say about each place, shared with the menus
 export const CELL = 0.75, N = 640, SIZE = N * CELL, HALF = SIZE / 2, SUN = new T.Vector3(-0.52, 0.74, 0.43).normalize();
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -17,49 +18,50 @@ const SLALOM = { loop: false, wide: 7, woods: 1, finish: 1, gates: 15, trees: 70
 const PIPE = { norace: 1, loop: false, wide: 34, pipe: 1, finish: 1, trees: 420, rocks: 30, ramps: [], jumps: [], path: [[0, -204], [0, -140], [0, -70], [0, 0], [0, 70], [0, 140], [0, 198]] };
 const JUMPS = { loop: false, wide: 8, woods: 1, finish: 1, trees: 700, rocks: 60, ramps: [], path: [[-10, -204], [-8, -180], [4, -140], [16, -90], [8, -40], [-8, 10], [-14, 60], [-2, 110], [10, 150], [6, 198]], jumps: [[2, -146, "table", 1.8], [16, -92, "big", 2.4], [6, -34, "big", 3], [-10, 26, "big", 3.5], [-8, 88, "big", 4.1]] };
 export const PLACES = {
-  city: { name: "City roam", icon: "🏙️", say: "Ride anywhere. The jumps move every time, and the police are hiding", star: ["flip", "double", "sit", "nohand"], tarmac: 1, norace: 1, clear: 1, trees: 330, rocks: 0, start: [-16, 32.25, 0], ramps: [] },   // everything else is in city.js
-  dirt: { name: "Dirt track", icon: "🏍️", say: "Jumps, whoops and hills on the farm", star: ["flip", "spin"], loop: true, wide: 8,
+  city: { star: ["flip", "double", "sit", "nohand"], tarmac: 1, norace: 1, clear: 1, trees: 330, rocks: 0, start: [-16, 32.25, 0], ramps: [] },   // everything else is in city.js
+  dirt: { star: ["flip", "spin"], loop: true, wide: 8,
     path: [[0, 60], [46, 63], [92, 50], [114, 12], [98, -28], [64, -40], [38, -14], [10, 5], [-17, -20], [-24, -62], [-62, -84], [-104, -62], [-112, -10], [-84, 30], [-44, 55]],
     jumps: [[34, 63, "table", 1.5], [108, -6, "table", 1.2], [51, -28, "roll", 0.8], [21, 0, "table", 1.8], [-21, -40, "whoops", 0.34], [-82, -77, "table", 1.4], [-111, -28, "whoops", 0.36], [-66, 44, "table", 2.0]],
     pond: { x: 26, z: -94, r: 25, y: 0 }, barn: { x: -58, z: -16, a: 0.5 }, trees: 620, rocks: 90,
     ramps: [[26, 104, 0.3, 1.7], [-30, 100, 2.8, 2.1], [62, 12, -1.2, 1.8], [-140, 60, 1.2, 2.4], [150, -60, 2.2, 2.4], [-60, -130, 0.2, 2.2], [120, 110, -2.4, 2.6], [80, -90, 1.8, 1.9]].map(([x, z, a, h]) => [x, z, a, 3.5, 8, h, 1.6, 1.5, 7.5]) },   // dirt ramps out in the fields
-  downhill: { name: "Downhill trail", icon: "⛰️", say: "From the mountain top to the valley: drops, bends and rocks", star: ["whip", "nofeet", "hand1"], loop: false, wide: 5.4,
+  downhill: { star: ["whip", "nofeet", "hand1"], loop: false, wide: 5.4,
     path: [[-4, -204], [4, -186], [26, -164], [66, -146], [98, -118], [84, -88], [36, -78], [-14, -76], [-58, -62], [-88, -32], [-66, -2], [-18, 6], [34, 16], [80, 38], [92, 70], [58, 92], [8, 92], [-42, 104], [-66, 134], [-38, 164], [4, 178], [44, 196]],
     jumps: [[44, -157, "drop", 1.2], [92, -127, "roll", 0.7], [60, -82, "table", 1.5], [10, -77, "drop", 1.7], [-38, -70, "rocks", 0.3], [-80, -46, "roll", 0.8], [-42, 3, "table", 1.8], [8, 11, "drop", 2.0], [58, 26, "whoops", 0.4], [90, 60, "roll", 0.8], [36, 94, "table", 2.1], [-14, 97, "rocks", 0.34], [-60, 122, "drop", 1.5], [-20, 171, "table", 2.4]],
     trees: 1000, woods: 1, rocks: 200, ramps: [], finish: 1 },
-  mud: { name: "Mud run", icon: "🛞", say: "Mud, logs, a water crossing and big rollers. Made for the quad", star: ["whip", "saddle", "seat", "cross"], loop: true, wide: 8, mud: 1,
+  mud: { star: ["whip", "saddle", "seat", "cross"], loop: true, wide: 8, mud: 1,
     path: [[0, 60], [44, 70], [96, 62], [128, 24], [112, -22], [70, -34], [52, -72], [8, -100], [-44, -92], [-62, -50], [-30, -18], [-46, 14], [-92, 4], [-126, 34], [-108, 82], [-52, 84]],
     jumps: [[22, 67, "log", 0.42], [30, 69, "log", 0.42], [70, 70, "table", 1.4], [124, 46, "roll", 1.1], [122, -8, "roll", 1.2], [90, -30, "whoops", 0.42], [58, -58, "table", 1.3], [-20, -98, "log", 0.46], [-28, -96, "log", 0.46], [-60, -66, "roll", 1.1], [-40, -30, "whoops", 0.4], [-72, 9, "table", 1.6], [-124, 56, "roll", 1.2], [-84, 88, "log", 0.42], [-76, 88, "log", 0.42], [-68, 87, "log", 0.42]],
     pond: { x: 22, z: -95, r: 15, y: 0, deep: 0.98 }, trees: 820, rocks: 110, ramps: [] },
-  stunt: { norace: 1, name: "Stunt park", icon: "🛹", say: "Smooth tarmac for wheelies and donuts, with ramps and quarter pipes", star: ["donut", "knee", "seat", "nohand", "drag1", "drag2"], tar: 1, trees: 420, rocks: 40, clear: 112, start: [-62, 34, 0],
+  stunt: { norace: 1, star: ["donut", "knee", "seat", "nohand", "drag1", "drag2"], tar: 1, trees: 420, rocks: 40, clear: 112, start: [-62, 34, 0],
     ramps: [[-7, 0, 0, 7, 9, 2.2, 1.5, 14, 9], [-78, 0, Math.PI, 15, 6, 3.2, 2.3, 4, 3], [78, 0, 0, 15, 6, 3.2, 2.3, 4, 3], [-30, -24, 0, 3.4, 8, 2.3, 1.7, 0.8, 1], [-14, -24, 0, 4.2, 1, 2, 1, 3, 10], [34, -24, Math.PI, 3.4, 8, 2.3, 1.7, 0.8, 1], [18, -24, Math.PI, 4.2, 1, 2, 1, 3, 10].slice(0, 9), [50, 18, 1.57, 4, 6, 1.7, 1.6, 0.8, 6], [-46, 14, 2.4, 3.4, 7, 1.9, 1.6, 1, 6]] },
-  circuit: { name: "Race circuit", icon: "🏁", say: "Kingfisher Ring: brake, lean in and race. Race bikes are free to borrow", star: ["seat", "knee"], race: 1, tarmac: 1, loop: true, wide: 21, trees: 520, rocks: 0, jumps: [], ramps: [], path: C1.path() },
-  slalom: { name: "Slalom", icon: "🚩", say: "Swing through every gate on the way down", star: ["whip", "spin"], ...SLALOM },
-  pipe: { name: "Half pipe", icon: "🌙", say: "Ride up one wall, fly, and come down again", star: ["flip", "spin", "cancan", "double"], ...PIPE },
-  jumps: { name: "Big jumps", icon: "🚀", say: "Five jumps down the hill, each one bigger", star: ["super", "double", "heels"], ...JUMPS },
-  arena: { norace: 1, name: "Big Air Arena", icon: "🏟️", say: "Giant jumps in front of a cheering crowd", star: ["double", "super", "heels", "cancan"], trees: 420, rocks: 0, clear: 150, start: [-84, 0, 0], oval: [100, 62],
+  circuit: { star: ["seat", "knee"], race: 1, tarmac: 1, loop: true, wide: 21, trees: 520, rocks: 0, jumps: [], ramps: [], path: C1.path() },
+  slalom: { star: ["whip", "spin"], ...SLALOM },
+  pipe: { star: ["flip", "spin", "cancan", "double"], ...PIPE },
+  jumps: { star: ["super", "double", "heels"], ...JUMPS },
+  arena: { norace: 1, star: ["double", "super", "heels", "cancan"], trees: 420, rocks: 0, clear: 150, start: [-84, 0, 0], oval: [100, 62],
     ramps: [[-18, 0, 0, 4.6, 14, 5.2, 1.9, 0.8, 1.2], [10, 0, 0, 7, 2.5, 4.6, 1, 5, 23], [18, -26, Math.PI, 4, 11, 3.6, 1.8, 0.8, 1.2], [-4, -26, Math.PI, 6, 2, 3, 1, 4, 17], [18, 26, Math.PI, 4, 11, 3.6, 1.8, 0.8, 1.2], [-4, 26, Math.PI, 6, 2, 3, 1, 4, 17], [88, 0, 0, 13, 7, 3.6, 2.2, 3, 2], [58, 40, 2.2, 3.6, 7, 1.8, 1.6, 1, 7], [-54, -40, -0.9, 3.6, 7, 1.8, 1.6, 1, 7]] },
-  snowtrack: { name: "Snowy track", icon: "❄️", say: "A groomed loop with jumps between the snowy pines", star: ["method", "indy", "flip", "whip"], snow: 1, loop: true, wide: 8, trees: 760, rocks: 60, ramps: [],
+  snowtrack: { star: ["method", "indy", "flip", "whip"], snow: 1, loop: true, wide: 8, trees: 760, rocks: 60, ramps: [],
     path: [[0, 60], [44, 70], [96, 62], [128, 24], [112, -22], [70, -34], [52, -72], [8, -100], [-44, -92], [-62, -50], [-30, -18], [-46, 14], [-92, 4], [-126, 34], [-108, 82], [-52, 84]],
     jumps: [[36, 69, "table", 1.6], [124, 46, "roll", 1], [122, -8, "roll", 1.1], [90, -30, "whoops", 0.4], [58, -58, "table", 1.6], [-14, -99, "table", 2], [-60, -66, "roll", 1], [-72, 9, "table", 1.8], [-124, 56, "roll", 1.1], [-76, 88, "table", 1.9]] },
-  snowslalom: { name: "Snow slalom", icon: "⛷️", say: "Swing through every gate on the way down", star: ["indy", "spin", "whip"], snow: 1, ...SLALOM },
-  snowpipe: { name: "Snow half pipe", icon: "🏂", say: "Ride up one wall, fly, and come down again", star: ["method", "cork", "melon", "flip", "spin"], snow: 1, ...PIPE },
-  snowjumps: { name: "Snow big jumps", icon: "🏔️", say: "Five jumps down the hill, each one bigger", star: ["tail", "nose", "double", "cork", "super"], snow: 1, ...JUMPS },
+  snowslalom: { star: ["indy", "spin", "whip"], snow: 1, ...SLALOM },
+  snowpipe: { star: ["method", "cork", "melon", "flip", "spin"], snow: 1, ...PIPE },
+  snowjumps: { star: ["tail", "nose", "double", "cork", "super"], snow: 1, ...JUMPS },
   // on the water. swell: height, length and direction of the waves; islands: x, z, size, height; floats: floating ramps x, z, which way, half width, length, height
-  bay: { name: "Island bay", icon: "🏝️", say: "Round the islands and over the floating ramps", star: ["super", "flip", "whip", "indy"], loop: true, wide: 9, trees: 230, rocks: 46, ramps: [], jumps: [], light: [142, -128], jetty: [-22, 92, -1.57, 20],
+  bay: { star: ["super", "flip", "whip", "indy"], loop: true, wide: 9, trees: 230, rocks: 46, ramps: [], jumps: [], light: [142, -128], jetty: [-22, 92, -1.57, 20],
     sea: { swell: [[0.16, 23, 0.5], [0.1, 14, 1.3], [0.06, 8.5, -0.4], [0.05, 6, 2.1]] }, islands: [[-30, 128, 54, 9], [30, -14, 26, 7], [-52, -26, 19, 5], [142, -128, 30, 8], [-160, -120, 40, 14], [172, 96, 34, 11], [-178, 60, 30, 9]],
     path: [[0, 60], [46, 62], [92, 48], [112, 8], [104, -40], [70, -72], [22, -76], [-6, -44], [-16, -2], [-34, 14], [-74, 6], [-98, -34], [-128, -26], [-126, 26], [-88, 54], [-44, 58]],
     floats: [[72, 57, -0.35, 3, 9, 1.5], [109, -22, -1.75, 3, 9, 1.7], [44, -77, 3.12, 3.4, 10, 2.1], [-54, 11, 3.2, 3, 9, 1.6], [-132, 2, 1.52, 3.4, 10, 2.1], [-66, 58, 0.03, 3, 9, 1.7]] },
-  lake: { name: "Fishing bay", icon: "🎣", say: "Calm water with islands. Look for leaping fish, stop and cast", star: ["donut", "method", "spin"], norace: 1, wide: 9, trees: 330, rocks: 70, ramps: [], jumps: [], start: [0, 60, -0.6], light: [-150, 60], jetty: [-22, 92, -1.57, 20],
+  lake: { star: ["donut", "method", "spin"], norace: 1, wide: 9, trees: 330, rocks: 70, ramps: [], jumps: [], start: [0, 60, -0.6], light: [-150, 60], jetty: [-22, 92, -1.57, 20],
     sea: { swell: [[0.06, 15, 0.7], [0.04, 8, 1.8], [0.03, 5, -0.5]] }, islands: [[-30, 128, 54, 9], [70, -30, 30, 9], [-70, -40, 34, 11], [150, 90, 44, 14], [-150, 60, 30, 8], [10, -150, 48, 13], [160, -120, 40, 12], [-170, -150, 46, 14]], shoals: [[36, 34], [-24, 6], [20, -76], [110, 20], [-110, 6], [92, -96], [-96, -104], [-70, 70]] },
-  river: { name: "Rapid river", icon: "🏞️", say: "A fast, winding river between the hills, for the jet boat and the jet skis", craft: ["ski", "stand", "jetboat"], star: ["donut", "spin", "barrel", "whip"], loop: false, wide: 10, river: 10, flow: 1.6, finish: 1, gates: 16, gate: 5.6, trees: 620, rocks: 170, ramps: [], jumps: [],
+  river: { craft: ["ski", "stand", "jetboat"], star: ["donut", "spin", "barrel", "whip"], loop: false, wide: 10, river: 10, flow: 1.6, finish: 1, gates: 16, gate: 5.6, trees: 620, rocks: 170, ramps: [], jumps: [],
     sea: { swell: [[0.07, 7, 0.4], [0.05, 4.2, 1.9], [0.03, 2.9, -0.8]] }, islands: [], hops: [150, 420, 700, 980, 1240],
     path: [[-198, 180], [-130, 172], [-60, 150], [10, 176], [90, 168], [168, 130], [150, 66], [70, 64], [-10, 84], [-100, 72], [-168, 20], [-120, -44], [-40, -30], [50, -10], [140, -14], [180, -76], [110, -124], [20, -104], [-70, -118], [-150, -130], [-200, -190]] },
-  swell: { name: "Wave run", icon: "🌊", say: "Big rolling waves. Ride through the gates and jump off the tops", craft: ["ski", "stand", "foil", "bike", "jetboat", "skiboat", "classic", "foilboat"], star: ["double", "spin", "method", "cancan"], loop: false, wide: 9, finish: 1, gates: 14, trees: 120, rocks: 40, ramps: [], jumps: [],
+  swell: { craft: ["ski", "stand", "foil", "bike", "jetboat", "skiboat", "classic", "foilboat"], star: ["double", "spin", "method", "cancan"], loop: false, wide: 9, finish: 1, gates: 14, trees: 120, rocks: 40, ramps: [], jumps: [],
     sea: { swell: [[0.95, 44, 1.45], [0.42, 29, 1.9], [0.17, 16, 1.1], [0.07, 8, 0.4]] }, islands: [[-150, 0, 46, 14], [158, -70, 40, 10], [150, 120, 44, 12], [-140, -170, 34, 9]],
     path: [[-20, -204], [-14, -180], [18, -146], [-16, -108], [20, -68], [-20, -28], [18, 12], [-18, 52], [22, 92], [-12, 132], [6, 170], [0, 204]], floats: [[2, -88, 1.2, 3.4, 10, 1.9], [0, 32, 1.95, 3.4, 10, 2.1], [4, 112, 1.95, 3.6, 11, 2.4]] }
 };
 const wall = x => { const w = Math.abs(x); return w < 5 ? 0 : w < 14.5 ? 6 * pow((w - 5) / 9.5, 2.3) : 6; };   // the half pipe from the side
+for (const id in PLACES) Object.assign(PLACES[id], INFO[id]);
 export let PL = PLACES.dirt, POND = PL.pond, BARN = PL.barn;
 export function setPlace(id) { PL = PLACES[id] || PLACES.dirt; POND = PL.pond || FAR; BARN = PL.barn || FAR; }
 const ramps = (x, z) => { let h = 0; for (const [X, Z, A, w, up, H, p, top, dn] of PL.ramps) { const dx = x - X, dz = z - Z; if (dx * dx + dz * dz > 1600) continue; const c = Math.cos(A), s = Math.sin(A), a = dx * c + dz * s, b = Math.abs(dz * c - dx * s); if (a < -up || a > top + dn || b > w + 0.9) continue; h = Math.max(h, H * (a < 0 ? pow((a + up) / up, p) : a < top ? 1 : 1 - sm(top, top + dn, a)) * (1 - sm(w - (PL.path ? 1.1 : 0), w + (PL.path ? 1.1 : 0.7), b))); } return h; };

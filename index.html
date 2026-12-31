@@ -340,12 +340,11 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 #c3d .c3pow { height: 18px; margin-top: 4px; border: 2px solid rgba(255,255,255,.8); border-radius: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), rgba(0,0,0,.55) calc(5% - 2px) 5%), rgba(20,24,34,.5); overflow: hidden; } #c3d .c3pow i { display: block; height: 100%; width: 0; overflow: hidden; background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 5px), #9fd8ff; opacity: .9; }
 @media (orientation: portrait) and (max-width: 699px) { #c3d .c3tricks { right: var(--ir); } #c3d .c3tricks [data-k] { width: auto; height: 38px; font-size: 11.5px; } #c3d { --r: 42px; } #c3d .c3round { font-size: 9px; } #c3d .c3coins.c3coins { top: calc(env(safe-area-inset-top, 0px) + 154px); } #c3d .c3say { top: calc(env(safe-area-inset-top, 0px) + 198px); } #c3d .c3speed { width: 74px;  bottom: calc(var(--ib) + var(--b) * 1.28 + var(--w) + 16px); font-size: 11px; } #c3d .c3speed b { font-size: 26px; } #c3d .c3pow { height: 11px; } }
 @media (max-width: 379px) and (orientation: portrait) { #c3d { --b: 58px; --r: 38px; } #c3d .c3speed { width: 66px; } }
-body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display: none; } #c3d .c3places { display: none; } #c3d.picking .c3places { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; overflow: auto; padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(env(safe-area-inset-bottom, 0px) + 96px); } #c3d.picking .c3load { display: none; } #c3d .c3places h2 { margin: 0; color: #fff; font-family: var(--display); font-weight: 800; font-size: 24px; text-align: center; }
-#c3d .c3places > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: min(760px, 100%); } #c3d .c3places button { margin: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; background: #fff; color: #17263f; border: 3px solid var(--ink); border-radius: 18px; box-shadow: none; text-shadow: none; -webkit-text-stroke: 0; font-family: var(--display); text-align: center; } #c3d .c3places button.last { border-color: var(--sun); } #c3d .c3places i { font-style: normal; font-size: 34px; line-height: 1.1; } #c3d .c3places b { font-size: 18px; line-height: 1.15; } #c3d .c3places span { font-size: 13px; font-weight: 600; line-height: 1.25; }
+body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display: none; } #c3d .c3places { display: none; }
+#c3d.picking .c3places { position: absolute; inset: 0; z-index: 2; display: flex; overflow: auto; background: #2c4a78; padding: calc(env(safe-area-inset-top, 0px) + 14px) max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(14px, env(safe-area-inset-left, 0px)); } #c3d.picking .c3load, #c3d.picking .c3wait { display: none !important; }
+#c3d .c3places > .card { box-sizing: border-box; margin: auto; max-width: 440px; gap: 12px; padding: 14px 16px 18px; } #c3d .c3list { display: flex; flex-direction: column; gap: 10px; }
 @media (orientation: portrait) { #c3d .c3side.l .c3row:first-child { flex-wrap: wrap-reverse; max-width: max(calc(var(--b) * 2 + 8px), calc(var(--r) * 3 + 24px)); } }
-@media (max-width: 480px) { #c3d .c3places > div { gap: 8px; } #c3d .c3places button { padding: 7px 8px; gap: 2px; } #c3d .c3places i { font-size: 27px; } }
-@media (max-height: 480px) { #c3d .c3places > div { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; } #c3d .c3places button { padding: 8px 7px; } #c3d .c3places i { font-size: 26px; } #c3d .c3places b { font-size: 15.5px; } #c3d .c3places span { font-size: 11.5px; } }
-#c3d .c3tricks .bd { display: none; } #c3d.board .c3tricks .bd { display: flex; } #c3d.board .c3tricks [data-k]:not(.bd):not([data-k="flip"]):not([data-k="spin"]):not([data-k="double"]), #c3d.board:not(.sea) #c3Garage { display: none; } #c3d.cab .c3tricks [data-k]:not([data-k="flip"]):not([data-k="spin"]):not([data-k="double"]):not([data-k="donut"]):not([data-k="whip"]), #c3d.cab #c3Garage { display: none; } #c3d .c3places h3 { grid-column: 1 / -1; margin: 4px 0 -4px; color: #fff; font-family: var(--display); font-weight: 800; font-size: 17px; }
+#c3d .c3tricks .bd { display: none; } #c3d.board .c3tricks .bd { display: flex; } #c3d.board .c3tricks [data-k]:not(.bd):not([data-k="flip"]):not([data-k="spin"]):not([data-k="double"]), #c3d.board:not(.sea) #c3Garage { display: none; } #c3d.cab .c3tricks [data-k]:not([data-k="flip"]):not([data-k="spin"]):not([data-k="double"]):not([data-k="donut"]):not([data-k="whip"]), #c3d.cab #c3Garage { display: none; }
 #c3d .c3tricks .bo, #c3d .c3tricks .bs { display: none; } #c3d.tray .c3tricks .bs, #c3d.tray .c3tricks .bo { display: flex; } #c3d.tray .c3tricks [data-k="cancan"], #c3d.tray .c3tricks [data-k="cross"] { display: none; } #c3d.fish .c3tricks, #c3d.fish [data-k="wheelie"] { visibility: hidden; } #c3d.boat .c3tricks .bo { display: flex; } #c3d.boat .c3tricks [data-k]:not(.bo):not([data-k="flip"]):not([data-k="spin"]):not([data-k="double"]):not([data-k="whip"]):not([data-k="donut"]) { display: none; } #c3d .c3tricks .best { border-color: #ffc93a; border-width: 2.5px !important; }
 #c3d.garage .c3side, #c3d.garage .c3tricks, #c3d.garage .c3speed, #c3d.garage .c3wait { display: none !important; }
 @media (max-height: 359px) { #c3d { --b: 54px; --w: 38px; --r: 40px; } #c3d .c3tricks [data-k] { height: 31px; } }
@@ -370,7 +369,36 @@ body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display:
 @media (orientation: landscape) and (max-height: 520px) { #rdTrade { top: 60px; }
   #rdPanel > div { max-width: 800px; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 6px 0; } #rdMap { grid-row: 1 / 6; grid-column: 1; margin-right: 0; }
   #rdPanel .rdHead, #rdModes, #rd3d { grid-column: 2; } #rdCars { grid-column: 2; flex-wrap: wrap; max-height: 170px; overflow-y: auto; } }
-/* start screen: swipe rows (hero, game, options), one Play button, how-to text behind (i) */
+/* the menu (Paul, 2026-12-31: "Too many steps", "Far too many buttons to select from displayed in a single view"): one question on each card.
+   Start card > a group of games > a game. .mcard picture tile, .mtabs tabs, .mchips a swipe row with one answer chosen. The 3D drive uses the same pieces */
+body.menu #menuBtn, body.menu .hud { visibility: hidden; }
+#intro > .card { margin: 0 auto auto; } #intro { padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 10px)); }
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mcard { position: relative; display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 0; overflow: hidden; border-radius: 18px; background: #fff; text-align: left; }
+.mcard .mpic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--c, #bfe0f5); font-style: normal; font-size: 40px; line-height: 1; }
+.mcard i.mpic { display: flex; align-items: center; justify-content: center; }
+.mcard b { padding: 5px 10px 0; font-size: 18px; line-height: 1.1; } .mcard span { padding: 1px 10px 7px; font-family: var(--body); font-size: 13px; font-weight: 700; line-height: 1.2; opacity: .8; }
+.mcard:last-child:first-child { grid-column: 1 / -1; }
+.mtabs { display: flex; gap: 4px; padding: 4px; background: #e6e9ef; border-radius: 18px; }
+.mtabs button { flex: 1; min-width: 0; min-height: 52px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; border-radius: 14px; }
+.mtabs button i { font-style: normal; font-size: 20px; line-height: 1.15; } .mtabs button[aria-pressed="true"] { background: var(--sun); border-color: var(--ink); }
+.mhd { font-family: var(--display); font-weight: 800; font-size: 17px; margin: 2px 0 -4px !important; }
+.mchips { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px 8px; scroll-padding-inline: 16px; scrollbar-width: none; position: relative; -webkit-overflow-scrolling: touch; } .mchips::-webkit-scrollbar { display: none; }
+.mchips button { flex: none; width: 112px; min-height: 92px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 15px; line-height: 1.05; background: #fff; }
+.mchips button i { font-style: normal; font-size: 34px; line-height: 1.2; } .mchips button img { width: 100px; height: 56px; object-fit: contain; }
+.mchips button[aria-pressed="true"] { background: #fff3c4; box-shadow: 0 0 0 4px var(--sun), 0 2px 0 4px var(--ink); }
+.card p.msay { margin: -2px 0 2px; font-size: 14px; font-weight: 700; min-height: 2.6em; line-height: 1.3; }
+.mgo { font-size: 28px; padding: 10px; border-radius: 22px; background: var(--sun); }
+.mcorner { flex: none; min-height: 44px; font-size: 16px; padding: 0 12px; background: #c9f0ff; } .mteam { background: #ffd2bf; border-radius: 12px; padding: 5px 12px; font-weight: 800; font-size: 14px; }
+#heroPick { display: flex; align-items: center; gap: 12px; padding: 4px 12px 4px 8px; background: var(--c, #fff3c4); text-align: left; } #heroPick img { width: 64px; height: 64px; object-fit: contain; }
+#heroPick span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; } #heroPick b { font-size: 21px; } #heroPick small { font-family: var(--body); font-size: 13px; font-weight: 700; opacity: .85; } #heroPick em { font-style: normal; font-size: 30px; line-height: 1; }
+#replay { display: flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 24px; padding: 7px 12px 8px; border-radius: 20px; background: var(--sun); } #replay small { font-family: var(--body); font-size: 14px; font-weight: 800; }
+#intro .hgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } #intro .hgrid .choice { min-width: 0; width: auto; height: auto; padding: 4px 4px 7px; background: var(--c); line-height: 1.05; justify-content: flex-start; } #intro .hgrid .choice[hidden] { display: none; }
+#intro .hgrid .choice img { width: 100%; aspect-ratio: 1; object-fit: contain; } #intro .hgrid .choice i { display: none; } #intro .hgrid .choice[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--sun), 0 2px 0 4px var(--ink); }
+@media (orientation: landscape) and (max-height: 520px) { #introCard, #intro .sub, #c3d .c3places > .card { max-width: 720px !important; } .mgrid { grid-template-columns: repeat(4, 1fr); } #listBox .mgrid.three { grid-template-columns: repeat(3, 1fr); } #listBox .mgrid, #c3d .mgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } #intro .hgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } #introCard { flex-flow: row wrap; } #introCard > .tophead, #introCard > .mgrid, #appVer { width: calc(100% - 32px); } #heroPick, #replay:not([hidden]) { flex: 1; } #heroPick { margin-right: 0 !important; } #heroPick:has(+ #replay[hidden]) { margin-right: 16px !important; } #replay { margin-left: 0 !important; } #goFriends { flex: 1 0 60%; } .mcard:last-child:first-child { grid-column: span 2; } .mtabs button { flex-direction: row; gap: 5px; min-height: 40px; } }
+@media (min-width: 700px) and (min-height: 600px) { #introCard, #intro .sub, #c3d .c3places > .card { max-width: 600px !important; } .mcard b { font-size: 21px; } .mcard span { font-size: 15px; } }
+@media (max-width: 359px) { .card .tophead h1 { font-size: 26px; } .mcard b { font-size: 16px; padding-inline: 7px; } .mcard span { font-size: 12px; padding-inline: 7px; } }
+/* cards, swipe rows for a game's options, how-to text behind (i) */
 #introCard, #intro .sub { max-width: 440px; gap: 8px; padding: 14px 0 18px; }
 #intro .card > :not(.pick):not(.opt) { margin-inline: 16px; }
 #intro .opt { display: flex; flex-direction: column; gap: 8px; }
@@ -378,12 +406,11 @@ body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display:
 #intro .opt > .sect { margin-inline: 16px; }
 .tophead { display: flex; align-items: center; gap: 10px; }
 .tophead h1 { flex: 1; font-size: 32px; }
-#introCard .tophead h1 { font-size: 34px; }
 .infobtn, .backbtn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
 .infobtn { font-family: Georgia, "Times New Roman", serif; font-style: italic; background: #c9f0ff; }
 .backbtn { font-size: 34px; padding-bottom: 4px; }
 #intro .sect { font-family: var(--display); font-weight: 800; font-size: 17px; margin-top: 2px; margin-bottom: -4px; }
-#intro .pick.heroes, #intro .pick.games, #intro .pick.pets, #intro .pick.stages {
+#intro .pick.pets, #intro .pick.stages {
   display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
   padding: 7px 16px 10px; scroll-padding-inline: 16px; scrollbar-width: none; position: relative;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
@@ -395,7 +422,6 @@ body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display:
 #intro .pick > button i { font-style: normal; font-size: 36px; line-height: 1.1; }
 #intro .choice { width: 86px; height: 88px; font-size: 15px; padding: 4px; }
 #intro .choice i { font-size: 42px; }
-#intro .gchoice, #intro .mchoice { width: 100px; height: 84px; font-size: 16px; padding: 4px; }
 #intro .pchoice { width: 84px; height: 80px; font-size: 14px; padding: 4px; }
 #intro .pchoice i { font-size: 34px; }
 #intro .stage { width: 104px; height: 64px; font-size: 22px; padding: 4px; }
@@ -580,7 +606,7 @@ body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display:
   <div>
     <div class="rdHead"><h2 id="rdMapTitle">Road map</h2><button id="rdAnimals" aria-pressed="true">🐾 Animals: On</button><button id="rdClose" aria-label="Close">✕</button></div>
     <div id="rdModes" role="group" aria-label="Road trip or free cruise"><button id="rdTripBtn" aria-pressed="true">🧸 Road trip</button><button id="rdCruiseBtn" aria-pressed="false">🧭 Free cruise</button></div>
-    <button id="rd3d" class="small" hidden>🏍️ Try the 3D test drive</button>
+    <button id="rd3d" class="small" hidden>🏍️ Ride in 3D</button>
     <div id="rdMap"></div>
     <div class="rdHead"><h2>My garage</h2><span id="rdPts"></span></div>
     <div id="rdCars"></div>
@@ -588,9 +614,9 @@ body.r3 #knock { z-index: 80; } #c3d.team #c3Garage, #c3d.team #c3Map { display:
 </div>
 
 <p id="c3msg" role="status" hidden></p>
-<div id="c3d" hidden role="dialog" aria-modal="true" aria-label="3D test drive">
+<div id="c3d" hidden role="dialog" aria-modal="true" aria-label="3D drive">
   <div class="c3view"></div>
-  <div class="c3places"><h2>Where do you want to ride?</h2><div></div></div>
+  <div class="c3places"><div class="card"><div class="tophead"><button class="backbtn" id="c3Back" aria-label="Back to the menu">‹</button><h1></h1></div><div class="c3list"></div></div></div>
   <div class="c3load"><span>Getting ready…</span><div class="c3bar"><i></i></div></div>
   <button id="c3Quit" class="c3wait small">✕ Leave</button>
   <div class="c3say" role="status" hidden></div>
@@ -637,39 +663,42 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
       <h1>Follow Me Jump</h1>
       <button class="infobtn" data-info="infoMoves" aria-label="How to play">i</button>
     </div>
-    <p class="sect">Pick your hero</p>
-    <div class="pick heroes" role="group" aria-label="Choose your character">
-      <button class="choice" data-hero="floyd" aria-pressed="true" style="--c:#fff3c4"><i aria-hidden="true">🥷</i>Floyd</button>
-      <button class="choice" data-hero="nia" aria-pressed="false" style="--c:#b8f0e6"><i aria-hidden="true">🥷</i>Nia</button>
-      <button class="choice" data-hero="niablack" aria-pressed="false" style="--c:#8d93a1"><i aria-hidden="true">🥷</i>Nia Black Edition</button>
-      <button class="choice" data-hero="kenji" aria-pressed="false" style="--c:#dccbff"><i aria-hidden="true">🥷</i>Kenji</button>
-      <button class="choice" data-hero="juniper" aria-pressed="false" style="--c:#c8f0b0"><i aria-hidden="true">🥷</i>Juniper</button>
-      <button class="choice" data-hero="azure" aria-pressed="false" style="--c:#a9d8ff"><i aria-hidden="true">🏍️</i>Azure Flames</button>
-      <button class="choice" data-hero="dino" aria-pressed="false" style="--c:#e9edf3"><i aria-hidden="true">🦖</i>Red Dino</button>
-      <button class="choice" data-hero="rover" aria-pressed="false" style="--c:#ffd9a8"><i aria-hidden="true">🐶</i>Pete</button>
-      <button class="choice" data-hero="kit" aria-pressed="false" style="--c:#ffd2ec"><i aria-hidden="true">🐱</i>Kit Comet</button>
-      <button class="choice" data-hero="fireman" aria-pressed="false" style="--c:#ffc2a8"><i aria-hidden="true">🧑‍🚒</i>Fireman Fitz</button>
-      <button class="choice" data-hero="officer" aria-pressed="false" style="--c:#b9d2ff"><i aria-hidden="true">👮</i>Policeman Percy</button>
-      <button class="choice" data-hero="sprocket" aria-pressed="false" style="--c:#d6e2ee"><i aria-hidden="true">🤖</i>Sprocket</button>
-      <button class="choice" data-hero="owlivia" aria-pressed="false" style="--c:#cfd3ff"><i aria-hidden="true">🦉</i>Owlivia</button>
-      <button class="choice" data-hero="ptero" aria-pressed="false" style="--c:#c9f0ff"><i aria-hidden="true">🪽</i>Skyla</button>
-      <button class="choice" data-hero="spino" aria-pressed="false" style="--c:#b8e4f0"><i aria-hidden="true">🦕</i>Finn</button>
-      <button class="choice" data-hero="raptor" aria-pressed="false" style="--c:#d8f5a0"><i aria-hidden="true">🦖</i>Boing</button>
-      <button class="choice" data-hero="galli" aria-pressed="false" style="--c:#ffe08a"><i aria-hidden="true">🦖</i>Dash</button>
+    <button id="heroPick"><img id="heroPic" alt="" width="64" height="64"><span><b id="heroName"></b><small>Tap to change hero</small></span><em aria-hidden="true">›</em></button>
+    <button id="replay" hidden><span><span aria-hidden="true">▶</span> Play again</span><small id="replayName"></small></button>
+    <div class="mgrid" id="homeTiles"></div>
+    <button id="goFriends"><i aria-hidden="true">👫</i> Play with friends</button>
+    <p id="appVer" style="margin:2px 0 0;text-align:center;font-size:11px;font-weight:800;opacity:.55"></p>
+  </div>
+  <div class="card sub" id="heroCard" hidden>
+    <div class="tophead"><button class="backbtn" data-back aria-label="Back">‹</button><h1>Pick your hero</h1></div>
+    <div id="heroTabs"></div>
+    <div class="hgrid" role="group" aria-label="Choose your character">
+      <button class="choice" data-hero="floyd" data-group="0" aria-pressed="true" style="--c:#fff3c4"><img src="art/menu/hero-floyd.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🥷</i>Floyd</button>
+      <button class="choice" data-hero="nia" data-group="0" aria-pressed="false" style="--c:#b8f0e6"><img src="art/menu/hero-nia.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🥷</i>Nia</button>
+      <button class="choice" data-hero="niablack" data-group="0" aria-pressed="false" style="--c:#8d93a1"><img src="art/menu/hero-niablack.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🥷</i>Nia Black Edition</button>
+      <button class="choice" data-hero="kenji" data-group="0" aria-pressed="false" style="--c:#dccbff"><img src="art/menu/hero-kenji.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🥷</i>Kenji</button>
+      <button class="choice" data-hero="juniper" data-group="0" aria-pressed="false" style="--c:#c8f0b0"><img src="art/menu/hero-juniper.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🥷</i>Juniper</button>
+      <button class="choice" data-hero="azure" data-group="1" aria-pressed="false" style="--c:#a9d8ff"><img src="art/menu/hero-azure.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🏍️</i>Azure Flames</button>
+      <button class="choice" data-hero="dino" data-group="3" aria-pressed="false" style="--c:#e9edf3"><img src="art/menu/hero-dino.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🦖</i>Red Dino</button>
+      <button class="choice" data-hero="rover" data-group="2" aria-pressed="false" style="--c:#ffd9a8"><img src="art/menu/hero-rover.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🐶</i>Pete</button>
+      <button class="choice" data-hero="kit" data-group="2" aria-pressed="false" style="--c:#ffd2ec"><img src="art/menu/hero-kit.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🐱</i>Kit Comet</button>
+      <button class="choice" data-hero="fireman" data-group="1" aria-pressed="false" style="--c:#ffc2a8"><img src="art/menu/hero-fireman.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🧑‍🚒</i>Fireman Fitz</button>
+      <button class="choice" data-hero="officer" data-group="1" aria-pressed="false" style="--c:#b9d2ff"><img src="art/menu/hero-officer.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">👮</i>Policeman Percy</button>
+      <button class="choice" data-hero="sprocket" data-group="1" aria-pressed="false" style="--c:#d6e2ee"><img src="art/menu/hero-sprocket.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🤖</i>Sprocket</button>
+      <button class="choice" data-hero="owlivia" data-group="2" aria-pressed="false" style="--c:#cfd3ff"><img src="art/menu/hero-owlivia.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🦉</i>Owlivia</button>
+      <button class="choice" data-hero="ptero" data-group="3" aria-pressed="false" style="--c:#c9f0ff"><img src="art/menu/hero-ptero.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🪽</i>Skyla</button>
+      <button class="choice" data-hero="spino" data-group="3" aria-pressed="false" style="--c:#b8e4f0"><img src="art/menu/hero-spino.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🦕</i>Finn</button>
+      <button class="choice" data-hero="raptor" data-group="3" aria-pressed="false" style="--c:#d8f5a0"><img src="art/menu/hero-raptor.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🦖</i>Boing</button>
+      <button class="choice" data-hero="galli" data-group="3" aria-pressed="false" style="--c:#ffe08a"><img src="art/menu/hero-galli.webp" alt="" loading="lazy" width="96" height="96"><i aria-hidden="true">🦖</i>Dash</button>
     </div>
-    <p class="sect">Pick a game</p>
-    <div class="pick games" role="group" aria-label="Choose a game">
-      <button class="gchoice" data-game="free" aria-pressed="true" style="--c:#fff3c4"><i aria-hidden="true">🏃</i>Free play</button>
-      <button class="gchoice" data-game="rescue" aria-pressed="false" style="--c:#b8f0e6"><i aria-hidden="true">🐶</i>Rescue</button>
-      <button class="gchoice" data-game="safari" aria-pressed="false" style="--c:#ffc56b"><i aria-hidden="true">🦁</i>Safari</button>
-      <button class="gchoice" data-game="road" aria-pressed="false" style="--c:#cfeeb8"><i aria-hidden="true">🚗</i>Road Trip</button>
-      <button class="gchoice" data-game="maze" aria-pressed="false" style="--c:#e2c4a2"><i aria-hidden="true">⚙️</i>Maze</button>
-      <button class="gchoice" data-game="sky" aria-pressed="false" style="--c:#c9f0ff"><i aria-hidden="true">☁️</i>Sky</button>
-      <button class="gchoice" data-game="coin" aria-pressed="false" style="--c:#ffe27a"><i aria-hidden="true">⭐</i>Coin Quest</button>
-      <button class="gchoice" data-game="simon" aria-pressed="false" style="--c:#dcd0ff"><i aria-hidden="true">🙆</i>Simon Says</button>
-      <button class="gchoice" data-game="parkour" aria-pressed="false" style="--c:#ffe08a"><i aria-hidden="true">🧗</i>Parkour</button>
-      <button class="gchoice" data-game="survivor" aria-pressed="false" style="--c:#ffb38a"><i aria-hidden="true">🏕️</i>Survivor</button>
-    </div>
+  </div>
+  <div class="card sub" id="listCard" hidden>
+    <div class="tophead"><button class="backbtn" data-back aria-label="Back">‹</button><h1 id="listTitle"></h1><button class="mcorner" id="goGarage" hidden>🔧 Garage</button></div>
+    <p class="mteam" id="listTeam" hidden>👫 With friends: pick what to play</p>
+    <div id="listBox" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+  <div class="card sub" id="readyCard" hidden>
+    <div class="tophead"><button class="backbtn" data-back aria-label="Back">‹</button><h1 id="readyTitle"></h1><button class="infobtn" id="readyInfo" aria-label="How to play">i</button></div>
     <div class="opt" data-for="rescue" hidden>
       <p class="sect">Who needs rescuing?</p>
       <div class="pick pets" role="group" aria-label="Choose which pets to rescue">
@@ -690,8 +719,6 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
       <div class="pick pets" role="group" aria-label="Road trip or free cruise">
         <button class="pchoice rchoice" data-cruise="0" aria-pressed="true"><i aria-hidden="true">🧸</i>Road trip</button>
         <button class="pchoice rchoice" data-cruise="1" aria-pressed="false"><i aria-hidden="true">🧭</i>Free cruise</button>
-        <button class="pchoice rchoice" data-cruise="1" data-d3="1" aria-pressed="false"><i aria-hidden="true">🏍️</i>3D test drive</button>
-        <button class="pchoice rchoice" data-cruise="1" data-d3="1" data-garage="1" aria-pressed="false"><i aria-hidden="true">🔧</i>Bike garage</button>
       </div>
     </div>
     <div class="opt" data-for="parkour" hidden>
@@ -713,16 +740,10 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
       </div>
     </div>
     <button id="play"><span aria-hidden="true">▶</span> <span id="playLabel">Play</span></button>
-    <button id="goFriends"><i aria-hidden="true">👫</i> Play with friends</button>
-    <p id="appVer" style="margin:2px 0 0;text-align:center;font-size:11px;font-weight:800;opacity:.55"></p>
-    <div hidden>
-      <button id="go"></button><button id="goRescue"></button><button id="goSafari"></button><button id="goMaze"></button>
-      <button id="goSky"></button><button id="goRoad"></button><button id="goSimon"></button><button id="goCoin"></button><button id="goParkour"></button><button id="goSurv"><span id="survName"></span></button>
-    </div>
   </div>
   <div class="card sub" id="lobby" hidden>
     <div class="tophead">
-      <button class="backbtn" id="lobbyBack" aria-label="Back">‹</button>
+      <button class="backbtn" data-back aria-label="Back">‹</button>
       <h1>Friends</h1>
       <button class="infobtn" data-info="infoFriends" aria-label="About playing with friends">i</button>
     </div>
@@ -737,23 +758,7 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
         <button id="join">Join</button>
       </div>
     </div>
-    <div class="lbox">
-      <p class="sect">Or start a new game</p>
-      <div class="pick modes games" role="group" aria-label="Choose what to play">
-        <button class="mchoice" data-mode="rescue" aria-pressed="true"><i aria-hidden="true">🐶</i>Rescue</button>
-        <button class="mchoice" data-mode="parkour" aria-pressed="false"><i aria-hidden="true">🧗</i>Parkour</button>
-        <button class="mchoice" data-mode="survivor" aria-pressed="false"><i aria-hidden="true">🏕️</i>Survivor</button>
-        <button class="mchoice" data-mode="safari" aria-pressed="false"><i aria-hidden="true">🦁</i>Safari</button>
-        <button class="mchoice" data-mode="road" aria-pressed="false"><i aria-hidden="true">🚗</i>Road Trip</button>
-        <button class="mchoice" data-mode="race3d" aria-pressed="false"><i aria-hidden="true">🏁</i>3D race</button>
-        <button class="mchoice" data-mode="maze" aria-pressed="false"><i aria-hidden="true">⚙️</i>Maze</button>
-        <button class="mchoice" data-mode="sky" aria-pressed="false"><i aria-hidden="true">☁️</i>Sky</button>
-        <button class="mchoice" data-mode="coin" aria-pressed="false"><i aria-hidden="true">⭐</i>Coin Quest</button>
-        <button class="mchoice" data-mode="simon" aria-pressed="false"><i aria-hidden="true">🙆</i>Simon Says</button>
-      </div>
-      <div class="pick stages lobbyStages" role="group" aria-label="Choose a Team parkour stage" hidden></div>
-      <button id="host"><span aria-hidden="true">▶</span> Start a new game</button>
-    </div>
+    <button id="host"><span aria-hidden="true">▶</span> Start a new game</button>
     <p id="lobbyMsg" class="fine" role="status"></p>
   </div>
   <div class="card sub" id="infoCard" hidden>
@@ -784,11 +789,19 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
         <h2>🦁 African Safari</h2>
         <p>Hop on lions, elephants, ostriches and dinosaurs, take photos of every animal, and dodge snakes, hyenas and stampedes on the way to camp.</p>
       </section>
+      <section id="infoRace">
+        <h2>🏁 Race</h2>
+        <p>Race on the Kingfisher Ring circuit, on dirt, on snow or on the water. Pick a track, then race the clock or up to 7 rivals. On the circuit you can borrow a race bike for free. Follow the arrows on the track: when they turn red, it's time to brake.</p>
+      </section>
+      <section id="infoRide">
+        <h2>🏍️ Free ride</h2>
+        <p>Ride your bike anywhere you like in 3D, with the camera behind you. Hold <b>⬆ to ride</b>, <b>⬇ to brake</b> or go backwards, and the <b>arrows on the left to steer</b>. Hold <b>WHEELIE</b> for a wheelie and tap <b>JUMP</b> to hop. In the air, WHEELIE does a backflip and JUMP a full spin. The <b>trick buttons</b> change how you ride: knee, standing on the seat, no hands, superman, donuts and more. Choose a <b>dirt track, downhill trail, mud run, slalom, half pipe, big jumps, stunt park or Big Air Arena</b>, or go to the <b>snow</b> with a snowboard or your bike; tricks with a gold edge pay double there. Drag the picture to look around.</p></p>
+        <p>Tap <b>Garage</b> to paint, build and buy bikes and boats.</p>
+      </section>
       <section id="infoRoad">
         <h2>🚗 Road Trip</h2>
         <p>Drive through 8 places, from Sunny Town over the mountains to the Big City. In each place, find all the hidden things to open the gate to the next one. Look up high, slow down next to hiding places, bump open crates and catch the birds. Every place is harder to search than the last.</p>
         <p><b>Free cruise:</b> every vehicle and every place is open, with nothing to find. Tap <b>Map</b> to pick a vehicle and drive anywhere, even on the Dirt Bike Track and the Muddy Mountain Trail.</p>
-        <p><b>3D test drive:</b> ride your bike anywhere you like in 3D, with the camera behind you. Hold <b>⬆ to ride</b>, <b>⬇ to brake</b> or go backwards, and the <b>arrows on the left to steer</b>. Hold <b>WHEELIE</b> for a wheelie and tap <b>JUMP</b> to hop. In the air, WHEELIE does a backflip and JUMP a full spin. The <b>trick buttons</b> change how you ride: knee, standing on the seat, no hands, superman, donuts and more. Choose a <b>dirt track, downhill trail, mud run, slalom, half pipe, big jumps, stunt park or Big Air Arena</b>, or go to the <b>snow</b> with a snowboard or your bike (🗺️ to change); tricks with a gold edge pay double there. Drag the picture to look around.</p>
         <p>Jump over anything in the way, honk at animals on the road, and always stop at a paw crossing.</p>
         <p>Do tricks for bonus points! In the air, push the right stick <b>left to flip</b>, <b>right to twist</b> or <b>down for your vehicle's own trick</b>. On the road, hold the left stick <b>down for a wheelie</b>. Do more than one trick in a jump for a combo, use the ramps for big air, and mix them up: the same jump twice in a row is worth half.</p>
         <p>You start on a skateboard. Points from <b>every</b> game earn you new wheels: scooter, bikes, motorcycle, go-kart, electric dirt bike, police car, fire engine, monster truck and rocket racer. Tap <b>Map</b> to swap wheels or go back to a place you have been. You never lose wheels you have earned.</p>
@@ -800,6 +813,10 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
       <section id="infoSky">
         <h2>☁️ Sky course</h2>
         <p>Hop from cloud to cloud up in the sky, and dodge birds, bees, airplanes and the odd bit of bird poop!</p>
+      </section>
+      <section id="infoCoin">
+        <h2>⭐ Coin Quest</h2>
+        <p>Run through 5 worlds of pipes and platforms. Bop the blocks from below, grab the coins and reach the end of each world to open the next.</p>
       </section>
       <section id="infoSimon">
         <h2>🙆 Simon Says</h2>
@@ -817,7 +834,7 @@ FLIP</button><button class="bs" data-k="dive" aria-label="Dive under the water">
       </section>
       <section id="infoFriends">
         <h2>👫 Play with friends</h2>
-        <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your 5-number game code can get in. The one who starts the game picks what to play. In a <b>3D race</b> everyone picks their own ride, and bots can join in.</p>
+        <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your 5-number game code can get in. The one who starts the game picks what to play. In a <b>race</b> everyone picks their own ride, and bots can join in.</p>
         <p>Once you've played together, your friends show up under <b>Friends playing now</b>. When one of them is playing, tap <b>Ask to join</b>: they get a message and can tap <b>Let them in</b> or <b>Not now</b>. Nobody else can see your game: only phones you have played with before can ask.</p>
       </section>
     </div>
@@ -1441,7 +1458,7 @@ function setHero(h) {
   if (heroLocked(h)) { askHeroPin(h); return; }
   hero = h;
   try { localStorage.setItem("fmj-hero", h); } catch (e) {}
-  setTimeout(() => road.fair());
+  setTimeout(() => road.fair()); if (window.fmjUi) window.fmjUi.hero(true);
   document.getElementById("nametag").textContent = HEROES[h].name;
   document.body.classList.toggle("bigdino", h === "dino");
   buildPowers();
@@ -1450,7 +1467,7 @@ function setHero(h) {
   document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === h)));
   if (artReady) { tidyHeroes(); setTimeout(() => { if (hero === h) warmHero(switchTo(h)); }, 150); }
 }
-document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
+document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => { initAudio(); sfx.pop(); setHero(b.dataset.hero); }));
 // ☰ menu (upright phones): opens and closes the folded-away bar buttons; picking one closes it again
 document.getElementById("menuBtn").addEventListener("click", e => { e.stopPropagation(); const o = document.body.classList.toggle("menuOpen"); e.currentTarget.setAttribute("aria-expanded", o); sfx.pop && sfx.pop(); });
 ["heroBtn", "camBtn", "setBtn", "modeBtn", "gamesBtn"].forEach(id => document.getElementById(id).addEventListener("click", () => { document.body.classList.remove("menuOpen"); document.getElementById("menuBtn").setAttribute("aria-expanded", false); }));
@@ -1676,7 +1693,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => [...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "circuit.js", "race.js", "friends.js", "sea.js", "cruise.js", "city.js", "taxi.js", "police.js", "city.bin", "riders.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f)];
+  ...["three.js", "world.js", "circuit.js", "race.js", "pick.js", "friends.js", "sea.js", "cruise.js", "city.js", "taxi.js", "police.js", "city.bin", "riders.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -15342,13 +15359,13 @@ const nudge = {
 };
 // ---------- 3D test drive (Paul, 2026-12-31: a 3D version of free cruise, one bike and one place first). The world and the riding are in 3d/cruise.js, fetched only when opened ----------
 const cruise3d = {
-  open: false, want: false, garage: false, mod: null, run: null,   // garage: open the bike garage first (3d/garage.js)
-  async start(garage) {
-    if (this.open) return; const run = this.run = {}; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; el.classList.toggle("team", race3d.live); crashMark();
+  open: false, race: false, mod: null, run: null, 
+  async start({ garage, place, race, quick } = {}) {   // garage: the bike garage first (3d/garage.js); place: go straight there; race: against the clock or rivals, not only riding; quick: same ride and rivals as last time
+    if (this.open) return; const run = this.run = {}; this.race = !!race; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; el.classList.toggle("team", race3d.live); crashMark();
     try {
       this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open || this.run !== run) return;
-      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: HEROES[hero].name, garage: !!garage, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
-    } catch (e) { if (!this.open || this.run !== run) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D test drive needs the internet the first time." : "The 3D test drive could not start on this device."); }
+      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: HEROES[hero].name, garage: !!garage, place, race: this.race, quick: !!quick, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
+    } catch (e) { if (!this.open || this.run !== run) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D drive needs the internet the first time." : "The 3D drive could not start on this device."); }
   },
   close() { this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); },
   leave(t) { if (!this.open) return; if (race3d.live) { race3d.end(t); return; } this.close(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
@@ -15356,7 +15373,7 @@ const cruise3d = {
 // A 3D race with friends (Paul, 2026-12-31): the same private games with a 5-number code; who does what is in 3d/friends.js
 const race3d = {
   live: false, team: null, early: [],
-  start() { this.live = true; this.team = null; this.early = []; document.body.classList.add("r3"); M.started = true; keepAwake(); bell.open(); cruise3d.start(); },
+  start(place) { this.live = true; this.team = null; this.early = []; document.body.classList.add("r3"); M.started = true; keepAwake(); bell.open(); cruise3d.start({ place }); },
   make(mod) {   // once per game; it lives on when the host picks a new track
     if (!this.team) {
       const heroes = {}; for (const h in HEROES) heroes[h] = HEROES[h].name;
@@ -15371,10 +15388,10 @@ const race3d = {
   again() { cruise3d.close(); cruise3d.start(); },
   end(t) { if (!this.live) return; this.live = false; this.team = null; document.body.classList.remove("r3"); cruise3d.close(); net.leave(); showLobby(t || ""); }
 };
-for (const k of ["c3Exit", "c3Quit"]) document.getElementById(k).addEventListener("click", () => { sfx.pop(); cruise3d.leave(); });
+for (const k of ["c3Exit", "c3Quit", "c3Back"]) document.getElementById(k).addEventListener("click", () => { sfx.pop(); cruise3d.leave(); });
 document.getElementById("c3Home").addEventListener("click", () => { sfx.pop(); cruise3d.mod.reset(); });
 document.getElementById("c3Garage").addEventListener("click", () => { sfx.pop(); cruise3d.mod.openTheGarage(); });
-document.getElementById("c3Map").addEventListener("click", () => { sfx.pop(); cruise3d.leave(); cruise3d.start(); });
+document.getElementById("c3Map").addEventListener("click", () => { sfx.pop(); const race = cruise3d.race; cruise3d.leave(); cruise3d.start({ race }); });
 document.getElementById("c3Horn").addEventListener("click", () => { initAudio(); cruise3d.mod.horn(); });
 document.getElementById("rd3d").addEventListener("click", () => cruise3d.start());
 function frame(now) {
@@ -15509,16 +15526,9 @@ async function begin(mode, pre) {
   keepAwake();
   bell.open();
 }
-document.getElementById("go").addEventListener("click", () => begin("free"));
-document.getElementById("goRescue").addEventListener("click", () => begin("rescue"));
-document.getElementById("goSafari").addEventListener("click", () => begin("safari"));
-document.getElementById("goMaze").addEventListener("click", () => begin("maze"));
 document.getElementById("mzBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "maze") maze.use(game); });
-document.getElementById("goRoad").addEventListener("click", () => begin("road"));
-document.getElementById("goSky").addEventListener("click", () => begin("sky"));
 // iPhones only let a page talk after a tap, so say a silent word straight away
 function ssPrime() { try { if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
-document.getElementById("goSimon").addEventListener("click", () => { ssPrime(); begin("simon", true); });
 document.getElementById("ssStart").addEventListener("click", () => { ssPrime(); simon.begin(); });
 document.getElementById("ssTap").addEventListener("click", () => { initAudio(); sfx.pop(); simon.tapAt = performance.now(); });
 document.getElementById("rideBtn").addEventListener("click", () => { initAudio(); if (game.on && game.mode === "safari") saf.rideBtn(); });
@@ -15529,11 +15539,9 @@ try { pickedStage = Math.min(5, Math.max(1, +(localStorage.getItem("fmj-svpick")
 function pickStage(n) {
   pickedStage = n; try { localStorage.setItem("fmj-svpick", String(n)); } catch (e) {}
   document.querySelectorAll(".schoice").forEach(c => c.setAttribute("aria-pressed", String(+c.dataset.stage === n)));
-  document.getElementById("survName").textContent = SV_STAGES[n - 1].name;
 }
 document.querySelectorAll(".schoice").forEach(b => b.addEventListener("click", () => pickStage(+b.dataset.stage)));
 pickStage(pickedStage);
-document.getElementById("goSurv").addEventListener("click", () => { surv.stage = pickedStage; begin("survivor"); });
 document.getElementById("modeBtn").addEventListener("click", () => { initAudio(); game.on ? game.stop() : game.start(); });
 // Games: stop this game and go back to the start screen to pick another one (and a hero)
 document.getElementById("gamesBtn").addEventListener("click", () => {
@@ -15541,8 +15549,7 @@ document.getElementById("gamesBtn").addEventListener("click", () => {
   document.getElementById("win").hidden = true;
   if (game.on) game.stop();
   powersEl.hidden = true; ballOpts.hidden = true; document.getElementById("settings").hidden = true;
-  document.getElementById("intro").hidden = false; introCard.hidden = false; lobby.hidden = true; document.getElementById("intro").scrollTop = 0;
-  document.body.classList.add("menu");
+  document.getElementById("intro").hidden = false; document.body.classList.add("menu"); menu.home();
 });
 document.getElementById("again").addEventListener("click", () => {
   document.getElementById("win").hidden = true;
@@ -15560,7 +15567,7 @@ document.getElementById("toFree").addEventListener("click", () => { document.get
 // before can ring it from the Friends screen: they see what you're playing, and can ask to join.
 // You get a "Let them in / Not now" message; saying yes hands them your game code (starting a game if needed).
 const DEV_RE = /^[a-z0-9]{12}$/;
-const GAME_NAMES = { free: "Free play", rescue: "Rescue", parkour: "Parkour", survivor: "Survivor", safari: "Safari", road: "Road Trip", maze: "Maze", sky: "Sky", simon: "Simon Says", race3d: "3D race" };
+const GAME_NAMES = { free: "Free play", rescue: "Rescue", parkour: "Parkour", survivor: "Survivor", safari: "Safari", road: "Road Trip", maze: "Maze", sky: "Sky", simon: "Simon Says", coin: "Coin Quest", race3d: "a race" };
 function heroIcon(h) { const i = HEROES[h] && document.querySelector('.choice[data-hero="' + h + '"] i'); return i ? i.textContent : "🙂"; }
 function heroCol(h) { const b = HEROES[h] && document.querySelector('.choice[data-hero="' + h + '"]'); return b ? b.style.getPropertyValue("--c") : ""; }
 const bell = {
@@ -15751,12 +15758,10 @@ const scout = {
 const introCard = document.getElementById("introCard"), lobby = document.getElementById("lobby"), lobbyMsg = document.getElementById("lobbyMsg");
 const codeInput = document.getElementById("codeInput");
 function showLobby(msg) {
-  document.getElementById("intro").hidden = false; introCard.hidden = true; lobby.hidden = false;
+  document.getElementById("intro").hidden = false; menu.show(lobby);
   lobbyMsg.textContent = msg || ""; document.getElementById("host").disabled = false; document.getElementById("join").disabled = false;
   scout.start();
 }
-// Team parkour menu (solo practice with a buddy) and the lobby's game choice
-let lobbyMode = "rescue", lobbyStage = 0;
 function stageButtons(box, onPick, pickedIdx) {
   box.textContent = "";
   const done = pk.done();
@@ -15767,14 +15772,12 @@ function stageButtons(box, onPick, pickedIdx) {
     b.addEventListener("click", () => onPick(i)); box.appendChild(b);
   });
 }
-// Start screen: swipe rows for hero, game and that game's options, then one big Play button
 const pkStagesBox = document.querySelector(".pkStages");
 let pkPick = pk.nextUp();
 function pkRow() { stageButtons(pkStagesBox, i => { pkPick = i; sfx.pop(); pkRow(); }, pkPick); }
-document.getElementById("goParkour").addEventListener("click", () => { pk.stage = pkPick; begin("parkour"); });
-// Coin Quest: world row (cleared worlds get a tick), also used in the lobby
+// Coin Quest: world row (cleared worlds get a tick)
 const cqStagesBox = document.querySelector(".cqStages");
-let cqPick = Math.min(CQ_WORLDS.length - 1, cq.best()), lobbyCq = cqPick;
+let cqPick = Math.min(CQ_WORLDS.length - 1, cq.best());
 function worldButtons(box, onPick, pickedIdx) {
   box.textContent = "";
   const best = cq.best();
@@ -15786,74 +15789,116 @@ function worldButtons(box, onPick, pickedIdx) {
   });
 }
 function cqRow() { worldButtons(cqStagesBox, i => { cqPick = i; sfx.pop(); cqRow(); }, cqPick); }
-document.getElementById("goCoin").addEventListener("click", () => { cq.world = cqPick; begin("coin"); });
-const GAMES = { free: ["Play", "go"], coin: ["Play Coin Quest", "goCoin"], rescue: ["Play Rescue", "goRescue"], safari: ["Play Safari", "goSafari"], road: ["Play Road Trip", "goRoad"], maze: ["Play Maze", "goMaze"],
-  sky: ["Play Sky", "goSky"], simon: ["Play Simon Says", "goSimon"], parkour: ["Play Parkour", "goParkour"], survivor: ["Play Survivor", "goSurv"] };
-let pickedGame = "free";
-try { const g = localStorage.getItem("fmj-game"); if (GAMES[g]) pickedGame = g; } catch (e) {}
-function showInView(el) { const row = el && el.parentElement; if (row) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2; }
-function pickGame(g, quiet) {
-  pickedGame = g; try { localStorage.setItem("fmj-game", g); } catch (e) {}
-  document.querySelectorAll(".gchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.game === g)));
-  document.querySelectorAll("#introCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; });
-  if (g === "parkour") pkRow();
-  if (g === "coin") cqRow();
-  document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise && !!c.dataset.d3 === cruise3d.want && (!cruise3d.want || !!c.dataset.garage === cruise3d.garage))));
-  document.getElementById("playLabel").textContent = g === "road" && cruise3d.want ? (cruise3d.garage ? "Open Bike Garage" : "Play 3D Test Drive") : g === "road" && road.wantCruise ? "Play Free Cruise" : GAMES[g][0];
-  if (!quiet) sfx.pop();
-}
-document.querySelectorAll(".gchoice").forEach(b => b.addEventListener("click", () => { initAudio(); pickGame(b.dataset.game); }));
-document.querySelectorAll(".rchoice").forEach(b => b.addEventListener("click", () => { initAudio(); road.wantCruise = b.dataset.cruise === "1"; cruise3d.want = !!b.dataset.d3; cruise3d.garage = !!b.dataset.garage; road.save(); pickGame("road"); }));
-document.getElementById("play").addEventListener("click", () => pickedGame === "road" && cruise3d.want ? cruise3d.start(cruise3d.garage) : document.getElementById(GAMES[pickedGame][1]).click());
-pickGame(pickedGame, true);
-function centreChoices() { document.querySelectorAll('#intro .pick [aria-pressed="true"]').forEach(showInView); }
-requestAnimationFrame(centreChoices);
+// ---------- the menu (Paul, 2026-12-31: "recut the entire menu and make it more logical and simpler to navigate") ----------
+// Start card > one of four groups > a game. Each card asks one thing. With friends it is the same menu, without the games for one player.
+// A new game: a row in GAMES, its id in GROUPS, a picture art/menu/<id>.webp in MENU_ART, an info section, and an .opt block on #readyCard if it asks something first.
+const GAMES = {
+  rescue: { name: "Rescue", icon: "🐶", say: "Find the lost animals", info: "infoRescue", ask: true }, safari: { name: "Safari", icon: "🦁", say: "Ride and photograph animals", info: "infoSafari" },
+  road: { name: "Road Trip", icon: "🚗", say: "Drive to 8 places", info: "infoRoad", ask: true }, maze: { name: "Underground Maze", icon: "⚙️", say: "Find the golden gears", info: "infoMaze" },
+  free: { name: "Free play", icon: "🏃", say: "Run, jump and try powers", info: "infoMoves", solo: true },
+  coin: { name: "Coin Quest", icon: "⭐", say: "Pipes, blocks and coins", info: "infoCoin", ask: true }, sky: { name: "Sky course", icon: "☁️", say: "Hop from cloud to cloud", info: "infoSky" },
+  parkour: { name: "Team parkour", icon: "🧗", say: "20 courses, solved together", info: "infoParkour", ask: true }, survivor: { name: "Team Survivor", icon: "🏕️", say: "5 team challenges", info: "infoSurv", ask: true },
+  simon: { name: "Simon Says", icon: "🙆", say: "Copy the moves on camera", info: "infoSimon" }
+};
+const GROUPS = {
+  race: { name: "Race", icon: "🏁", pic: "circuit", say: "Bikes, snow and boats" }, ride: { name: "Free ride", icon: "🏍️", pic: "downhill", say: "City, tricks and trails", solo: true },
+  adventure: { name: "Adventures", icon: "🧭", pic: "safari", say: "Explore and find things", games: ["rescue", "safari", "road", "maze", "free"] }, challenge: { name: "Challenges", icon: "🏆", pic: "parkour", say: "Levels and puzzles", games: ["coin", "sky", "parkour", "survivor", "simon"] }
+};
+const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."city dirt downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell".split(" ")];   // for offline play: every one of these files must exist
+const HERO_TABS = [["🥷", "Ninjas"], ["🧑‍🚒", "Helpers"], ["🐶", "Animals"], ["🦖", "Dinos"]];
+const $id = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const tap = (b, act) => { b.type = "button"; b.addEventListener("click", () => { initAudio(); sfx.pop(); act(); }); return b; };
+function showInView(e) { const row = e && e.parentElement; if (row) row.scrollLeft = e.offsetLeft - (row.clientWidth - e.offsetWidth) / 2; }
+// the pieces every card is made of; the 3D drive (3d/pick.js, 3d/cruise.js) builds its cards with them too
+const ui = window.fmjUi = {
+  icon: i => { const e = el("i", "", i); e.setAttribute("aria-hidden", "true"); return e; },
+  card({ pic, icon, name, say, c }, act) {   // a picture tile; the icon stands in when the picture can't load
+    const b = el("button", "mcard"), m = el("img", "mpic"); m.alt = ""; m.src = "art/menu/" + pic + ".webp"; m.onerror = () => { const i = ui.icon(icon); i.className = "mpic"; m.replaceWith(i); }; if (c) b.style.setProperty("--c", c);
+    b.append(m, el("b", "", name), el("span", "", say)); return tap(b, act);
+  },
+  grid(cards) { const d = el("div", "mgrid"); d.append(...cards); return d; },
+  tabs(list, at, pick) { const d = el("div", "mtabs"); d.setAttribute("role", "group"); list.forEach(([i, t], k) => { const b = el("button"); b.append(ui.icon(i), t); b.setAttribute("aria-pressed", String(k === at)); d.append(tap(b, () => pick(k))); }); return d; },
+  head: t => el("p", "mhd", t),
+  row(label, chips) { const d = el("div", "mchips"); d.setAttribute("role", "group"); d.setAttribute("aria-label", label); d.append(...chips); return d; },
+  chip({ icon, name, img, on }, act) {   // one answer in a swipe row
+    const b = el("button"); let m = ui.icon(icon); if (img) { const p = el("img"); p.alt = ""; p.src = img; p.onerror = () => p.replaceWith(m); b.append(p); } else b.append(m);
+    b.append(name); b.setAttribute("aria-pressed", String(!!on)); return tap(b, () => { for (const q of b.parentElement.children) q.setAttribute("aria-pressed", String(q === b)); act(); });
+  },
+  go(text, act) { const b = el("button", "mgo"), i = el("span", "", "▶ "); i.setAttribute("aria-hidden", "true"); b.append(i, text); return tap(b, act); },
+  centre(box) { requestAnimationFrame(() => box.querySelectorAll('.mchips [aria-pressed="true"], .opt:not([hidden]) .pick [aria-pressed="true"]').forEach(showInView)); },
+  hero(picked) {   // the hero bar on the start card
+    const b = document.querySelector('.choice[data-hero="' + hero + '"]'); $id("heroName").textContent = HEROES[hero].name; $id("heroPic").src = "art/menu/hero-" + hero + ".webp"; $id("heroPick").style.setProperty("--c", b.style.getPropertyValue("--c"));
+    if (picked && !$id("heroCard").hidden) menu.home();
+  }
+};
+const menu = {
+  team: false, group: null, game: null, pick: null, LAST: "fmj-last",
+  show(card) { for (const c of document.querySelectorAll("#intro > .card")) c.hidden = c !== card; $id("intro").scrollTop = 0; if (card !== lobby) scout.stop(); },
+  home() { this.team = false; this.show(introCard); const l = this.last(); $id("replay").hidden = !l; if (l) $id("replayName").textContent = l.name; },
+  back() {
+    const at = [...document.querySelectorAll("#intro > .card")].find(c => !c.hidden);
+    if (at === $id("readyCard")) this.list(this.group); else if (at === $id("listCard") && this.team) { if (this.group === "team") { this.team = false; showLobby(""); } else this.list("team"); } else this.home();
+  },
+  // --- cards ---
+  tile(k) { const q = GROUPS[k]; return ui.card({ pic: q.pic, icon: q.icon, name: q.name, say: q.say }, () => this.list(k)); },
+  heroes(at) { const box = $id("heroTabs"); if (at == null) at = +document.querySelector('.choice[data-hero="' + hero + '"]').dataset.group; box.replaceChildren(ui.tabs(HERO_TABS, at, k => this.heroes(k))); document.querySelectorAll(".choice").forEach(b => { b.hidden = +b.dataset.group !== at; }); },
+  list(k) {   // k: a row of GROUPS, or "team": what to play with friends
+    if (k === "team") this.team = true; this.group = k; const box = $id("listBox"), q = GROUPS[k], places = k === "race" || k === "ride"; box.textContent = "";
+    $id("listTitle").textContent = q ? q.name : "New game"; $id("listTeam").hidden = !this.team; $id("goGarage").hidden = !places || this.team; this.show($id("listCard"));
+    if (k === "team") { const g = ui.grid(Object.keys(GROUPS).filter(n => !GROUPS[n].solo).map(n => this.tile(n))); g.classList.add("three"); box.append(g); return; }
+    if (!places) { box.append(ui.grid(q.games.filter(g => !this.team || !GAMES[g].solo).map(g => { const G = GAMES[g], b = ui.card({ pic: g, icon: G.icon, name: G.name, say: G.say }, () => this.open(g)); b.dataset.game = g; return b; }))); return; }
+    this.places().then(m => { if (this.group === k && !$id("listCard").hidden) m.places(box, k === "race", ui, id => { if (this.team) hostGame("3d", id); else this.launch({ g: "3d", place: id, race: k === "race" }); }); }, () => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); });
+  },
+  places() { return import(new URL("3d/pick.js", location.href).href).then(m => this.pick = m); },
+  open(g) {   // a game: ask what it needs to know first, or start it
+    if (!GAMES[g].ask) { if (this.team) hostGame(g); else this.launch({ g }); return; }
+    this.game = g; $id("readyTitle").textContent = GAMES[g].name; if (g === "parkour") pkRow(); if (g === "coin") cqRow(); this.road();
+    document.querySelectorAll("#readyCard .opt").forEach(o => { o.hidden = o.dataset.for !== g; }); $id("playLabel").textContent = this.team ? "Start with friends" : "Play"; this.show($id("readyCard")); ui.centre($id("readyCard"));
+  },
+  road() { document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise))); },
+  // --- playing ---
+  stage(g) { if (g === "parkour") pk.stage = pkPick; if (g === "survivor") surv.stage = pickedStage; if (g === "coin") cq.world = cqPick; },
+  launch(q, quick) { this.keep(q); if (q.g === "3d") cruise3d.start({ place: q.place, race: q.race, quick }); else { this.stage(q.g); if (q.g === "simon") { ssPrime(); begin("simon", true); } else begin(q.g); } },
+  keep(q) { const n = q.g === "3d" && this.pick ? this.pick.INFO[q.place].name + (q.race ? " race" : "") : q.name || GAMES[q.g] && GAMES[q.g].name; try { localStorage.setItem(this.LAST, JSON.stringify({ g: q.g, place: q.place, race: q.race ? 1 : 0, name: n })); } catch (e) {} if (!introCard.hidden) this.home(); },
+  last() {   // what was played last; before this menu came, only the game's id was kept
+    try { const q = JSON.parse(localStorage.getItem(this.LAST)); if (q && typeof q.name === "string" && (q.g === "3d" ? typeof q.place === "string" : Object.hasOwn(GAMES, q.g))) return q; const g = localStorage.getItem("fmj-game"); if (g && Object.hasOwn(GAMES, g)) return { g, name: GAMES[g].name }; } catch (e) {} return null;
+  }
+};
+$id("homeTiles").append(...Object.keys(GROUPS).map(k => menu.tile(k)));
+tap($id("heroPick"), () => { menu.heroes(); menu.show($id("heroCard")); });
+tap($id("replay"), () => { const q = menu.last(); if (q) menu.launch(q, true); });
+tap($id("play"), () => { if (menu.team) hostGame(menu.game); else menu.launch({ g: menu.game }); });
+tap($id("goGarage"), () => cruise3d.start({ garage: true, race: menu.group === "race" }));
+document.querySelectorAll("#intro [data-back]").forEach(b => tap(b, () => menu.back()));
+document.querySelectorAll(".rchoice").forEach(b => tap(b, () => { road.wantCruise = b.dataset.cruise === "1"; road.save(); menu.road(); }));
+document.body.classList.add("menu"); ui.hero(); menu.home(); menu.places().catch(() => {});
 // info (i) buttons: all the how-to text lives on one card
-const infoCard = document.getElementById("infoCard"); let infoFrom = null;
-document.querySelectorAll(".infobtn").forEach(b => b.addEventListener("click", () => {
-  initAudio(); sfx.pop(); infoFrom = b.closest(".card"); infoFrom.hidden = true; infoCard.hidden = false;
-  const sec = document.getElementById(b.dataset.info); document.getElementById("intro").scrollTop = 0;
+const infoCard = $id("infoCard"); let infoFrom = null;
+document.querySelectorAll(".infobtn").forEach(b => tap(b, () => {
+  infoFrom = b.closest(".card"); menu.show(infoCard);
+  const sec = $id(b.id === "readyInfo" ? GAMES[menu.game].info : b.dataset.info);
   if (sec && sec.previousElementSibling) requestAnimationFrame(() => sec.scrollIntoView({ block: "start" }));
 }));
-document.getElementById("infoBack").addEventListener("click", () => { infoCard.hidden = true; (infoFrom || introCard).hidden = false; requestAnimationFrame(centreChoices); });
+$id("infoBack").addEventListener("click", () => { if (infoFrom === lobby) showLobby(""); else { menu.show(infoFrom || introCard); ui.centre(infoFrom || introCard); } });
 document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(); pk.toggleBot(); });
-const lobbyStages = document.querySelector(".lobbyStages");
-function lobbyModeUi() {
-  document.querySelectorAll(".mchoice").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mode === lobbyMode)));
-  lobbyStages.hidden = lobbyMode === "rescue" || lobbyMode === "safari" || lobbyMode === "road" || lobbyMode === "sky" || lobbyMode === "maze" || lobbyMode === "simon" || lobbyMode === "race3d";
-  if (lobbyMode === "coin") worldButtons(lobbyStages, i => { lobbyCq = i; sfx.pop(); lobbyModeUi(); }, lobbyCq);
-  if (lobbyMode === "parkour") stageButtons(lobbyStages, i => { lobbyStage = i; sfx.pop(); lobbyModeUi(); }, lobbyStage);
-  if (lobbyMode === "survivor") {
-    lobbyStages.textContent = "";
-    SV_STAGES.forEach((st, i) => {
-      const b = document.createElement("button"); b.className = "stage"; b.innerHTML = (i + 1) + "<small>" + st.name + "</small>";
-      b.setAttribute("aria-pressed", String(i + 1 === pickedStage));
-      b.addEventListener("click", () => { pickStage(i + 1); sfx.pop(); lobbyModeUi(); }); lobbyStages.appendChild(b);
-    });
-  }
-}
-document.querySelectorAll(".mchoice").forEach(b => b.addEventListener("click", () => { lobbyMode = b.dataset.mode; sfx.pop(); lobbyModeUi(); }));
 if (/[?&]debug\b/.test(location.search)) window.fmj = { nudge, veil, smash, real, pete, crackGround, iceGround, impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, cq, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
-document.getElementById("lobbyBack").addEventListener("click", () => { scout.stop(); lobby.hidden = true; introCard.hidden = false; });
+document.getElementById("host").addEventListener("click", () => { initAudio(); sfx.pop(); menu.list("team"); });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
 codeInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("join").click(); });
-document.getElementById("host").addEventListener("click", async () => {
+async function hostGame(g, place) {   // start a private game with friends; g: a row of GAMES, or "3d" for a race on place
   initAudio(); sfx.pop(); ssPrime();
-  const granted = lobbyMode === "race3d" ? false : await askMotion();   // the 3D race has its own buttons
-  document.getElementById("host").disabled = true; lobbyMsg.textContent = "Starting your game…";
+  const granted = g === "3d" ? false : await askMotion();   // the 3D race has its own buttons
+  menu.show(lobby); document.getElementById("host").disabled = document.getElementById("join").disabled = true; lobbyMsg.textContent = "Starting your game…";
   scout.stop();
   net.host(code => {
-    lobby.hidden = true; introCard.hidden = false;
-    if (lobbyMode === "race3d") { race3d.start(); return; }
-    if (lobbyMode === "parkour") pk.stage = lobbyStage;
-    if (lobbyMode === "survivor") surv.stage = pickedStage;
-    if (lobbyMode === "coin") cq.world = lobbyCq;
-    begin(lobbyMode, granted);
+    menu.home(); menu.keep(g === "3d" ? { g, place, race: true } : { g });
+    if (g === "3d") { race3d.start(place); return; }
+    menu.stage(g); begin(g, granted);
     net.ui();
     game.say("Your game code is " + code + ". Tell your friends so they can join!", 9000);
   }, msg => showLobby(msg));
-});
+}
 document.getElementById("join").addEventListener("click", async () => {
   const code = codeInput.value.trim();
   if (!/^\d{5}$/.test(code)) { lobbyMsg.textContent = "Type the 5 numbers from your friend's screen."; codeInput.focus(); return; }
@@ -15865,7 +15910,7 @@ document.getElementById("join").addEventListener("click", async () => {
 function joinCode(code, granted) {
   scout.stop();
   net.join(code, () => {
-    lobby.hidden = true; introCard.hidden = false;
+    menu.home();
     if (net.hostR3) { race3d.start(); return; }
     if (net.hostCq != null) { cq.world = net.hostCq; begin("coin", granted); }
     else if (net.hostSs) begin("simon", granted);

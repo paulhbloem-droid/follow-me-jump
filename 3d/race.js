@@ -13,16 +13,10 @@ const LAST = "fmj-race-rivals";
 export function best(place) { try { const d = JSON.parse(localStorage.getItem(KEY)), q = d && Object.hasOwn(d, place) ? d[place] : null; return q && q.t > 0 && typeof q.g === "string" ? q : null; } catch (e) { return null; } }
 function keep(place, q) { try { let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} d = d && typeof d === "object" ? d : {}; d[place] = q; localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
 
-export function pickRace(el, open, card, place, small) {   // how many rivals; -1: no race, only riding
-  const box = el.querySelector(".c3places"), list = box.querySelector("div"), B = best(place); let last = null; try { last = localStorage.getItem(LAST); } catch (e) {} list.textContent = ""; box.querySelector("h2").textContent = "Who do you want to race?"; el.classList.add("picking"); box.scrollTop = 0;
-  const L = [[-1, "🏍️", "Just ride", "No clock and no rivals. Explore and do tricks"], [0, "⏱️", "Beat the clock", B ? "Your best: " + clock(B.t, 1) + ". Race your own ghost" : "Set your first time. Next time you race your ghost"], ...(small ? [1, 2, 3] : [1, 3, 5, 7]).map(n => [n, "🏁", n === 1 ? "1 rival" : n + " rivals", n === 1 ? "One against one" : n < 4 ? "A small race" : n < 6 ? "A big race" : "A full grid"])];
-  return new Promise(done => { for (const [n, i, t, s] of L) { const b = card(i, t, s); b.dataset.rivals = n; if (String(n) === last) b.classList.add("last"); b.addEventListener("click", () => { if (!open()) return; try { localStorage.setItem(LAST, n); } catch (e) {} el.classList.remove("picking"); done(n); }); list.append(b); } });
+export function rivalChoices(place, small) {   // how many rivals: [answer, icon, name, what it says]
+  const B = best(place); return [[0, "⏱️", "The clock", B ? "Your best: " + clock(B.t, 1) + ". Race your own ghost" : "Set your first time. Next time you race your ghost"], ...(small ? [1, 2, 3] : [1, 3, 5, 7]).map(n => [n, "🏁", n === 1 ? "1 rival" : n + " rivals", n === 1 ? "One against one" : n < 4 ? "A small race" : n < 6 ? "A big race" : "A full grid"])];
 }
-
-export function pickBots(el, open, card, small) {   // with friends: how many bots ride along
-  const box = el.querySelector(".c3places"), list = box.querySelector("div"); list.textContent = ""; box.querySelector("h2").textContent = "Add bots to the race?"; el.classList.add("picking"); box.scrollTop = 0;
-  return new Promise(done => { for (const [n, i, t, s] of [[0, "🏁", "Only friends", "No bots. You need a friend to start"], ...(small ? [1, 2, 3] : [1, 2, 4]).map(n => [n, "🤖", n === 1 ? "1 bot" : n + " bots", n < 2 ? "One extra rider" : n < 4 ? "A small race" : "A big race"])]) { const b = card(i, t, s); b.dataset.bots = n; b.addEventListener("click", () => { if (!open()) return; el.classList.remove("picking"); done(n); }); list.append(b); } });
-}
+export const botChoices = small => [[0, "👫", "Only friends", "No bots. You need a friend to start"], ...(small ? [1, 2, 3] : [1, 2, 4]).map(n => [n, "🤖", n === 1 ? "1 bot" : n + " bots", n < 2 ? "One extra rider" : n < 4 ? "A small race" : "A big race"])];   // with friends: how many bots ride along
 export const pickRiders = (n, hero) => { const c = PAINT.slice().sort(() => Math.random() - 0.5); return Object.keys(NAMES).filter(h => h !== hero).sort(() => Math.random() - 0.5).slice(0, n).map((h, i) => ({ h, c: c[i % c.length] })); };
 
 // ----- where things are along the track -----
