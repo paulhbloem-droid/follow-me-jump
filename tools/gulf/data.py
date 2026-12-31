@@ -3,7 +3,7 @@ import warnings; warnings.filterwarnings("ignore")
 from shapely.ops import transform
 from pyproj import Transformer
 T=Transformer.from_crs(4326,2193,always_xy=True).transform
-CX,CY,HS=1760125,5945817,800
+CX,CY,HS=1760025,5946117,2000   # the middle of the place and half its width (metres, NZTM)
 box=shapely.box(CX-HS,CY-HS,CX+HS,CY+HS)
 def load(n):
     o=[]

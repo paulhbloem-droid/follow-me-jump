@@ -8,7 +8,7 @@ const hyp = Math.hypot, NEAR = 24, SLOW = 5;   // NEAR: how far the rider runs t
 
 // every square of the map that hangs together with (x, z), as far as ok(height, height it came from) says
 function reach(x, z, ok) {
-  const n = Math.round(2 * W.HALF / W.CELL) + 1, at = v => Math.round((v + W.HALF) / W.CELL), pos = k => k * W.CELL - W.HALF, H = new Float32Array(n * n), M = new Uint8Array(n * n), Q = new Int32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = W.height(pos(i), pos(j));
+  const n = Math.round(2 * W.HALF / W.CELL) + 1, at = v => Math.round((v + W.HALF) / W.CELL), H = W.G.h, M = new Uint8Array(n * n), Q = new Int32Array(n * n);
   let a = 0, b = 0; const k0 = at(z) * n + at(x); M[k0] = 1; Q[b++] = k0;
   while (a < b) { const k = Q[a++], i = k % n; for (const d of [i > 1 ? -1 : 0, i < n - 2 ? 1 : 0, k >= 2 * n ? -n : 0, k < n * (n - 2) ? n : 0]) if (d && !M[k + d] && ok(H[k + d], H[k])) { M[k + d] = 1; Q[b++] = k + d; } }
   return (X, Z) => { const i = at(X), j = at(Z); return i >= 0 && j >= 0 && i < n && j < n && M[j * n + i] === 1; };

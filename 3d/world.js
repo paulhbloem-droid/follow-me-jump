@@ -5,8 +5,7 @@ import * as C1 from "./circuit.js";   // the race circuit
 import { seaThings } from "./sea.js";
 import * as Gulf from "./gulf.js";   // Gulf Harbour, from real map data
 import { INFO } from "./pick.js";   // names, icons and what to say about each place, shared with the menus
-const N = 640;
-export let CELL = 0.75, SIZE = N * CELL, HALF = SIZE / 2;   // Gulf Harbour is bigger: cell in PLACES
+export let CELL = 0.75, N = 640, SIZE = N * CELL, HALF = SIZE / 2;   // cell (metres a square) and grid (squares across) in PLACES make a place bigger
 export const SUN = new T.Vector3(-0.52, 0.74, 0.43).normalize();
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -19,7 +18,7 @@ const pow = Math.pow, FAR = { x: 9e3, z: 9e3, r: 1, y: -99, a: 0 };
 // three trick tracks, on dirt and again on snow
 const SLALOM = { loop: false, wide: 7, woods: 1, finish: 1, gates: 15, trees: 700, rocks: 60, ramps: [], jumps: [], path: [[0, -204], [0, -186], [10, -160], [-10, -134], [12, -108], [-12, -82], [14, -56], [-12, -30], [12, -4], [-14, 22], [12, 48], [-12, 74], [12, 100], [-10, 126], [8, 152], [0, 176], [0, 198]] };
 const PIPE = { norace: 1, loop: false, wide: 34, pipe: 1, finish: 1, trees: 420, rocks: 30, ramps: [], jumps: [], path: [[0, -204], [0, -140], [0, -70], [0, 0], [0, 70], [0, 140], [0, 198]] };
-const GULF = { floats: [[-250, 640, 2.6, 3.6, 11, 2.1], [-420, 600, -0.5, 3.4, 10, 1.9], [-560, 660, 0.4, 3.6, 11, 2.3], [-90, 700, -2.6, 3.4, 10, 1.9]], map: 1, norace: 1, cell: 2.5, view: 3200, trees: 0, rocks: 0, jumps: [], ramps: [], waves: [[0.13, 21, 1.2], [0.08, 12, 0.5], [0.05, 7.5, 2], [0.04, 5, -0.6]] };
+const GULF = { floats: [[-150, 940, 2.6, 3.6, 11, 2.1], [-320, 900, -0.5, 3.4, 10, 1.9], [-460, 960, 0.4, 3.6, 11, 2.3], [10, 1000, -2.6, 3.4, 10, 1.9]], map: 1, norace: 1, cell: 2.5, grid: 1600, view: 4200, trees: 0, rocks: 0, jumps: [], ramps: [], waves: [[0.13, 21, 1.2], [0.08, 12, 0.5], [0.05, 7.5, 2], [0.04, 5, -0.6]] };
 const JUMPS = { loop: false, wide: 8, woods: 1, finish: 1, trees: 700, rocks: 60, ramps: [], path: [[-10, -204], [-8, -180], [4, -140], [16, -90], [8, -40], [-8, 10], [-14, 60], [-2, 110], [10, 150], [6, 198]], jumps: [[2, -146, "table", 1.8], [16, -92, "big", 2.4], [6, -34, "big", 3], [-10, 26, "big", 3.5], [-8, 88, "big", 4.1]] };
 export const PLACES = {
   city: { star: ["flip", "double", "sit", "nohand"], tarmac: 1, norace: 1, clear: 1, trees: 330, rocks: 0, start: [-16, 32.25, 0], ramps: [] },   // everything else is in city.js
@@ -61,8 +60,8 @@ export const PLACES = {
     sea: { swell: [[0.07, 7, 0.4], [0.05, 4.2, 1.9], [0.03, 2.9, -0.8]] }, islands: [], hops: [150, 420, 700, 980, 1240],
     path: [[-198, 180], [-130, 172], [-60, 150], [10, 176], [90, 168], [168, 130], [150, 66], [70, 64], [-10, 84], [-100, 72], [-168, 20], [-120, -44], [-40, -30], [50, -10], [140, -14], [180, -76], [110, -124], [20, -104], [-70, -118], [-150, -130], [-200, -190]] },
   // Gulf Harbour, twice: on the roads, and on the water of the marina and the bay. coast: there is sea, but you ride on land
-  gulf: { star: ["seat", "knee", "flip"], ...GULF, twin: "gulfsea", tarmac: 1, coast: 1, start: [-296, -196, -1.5] },
-  gulfsea: { star: ["donut", "spin", "whip", "flip"], ...GULF, twin: "gulf", sea: { swell: GULF.waves }, islands: [], start: [-168, 498, -0.75] },
+  gulf: { star: ["seat", "knee", "flip"], ...GULF, twin: "gulfsea", tarmac: 1, coast: 1, start: [-196, 104, -1.5] },
+  gulfsea: { star: ["donut", "spin", "whip", "flip"], ...GULF, twin: "gulf", sea: { swell: GULF.waves }, islands: [], start: [-68, 798, -0.75] },
   swell: { craft: ["ski", "stand", "foil", "bike", "jetboat", "skiboat", "classic", "foilboat"], star: ["double", "spin", "method", "heels"], loop: false, wide: 9, finish: 1, gates: 14, trees: 120, rocks: 40, ramps: [], jumps: [],
     sea: { swell: [[0.95, 44, 1.45], [0.42, 29, 1.9], [0.17, 16, 1.1], [0.07, 8, 0.4]] }, islands: [[-150, 0, 46, 14], [158, -70, 40, 10], [150, 120, 44, 12], [-140, -170, 34, 9]],
     path: [[-20, -204], [-14, -180], [18, -146], [-16, -108], [20, -68], [-20, -28], [18, 12], [-18, 52], [22, 92], [-12, 132], [6, 170], [0, 204]], floats: [[2, -88, 1.2, 3.4, 10, 1.9], [0, 32, 1.95, 3.4, 10, 2.1], [4, 112, 1.95, 3.6, 11, 2.4]] }
@@ -70,7 +69,7 @@ export const PLACES = {
 const wall = x => { const w = Math.abs(x); return w < 5 ? 0 : w < 14.5 ? 6 * pow((w - 5) / 9.5, 2.3) : 6; };   // the half pipe from the side
 for (const id in PLACES) Object.assign(PLACES[id], INFO[id]);
 export let PL = PLACES.dirt, POND = PL.pond, BARN = PL.barn;
-export function setPlace(id) { PL = PLACES[id] || PLACES.dirt; CELL = PL.cell || 0.75; SIZE = N * CELL; HALF = SIZE / 2; GRID = grid(); GLSL = GRID + hat(); POND = PL.pond || FAR; BARN = PL.barn || FAR; }
+export function setPlace(id) { PL = PLACES[id] || PLACES.dirt; CELL = PL.cell || 0.75; N = PL.grid || 640; SIZE = N * CELL; HALF = SIZE / 2; GRID = grid(); GLSL = GRID + hat(); POND = PL.pond || FAR; BARN = PL.barn || FAR; }
 export { CREDIT } from "./gulf.js";
 export const placeId = () => Object.keys(PLACES).find(k => PLACES[k] === PL), twin = id => { PL = PLACES[id]; };   // twin: from the land to the water of the same map, or back (hop.js)
 export const loadMap = small => PL.map ? Gulf.load(small) : null, dropMap = () => Gulf.drop();
@@ -139,7 +138,7 @@ export async function buildGround(tick) {
   const nr = new Uint8Array(w * w * 4); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const o = j * w + i, l = H[i ? o - 1 : o], r = H[i < N ? o + 1 : o], u = H[j ? o - w : o], d = H[j < N ? o + w : o], nx = (l - r) / (2 * CELL), nz = (u - d) / (2 * CELL), k = 1 / Math.sqrt(nx * nx + nz * nz + 1); nr[o * 4] = 127.5 + 127.5 * nx * k; nr[o * 4 + 1] = 127.5 + 127.5 * nz * k; nr[o * 4 + 2] = clamp(128 + ((l + r + u + d) / 4 - H[o]) * -420, 0, 255); nr[o * 4 + 3] = 255; }
   G.nor = new T.DataTexture(nr, w, w); G.nor.minFilter = G.nor.magFilter = T.LinearFilter; G.nor.needsUpdate = true; await tick(0.45);
   // what the ground is made of: red dirt, green shade from trees, blue mud, alpha how far across the track
-  const n = 1024, d = new Uint8Array(n * n * 4), st = SIZE / n;
+  const n = PL.map ? N : 1024, d = new Uint8Array(n * n * 4), st = SIZE / n;
   for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) {
       const x = (i + 0.5) * st - HALF, z = (j + 0.5) * st - HALF, o = (j * n + i) * 4, t = find(x, z), e = noise(x / 2.2, z / 2.2) * 0.7 + noise(x / 7, z / 7) * 0.5; let dirt = 0, mud = 0, side = 0.5;
       if (t && t.d < 9 && !PL.sea) { dirt = 1 - sm(3.3, 5, t.d + e); side = clamp(0.5 + t.side / 11, 0, 1); mud = 0.8 * sm(0.25, 0.75, noise(x / 11 + 3, z / 11) + 0.35 * noise(x / 3, z / 3)) * (1 - sm(1.6, 3.2, t.d + e)) * (1 - sm(0.02, 0.5, t.up + e * 0.12)); if (PL.mud) mud = Math.max(mud, sm(-0.25, 0.3, noise(x / 13 + 3, z / 13) + 0.3 * noise(x / 3, z / 3)) * (1 - sm(2.8, 4.4, t.d + e))); }
@@ -228,13 +227,13 @@ export function makeGround(ren) {
  diffuseColor.rgb=mix(gr,di,k)*mix(vec3(.34,.40,.52),vec3(1.),sp.g)*(.72+.56*nn.z);`)
       .replace("#include <roughnessmap_fragment>", PL.snow ? "float roughnessFactor=.72;" : "float roughnessFactor=mix(.97,.70,wetK);")
       .replace("#include <normal_fragment_maps>", "vec2 nxz=nn.xy*2.-1.; vec3 wn=vec3(nxz.x,sqrt(max(.05,1.-dot(nxz,nxz))),nxz.y); vec2 bm=(texture2D(bT,q*.36).xy-.5)*2.; float fade=(1.-wetK*.8)*k/(1.+length(vViewPosition)*.05); wn=normalize(wn+vec3(bm.x,0.,-bm.y)*.85*fade); " + (PL.snow ? "" : "wn=normalize(wn+vec3(g1.g-g1.r*1.2,0.,g1.b-.1)*.5*(1.-k));") + " normal=normalize((viewMatrix*vec4(wn,0.)).xyz);"); };
-  const P = 32, group = new T.Group(), lods = [1, 2, 4].map(step => {
+  const P = 32, group = new T.Group(), lods = (PL.map ? [1, 2, 4, 8] : [1, 2, 4]).map(step => {
     const c = P / step, w = c + 3, pos = [], idx = []; for (let j = -1; j <= c + 1; j++) for (let i = -1; i <= c + 1; i++) { const sk = i < 0 || j < 0 || i > c || j > c; pos.push(clamp(i, 0, c), sk ? 1 : 0, clamp(j, 0, c)); }
     for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
-    const g = new T.InstancedBufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); const o = new T.InstancedBufferAttribute(new Float32Array(400 * 3), 3); o.setUsage(T.DynamicDrawUsage); g.setAttribute("aOff", o); g.instanceCount = 0; const m = new T.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; group.add(m); return { g, o, step }; });
+    const g = new T.InstancedBufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); const o = new T.InstancedBufferAttribute(new Float32Array((PL.map ? 2500 : 400) * 3), 3); o.setUsage(T.DynamicDrawUsage); g.setAttribute("aOff", o); g.instanceCount = 0; const m = new T.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; group.add(m); return { g, o, step }; });
   const cells = []; for (let j = 0; j < N; j += P) for (let i = 0; i < N; i += P) { let lo = 1e9, hi = -1e9; for (let b = 0; b <= P; b += 4) for (let a = 0; a <= P; a += 4) { const h = G.h[(j + b) * (N + 1) + i + a]; lo = Math.min(lo, h); hi = Math.max(hi, h); } cells.push({ i, j, c: new T.Vector3((i + P / 2) * CELL - HALF, (lo + hi) / 2, (j + P / 2) * CELL - HALF), r: Math.hypot(P * CELL * 0.71, (hi - lo) / 2 + 1) }); }
   const fr = new T.Frustum(), M = new T.Matrix4(), sp = { center: null, radius: 0 };
-  group.update = cam => { fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const cnt = [0, 0, 0]; for (const q of cells) { sp.center = q.c; sp.radius = q.r; if (!fr.intersectsSphere(sp)) continue; const d = q.c.distanceTo(cam.position), l = d < 52 ? 0 : d < 130 ? 1 : 2, a = lods[l].o.array, o = cnt[l]++ * 3; a[o] = q.i; a[o + 1] = q.j; a[o + 2] = lods[l].step; } lods.forEach((l, k) => { l.g.instanceCount = cnt[k]; l.o.needsUpdate = true; }); };
+  group.update = cam => { fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const cnt = [0, 0, 0, 0]; for (const q of cells) { sp.center = q.c; sp.radius = q.r; if (!fr.intersectsSphere(sp)) continue; const d = q.c.distanceTo(cam.position), l = d < 52 ? 0 : d < 130 ? 1 : d < 480 || !lods[3] ? 2 : 3, a = lods[l].o.array, o = cnt[l]++ * 3; a[o] = q.i; a[o + 1] = q.j; a[o + 2] = lods[l].step; } lods.forEach((l, k) => { l.g.instanceCount = cnt[k]; l.o.needsUpdate = true; }); };
   group.mat = mat; return group;
 }
 export function makeGrass(count) {
@@ -276,7 +275,7 @@ export function makeTrees(ren, solid, tier) {
       const m = this.mesh = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { map: { value: rt.texture }, fogC: { value: scene.fog.color }, fogN: { value: scene.fog.near }, fogF: { value: scene.fog.far }, lit: { value: 1.12 } }, vertexShader: "attribute vec4 aP; attribute float aK; varying vec2 u; varying float fd; void main(){ vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0])); vec3 w=aP.xyz+r*position.x*6.6*aP.w+vec3(0.,position.y*8.8*aP.w-.1,0.); u=vec2((aK+clamp(position.x+.5,.01,.99))/3.,position.y); vec4 v=viewMatrix*vec4(w,1.); fd=-v.z; gl_Position=projectionMatrix*v; }",
         fragmentShader: "varying vec2 u; varying float fd; uniform sampler2D map; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float lit; void main(){ vec4 t=texture2D(map,u); if(t.a<.45) discard; gl_FragColor=vec4(mix(t.rgb/max(t.a,.6)*lit,fogC,smoothstep(fogN,fogF,fd)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" })); m.frustumCulled = false; m.at = at; m.ak = ak; group.add(m); } };
   let lx = 1e9, lz = 1e9;
-  group.update = (cam, t, reach) => { time.value = t; if (Math.abs(cam.position.x - lx) + Math.abs(cam.position.z - lz) < 3) return; lx = cam.position.x; lz = cam.position.z; const cnt = [0, 0, 0]; let f = 0; for (const q of spots) q.d = Math.hypot(q.x - lx, q.z - lz); const order = spots.slice().sort((a, b) => a.d - b.d);
+  group.update = (cam, t, reach) => { time.value = t; if (Math.abs(cam.position.x - lx) + Math.abs(cam.position.z - lz) < (PL.map ? 6 : 3)) return; lx = cam.position.x; lz = cam.position.z; const cnt = [0, 0, 0]; let f = 0; for (const q of spots) q.d = Math.hypot(q.x - lx, q.z - lz); const close = PL.map ? spots.filter(q => q.d < (reach || tier.near)).sort((a, b) => a.d - b.d) : null, order = close ? close.concat(spots.filter(q => q.d >= (reach || tier.near) && q.d < 1900)) : spots.slice().sort((a, b) => a.d - b.d);
     for (const q of order) { if (q.d < (reach || tier.near) && cnt[q.k] < tier.trees) { D.position.set(q.x, q.y, q.z); D.rotation.set(0, q.a, 0); D.scale.setScalar(q.s); D.updateMatrix(); const i = cnt[q.k]++; near[q.k].wd.setMatrixAt(i, D.matrix); near[q.k].lv.setMatrixAt(i, D.matrix); } else { const m = far.mesh; m.at.setXYZW(f, q.x, q.y, q.z, q.s); m.ak.setX(f++, q.k); } }
     near.forEach((q, i) => { q.wd.count = q.lv.count = cnt[i]; q.wd.instanceMatrix.needsUpdate = q.lv.instanceMatrix.needsUpdate = true; }); far.mesh.geometry.instanceCount = f; far.mesh.at.needsUpdate = far.mesh.ak.needsUpdate = true; };
   group.far = far; group.spots = spots; return group;
