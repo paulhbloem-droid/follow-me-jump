@@ -1,7 +1,7 @@
 import sys,io,json,re,os,requests,pyarrow.parquet as pq,shapely
 from concurrent.futures import ThreadPoolExecutor
 S=requests.Session(); B="https://overturemaps-us-west-2.s3.amazonaws.com/"
-X0,Y0,X1,Y1=174.765,-36.642,174.815,-36.605
+X0,Y0,X1,Y1=174.765,-36.642,174.815,-36.597
 class R(io.RawIOBase):
     def __init__(s,k,n): s.k,s.n,s.p=k,n,0
     def seekable(s): return True
