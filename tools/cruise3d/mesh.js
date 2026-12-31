@@ -1,4 +1,4 @@
-// node tools/cruise3d/mesh.js [bike|max|street|wheels|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
+// node tools/cruise3d/mesh.js [bike|max|street|quad|snow|wheels|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
 // Needs meshoptimizer (npm i meshoptimizer@1.3.0 somewhere, and point NODE_PATH at its node_modules). Colours, metal and shine come from the same sculptures as the 2D pictures.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), zlib = require("zlib"), os = require("os"), crypto = require("crypto");
 const page = fs.readFileSync(path.join(__dirname, "mesh.html"), "utf8");
@@ -25,16 +25,26 @@ float floydHair(vec3 p){ float v=p.y-.12*p.z, k=smoothstep(2.,9.,v); float ro=at
  for(int i=0;i<15;i++){ float f=float(i)/14., x=mix(-6.2,6.,f), r1=fract(sin(float(i)*12.99)*43758.5), r2=fract(sin(float(i)*78.23)*12543.7), r3=fract(sin(float(i)*39.4)*9731.3); vec3 a=vec3(x*.82,11.6-.045*x*x-r1*.8,3.2-r3*2.4), b=vec3(x+.9*(r2-.3),12.4-.05*x*x+r1*1.2,8.6-.05*x*x+r2), c=vec3(x+1.8*(r3-.25),6.9-.02*x*x-2.2*r2,9.3-.085*x*x+r1*.5); d=smin(d,lock(p,a,b,c,1.25,.14),.55); }
  for(int i=0;i<12;i++){ float r1=fract(sin(float(i)*51.7)*23421.6), r2=fract(sin(float(i)*17.3)*6543.2), x=mix(-4.6,4.6,r1), z=mix(-6.,3.,float(i)/11.); vec3 a=vec3(x,11.3-.06*x*x-.02*z*z,z), b=a+vec3((r2-.5)*2.,1.7,1.6), c=a+vec3((r2-.5)*4.,.9,3.6); d=smin(d,lock(p,a,b,c,1.15,.12),.6); }
  return d; }
+// Azure Flames: a shaggy mop of tapering locks from the crown, short over the brow, longer at the sides and the neck
+float azureEnd(float a){ float c=cos(a); return c>0.?mix(-2.6,4.2,smoothstep(.25,.8,c)):mix(-2.6,-7.2,smoothstep(0.,-.7,c)); }
+float azureHair(vec3 p){ float d=ell(p-vec3(0,4.5,-1.4),vec3(7.75,8.2,9.0)); d=smax(d,-(p.y-mix(6.8,-3.,smoothstep(4.,-2.5,p.z))),1.);
+ for(int j=0;j<3;j++){ int n=j==0?21:j==1?17:11; for(int i=0;i<n;i++){ float k=float(i)+float(j)*37., r1=fract(sin(k*12.99+1.)*43758.5), r2=fract(sin(k*78.23+2.)*12543.7), r3=fract(sin(k*39.4+3.)*9731.3), a=(float(i)+.5*float(j)+.7*(r1-.5))/float(n)*6.2832, e=azureEnd(a)+float(j)*2.1+(r2-.5)*2.4, out1=1.13+.05*float(j)+.08*r3; vec2 u=vec2(sin(a)*7.5,cos(a)*8.8), w=vec2(cos(a),-sin(a))*(r3-.5)*3.2;
+  vec3 A=vec3(u.x*.34,12.-.25*float(2-j),u.y*.34-1.2), B=vec3(u.x*out1,10.2+float(j)*1.1,u.y*out1-1.2), C=vec3(u.x*(out1+.05)+w.x,e,u.y*(out1+.05)-1.2+w.y); d=smin(d,lock(p,A,B,C,1.55,.12),.35); } }
+ return d; }
 vec2 map(vec3 p){ vec2 r=mapB(p);
 #if PART==0
+#if HERO==9
+ r=U(r,azureHair(p),30.);
+#else
  r=U(r,floydHair(p),30.);
+#endif
 #endif
  return r; }
 `;
 function heroes(src) {
   const id = src.indexOf("vec4 shade("), cut = between(src, "vec3 L=normalize(key)", AO); let head = src.slice(0, id); const j = head.indexOf("vec2 map(vec3 p){"); if (j < 0) throw new Error("no map");
-  head = head.slice(0, j) + "\n#if HERO==0\n" + FLOYD + "#define map mapB\n#endif\n" + head.slice(j).replace("float bmap(", "\n#undef map\nfloat bmap(");
-  return head + LOOK + cut + " if(M==30){ alb=vec3(.15,.078,.038)*(.55+.9*ns(vec3(atan(p.x,p.z+1.5)*30.,p.y*.5,p.z*.6))); spec=.2; gl=14.; met=0.; glow=0.; } me=met; ro=M==4?.12:" + ROUGH + "; return glow>0.?C[6]*1.7:alb; }\n" + MAIN; }
+  head = head.slice(0, j) + "\n#if HERO==0||HERO==9\n" + FLOYD + "#define map mapB\n#endif\n" + head.slice(j).replace("float bmap(", "\n#undef map\nfloat bmap(");
+  return head + LOOK + cut + " if(M==30){ alb=vec3(.15,.078,.038)*(.55+.9*ns(vec3(atan(p.x,p.z+1.5)*30.,p.y*.5,p.z*.6))); spec=.2; gl=14.; met=0.; glow=0.;\n#if HERO==9 && PART==0\n { float a=atan(p.x,p.z+1.2), e=azureEnd(a), st=ns(vec3(a*26.,p.y*.35,p.z*.5)), t=(p.y-e)/(11.5-e)+(st-.5)*.34; vec3 ice=mix(vec3(.36,.66,.98),vec3(.80,.84,.90),smoothstep(-.05,.35,t)); alb=mix(ice,vec3(.022,.020,.022),smoothstep(.5,.72,t))*(.62+.6*st); }\n#endif\n } me=met; ro=M==4?.12:" + ROUGH + "; return glow>0.?C[6]*1.7:alb; }\n" + MAIN; }
 function nia(src) { const id = src.indexOf("vec4 shade("); return src.slice(0, id) + LOOK + between(src, "vec3 L=normalize(key)", AO) + " me=M==5||M==6?1.:0.; ro=M==4?.12:M==8?.08:M==1?.5:" + ROUGH + "; return alb; }\n" + MAIN; }
 function beasts(src) { const id = src.indexOf("vec4 shade("); return src.slice(0, id) + LOOK + " vec3 q=vec3(p.xy,abs(p.z));" + between(src, " vec3 L=normalize(key),alb;", AO) + " me=0.; ro=M==4?.1:" + ROUGH + "; return alb; }\n" + MAIN; }
 function dino(src, n) { const id = src.indexOf("vec4 shade("); return src.slice(0, id).replace("uniform int NSP;", "const int NSP=" + n + ";") + LOOK + between(src, " vec3 alb; float spec=.16,gl=22.;", AO) + " me=0.; ro=m.y>3.5&&m.y<4.5?.1:" + ROUGH + "; return alb; }\n" + MAIN; }
@@ -77,9 +87,11 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
   }
   const NEW = {   // bikes that only exist in 3D: tools/cruise3d/bikes.glsl. look: factory colours that differ from the Volt's
     max: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.62,.63,.66)" }, vals: { C0: [.011, .011, .013], C1: [.9, .9, .9] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 9: 7, 5: 7 } },
-    street: { wk: 41, look: { "vec3(.90,.42,.08)": "vec3(.96,.20,.012)", "k.a=vec3(.032)*(.5+ns(p*7.))": "k.a=vec3(.96,.20,.012)", "vec3(.92,.22,.015)": "vec3(.05,.05,.06)" }, vals: { C0: [.012, .012, .014], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH, 2: 0 }, arm: { 17: 7, 8: 3 } } };
+    street: { wk: 41, look: { "vec3(.90,.42,.08)": "vec3(.96,.20,.012)", "k.a=vec3(.032)*(.5+ns(p*7.))": "k.a=vec3(.96,.20,.012)", "vec3(.92,.22,.015)": "vec3(.05,.05,.06)" }, vals: { C0: [.012, .012, .014], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH, 2: 0 }, arm: { 17: 7, 8: 3 } },
+    quad: { wk: 42, look: { "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.60, .018, .010], C1: [.9, .9, .9] }, body: { ...ZB, 9: 0, 17: 7 }, bars: { ...ZH }, arm: { 4: 7 } },
+    snow: { wk: 40, look: { "vec3(.92,.22,.015)": "vec3(.03,.22,.75)", "vec3(.90,.42,.08)": "vec3(.035,.036,.04)" }, vals: { C0: [.74, .80, .88], C1: [.03, .22, .75] }, body: { ...ZB, 14: 0 }, bars: { ...ZH, 14: 0 }, arm: { 0: 1, 2: 9, 15: 4, 17: 7 } } };
   for (const id in NEW) if (want === "all" || want.split(",").includes(id)) {
-    const N = NEW[id], G = fs.readFileSync(path.join(__dirname, "bikes.glsl"), "utf8").split(/^\/\/== (\w+)\n/m), part = n => { const i = G.indexOf(n); if (i < 0) throw new Error("no " + n + " in bikes.glsl"); return G[i + 1]; }; let W = O(read("tools/wheels/sculpt.html")); const i = W.indexOf("#elif VEH==6\n") + 13, j = W.indexOf("#elif VEH==5\n", i); W = W.slice(0, i) + part(id) + W.slice(j); W = W.replace("#elif WK>=20\n", () => part("wheels") + "#elif WK>=20\n"); for (const k in N.look) { if (!W.includes(k)) throw new Error("the sculpture changed: " + k); W = W.replace(k, () => N.look[k]); }
+    const N = NEW[id], G = fs.readFileSync(path.join(__dirname, "bikes.glsl"), "utf8").split(/^\/\/== (\w+)\n/m), part = n => { const i = G.indexOf(n); if (i < 0) throw new Error("no " + n + " in bikes.glsl"); return G[i + 1]; }; let W = O(read("tools/wheels/sculpt.html")); const i = W.indexOf("#elif VEH==6\n") + 13, j = W.indexOf("#elif VEH==5\n", i); W = W.slice(0, i) + (id === "snow" ? part(id) + part("max").split("\n #else\n")[1] : part(id)) + W.slice(j); W = W.replace("#elif WK>=20\n", () => part("wheels") + "#elif WK>=20\n"); for (const k in N.look) { if (!W.includes(k)) throw new Error("the sculpture changed: " + k); W = W.replace(k, () => N.look[k]); }
     const def = (L, r) => HEAD + `#define VEH 6\n#define LAYER ${L}\n#define SPLIT 0\n#define WK ${N.wk}\n#define SS 1\n#define FARW 0\n#define WR ${r}.0\n#define R0 31.0\n#define R1 32.0\n`, vals = N.vals;
     let L = [
       { n: "body", z: N.body, src: def(0, 31) + wheels(W, "not"), vals, box: [-104, 18, -20, 58, 126, 20], h: .7, tris: 14000 },
@@ -88,20 +100,24 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
       { n: "fork", z: N.arm, src: def(2, 31) + wheels(W), vals, box: [50, 22, -16, 82, 74, 16], h: .6, tris: 2000 },
       { n: "wheelB", z: ZW, src: def(3, 31) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris: id === "max" ? 9000 : 4600 },
       { n: "wheelF", z: ZW, src: def(4, 32) + wheels(W), vals, box: [-34, -34, -9, 34, 34, 9], h: .5, tris: id === "max" ? 9000 : 4600 }];
+    const box = (n, b, tris) => { const q = L.find(q => q.n === n); q.box = b; if (tris) q.tris = tris; };
+    if (id === "quad") { L = L.filter(q => q.n !== "fork"); box("body", [-104, 20, -50, 116, 108, 50], 24000); box("bars", [24, 84, -34, 66, 132, 34]); box("arm", [-76, 18, -32, 4, 52, 32]); for (const n of ["wheelB", "wheelF"]) box(n, n === "wheelB" ? [-33, -33, -13, 33, 33, 13] : [-34, -34, -13, 34, 34, 13], 7000); }
+    if (id === "snow") { L = L.filter(q => !q.n.startsWith("wheel")); box("arm", [-128, -2, -15, 6, 58, 15], 11000); box("fork", [20, -3, -16, 126, 74, 16], 4500); }
     save(id + ".bin", await run(L)); }
   if (want === "all" || want === "wheels") {   // the garage's tyres, rims (radius 31, scaled to fit), hand guards and mud guard, for every bike
     const W = O(read("tools/wheels/sculpt.html")), def = k => HEAD + `#define VEH 6\n#define LAYER 3\n#define SPLIT 0\n#define WK ${k}\n#define SS 1\n#define FARW 0\n#define WR 31.0\n#define R0 31.0\n#define R1 32.0\n`, vals = { C0: [.010, .010, .012], C1: [.02, .10, .85] };
     save("parts.bin", await run([...[["street", 20, 2600], ["knobbly", 21, 6000], ["spokes", 22, 4200], ["star", 23, 2400], ["disc", 24, 2400]].map(([n, k, tris]) => ({ n, z: ZW, src: def(k) + wheels(W), vals, box: [-33, -33, -9, 33, 33, 9], h: .5, tris })),
       { n: "guards", z: ZB, src: def(30) + wheels(W), vals, box: [24, 108, -36, 54, 132, 36], h: .5, tris: 1800 }, { n: "mud", z: ZB, src: def(31) + wheels(W), vals, box: [-40, -4, -13, 40, 40, 13], h: .5, tris: 2200 } ]));
   }
-  const ALL = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "ptero", "spino", "raptor", "galli"], ids = want === "all" || want === "heroes" ? ALL : want.split(",").filter(k => ALL.includes(k)), one = process.env.ONLY && process.env.ONLY.split(",");
+  const ALL = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "azure", "ptero", "spino", "raptor", "galli"], ids = want === "all" || want === "heroes" ? ALL : want.split(",").filter(k => ALL.includes(k)), one = process.env.ONLY && process.env.ONLY.split(",");
   const V3 = [.4, .8, .5], quad = o => { const q = []; for (let i = 0; i < o.length; i += 4) q.push([o[i], o[i + 1], o[i + 2], o[i + 3]]); return q; }, up = (b, d) => [b[0] - 2, -b[3] - 2, -d, b[2] + 2, -b[1] + 2, d];   // the picture's box (y down) to a block of space (y up)
   const H = O(read("tools/heroes/sculpt.html")), HT = tables("tools/heroes/sculpt.html", "HEROES,EXTRA"), N = O(read("tools/nia/sculpt.html")), B = O(read("tools/beasts/sculpt.html")), BT = tables("tools/beasts/sculpt.html", "BEASTS,partsOf,cat,hex"), D = O(read("tools/dino/sculpt.html")), DT = tables("tools/dino/sculpt.html", "PARTS,BODY,SKULL,JAW,SPIKES,cat");
-  const LIMBS = [["torso", 1, [-20, -8, -15, 20, 49, 15], .5, 4500], ["pelvis", 2, [-19, -19, -16, 19, 9, 17], .5, 2400], ["uarm", 4, [-10, -26, -10, 10, 10, 10], .45, 1000], ["farm", 5, [-7, -29, -7, 8, 7, 7], .4, 2200], ["thigh", 6, [-11, -37, -10, 11, 10, 10], .5, 1100], ["shin", 7, [-10, -32, -9, 10, 8, 9], .45, 1300], ["foot", 8, [-8, -7, -7, 15, 7, 7], .45, 900]];
+  const GRIP = n => n === "farm" ? "#define FARSIDE\n#define GRIP\n" : "";   // riders.js turns the forearm so that this side of the hand comes down on the handlebar, fingers closed round it
+  const LIMBS = [["torso", 1, [-20, -8, -15, 20, 49, 15], .5, 4500], ["pelvis", 2, [-19, -19, -16, 19, 9, 17], .5, 2400], ["uarm", 4, [-10, -26, -10, 10, 10, 10], .45, 1000], ["farm", 5, [-7, -29, -7, 8, 7, 9], .3, 3000], ["thigh", 6, [-11, -37, -10, 11, 10, 10], .5, 1100], ["shin", 7, [-10, -32, -9, 10, 8, 9], .45, 1300], ["foot", 8, [-8, -7, -7, 15, 7, 7], .45, 900]];
   await Promise.all(ids.map(async id => { let L;
-    if (HT.HEROES[id]) { const h = HT.HEROES[id], vals = { C: h.col, "C[0]": h.col, key: V3, yaw: 0 }, J = ([n, P, box, st, tris, err]) => ({ n, src: HEAD + `#define HERO ${h.H}\n#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n#define DEPTH 0\n` + heroes(H), vals, box, h: st, tris, err }), e = HT.EXTRA[id];
+    if (HT.HEROES[id]) { const h = HT.HEROES[id], vals = { C: h.col, "C[0]": h.col, key: V3, yaw: 0 }, J = ([n, P, box, st, tris, err]) => ({ n, src: HEAD + `#define HERO ${h.H}\n#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n#define DEPTH 0\n` + GRIP(n) + heroes(H), vals, box, h: st, tris, err }), e = HT.EXTRA[id] || {};
       L = [["head", 0, [-19, -16, -20, 19, 22, 24], .28, 7000], ...LIMBS]; if (e.item) L.push(["item", 9, up(e.item, 9), id === "owlivia" ? .35 : .5, id === "owlivia" ? 2600 : id === "rover" ? 500 : 1500]); if (e.bend) L.push(["bend", 10, up(e.bend, 7), .45, id === "juniper" ? 2600 : 900]); L = L.map(J); }
-    else if (id.startsWith("nia")) { const vals = { key: V3, yaw: 0, dark: id === "nia" ? 0 : 1 }; L = [["head", 0, [-15, -16, -17, 15, 18, 16], .26, 7500], ...LIMBS, ["panel", 10, [-11, -24, -5, 11, 3, 7], .45, 700], ["plait", 11, [-5, -5, -3, 5, 5, 3], .35, 260], ["sword", 9, [-20, -7, -5, 54, 7, 5], .4, 1300]].map(([n, P, box, st, tris]) => ({ n, src: HEAD + `#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n` + nia(N), vals, box, h: st, tris })); }
+    else if (id.startsWith("nia")) { const vals = { key: V3, yaw: 0, dark: id === "nia" ? 0 : 1 }; L = [["head", 0, [-15, -16, -17, 15, 18, 16], .26, 7500], ...LIMBS, ["panel", 10, [-11, -24, -5, 11, 3, 7], .45, 700], ["plait", 11, [-5, -5, -3, 5, 5, 3], .35, 260], ["sword", 9, [-20, -7, -5, 54, 7, 5], .4, 1300]].map(([n, P, box, st, tris]) => ({ n, src: HEAD + `#define PART ${P}\n#define BLINK 0\n#define OPEN 0\n#define SS 1\n` + GRIP(n) + nia(N), vals, box, h: st, tris })); }
     else if (id === "dino") { const T = { body: 7000, tail: 4200, skull: 6500, jaw: 2600, thigh: 1500, shin: 800, ankle: 700, foot: 1500, claw: 500, arm: 500, hand: 1200 }, Z = { 0: 24, 1: 15, 2: 13, 3: 14 };
       L = DT.PARTS.filter(p => T[p.n]).map(p => { const vals = { key: V3, roll: 0 }; if (p.P < 3) { const [o, a, b] = DT.cat([DT.BODY, DT.SKULL, DT.JAW][p.P]); vals.Q = quad(o); vals.QX = [a, b]; } let box = up(p.box, Z[p.P] || 11), sp = []; if (p.n === "body") box = [-32, 34, -24, 68, 112, 24]; if (p.n === "tail") box = [-133, 40, -18, -16, 98, 18]; if (!p.P) { sp = DT.SPIKES.filter(k => p.n === "body" ? k[0] > -20 : k[0] < -20); vals.SP = sp; } return { n: p.n, src: HEAD + `#define PART ${p.P}\n#define SS 1\n` + dino(D, sp.length), vals, box, h: p.P < 1 ? .8 : p.P < 3 ? .4 : .5, tris: T[p.n] }; }); }
     else { const K = BT.BEASTS[id], T = { body: 3600, tail: 2600, neck: 1200, skull: 6000, jaw: 2200, thigh: 900, shin: 700, ankle: 400, foot: 1300, arm: 500, hand: 1200, sail: 2600, crest: 900, finger: 300 };
