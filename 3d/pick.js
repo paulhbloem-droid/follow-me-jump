@@ -14,6 +14,7 @@ export const INFO = {
   slalom: { name: "Slalom", icon: "🚩", say: "Swing through every gate on the way down", short: "Swing through the gates" },
   pipe: { name: "Half pipe", icon: "🌙", say: "Ride up one wall, fly, and come down again", short: "Up the wall and fly" },
   jumps: { name: "Big jumps", icon: "🚀", say: "Five jumps down the hill, each one bigger", short: "Five jumps, each one bigger" },
+  canyon: { name: "Red canyon", icon: "🏜️", say: "Red rock on three levels. Ride under the stone arch and jump over the gorge", short: "Rock ledges and gorge jumps" },
   arena: { name: "Big Air Arena", icon: "🏟️", say: "Giant jumps in front of a cheering crowd", short: "Giant jumps and a crowd" },
   snowtrack: { name: "Snowy track", icon: "❄️", say: "A groomed loop with jumps between the snowy pines", short: "Jumps between the pines" },
   snowslalom: { name: "Snow slalom", icon: "⛷️", say: "Swing through every gate on the way down", short: "Swing through the gates" },
@@ -25,7 +26,7 @@ export const INFO = {
   swell: { name: "Wave run", icon: "🌊", say: "Big rolling waves. Ride through the gates and jump off the tops", short: "Big rolling waves" }
 };
 const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]]];
-const RIDE = [["🏙️", "Roads", ["city", "circuit", "gulf"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["bay", "lake", "river", "swell", "gulfsea"]]];
+const RIDE = [["🏙️", "Roads", ["city", "circuit", "gulf"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["bay", "lake", "river", "swell", "gulfsea"]]];
 export const tabsOf = race => race ? RACE : RIDE;
 const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");
 // draws the tabs and the places of the open tab into box; ui: window.fmjUi (index.html). done(id) when a place is tapped
