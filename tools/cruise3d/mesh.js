@@ -1,4 +1,4 @@
-// node tools/cruise3d/mesh.js [bike|base|max|street|quad|snow|jet|foil|hydro|boat|skiboat|fisher|wheels|city|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
+// node tools/cruise3d/mesh.js [bike|base|max|street|quad|snow|jet|standup|foil|hydro|boat|skiboat|fisher|wheels|city|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
 // Needs meshoptimizer (npm i meshoptimizer@1.3.0 somewhere, and point NODE_PATH at its node_modules). Colours, metal and shine come from the same sculptures as the 2D pictures.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), zlib = require("zlib"), os = require("os"), crypto = require("crypto");
 const page = fs.readFileSync(path.join(__dirname, "mesh.html"), "utf8");
@@ -101,6 +101,7 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     jet: { wk: 50, look: {}, vals: { C0: [.93, .30, .012], C1: [.012, .035, .16] }, body: { 0: 1, 1: 2, 7: 8, 14: 7 }, bars: { 1: 2, 2: 6 } },
     foil: { wk: 51, look: {}, vals: { C0: [.80, .84, .88], C1: [.95, .22, .012] }, body: { 0: 1, 1: 2, 5: 7, 2: 8 } },
     hydro: { wk: 52, look: {}, vals: { C0: [.012, .52, .50], C1: [.012, .035, .16] }, body: { 0: 1, 1: 2, 7: 8, 14: 7 }, bars: { 0: 1, 2: 6 }, arm: {} },
+    standup: { wk: 56, look: {}, vals: { C0: [.36, .80, .012], C1: [.012, .013, .016] }, body: { 0: 1, 1: 2, 14: 7 }, bars: { 1: 2, 2: 6 } },
     boat: { wk: 53, look: {}, vals: { C0: [.86, .035, .018], C1: [.012, .013, .016] }, body: { 0: 1, 1: 2, 7: 8, 14: 7 }, bars: { 1: 2, 2: 6 } } };
   NEW.skiboat = { ...NEW.boat, wk: 54, part: "boat", vals: { C0: [.012, .20, .62], C1: [.93, .30, .012] } }; NEW.fisher = { ...NEW.boat, wk: 55, part: "boat", vals: { C0: [.010, .30, .16], C1: [.80, .80, .78] } };
   for (const id in NEW) if (want === "all" || want.split(",").includes(id)) {
@@ -121,6 +122,7 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
     if (id === "snow") { L = L.filter(q => !q.n.startsWith("wheel")); box("arm", [-128, -2, -15, 6, 58, 15], 11000); box("fork", [20, -3, -16, 126, 74, 16], 4500); }
     if (N.part === "racer") { box("body", [-106, 16, -26, 102, 128, 26], 22000); box("bars", [32, 50, -35, 72, 108, 35], 3600); box("arm", [-78, 18, -18, 6, 70, 18], 3400); box("fork", [30, 18, -16, 112, 78, 16], 3200); box("wheelB", [-33, -33, -11, 33, 33, 11], 5200); box("wheelF", [-34, -34, -9, 34, 34, 9], 5600); }
     if (id === "jet") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-138, -2, -50, 138, 122, 50], 26000); box("bars", [24, 88, -36, 62, 130, 36], 4200); L[0].h = .95; }
+    if (id === "standup") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-116, -2, -34, 112, 116, 34], 22000); box("bars", [24, 104, -36, 60, 130, 36], 3400); L[0].h = .8; }
     if (id === "foil") { L = L.filter(q => q.n === "body"); box("body", [-76, -76, -56, 80, 12, 56], 12000); L[0].h = .55; }
     if (id === "hydro") { L = L.filter(q => q.n === "body" || q.n === "bars" || q.n === "arm"); box("body", [-72, -64, -64, 74, 104, 64], 19000); box("bars", [26, -50, -34, 118, 128, 34], 8000); box("arm", [-20, 16, -24, 14, 50, 24], 3200); L[2].n = "crank"; L[0].h = .8; }
     if (id === "boat" || N.part === "boat") { L = L.filter(q => q.n === "body" || q.n === "bars"); box("body", [-236, -4, -92, 194, 146, 92], 38000); box("bars", [0, 70, -24, 50, 118, 24], 2600); L[0].h = 1.4; L[0].cw = 4; if (id === "skiboat") { L[0].box = [-262, -4, -92, 194, 178, 92]; L[0].tris = 42000; } if (id === "fisher") { L[0].box = [-266, -8, -92, 194, 226, 92]; L[0].tris = 44000; } }
