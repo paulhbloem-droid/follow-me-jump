@@ -64,7 +64,7 @@ const wall = x => { const w = Math.abs(x); return w < 5 ? 0 : w < 14.5 ? 6 * pow
 for (const id in PLACES) Object.assign(PLACES[id], INFO[id]);
 export let PL = PLACES.dirt, POND = PL.pond, BARN = PL.barn;
 export function setPlace(id) { PL = PLACES[id] || PLACES.dirt; POND = PL.pond || FAR; BARN = PL.barn || FAR; }
-const ramps = (x, z) => { let h = 0; for (const [X, Z, A, w, up, H, p, top, dn] of PL.ramps) { const dx = x - X, dz = z - Z; if (dx * dx + dz * dz > 1600) continue; const c = Math.cos(A), s = Math.sin(A), a = dx * c + dz * s, b = Math.abs(dz * c - dx * s); if (a < -up || a > top + dn || b > w + 0.9) continue; h = Math.max(h, H * (a < 0 ? pow((a + up) / up, p) : a < top ? 1 : 1 - sm(top, top + dn, a)) * (1 - sm(w - (PL.path ? 1.1 : 0), w + (PL.path ? 1.1 : 0.7), b))); } return h; };
+const ramps = (x, z, L = PL.ramps) => { let h = 0; for (const [X, Z, A, w, up, H, p, top, dn] of L) { const dx = x - X, dz = z - Z; if (dx * dx + dz * dz > 1600) continue; const c = Math.cos(A), s = Math.sin(A), a = dx * c + dz * s, b = Math.abs(dz * c - dx * s); if (a < -up || a > top + dn || b > w + 0.9) continue; h = Math.max(h, H * (a < 0 ? pow((a + up) / up, p) : a < top ? 1 : 1 - sm(top, top + dn, a)) * (1 - sm(w - (PL.path ? 1.1 : 0), w + (PL.path ? 1.1 : L === PL.decks ? 0.2 : 0.7), b))); } return h; };
 export function begin() { if (PL.start) { const [x, z, a] = PL.start; return { x, z, tx: Math.cos(a), tz: Math.sin(a) }; } return PL.loop ? track.find(k => k.x > 1 && k.z > 55) || track[0] : track[8]; }
 
 const track = [];
@@ -99,7 +99,7 @@ function rough(x, z) {   // hills with nothing on them
   const b = Math.hypot(x - BARN.x, z - BARN.z); h = mix(land(BARN.x, BARN.z), h, sm(12, 26, b)); return h;
 }
 export const G = { h: null, tex: null, nor: null, splat: null };
-export function height(x, z) { const u = clamp((x + HALF) / CELL, 0, N - 0.001), v = clamp((z + HALF) / CELL, 0, N - 0.001), i = u | 0, j = v | 0, a = u - i, b = v - j, w = N + 1, o = j * w + i, H = G.h; return mix(mix(H[o], H[o + 1], a), mix(H[o + w], H[o + w + 1], a), b); }
+export function height(x, z) { const u = clamp((x + HALF) / CELL, 0, N - 0.001), v = clamp((z + HALF) / CELL, 0, N - 0.001), i = u | 0, j = v | 0, a = u - i, b = v - j, w = N + 1, o = j * w + i, H = G.h, y = mix(mix(H[o], H[o + 1], a), mix(H[o + w], H[o + w + 1], a), b); return PL.decks ? y + ramps(x, z, PL.decks) : y; }   // decks: ramps that stand on the ground as things of their own (a truck bed, planks), so the ground under them stays flat
 export function surface(x, z) { const S = G.splat, u = clamp(((x + HALF) / SIZE * S.n) | 0, 0, S.n - 1), v = clamp(((z + HALF) / SIZE * S.n) | 0, 0, S.n - 1), o = (v * S.n + u) * 4; return { dirt: S.d[o] / 255, mud: S.d[o + 2] / 255 }; }
 export { track };
 
