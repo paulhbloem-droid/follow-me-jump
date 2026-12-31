@@ -21,12 +21,13 @@ export const INFO = {
   snowpipe: { name: "Snow half pipe", icon: "🏂", say: "Ride up one wall, fly, and come down again", short: "Up the wall and fly" },
   snowjumps: { name: "Snow big jumps", icon: "🏔️", say: "Five jumps down the hill, each one bigger", short: "Five jumps, each one bigger" },
   bay: { name: "Island bay", icon: "🏝️", say: "Round the islands and over the floating ramps", short: "Islands and ramps" },
+  fishing: { name: "Go fishing", icon: "🎣", say: "Take the boat out, drop the anchor and fish. No hurry at all", short: "Boat, anchor, fish finder" },   // not a place of its own: fishing() in cruise.js asks where
   lake: { name: "Fishing bay", icon: "🎣", say: "Calm water with islands. Look for leaping fish, stop and cast", short: "Calm water and fish" },
   river: { name: "Rapid river", icon: "🏞️", say: "A fast, winding river between the hills, for the jet boat and the jet skis", short: "Fast and winding" },
   swell: { name: "Wave run", icon: "🌊", say: "Big rolling waves. Ride through the gates and jump off the tops", short: "Big rolling waves" }
 };
 const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]]];
-const RIDE = [["🏙️", "Roads", ["city", "circuit", "gulf"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["bay", "lake", "river", "swell", "gulfsea"]]];
+const RIDE = [["🏙️", "Roads", ["city", "circuit", "gulf"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["fishing", "bay", "river", "swell", "gulfsea"]]];
 export const tabsOf = race => race ? RACE : RIDE;
 const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");
 // draws the tabs and the places of the open tab into box; ui: window.fmjUi (index.html). done(id) when a place is tapped
