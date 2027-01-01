@@ -18,7 +18,7 @@ export const INFO = {
   canyon: { name: "Red canyon", icon: "🏜️", say: "Red rock on three levels. Ride under the stone arch and jump over the gorge", short: "Rock ledges and gorge jumps" },
   arena: { name: "Big Air Arena", icon: "🏟️", say: "Giant jumps in front of a cheering crowd", short: "Giant jumps and a crowd" },
   snowtrack: { name: "Snowy track", icon: "❄️", say: "A groomed loop with jumps between the snowy pines", short: "Jumps between the pines" },
-  icelake: { name: "Frozen lake", icon: "🧊", say: "Slide across clear ice, jump the snow banks and find the frozen waterfall", short: "Slide on clear ice" },
+  icelake: { name: "Frozen lake", icon: "🧊", say: "Put on ice skates for hockey and curling, or ride across the clear ice and jump the snow banks", short: "Skate, hockey, curling" },
   snowslalom: { name: "Snow slalom", icon: "⛷️", say: "Swing through every gate on the way down", short: "Swing through the gates" },
   snowpipe: { name: "Snow half pipe", icon: "🏂", say: "Ride up one wall, fly, and come down again", short: "Up the wall and fly" },
   snowjumps: { name: "Snow big jumps", icon: "🏔️", say: "Five jumps down the hill, each one bigger", short: "Five jumps, each one bigger" },

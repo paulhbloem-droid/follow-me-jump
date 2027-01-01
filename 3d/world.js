@@ -59,7 +59,7 @@ export const PLACES = {
   // road: a tarmac road over a mountain (pass.js)
   pass: { star: ["seat", "knee", "nohand"], road: 1, tarmac: 1, norace: 1, grid: 960, loop: true, wide: 7.5, trees: 620, rocks: 260, jumps: [], ramps: [], path: Pass.PATH, pond: { x: 40, z: 190, r: 30, y: 4 }, view: 1400 },
   // icelake: a frozen lake to slide on (frost.js)
-  icelake: { star: ["spin", "whip", "flip", "super"], snow: 1, ice: 1, norace: 1, grid: 960, trees: 620, rocks: 90, jumps: [], ramps: Frost.RAMPS, start: Frost.START },
+  icelake: { star: ["spin", "whip", "flip", "super", "axel", "split"], snow: 1, ice: 1, norace: 1, grid: 960, trees: 620, rocks: 90, jumps: [], ramps: Frost.RAMPS, start: Frost.START },
   // Gulf Harbour, twice: on the roads, and on the water of the marina and the bay. coast: there is sea, but you ride on land
   gulf: { star: ["seat", "knee", "flip"], ...GULF, twin: "gulfsea", tarmac: 1, coast: 1, start: [-196, 104, -1.5] },
   gulfsea: { star: ["donut", "spin", "whip", "flip"], ...GULF, twin: "gulf", sea: { swell: GULF.waves }, islands: [], start: [-68, 798, -0.75] },
