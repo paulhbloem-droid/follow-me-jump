@@ -3,19 +3,19 @@
 import * as T from "./three.js";
 import { rng } from "./world.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI;
-const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h || w; return [c, c.getContext("2d")]; };
-const texOf = (c, rep, an) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = an || 8; return t; };
+export const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h || w; return [c, c.getContext("2d")]; };
+export const texOf = (c, rep, an) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = an || 8; return t; };
 export const std = o => new T.MeshStandardMaterial(Object.assign({ roughness: 0.8, envMapIntensity: 0.6 }, o));
 export const FONT = "'Baloo 2', Arial, sans-serif";
-const grain = (hex, n, lo, hi, S = 256, seed = 3) => { const [c, g] = canvas(S), R = rng(seed); g.fillStyle = hex; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) { const k = R() < 0.5; g.fillStyle = "rgba(" + (k ? lo : hi) + "," + (0.1 + R() * 0.3) + ")"; const r = 0.6 + R() * 1.5; g.fillRect(R() * S, R() * S, r, r); } return c; };
+export const grain = (hex, n, lo, hi, S = 256, seed = 3) => { const [c, g] = canvas(S), R = rng(seed); g.fillStyle = hex; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) { const k = R() < 0.5; g.fillStyle = "rgba(" + (k ? lo : hi) + "," + (0.1 + R() * 0.3) + ")"; const r = 0.6 + R() * 1.5; g.fillRect(R() * S, R() * S, r, r); } return c; };
 // a flat or upright strip through points: P(i) gives [[x, y, z], [x, y, z]] for its two edges
-function strip(n, P, U, V = 1, loop) { const p = [], u = [], x = []; for (let i = 0; i <= n; i++) { const [a, b] = P(loop && i === n ? 0 : i); p.push(...a, ...b); u.push(i / n * U, 0, i / n * U, V); if (i < n) x.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(u, 2)); g.setIndex(x); g.computeVertexNormals(); return g; }
+export function strip(n, P, U, V = 1, loop) { const p = [], u = [], x = []; for (let i = 0; i <= n; i++) { const [a, b] = P(loop && i === n ? 0 : i); p.push(...a, ...b); u.push(i / n * U, 0, i / n * U, V); if (i < n) x.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(u, 2)); g.setIndex(x); g.computeVertexNormals(); return g; }
 // many boxes in one shape. L: [x, y, z, width, height, depth, turn] each
 export function boxes(L) { const p = [], n = [], u = [], x = [], b = new T.BoxGeometry(1, 1, 1), bp = b.attributes.position.array, bn = b.attributes.normal.array, bu = b.attributes.uv.array, bi = b.index.array; for (const [X, Y, Z, w, h, d, a] of L) { const o = p.length / 3, c = Math.cos(a || 0), s = Math.sin(a || 0); for (let i = 0; i < bp.length; i += 3) { const px = bp[i] * w, pz = bp[i + 2] * d; p.push(X + px * c + pz * s, Y + bp[i + 1] * h, Z - px * s + pz * c); n.push(bn[i] * c + bn[i + 2] * s, bn[i + 1], -bn[i] * s + bn[i + 2] * c); } u.push(...bu); for (const k of bi) x.push(k + o); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(n, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(u, 2)); g.setIndex(x); return g; }
-const add = (g, geo, mat, x = 0, y = 0, z = 0, o = {}) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = o.shade !== false; m.castShadow = !!o.cast; g.add(m); return m; };
+export const add = (g, geo, mat, x = 0, y = 0, z = 0, o = {}) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = o.shade !== false; m.castShadow = !!o.cast; g.add(m); return m; };
 export const line = (x, z, w, d, y = 0.014) => [x, y, z, w, 0.012, d];   // a painted line
 
-function crowdTex(R) {   // a row of people, seen from the front
+export function crowdTex(R) {   // a row of people, seen from the front
   const [c, q] = canvas(2048, 128), skin = ["#f0c8a0", "#c98d5f", "#8a5a38", "#e8b48a", "#5b3a26"], top = ["#d8322c", "#1f6ad0", "#f2b518", "#2f9a4a", "#f1f1ee", "#7a35e0", "#ff7a1a", "#2a303c", "#18b5b9", "#e65f9c"], hair = ["#1e1512", "#5a3a20", "#c9a14e", "#8a8a88", "#a34a22"], pick = L => L[(R() * L.length) | 0]; q.fillStyle = "#2c3a5c"; q.fillRect(0, 0, 2048, 128);
   for (let i = 0; i < 38; i++) { q.fillStyle = "#39507c"; q.fillRect(i * 54 + 5, 74, 44, 54); q.fillStyle = "rgba(255,255,255,.1)"; q.fillRect(i * 54 + 5, 74, 44, 4); }
   for (let i = 0; i < 38; i++) { if (R() < 0.1) continue; const x = 27 + i * 54 + (R() - 0.5) * 8, y = 27 + R() * 9, up = R() < 0.4, C = pick(top), F = pick(skin), g = q.createLinearGradient(x - 18, 0, x + 18, 0); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(0.45, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.36)"); const body = () => { q.beginPath(); q.roundRect(x - 18, y + 14, 36, 90, 13); q.fill(); }; q.fillStyle = C; body(); q.fillStyle = g; body();
@@ -24,7 +24,7 @@ function crowdTex(R) {   // a row of people, seen from the front
   return c;
 }
 const SIGNS = [["CATCH ME IF YOU CAN", "#12337a"], ["GO GO GO!", "#c8261e"], ["HERO GAMES", "#0f7d46"], ["YOU CAN DO IT!", "#e08a10"], ["NEVER GIVE UP", "#6a2fb0"], ["HAVE FUN", "#0d7f94"]];
-function signTex() { const [c, g] = canvas(3072, 96); SIGNS.forEach(([t, k], i) => { const l = g.createLinearGradient(0, 0, 0, 96); l.addColorStop(0, k); l.addColorStop(1, "#0a0f1c"); g.fillStyle = k; g.fillRect(i * 512, 0, 512, 96); g.globalAlpha = 0.35; g.fillStyle = l; g.fillRect(i * 512, 0, 512, 96); g.globalAlpha = 1; g.fillStyle = "#fff"; g.font = "800 58px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, i * 512 + 256, 52, 480); }); return c; }
+export function signTex() { const [c, g] = canvas(3072, 96); SIGNS.forEach(([t, k], i) => { const l = g.createLinearGradient(0, 0, 0, 96); l.addColorStop(0, k); l.addColorStop(1, "#0a0f1c"); g.fillStyle = k; g.fillRect(i * 512, 0, 512, 96); g.globalAlpha = 0.35; g.fillStyle = l; g.fillRect(i * 512, 0, 512, 96); g.globalAlpha = 1; g.fillStyle = "#fff"; g.font = "800 58px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, i * 512 + 256, 52, 480); }); return c; }
 
 // the stands: an oval round the middle (cx, cz) with straight sides 2 * half long and round ends of radius r. from: where the first row is, outside that oval
 function bowl(g, { cx, cz, half, r, from, rows = 15, roof = 1, small, front = 2.1 }) {

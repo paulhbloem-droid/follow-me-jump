@@ -2,7 +2,8 @@
 // reset(first): back to the start; go(): begin; step(dt): one moment; down(i), up(i): the left (0) or right (1) button; aim(k, x, y): a finger on the screen (only when aimed is set); finish(medal): what to show at the end.
 import * as T from "./three.js";
 import * as Arena from "./arena.js";
-import { P, blend, makeAthlete, FREE } from "./athlete.js";
+import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
+import { BALLS } from "./balls.js";
 const { std, boxes, line, label, onFloor, LANE, laneZ, swimZ, TOWER } = Arena;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, R = Math.random, G = 9.8;
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
@@ -107,6 +108,46 @@ async function highjump(S) {
     },
     finish() { st = "done"; const f = g.step; g.step = dt => { if (st !== "done") { g.step = f; return f(dt); } A.put(X - 2.4, 0, Z + 1.2, PI / 2 - 0.5); A.body(joy(S), dt, 0); S.look(X - 3.2, 1.5, Z + 7, X - 1.6, 1.1, Z, 42, 2.5); }; } };
   function over(ok, short) { g.ok = ok; if (ok) { top = UP[n]; S.best = top; miss = 0; n++; S.say(top.toFixed(2) + " m cleared!", 1.6); S.cheer(clamp(0.3 + n * 0.08, 0.3, 1)); } else { miss++; if (st === "land") S.say(short ? "Too far from the bar" : "So close!", 1.4); S.sfx.no(); } S.info(ok ? "✓" : UP[n].toFixed(2) + " m", (top ? "Best " + top.toFixed(2) + " m\n" : "") + "✕ ".repeat(miss)); S.later(ok ? 2 : 1.7, () => { if (S.over) return; if (miss >= 3 || n >= UP.length) S.done(top || null, top ? "" : "The first bar is at 1.20 m. Run faster!"); else { g.reset(); g.go(); } }); }
+  return g;
+}
+
+// ----- pole vault: run with the pole, hold JUMP at the box, let go at the top -----
+const poleRun = (ph, k, u) => { const r = P.run(ph, k); return Object.assign(r, { yaw: r.yaw * 0.4, h: [[mix(-0.2, 0.16, u), mix(-0.3, 0.5, u), 0.06], [mix(0.22, 0.3, u), mix(-0.26, 0.3, u), mix(0.04, 0, u)]], elbow: [[-0.8, -0.4, 0.5], [-0.3, -1, -0.3]] }); };
+const poleHang = () => ({ calm: 1, bend: -0.12, f: [[-0.3, -0.72, 0.08], [0.42, -0.4, -0.08]], toe: [-1.1, -0.5], h: [[0.18, 0.5, 0.03], [0.24, 0.34, -0.03]], elbow: [[0, 0, 1], [0.3, -1, -0.4]] });
+const poleUp = () => ({ calm: 1, bend: 0.15, f: [[0.06, -0.84, 0.06], [0.1, -0.8, -0.06]], toe: [-1.3, -1.3], h: [[0.24, -0.34, 0.06], [0.26, -0.16, -0.04]], elbow: [[-0.3, 0, 1], [-0.3, 0, -1]] });
+async function polevault(S) {
+  const A = S.A, L = legs(S, false), V = S.V, X = 84, Z = -21, RUNUP = 32, BOX = X - 0.55, UP = [2.2, 2.6, 3, 3.3, 3.6, 3.9, 4.1, 4.3, 4.5, 4.7, 4.9, 5.1, 5.3, 5.5, 5.7, 5.9, 6.1], TOP = 1.02, GOOD = [0.8, 1.02], LEN = 4.1; V.plane(X - RUNUP / 2, Z, RUNUP + 5, 1.5, 0.008, V.tar);
+  mesh(S, boxes([-1, 1].map(s => line(X - RUNUP / 2, Z + s * 0.72, RUNUP + 4, 0.05, 0.02))), std({ color: 0xffffff })); mesh(S, boxes([[X + 3.1, 0.4, Z, 5.2, 0.8, 6], [X - 0.1, 0.4, Z - 1.85, 1.6, 0.8, 2.3], [X - 0.1, 0.4, Z + 1.85, 1.6, 0.8, 2.3]]), std({ color: 0x2456a8, roughness: 0.7 }), 0, 0, 0, true); mesh(S, boxes([[X + 3.1, 0.81, Z, 5.22, 0.03, 6.02]]), std({ color: 0xf2f4f7, roughness: 0.8 })); mesh(S, boxes([[BOX - 0.2, 0.016, Z, 0.7, 0.02, 0.5]]), std({ color: 0x14161c }));
+  mesh(S, boxes([[X, 3.25, Z - 2.25, 0.09, 6.5, 0.09], [X, 3.25, Z + 2.25, 0.09, 6.5, 0.09]]), std({ color: 0xf4f6f8, metalness: 0.4, roughness: 0.4 }), 0, 0, 0, true); const c = document.createElement("canvas"); c.width = 16; c.height = 128; const q0 = c.getContext("2d"); for (let i = 0; i < 8; i++) { q0.fillStyle = i % 2 ? "#ffd23c" : "#d8322c"; q0.fillRect(0, i * 16, 16, 16); } const ct = new T.CanvasTexture(c); ct.colorSpace = T.SRGBColorSpace; const bg = new T.CylinderGeometry(0.04, 0.04, 4.4, 8); bg.rotateX(PI / 2); const bar = mesh(S, bg, std({ map: ct, roughness: 0.4, emissive: 0x4a2a08 }), X, 1, Z, true), zone = mesh(S, boxes([[X - 4.3, 0.013, Z, 2.2, 0.02, 1.4]]), GOLD());
+  for (let h = 1; h <= 6; h++) { const m = label(h + " m", 0.6, 0.34, "#1f4fa8", "#fff"); m.position.set(X - 0.02, h, Z - 2.66); m.rotation.y = -0.6; S.scene.add(m); }
+  // the pole: a tube along a curve that is made again every moment
+  const N = 16, M = 7, pg = new T.BufferGeometry(), pp = new Float32Array((N + 1) * (M + 1) * 3), px = []; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; px.push(a, a + 1, b, a + 1, b + 1, b); } pg.setAttribute("position", new T.BufferAttribute(pp, 3)); pg.setIndex(px); const pole = mesh(S, pg, std({ color: 0xf0a020, roughness: 0.35, side: T.DoubleSide }), 0, 0, 0, true); pole.frustumCulled = false;
+  const curve = (x0, y0, x1, y1, bow) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l; let o = 0; for (let i = 0; i <= N; i++) { const u = i / N, k = Math.sin(u * PI) * bow, tx = dx / l + nx * Math.cos(u * PI) * PI * bow / l, ty = dy / l + ny * Math.cos(u * PI) * PI * bow / l, tl = Math.hypot(tx, ty), cx = x0 + dx * u + nx * k, cy = y0 + dy * u + ny * k; for (let j = 0; j <= M; j++) { const a = j / M * 2 * PI, r = 0.026; pp[o++] = cx - ty / tl * Math.cos(a) * r; pp[o++] = cy + tx / tl * Math.cos(a) * r; pp[o++] = pz + Math.sin(a) * r; } } pg.attributes.position.needsUpdate = true; pg.computeVertexNormals(); }; let pz = Z;
+  let st, t, x, y, vx, vy, n, miss, top, hit, bv, peak, off, v0, rot, r0, fall, x0, late; const text = () => S.info(UP[n].toFixed(2) + " m", (top ? "Best " + top.toFixed(2) + " m\n" : "") + (miss ? "✕ ".repeat(miss) : ""));
+  const g = { any: 1,
+    reset(first) { if (first) { n = 0; miss = 0; top = 0; } st = "wait"; t = 0; y = vy = 0; hit = 0; bv = 0; rot = 0; fall = 0; late = 0; L.v = L.d = 0; L.ph = 0; L.on = false; x = X - RUNUP; bar.position.set(X, UP[n], Z); bar.rotation.set(0, 0, 0); S.pad("RUN", "JUMP"); text(); meter(S, L); S.board("The bar is at", UP[n].toFixed(2) + " m"); cam(1); },
+    go() { st = "run"; L.on = true; S.say(UP[n].toFixed(2) + " m", 1.1); },
+    down(i) { if (st !== "run") return; if (i === 0) L.tap(0); else if (L.v > 2 && x > X - 9) { st = "bend"; t = 0; x0 = x; v0 = L.v; off = Math.abs(x - (X - 4.3)); const good = clamp(1 - Math.max(0, off - 0.9) / 2.4, 0, 1); peak = Math.max(1.3, 3.7 + (v0 - 7.4) * 0.86) - (1 - good) * 1.6; S.sfx.thunk(); S.sfx.jump(); } },
+    up(i) { if (i === 1 && st === "bend") { if (t < 0.18) { late = 1; return; } free(); } },
+    step(dt) {
+      t += dt; zone.material.opacity = 0.65 + 0.25 * Math.sin(S.t * 8);
+      if (st === "run") { L.step(dt); x = X - RUNUP + L.d; meter(S, L); S.lit(1, x > X - 5.4 - L.v * 0.03 && x < X - 3.2); if (x > X - 2.3) { st = "stop"; t = 0; x = X - 2.3; L.v = 0; S.say("Hold JUMP on the gold strip!", 1.6); S.sfx.no(); over(false); } }
+      else if (st === "bend") { const u = t / TOP, a = clamp(u, 0, 1); x = mix(x0, X - 0.75, a * 0.9 + 0.1 * sm(0, 1, a)); y = Math.max(0, peak - 1.35) * (0.16 * a + 0.84 * a * a * (1.5 - 0.5 * a)); rot = 1.95 * sm(0.22, 0.98, a); S.lit(1, t > GOOD[0] && t < GOOD[1]); S.ring(1, clamp((GOOD[0] - t) / 0.8, 0, 1)); if (late && t > 0.18 || t > 1.3) { if (t > 1.3) S.say("Let go when it turns green!", 1.4); free(); } }
+      else if (st === "fly") { const was = x; vy -= G * dt; x += vx * dt; y += vy * dt; rot = mix(rot, x > X - 0.1 ? PI / 2 : rot, 1 - Math.exp(-5 * dt)); if (was < X && x >= X && !hit) { if (y + 0.92 < UP[n] + 0.1) { hit = 1; S.sfx.clack(); } else S.sfx.good(); } const m = x > X - 0.9 ? 0.8 : 0; if (vy < 0 && y + 0.9 < m + (m ? 0.26 : 0.9)) { st = "land"; t = 0; y = m ? m - 0.64 : 0; S.sfx.land(); if (m) S.bits.burst("puff", x, 0.9, Z, 0.8); const ok = x > X + 0.2 && !hit; if (!ok) hit = hit || (x > X - 0.3 ? 1 : 0); over(ok); } }
+      if (hit) { bv += G * dt; bar.position.y = Math.max(x > X ? 0.86 : 0.03, bar.position.y - bv * dt); bar.position.x = Math.min(X + 0.9, bar.position.x + 0.8 * dt); bar.rotation.x = Math.min(0.14, bar.rotation.x + dt); }
+      const ap = sm(X - 9, X - 4.2, x); let q, h = y, th = 0; if (st === "wait") q = blend(P.stand(S.t), poleRun(0.1, 0.2, 0), 0.8); else if (st === "run") q = poleRun(L.ph, clamp(L.v / 9, 0, 1), ap); else if (st === "stop") q = blend(P.stand(S.t), P.puff(S.t), clamp(t - 0.5, 0, 1)); else if (st === "bend") { const u = t / TOP; q = blend(blend(poleRun(L.ph, 1, 1), poleHang(), clamp(t / 0.12, 0, 1)), blend(P.tuck(), poleUp(), 0.55), sm(0.25, 0.6, u)); q.h = blend(poleHang(), poleUp(), sm(0.45, 1, u)).h; q = blend(q, poleUp(), sm(0.6, 1, u)); th = rot; q.air = 1; }
+      else { const d = st === "fly" ? clamp((x - X) / 0.9, 0, 1) : 1; q = blend(blend(poleUp(), P.flop(), sm(0, 0.3, st === "fly" ? t : 1)), P.onback(), d); th = rot; q.air = 1; if (st === "land") { const u = clamp((t - 0.7) / 0.4, 0, 1), on = x > X - 0.9 ? 0.81 : 0; th = mix(rot, 0, u); h = mix(on ? y : 0, on, u); q = blend(P.onback(), g.ok ? P.cheer(S.t) : P.stand(S.t), u); if (!on) { th = 0; q = blend(P.puff(S.t), P.stand(S.t), u); } } }
+      // the body turns round its hips, so the feet are put back under them
+      A.put(x, h, Z, 0, A.B ? th * 0.55 : th); A.body(q, dt, L.v, vy);
+      pz = Z + 0.06; if (st === "wait" || st === "run" || st === "stop") { const a = A.hand(0), b = A.hand(1), e = mix(mix(0.5, 0.1, sm(X - 22, X - 8, x)), Math.atan2(0.02 - a.y, BOX - a.x), ap); pz = a.z; curve(a.x - Math.cos(e) * 0.25, a.y - Math.sin(e) * 0.25, a.x + Math.cos(e) * (LEN - 0.25), Math.max(0.03, a.y + Math.sin(e) * (LEN - 0.25)), 0.03); void b; }
+      else if (st === "bend") { const a = A.hand(0), l = Math.hypot(a.x - BOX, a.y); pz = a.z; curve(BOX, 0.03, a.x + (a.x - BOX) / l * 0.12, a.y + a.y / l * 0.12, l < LEN ? Math.min(1.15, 0.58 * Math.sqrt(Math.max(0, LEN * LEN - l * l))) : 0); fall = Math.atan2(a.y, a.x - BOX); }
+      else { fall = Math.min(PI - 0.02, Math.max(fall, PI / 2 + 0.05) + dt * (0.5 + 1.6 * (fall - PI / 2))); curve(BOX, 0.03, BOX + Math.cos(fall) * LEN, 0.03 + Math.sin(fall) * LEN, 0); }
+      if (st !== "wait") cam();
+    },
+    finish() { st = "done"; pole.visible = false; const f = g.step; g.step = dt => { if (st !== "done") { g.step = f; pole.visible = true; return f(dt); } A.put(X - 4, 0, Z + 1.6, PI / 2 - 0.5); A.body(joy(S), dt, 0); S.look(X - 5, 1.5, Z + 7.4, X - 3.2, 1.2, Z, 42, 2.5); }; } };
+  function cam(cut) { const ap = sm(X - 13, X - 5, x), H = UP[n], tall = S.tallView; if (x < X - 13) S.look(x - 4.6, 2.2, Z + 2.8, x + 5, 1, Z, 46, 6, cut); else { const up = Math.max(H, st === "bend" || st === "fly" ? y + 1.2 : 0); S.look(mix(x - 4.6, X - 4.4, ap), mix(2.2, 1.7 + H * 0.3, ap), Z + mix(2.8, (tall ? 7 : 5.2) + H * 0.95, ap), mix(x + 5, X - 1.1, ap), mix(1, 0.45 + up * 0.52, ap), Z, 46, 4, cut); } }
+  function free() { const e = t < GOOD[0] ? GOOD[0] - t : t > GOOD[1] ? t - GOOD[1] : 0, H = Math.max(y + 0.95, peak - e * (t < GOOD[0] ? 3.4 : 5)); st = "fly"; t = 0; S.ring(1, 0); S.lit(1, 0); vy = Math.sqrt(2 * G * Math.max(0.02, H - 0.92 - y)); const rise = vy / G; vx = clamp((X - x) / Math.max(0.16, rise), 1.1, 3.4); if (peak < 1.9) vx = 1.1; S.sfx.whoosh(); }
+  function over(ok) { g.ok = ok; if (ok) { top = UP[n]; S.best = top; miss = 0; n++; S.say(top.toFixed(2) + " m cleared!", 1.6); S.cheer(clamp(0.3 + n * 0.06, 0.3, 1)); } else { miss++; if (st === "land") S.say(x < X ? "Not far enough: run faster" : "So close!", 1.4); S.sfx.no(); } S.info(ok ? "✓" : UP[n].toFixed(2) + " m", (top ? "Best " + top.toFixed(2) + " m\n" : "") + "✕ ".repeat(miss)); S.later(ok ? 2 : 1.7, () => { if (S.over) return; if (miss >= 3 || n >= UP.length) S.done(top || null, top ? "" : "The first bar is at 2.20 m. Run faster!"); else { g.reset(); g.go(); } }); }
   return g;
 }
 
@@ -327,4 +368,4 @@ async function skijump(S) {
   return g;
 }
 
-export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, javelin, discus, archery, darts, swimming, diving, skijump };
+export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, polevault, javelin, discus, archery, darts, ...BALLS, swimming, diving, skijump };

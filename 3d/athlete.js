@@ -11,7 +11,7 @@ export function blend(a, b, t) {   // from one pose to another
 }
 const ELB = [[-0.7, -0.5, 0.5], [-0.7, -0.5, -0.5]], KNEE = [1, 0.3, 0];
 export const STAND = 0.885;   // how high the hips are when standing straight
-const G0 = -(STAND - SOLE * U);   // the ground, seen from the hips
+export const G0 = -(STAND - SOLE * U);   // the ground, seen from the hips
 
 // ----- poses -----
 const path = (P, u) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor(u * n)), t = u * n - i, g = k => P[clamp(k, 0, n)], [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]; return a.map((_, j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)); };
