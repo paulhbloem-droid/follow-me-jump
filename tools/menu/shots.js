@@ -1,6 +1,14 @@
 // node tools/menu/shots.js [id,id]: bakes the pictures of the menu, art/menu/*.webp, from the game itself: places of the 3D drive, games and heroes (hero-<id>).
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), root = path.join(__dirname, "../.."), want = process.argv[2] && process.argv[2].split(",");
 const T3 = { city: { role: "bike" }, dirt: { n: 75 }, fishing: { where: "gulfsea", when: "dusk", hero: "kit", at: [-68, 798, -2.6], n: 2, cast: 1, x: 0.8 }, pass: { n: 60 }, icelake: { hero: "kit", n: 60 }, dunes: { n: 95, hero: "juniper" }, canyon: { n: 95 }, downhill: {}, mud: { hero: "rover", ride: "quad", n: 75 }, stunt: { hero: "juniper" }, circuit: { ride: "apex" }, slalom: {}, pipe: { hero: "officer" }, jumps: { hero: "juniper" }, arena: { hero: "fireman" }, snowtrack: { hero: "juniper" }, snowslalom: { board: true }, snowpipe: { board: true, hero: "juniper" }, snowjumps: { board: true, hero: "kit" }, bay: { craft: "jet" }, lake: { craft: "fisher", hero: "rover" }, river: { craft: "boat", hero: "officer" }, swell: { craft: "jet", hero: "juniper" }, gulf: { at: [230, -90, 1.1], hero: "juniper", n: 60, x: 0.25 }, gulfsea: { craft: "jet", at: [-168, 330, -1.35], n: 40, x: 0.3 } };
+// sports: who, how long it is played (tap: how often RUN is tapped; do: what else to press, and when), then where the camera stands and looks, from the hero
+const T4 = {
+  sprint: { hero: "kenji", n: 330, tap: 8, eye: [4.6, 1.1, 2.6], at: [-0.6, 0.85, 0.9], fov: 34 }, hurdles: { hero: "kit", until: "S.A.x > 31.75", tap: 8, jump: true, eye: [5.2, 1.0, 2.4], at: [0.2, 0.8, 0.6], fov: 32 },
+  longjump: { hero: "juniper", until: "S.A.x > 63", tap: 8, jump: true, eye: [4.6, 0.2, 4.2], at: [0.1, 0.8, 0], fov: 34 }, highjump: { hero: "rover", until: "S.A.y > 1.0", tap: 8, jump: true, eye: [2.2, 1.1, 5.4], at: [0.6, 0.6, 0], fov: 38 },
+  javelin: { hero: "kenji", n: 200, tap: 7, eye: [3.4, 0.9, 3.0], at: [0, 1.15, 0], fov: 38 }, discus: { hero: "fireman", n: 150, tap: 7, eye: [3.6, 1.0, 2.6], at: [0, 0.95, 0], fov: 40 },
+  archery: { hero: "kit", n: 200, aim: true, eye: [-2.6, 1.75, 1.9], at: [2.2, 1.25, -0.1], fov: 40 }, swimming: { hero: "juniper", n: 580, swim: true, eye: [2.0, 1.1, 3.0], at: [-0.1, 0.05, -0.2], fov: 36 },
+  diving: { hero: "kit", until: "S.held > 0.7", dive: true, eye: [3.6, 0.9, 5.4], at: [-0.5, -0.1, 0], fov: 38 }, skijump: { hero: "kenji", until: "S.A.x > 30", ski: true, eye: [5.2, 0.4, 5.4], at: [0, 0.7, 0], fov: 30 }
+};
 const NEAR = { rescue: "game.x = game.pups[0].x - 90", safari: "game.x = saf.an.find(a => a.kind === \"lion\" || a.kind === \"elephant\").x - 120" };   // where to stand for the picture
 const T2 = { rescue: "rover", safari: "juniper", road: "kit", maze: "sprocket", free: "kenji", coin: "kenji", sky: "owlivia", parkour: "juniper", survivor: "fireman", simon: "kit" };
 (async () => {
@@ -17,11 +25,20 @@ const T2 = { rescue: "rover", safari: "juniper", road: "kit", maze: "sprocket", 
       for (let i = 0; i < 40; i++) g.draw(1 / 20);
       const c = document.createElement("canvas"); c.width = 480; c.height = 270; c.getContext("2d").drawImage(S.ren.domElement, 200, 110, 560, 315, 0, 0, 480, 270); return c.toDataURL("image/webp", 0.8);
     }, [id, T3[id]]); save(id, d); await p.context().close();
+  }, sport = async id => {
+    const p = await page(960, 540), d = await p.evaluate(async ([id, q]) => {
+      const el = document.getElementById("sp3"), M = await import("/3d/sports.js"), none = () => {}; el.hidden = false; const h = await M.start({ el, hero: q.hero, id, quick: true, still: true, small: false, leave: none, again: none, ui: window.fmjUi, snd: { ac: none, out: none, on: () => false, noise: none, tone: none, hiss: none } }), S = h.S, lit = i => el.querySelector(".spb." + "lr"[i]).classList.contains("lit"), press = i => { S.press(i); S.lift(i); }, stop = q.until && new Function("S", "return " + q.until);
+      let k = 0, side = 0, last = -1, held = false; for (let i = 0; i < (q.n || 1500); i++) { h.step(1 / 60); const t = i / 60, L = S.pads[0]; if (stop && stop(S)) break;
+        if (q.tap && (k += q.tap / 60) >= 1) { k--; press(id === "sprint" ? (side = 1 - side) : 0); } if (q.jump && lit(1) && !held && (id !== "longjump" || S.A.x > 58.6) && (id !== "highjump" || S.A.x > 82.5)) { S.press(1); held = true; last = t; } if (q.jump && held && t - last > 0.28) { S.lift(1); held = false; }
+        if (q.aim && t > 2.4 && !held) { S.game.aim(0, 0, 0); held = true; } if (q.swim && (lit(0) || lit(1)) && t - last > 0.3) { press(lit(0) ? 0 : 1); last = t; } if (q.dive) { if (L === "JUMP" && t - last > 1) { press(0); last = t; } if (L === "SPIN" && !held) { S.press(0); held = true; last = t; } S.held = held ? t - last : 0; } if (q.ski && (L === "GO" || L === "JUMP" && S.A.x > -2 && S.A.x < 0) && t - last > 0.5) { press(0); last = t; } }
+      const c3 = S.cam, a = S.A; c3.fov = q.fov; c3.updateProjectionMatrix(); c3.position.set(a.x + q.eye[0], a.y + q.eye[1], a.z + q.eye[2]); c3.lookAt(a.x + q.at[0], a.y + q.at[1], a.z + q.at[2]); h.draw();
+      const c = document.createElement("canvas"); c.width = 480; c.height = 270; c.getContext("2d").drawImage(S.ren.domElement, 0, 0, 480, 270); return c.toDataURL("image/webp", 0.8);
+    }, [id, T4[id]]); save(id, d); await p.context().close();
   }, flat = async id => {
     const p = await page(720, 460); await p.evaluate(([g, h]) => fmjEval(`setHero("${h}"); menu.stage("${g}"); nudge.draw = () => {}; begin("${g}", false)`), [id, T2[id]]); await p.waitForTimeout(2500); if (NEAR[id]) await p.evaluate(t => { const go = () => { fmjEval(t); requestAnimationFrame(go); }; go(); }, NEAR[id]); await p.waitForTimeout(1500);
     const d = await p.evaluate(left => { const s = document.getElementById("stage"), c = document.createElement("canvas"), k = s.width * 0.62, h = k * 9 / 16; c.width = 480; c.height = 270; c.getContext("2d").drawImage(s, s.width * left, Math.max(0, s.height * 0.76 - h), k, h, 0, 0, 480, 270); return c.toDataURL("image/webp", 0.8); }, { simon: 0.33, rescue: 0.12, safari: 0.12, sky: 0 }[id] || 0); save(id, d); await p.context().close();
   };
-  const todo = [...Object.keys(T3).map(k => [three, k]), ...Object.keys(T2).map(k => [flat, k])].filter(q => yes(q[1])); await Promise.all([1, 2, 3].map(async () => { while (todo.length) { const [f, k] = todo.shift(); await f(k).catch(e => console.log(k, "FAILED", e.message.slice(0, 200))); } }));
+  const todo = [...Object.keys(T3).map(k => [three, k]), ...Object.keys(T4).map(k => [sport, k]), ...Object.keys(T2).map(k => [flat, k])].filter(q => yes(q[1])); await Promise.all([1, 2, 3].map(async () => { while (todo.length) { const [f, k] = todo.shift(); await f(k).catch(e => console.log(k, "FAILED", e.message.slice(0, 200))); } }));
   const p = await page(760, 420); const all = await p.evaluate(() => fmjEval("HERO_ORDER.slice()"));
   for (const h of all) if (yes("hero-" + h)) {   // standing, cut out
     await p.evaluate(h => fmjEval(`heroOpen["${h}"] = true; setHero("${h}")`), h); await p.waitForTimeout(2500);
