@@ -193,12 +193,15 @@ async function archery(S) {
   return g;
 }
 
-// ----- darts, 301: count down to exactly nothing in as few darts as you can. Going below zero gives back the points of that turn -----
-const RING = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], BR = { bull: 0.0095, outer: 0.021, t0: 0.093, t1: 0.109, d0: 0.155, d1: 0.171 }, MOST = 60;   // the narrow rings are a little wider than on a real board
+// ----- darts, 301: count down to exactly nothing in as few darts as you can, the last one in a double or the bullseye (Paul: "Finish on double please"). Too many points, 1 left or zero without a double gives back the points of that turn -----
+const RING = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], BR = { bull: 0.0095, outer: 0.021, t0: 0.093, t1: 0.109, d0: 0.155, d1: 0.171 }, MOST = 75;   // the narrow rings are a little wider than on a real board
 function dartAt(y, z) {   // what a dart scores that lands so far above and to the right of the middle
-  const r = Math.hypot(y, z), n = RING[(Math.round(Math.atan2(z, y) / (PI / 10)) + 20) % 20]; if (r < BR.bull) return { v: 50, say: "Bullseye! 50" }; if (r < BR.outer) return { v: 25, say: "25" }; if (r > BR.d1) return { v: 0, say: "No points" }; const k = r > BR.t0 && r < BR.t1 ? 3 : r > BR.d0 ? 2 : 1; return { v: n * k, k, say: k === 3 ? "Treble " + n + "! " + n * 3 : k === 2 ? "Double " + n + "! " + n * 2 : String(n) };
+  const r = Math.hypot(y, z), n = RING[(Math.round(Math.atan2(z, y) / (PI / 10)) + 20) % 20]; if (r < BR.bull) return { v: 50, k: 2, say: "Bullseye! 50" }; if (r < BR.outer) return { v: 25, say: "25" }; if (r > BR.d1) return { v: 0, say: "No points" }; const k = r > BR.t0 && r < BR.t1 ? 3 : r > BR.d0 ? 2 : 1; return { v: n * k, k, say: k === 3 ? "Treble " + n + "! " + n * 3 : k === 2 ? "Double " + n + "! " + n * 2 : String(n) };
 }
-function goodOne(left) { if (left <= 20) return [left, 1]; if (left === 50) return ["bull", 1]; if (left <= 40 && left % 2 === 0) return [left / 2, 2]; if (left <= 60) return left % 3 ? [left - 20 < 21 ? 20 : 19, 1] : [left / 3, 3]; return [20, 3]; }
+function goodOne(left) {   // a good part to aim for: [number, 1 single, 2 double, 3 treble]
+  if (left === 50) return ["bull", 2]; if (left <= 40 && left % 2 === 0) return [left / 2, 2]; if (left > 61) return [20, 3]; if (left === 61) return [20, 1];
+  return [left - (left > 52 ? 40 : [32, 16, 8, 4, 2].find(n => n < left)), 1];   // leaves an easy double
+}
 async function darts(S) {
   const A = S.A, V = S.V, BX = Arena.OCHE, BY = Arena.BULL, SZ = 0.2255, a0 = PI / 20;
   const c = document.createElement("canvas"); c.width = c.height = 1024; const q = c.getContext("2d"), px = r => r / SZ * 512, wedge = (i, r0, r1, col) => { const a = i * PI / 10 - PI / 2; q.beginPath(); q.arc(512, 512, px(r1), a - a0, a + a0); q.arc(512, 512, px(r0), a + a0, a - a0, true); q.closePath(); q.fillStyle = col; q.fill(); }; q.fillStyle = "#15171c"; q.fillRect(0, 0, 1024, 1024);
@@ -215,7 +218,7 @@ async function darts(S) {
   const make = k => { const g = new T.Group(), cyl = (r0, r1, h, y, m) => { const q = new T.Mesh(new T.CylinderGeometry(r0 * k, r1 * k, h * k, 10), m); q.position.y = y * k; q.castShadow = true; g.add(q); }, steel = std({ color: 0xd8dde3, metalness: 0.9, roughness: 0.25 }), fl = std({ color: 0xffd02e, side: T.DoubleSide, roughness: 0.6 }); cyl(0.0004, 0.0013, 0.034, -0.017, steel); cyl(0.0042, 0.0042, 0.05, -0.058, std({ color: 0xb08d4a, metalness: 0.85, roughness: 0.35 })); cyl(0.002, 0.002, 0.042, -0.104, std({ color: 0xc8261e })); const p = [], x = []; for (let i = 0; i < 4; i++) { const a = i * PI / 2, o = i * 4; for (const [r, h] of [[0, -0.112], [0.02, -0.126], [0.02, -0.15], [0, -0.158]]) p.push(Math.cos(a) * r * k, h * k, Math.sin(a) * r * k); x.push(o, o + 1, o + 2, o, o + 2, o + 3); } const f = new T.BufferGeometry(); f.setAttribute("position", new T.Float32BufferAttribute(p, 3)); f.setIndex(x); f.computeVertexNormals(); g.add(new T.Mesh(f, fl)); return g; };
   const held = make(80 * 1.15), flown = [0, 1, 2].map(() => { const d = make(1); d.visible = false; S.scene.add(d); return d; }), UP = new T.Vector3(0, 1, 0), v3 = new T.Vector3(); A.inner.add(held); held.quaternion.setFromUnitVectors(UP, v3.set(1, 0.06, 0).normalize());
   let st, t, k, u, ax, ay, left, start, n, total, j, hold; const BIG = 0.05, TINY = 0.007, size = () => mix(TINY, BIG, 0.5 + 0.5 * Math.cos(hold * 2.7)), sway = () => [0.0035 * Math.sin(S.t * 1.7) + 0.002 * Math.sin(S.t * 2.9 + 1), 0.0035 * Math.cos(S.t * 1.4)];
-  const words = () => { S.info(left + " left", "Dart " + Math.min(3, n + 1) + " of 3\nThrown: " + total); S.board("Darts", String(left)); }, low = () => clamp(1.45 - A.hand(0).y, 0, 0.9), far = cut => S.tallView ? S.look(-3.5, 1.95 - low(), 1.15, 1.2, 1.5 - low() * 0.5, -0.05, 36, 4, cut, 1) : S.look(-3.3, 1.9 - low(), 1.3, BX, 1.62 - low() * 0.25, 0.55, 34, 4, cut, 1), near = () => S.look(0.75, 1.8, 0.34, BX, BY, 0, S.tallView ? 31 : 20, 6, 0, 1);
+  const words = () => { S.info(left + " left", "Dart " + Math.min(3, n + 1) + " of 3\nThrown: " + total + (left === 50 ? "\nFinish: bullseye" : left <= 40 && left % 2 === 0 ? "\nFinish: double " + left / 2 : "")); S.board("Darts", String(left)); }, low = () => clamp(1.45 - A.hand(0).y, 0, 0.9), far = cut => S.tallView ? S.look(-3.5, 1.95 - low(), 1.15, 1.2, 1.5 - low() * 0.5, -0.05, 36, 4, cut, 1) : S.look(-3.3, 1.9 - low(), 1.3, BX, 1.62 - low() * 0.25, 0.55, 34, 4, cut, 1), near = () => S.look(0.75, 1.8, 0.34, BX, BY, 0, S.tallView ? 31 : 20, 6, 0, 1);
   const g = { any: 1, aimed: true, drawn: () => st === "draw",
     reset(first) { left = 301; total = 0; S.pad("", ""); S.meter(null); g.turn(); far(first !== false); },
     turn() { n = 0; start = left; ax = (R() - 0.5) * 0.06; ay = (R() - 0.5) * 0.06; for (const d of flown) d.visible = false; g.next(); },
@@ -226,8 +229,8 @@ async function darts(S) {
       else if (q === 2) { if (k < 0.9) { st = "ready"; rings.visible = false; S.say("Hold a little longer", 1); return; } const w = sway(), r = size() * Math.sqrt(R()) * 0.9, a = R() * 7; j = { y: ay + w[1] + Math.cos(a) * r, z: ax + w[0] + Math.sin(a) * r, d: flown[n] }; st = "throw"; t = 0; rings.visible = false; S.sfx.whoosh(); }
     },
     hit() {
-      const s = dartAt(j.y, j.z), was = left; total++; n++; left -= s.v; S.sfx.thunk(); st = "hit"; t = 0; glow.visible = false; const bust = left < 0, over = left === 0;
-      if (bust) { left = start; S.say("Too many!\nBack to " + start, 2); S.sfx.clack(); } else if (over) { S.say("Zero! You did it!", 1.8); S.cheer(1); S.sfx.good(); } else { S.say(s.say + (was <= 60 || s.v ? "" : "!"), 1.1); if (s.k > 1 || s.v > 24) { S.cheer(0.5 + s.v / 120); S.sfx.good(); } } S.info(left + " left", "Dart " + n + " of 3\nThrown: " + total); S.board("Darts", String(left));
+      const s = dartAt(j.y, j.z), was = left; total++; n++; left -= s.v; S.sfx.thunk(); st = "hit"; t = 0; glow.visible = false; const last = left, over = left === 0 && s.k === 2, bust = left < 2 && !over;
+      if (bust) { left = start; S.say((last === 0 ? "End on a double!" : last === 1 ? "1 left is no double!" : "Too many!") + "\nBack to " + start, 2); S.sfx.clack(); } else if (over) { S.say("Zero! You did it!", 1.8); S.cheer(1); S.sfx.good(); } else { S.say(s.say + (was <= 60 || s.v ? "" : "!"), 1.1); if (s.k > 1 || s.v > 24) { S.cheer(0.5 + s.v / 120); S.sfx.good(); } } S.info(left + " left", "Dart " + n + " of 3\nThrown: " + total); S.board("Darts", String(left));
       S.later(bust ? 2 : over ? 1.7 : n > 2 ? 1.5 : 0.95, () => { if (S.over) return; glow.visible = true; if (over) S.done(total, "301 points in " + total + " darts"); else if (total >= MOST) S.done(null, "You still had " + left + " left after " + MOST + " darts."); else { if (bust || n > 2) g.turn(); else g.next(); st = "ready"; } });
     },
     step(dt) {
