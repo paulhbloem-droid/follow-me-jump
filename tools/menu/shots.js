@@ -8,7 +8,7 @@ const T4 = {
   javelin: { hero: "kenji", n: 200, tap: 7, eye: [3.4, 0.9, 3.0], at: [0, 1.15, 0], fov: 38 }, discus: { hero: "fireman", n: 150, tap: 7, eye: [3.6, 1.0, 2.6], at: [0, 0.95, 0], fov: 40 },
   archery: { hero: "kit", n: 200, aim: true, eye: [-2.6, 1.75, 1.9], at: [2.2, 1.25, -0.1], fov: 40 }, swimming: { hero: "juniper", n: 580, swim: true, eye: [2.0, 1.1, 3.0], at: [-0.1, 0.05, -0.2], fov: 36 },
   darts: { hero: "juniper", n: 200, aim: true, eye: [-2.3, 1.8, 1.0], at: [2.5, 1.68, -0.02], fov: 14 },
-  polevault: { hero: "juniper", until: "S.A.y > 2.3", tap: 8, jump: true, eye: [-0.6, 0.2, 6.4], at: [0.5, 0.15, 0], fov: 46 }, basketball: { hero: "kenji", n: 122, swipe: [0, -0.24, 0.5], eye: [-2.3, 1.75, -1.5], at: [1.9, 2.05, 2.5], fov: 46 },
+  polevault: { hero: "juniper", until: "S.A.y > 2.3", tap: 8, jump: true, eye: [-0.6, 0.2, 6.4], at: [0.5, 0.15, 0], fov: 46 }, basketball: { hero: "kenji", n: 122, swipe: [0, -0.18, 0.5], eye: [-2.3, 1.75, -1.5], at: [1.9, 2.05, 2.5], fov: 46 },
   penalties: { hero: "kit", n: 152, swipe: [-0.24, -0.25, 0.4], eye: [-3.6, 1.35, 1.7], at: [11, 1.1, -0.2], fov: 30 }, bowling: { hero: "rover", until: "S.focus && S.focus.x > 18.28 && (S.late = (S.late || 0) + 1) > 7", swipe: [0, -0.36, 0.4], eye: [16.7, 0.75, 0.9], at: [19.3, 0.22, 0.02], fov: 34 },
   minigolf: { hero: "rover", hole: 2, n: 110, swipe: [0, 0.2, 9], eye: [-2.1, 1.35, 2.2], at: [1.7, 0.62, 0.3], fov: 40 },
   diving: { hero: "kit", until: "S.held > 0.7", dive: true, eye: [3.6, 0.9, 5.4], at: [-0.5, -0.1, 0], fov: 38 }, skijump: { hero: "kenji", until: "S.A.x > 30", ski: true, eye: [5.2, 0.4, 5.4], at: [0, 0.7, 0], fov: 30 }
