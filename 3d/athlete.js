@@ -45,6 +45,8 @@ export const P = {
   // turning round with the discus trailing behind in the right hand
   whirl: (t, k) => { const s = Math.sin(t * 2 * PI); return { bend: 0.4, tip: 0.05, low: 0.12, yaw: -0.55 * k, f: [[-0.1 - 0.12 * s * k, G0 + 0.12 + Math.max(0, s) * 0.12 * k, 0.24], [0.12 + 0.1 * s * k, G0 + 0.12 + Math.max(0, -s) * 0.12 * k, -0.22]], toe: [-0.3, -0.3], h: [[-0.3, -0.12, 0.42], [0.18, -0.02, -0.46]], elbow: [[-1, 0, 0], [-1, 0, 0]] }; },
   sling: u => ({ bend: mix(0.35, 0.02, u), yaw: mix(-0.9, 0.6, u), low: 0.1 * (1 - u), f: [[mix(-0.3, -0.16, u), G0 + 0.1 * (1 - u), 0.2], [0.24, G0 + 0.1 * (1 - u), -0.18]], toe: [-0.7, 0], h: [path([[-0.36, -0.1, 0.36], [0.1, 0.04, 0.52], [0.46, 0.2, 0.12], [0.2, 0.3, -0.3]], u), [-0.05, -0.3, -0.34]] }),
+  // behind the darts line, the dart by the right eye. k: how far it is drawn back, u: the throw
+  dart: (k, u) => ({ calm: 1, bend: mix(0.04, 0.16, u), yaw: -0.25, head: -0.04, f: [[0.1, G0, 0.1], [-0.24, G0 + 0.05 * u, -0.1]], toe: [0, -0.35 * u], h: [path([[mix(0.3, 0.14, k), mix(0.1, 0.13, k), -0.05], [0.34, 0.2, -0.06], [0.54, 0.06, -0.06]], u), [0.03, -0.5, -0.06]], elbow: [[0.5, -1, 0.15], [-0.3, 0, -0.4]] }),
   // standing side on to the target, the left arm holds the bow. u: how far the string is drawn
   bow: (u, up) => ({ calm: 1, low: -0.02, bend: 0.0, f: [[0, G0 - 0.02, 0.22], [0.02, G0 - 0.02, -0.22]], look: -1.75, head: -(up || 0), h: [lerp3([0.12, -0.02, -0.5], [0.1, 0.05 - 0.4 * (up || 0), -0.03], u), [0.05, 0.02 + 0.5 * (up || 0), -0.54]], elbow: [[-0.4, 0.1, 1], [-0.6, -0.8, -0.2]] }),
   // front crawl: k counts the arms round, one turn of 2 PI for both arms

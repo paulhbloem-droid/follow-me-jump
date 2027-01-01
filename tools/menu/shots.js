@@ -7,6 +7,7 @@ const T4 = {
   longjump: { hero: "juniper", until: "S.A.x > 63", tap: 8, jump: true, eye: [4.6, 0.2, 4.2], at: [0.1, 0.8, 0], fov: 34 }, highjump: { hero: "rover", until: "S.A.y > 1.0", tap: 8, jump: true, eye: [2.2, 1.1, 5.4], at: [0.6, 0.6, 0], fov: 38 },
   javelin: { hero: "kenji", n: 200, tap: 7, eye: [3.4, 0.9, 3.0], at: [0, 1.15, 0], fov: 38 }, discus: { hero: "fireman", n: 150, tap: 7, eye: [3.6, 1.0, 2.6], at: [0, 0.95, 0], fov: 40 },
   archery: { hero: "kit", n: 200, aim: true, eye: [-2.6, 1.75, 1.9], at: [2.2, 1.25, -0.1], fov: 40 }, swimming: { hero: "juniper", n: 580, swim: true, eye: [2.0, 1.1, 3.0], at: [-0.1, 0.05, -0.2], fov: 36 },
+  darts: { hero: "juniper", n: 200, aim: true, eye: [-2.3, 1.8, 1.0], at: [2.5, 1.68, -0.02], fov: 14 },
   diving: { hero: "kit", until: "S.held > 0.7", dive: true, eye: [3.6, 0.9, 5.4], at: [-0.5, -0.1, 0], fov: 38 }, skijump: { hero: "kenji", until: "S.A.x > 30", ski: true, eye: [5.2, 0.4, 5.4], at: [0, 0.7, 0], fov: 30 }
 };
 const NEAR = { rescue: "game.x = game.pups[0].x - 90", safari: "game.x = saf.an.find(a => a.kind === \"lion\" || a.kind === \"elephant\").x - 120" };   // where to stand for the picture

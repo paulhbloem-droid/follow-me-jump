@@ -193,6 +193,57 @@ async function archery(S) {
   return g;
 }
 
+// ----- darts, 301: count down to exactly nothing in as few darts as you can. Going below zero gives back the points of that turn -----
+const RING = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], BR = { bull: 0.0095, outer: 0.021, t0: 0.093, t1: 0.109, d0: 0.155, d1: 0.171 }, MOST = 60;   // the narrow rings are a little wider than on a real board
+function dartAt(y, z) {   // what a dart scores that lands so far above and to the right of the middle
+  const r = Math.hypot(y, z), n = RING[(Math.round(Math.atan2(z, y) / (PI / 10)) + 20) % 20]; if (r < BR.bull) return { v: 50, say: "Bullseye! 50" }; if (r < BR.outer) return { v: 25, say: "25" }; if (r > BR.d1) return { v: 0, say: "No points" }; const k = r > BR.t0 && r < BR.t1 ? 3 : r > BR.d0 ? 2 : 1; return { v: n * k, k, say: k === 3 ? "Treble " + n + "! " + n * 3 : k === 2 ? "Double " + n + "! " + n * 2 : String(n) };
+}
+function goodOne(left) { if (left <= 20) return [left, 1]; if (left === 50) return ["bull", 1]; if (left <= 40 && left % 2 === 0) return [left / 2, 2]; if (left <= 60) return left % 3 ? [left - 20 < 21 ? 20 : 19, 1] : [left / 3, 3]; return [20, 3]; }
+async function darts(S) {
+  const A = S.A, V = S.V, BX = Arena.OCHE, BY = Arena.BULL, SZ = 0.2255, a0 = PI / 20;
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const q = c.getContext("2d"), px = r => r / SZ * 512, wedge = (i, r0, r1, col) => { const a = i * PI / 10 - PI / 2; q.beginPath(); q.arc(512, 512, px(r1), a - a0, a + a0); q.arc(512, 512, px(r0), a + a0, a - a0, true); q.closePath(); q.fillStyle = col; q.fill(); }; q.fillStyle = "#15171c"; q.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 20; i++) { const d = i % 2 === 0, s = d ? "#1b1c20" : "#efe2c0", m = d ? "#d42a2a" : "#1c8f4e"; wedge(i, BR.outer, BR.t0, s); wedge(i, BR.t0, BR.t1, m); wedge(i, BR.t1, BR.d0, s); wedge(i, BR.d0, BR.d1, m); const a = i * PI / 10 - PI / 2; q.fillStyle = "#f4f4ee"; q.font = "800 74px " + Arena.FONT; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(RING[i], 512 + Math.cos(a) * px(0.197), 516 + Math.sin(a) * px(0.197)); }
+  const disc = (r, k) => { q.beginPath(); q.arc(512, 512, px(r), 0, 7); q.fillStyle = k; q.fill(); }; disc(BR.outer, "#1c8f4e"); disc(BR.bull, "#d42a2a"); for (let i = 0; i < 5000; i++) { const a = R() * 7, r = Math.sqrt(R()) * px(BR.d1); q.fillStyle = R() < 0.5 ? "rgba(0,0,0,.14)" : "rgba(255,255,255,.1)"; q.fillRect(512 + Math.cos(a) * r, 512 + Math.sin(a) * r, 2, 2); }
+  q.strokeStyle = "#c9ced6"; q.lineWidth = 2.6; for (const r of [BR.bull, BR.outer, BR.t0, BR.t1, BR.d0, BR.d1]) { q.beginPath(); q.arc(512, 512, px(r), 0, 7); q.stroke(); } for (let i = 0; i < 20; i++) { const a = i * PI / 10 - PI / 2 + a0; q.beginPath(); q.moveTo(512 + Math.cos(a) * px(BR.outer), 512 + Math.sin(a) * px(BR.outer)); q.lineTo(512 + Math.cos(a) * px(BR.d1), 512 + Math.sin(a) * px(BR.d1)); q.stroke(); }
+  const tt = new T.CanvasTexture(c); tt.colorSpace = T.SRGBColorSpace; tt.anisotropy = 8; const round = (r, h, mat, x) => { const g = new T.CylinderGeometry(r, r, h, 64); g.rotateZ(PI / 2); return mesh(S, g, mat, x, BY, 0, true); }; round(0.37, 0.05, std({ color: 0xa8231f, roughness: 0.95 }), BX + 0.062); round(SZ, 0.04, std({ color: 0x15171c, roughness: 0.8 }), BX + 0.0205);
+  const fp = [0, 0, 0], fu = [0.5, 0.5], fi = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * PI, y = Math.sin(a), z = Math.cos(a); fp.push(0, y * SZ, z * SZ); fu.push(0.5 + z / 2, 0.5 + y / 2); if (i) fi.push(0, i, i + 1); } const fg = new T.BufferGeometry(); fg.setAttribute("position", new T.Float32BufferAttribute(fp, 3)); fg.setAttribute("uv", new T.Float32BufferAttribute(fu, 2)); fg.setIndex(fi); fg.computeVertexNormals(); mesh(S, fg, std({ map: tt, roughness: 0.9, side: T.DoubleSide }), BX, BY, 0);
+  // the part to aim for glows; the ring shows how steady the hand is
+  const gold = new T.MeshBasicMaterial({ color: 0xffd23c, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }), glow = new T.Mesh(new T.BufferGeometry(), gold), rm = new T.MeshBasicMaterial({ color: 0xffd23c, side: T.DoubleSide }), rings = new T.Group(); S.scene.add(glow, rings); glow.position.set(BX - 0.002, BY, 0); let hint = "";
+  const band = (r0, r1, a, b, n) => { const p = [], x = []; for (let i = 0; i <= n; i++) { const t = mix(a, b, i / n); p.push(0, Math.cos(t) * r0, Math.sin(t) * r0, 0, Math.cos(t) * r1, Math.sin(t) * r1); if (i < n) x.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setIndex(x); g.computeVertexNormals(); return g; }; const ro = new T.Mesh(band(0.8, 1, 0, 2 * PI, 40), rm), dot = new T.Mesh(band(0, 0.0022, 0, 2 * PI, 12), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })); rings.add(ro, dot); rings.visible = false;
+  const point = () => { const [n, k] = goodOne(left), id = n + "x" + k; if (id === hint) return; hint = id; glow.geometry.dispose(); const a = RING.indexOf(n) * PI / 10; glow.geometry = n === "bull" ? band(0, BR.bull, 0, 2 * PI, 24) : k === 3 ? band(BR.t0, BR.t1, a - a0, a + a0, 8) : k === 2 ? band(BR.d0, BR.d1, a - a0, a + a0, 8) : band(BR.t1, BR.d0, a - a0, a + a0, 8); };
+  // a dart, its point at the middle of the group, looking up; k: how big
+  const make = k => { const g = new T.Group(), cyl = (r0, r1, h, y, m) => { const q = new T.Mesh(new T.CylinderGeometry(r0 * k, r1 * k, h * k, 10), m); q.position.y = y * k; q.castShadow = true; g.add(q); }, steel = std({ color: 0xd8dde3, metalness: 0.9, roughness: 0.25 }), fl = std({ color: 0xffd02e, side: T.DoubleSide, roughness: 0.6 }); cyl(0.0004, 0.0013, 0.034, -0.017, steel); cyl(0.0042, 0.0042, 0.05, -0.058, std({ color: 0xb08d4a, metalness: 0.85, roughness: 0.35 })); cyl(0.002, 0.002, 0.042, -0.104, std({ color: 0xc8261e })); const p = [], x = []; for (let i = 0; i < 4; i++) { const a = i * PI / 2, o = i * 4; for (const [r, h] of [[0, -0.112], [0.02, -0.126], [0.02, -0.15], [0, -0.158]]) p.push(Math.cos(a) * r * k, h * k, Math.sin(a) * r * k); x.push(o, o + 1, o + 2, o, o + 2, o + 3); } const f = new T.BufferGeometry(); f.setAttribute("position", new T.Float32BufferAttribute(p, 3)); f.setIndex(x); f.computeVertexNormals(); g.add(new T.Mesh(f, fl)); return g; };
+  const held = make(80 * 1.15), flown = [0, 1, 2].map(() => { const d = make(1); d.visible = false; S.scene.add(d); return d; }), UP = new T.Vector3(0, 1, 0), v3 = new T.Vector3(); A.inner.add(held); held.quaternion.setFromUnitVectors(UP, v3.set(1, 0.06, 0).normalize());
+  let st, t, k, u, ax, ay, left, start, n, total, j, hold; const BIG = 0.05, TINY = 0.007, size = () => mix(TINY, BIG, 0.5 + 0.5 * Math.cos(hold * 2.7)), sway = () => [0.0035 * Math.sin(S.t * 1.7) + 0.002 * Math.sin(S.t * 2.9 + 1), 0.0035 * Math.cos(S.t * 1.4)];
+  const words = () => { S.info(left + " left", "Dart " + Math.min(3, n + 1) + " of 3\nThrown: " + total); S.board("Darts", String(left)); }, low = () => clamp(1.45 - A.hand(0).y, 0, 0.9), far = cut => S.tallView ? S.look(-3.5, 1.95 - low(), 1.15, 1.2, 1.5 - low() * 0.5, -0.05, 36, 4, cut, 1) : S.look(-3.3, 1.9 - low(), 1.3, BX, 1.62 - low() * 0.25, 0.55, 34, 4, cut, 1), near = () => S.look(0.75, 1.8, 0.34, BX, BY, 0, S.tallView ? 31 : 20, 6, 0, 1);
+  const g = { any: 1, aimed: true, drawn: () => st === "draw",
+    reset(first) { left = 301; total = 0; S.pad("", ""); S.meter(null); g.turn(); far(first !== false); },
+    turn() { n = 0; start = left; ax = (R() - 0.5) * 0.06; ay = (R() - 0.5) * 0.06; for (const d of flown) d.visible = false; g.next(); },
+    next() { st = "wait"; t = 0; k = 0; u = 0; hold = 0; j = null; held.visible = true; rings.visible = false; S.cross(); words(); point(); },
+    go() { st = "ready"; S.say("Hold to aim,\nlift to throw", 1.8); },
+    aim(q, x, y) {
+      if (q === 0 && st === "ready") { st = "draw"; t = 0; hold = 0; } else if (st !== "draw") return; else if (q === 1) { ax = clamp(ax + x * 0.62, -0.24, 0.24); ay = clamp(ay - y * 0.62, -0.24, 0.24); } else if (q === 3) { st = "ready"; rings.visible = false; }
+      else if (q === 2) { if (k < 0.9) { st = "ready"; rings.visible = false; S.say("Hold a little longer", 1); return; } const w = sway(), r = size() * Math.sqrt(R()) * 0.9, a = R() * 7; j = { y: ay + w[1] + Math.cos(a) * r, z: ax + w[0] + Math.sin(a) * r, d: flown[n] }; st = "throw"; t = 0; rings.visible = false; S.sfx.whoosh(); }
+    },
+    hit() {
+      const s = dartAt(j.y, j.z), was = left; total++; n++; left -= s.v; S.sfx.thunk(); st = "hit"; t = 0; glow.visible = false; const bust = left < 0, over = left === 0;
+      if (bust) { left = start; S.say("Too many!\nBack to " + start, 2); S.sfx.clack(); } else if (over) { S.say("Zero! You did it!", 1.8); S.cheer(1); S.sfx.good(); } else { S.say(s.say + (was <= 60 || s.v ? "" : "!"), 1.1); if (s.k > 1 || s.v > 24) { S.cheer(0.5 + s.v / 120); S.sfx.good(); } } S.info(left + " left", "Dart " + n + " of 3\nThrown: " + total); S.board("Darts", String(left));
+      S.later(bust ? 2 : over ? 1.7 : n > 2 ? 1.5 : 0.95, () => { if (S.over) return; glow.visible = true; if (over) S.done(total, "301 points in " + total + " darts"); else if (total >= MOST) S.done(null, "You still had " + left + " left after " + MOST + " darts."); else { if (bust || n > 2) g.turn(); else g.next(); st = "ready"; } });
+    },
+    step(dt) {
+      t += dt; const dr = st === "draw"; k = clamp(k + (dr ? dt * 3 : st === "throw" ? 0 : -dt * 4), 0, 1); if (dr) hold += dt; u = st === "throw" ? clamp(t / 0.16, 0, 1) : st === "hit" || st === "fly" ? Math.max(0, u - dt * 1.4) : 0; A.put(-0.16, 0, -0.16, 0); A.body(P.dart(k, u), dt, 0); A.grip(0, held); held.position.x += 7; held.position.y += 3;
+      if (st === "throw" && u > 0.6) { st = "fly"; t = 0; held.visible = false; j.from = A.hand(0); j.d.visible = true; }
+      gold.opacity = 0.5 + 0.3 * Math.sin(S.t * 4.5);
+      if (dr) { const w = sway(), r = size(); S.look(-3.2, 1.8, 0.98, BX, BY, 0, S.tallView ? 11.5 : 7.4, 6, 0, 1); rings.visible = k > 0.5; rings.position.set(BX - 0.012, BY + ay + w[1], ax + w[0]); ro.scale.set(1, r, r); rm.color.setHex(r < 0.017 ? 0x35e06a : 0xffd23c); if (hold > 12) g.aim(2); }
+      else if (st === "ready" && n === 0 || st === "wait") far();
+      if (st === "fly") { const f = clamp(t / 0.24, 0, 1), e = 0.05 * 4 * f * (1 - f); v3.set(BX, BY + j.y, j.z); const to = v3.clone().sub(j.from).normalize(); to.y += 0.16 * (1 - 2 * f); j.d.position.lerpVectors(j.from, v3, f); j.d.position.y += e; j.d.quaternion.setFromUnitVectors(UP, to.normalize()); if (f >= 1) { j.d.position.x += 0.012; g.hit(); } near(); }
+      if (st === "hit") near();
+    },
+    finish() { const f = g.step, r = g.reset; held.visible = rings.visible = glow.visible = false; let on = true; g.reset = a => { on = false; g.step = f; g.reset = r; glow.visible = true; r(a); }; S.look(1.7, 1.5, 1.5, -0.3, 1.05, 0, 46, 6, 1); if (S.got >= 0) S.bits.paper(-0.3, 0, 0); g.step = dt => { if (!on) return f(dt); A.put(-0.3, 0, 0, 0.55); A.body(joy(S), dt, 0); S.look(2.1, 1.5, 1.9, -0.3, 1.05, 0, 46, 3); }; }
+  };
+  return g;
+}
+
 // ----- 50 m swim: a steady beat is fastest -----
 async function swimming(S) {
   const A = S.A, me = 4, LEN = 49.4, BEAT = 0.5, lanes = S.small ? [3, 5] : [3, 5, 6], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) rivals.push({ a: await makeAthlete(others[i], S.scene), n, T: [g1, g2, g3][i] + 0.04, k: R() * 6 });
@@ -272,4 +323,4 @@ async function skijump(S) {
   return g;
 }
 
-export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, javelin, discus, archery, swimming, diving, skijump };
+export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, javelin, discus, archery, darts, swimming, diving, skijump };

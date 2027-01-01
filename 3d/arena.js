@@ -1,4 +1,4 @@
-// Where the sports of 3d/sports.js happen: the athletics stadium, the open-air pool, the diving pool and the ski jump. All drawn on the device, nothing to download.
+// Where the sports of 3d/sports.js happen: the athletics stadium, the open-air pool, the diving pool, the darts hall and the ski jump. All drawn on the device, nothing to download.
 // Metres: x is the way the hero runs, y up, z to the hero's right.
 import * as T from "./three.js";
 import { rng } from "./world.js";
@@ -102,6 +102,24 @@ export function diving({ small }) {
   add(g, boxes([[-1.7, TOWER + 0.004, 0, 6.9, 0.012, 2.9]]), std({ color: 0x2f6fb2, roughness: 0.95 })); const B = []; for (const z of [-1.45, 1.45]) { for (const y of [0.5, 1]) B.push([-2.4, TOWER + y, z, 5.4, 0.045, 0.045]); for (let x = -5; x <= 0.3; x += 1.05) B.push([x, TOWER + 0.5, z, 0.045, 1, 0.045]); } const n = 36; for (let i = 0; i < n; i++) B.push([-5.6 - (i % 12) * 0.28, 0.27 + i * TOWER / n, i % 24 < 12 ? 0.55 : -0.55, 0.32, 0.05, 0.95]); for (const z of [-1.05, 0, 1.05]) B.push([-5.5, TOWER / 2, z, 0.08, TOWER + 1.6, 0.08], [-9, TOWER / 2 - 1, z, 0.08, TOWER - 1, 0.08]); add(g, boxes(B), rail, 0, 0, 0, { cast: 1 });
   palm(g, [[-13, -18, 6], [-14, 17, 5.4], [30, -18, 5.6], [31, 18, 6]]); const screen = makeScreen(g, 42, 13, 0, -PI / 2, 16);
   return { g, tick: (t, dt, up) => { water(t); crowd(t, up); }, show: screen.show, floor: () => 0, sun: [-0.3, 0.7, 0.62] };
+}
+
+// ----- the darts hall. The throwing line is at x = 0, the face of the board at x = OCHE, the bull at the height BULL -----
+export const OCHE = 2.37, BULL = 1.73;
+export function dartHall({ small }) {
+  const g = new T.Group(), WX = OCHE + 0.09, X0 = -11, Z = 6, H = 4.6, mid = (WX + X0) / 2, L = WX - X0, R = rng(19), wall = (w, h, mat, x, y, z, a) => { const m = add(g, new T.PlaneGeometry(w, h), mat, x, y, z); m.rotation.y = a; return m; };
+  // a wooden floor, panelled walls and a beamed ceiling
+  const [fc, fq] = canvas(512); for (let i = 0; i < 8; i++) { const y = i * 64, k = R() * 22 - 11; fq.fillStyle = "rgb(" + [176 + k, 122 + k, 72 + k].map(Math.round).join() + ")"; fq.fillRect(0, y, 512, 64); for (let j = 0; j < 46; j++) { fq.fillStyle = "rgba(" + (R() < 0.6 ? "84,48,22" : "255,222,170") + "," + 0.04 + R() * 0.1 + ")"; fq.fillRect(R() * 400, y + R() * 62, 60 + R() * 220, 0.7 + R() * 1.3); } fq.fillStyle = "rgba(40,20,8,.6)"; fq.fillRect(0, y, 512, 1.6); fq.fillRect((i * 197) % 512, y, 1.8, 64); }
+  const floor = add(g, new T.PlaneGeometry(L, Z * 2), std({ map: texOf(fc, 1, 16), roughness: 0.45 }), mid, 0, 0); floor.material.map.repeat.set(5, 10); floor.rotation.x = -PI / 2;
+  const plaster = std({ map: texOf(grain("#2b4a78", 5000, "18,34,62", "90,126,178"), 1), roughness: 0.9 }); plaster.map.repeat.set(11, 5); wall(Z * 2, H, plaster, WX, H / 2, 0, -PI / 2); wall(Z * 2, H, plaster, X0, H / 2, 0, PI / 2); wall(L, H, plaster, mid, H / 2, -Z, 0); wall(L, H, plaster, mid, H / 2, Z, PI); const ceil = add(g, new T.PlaneGeometry(L, Z * 2), std({ color: 0xe6e2d8, roughness: 0.95 }), mid, H, 0); ceil.rotation.x = PI / 2;
+  const wood = std({ color: 0x6b4327, roughness: 0.55 }), W = [[WX - 0.03, 0.5, 0, 0.06, 1, Z * 2], [WX - 0.05, 1.03, 0, 0.1, 0.07, Z * 2]]; for (const s of [-1, 1]) W.push([mid, 0.5, s * (Z - 0.03), L, 1, 0.06], [mid, 1.03, s * (Z - 0.05), L, 0.07, 0.1]); for (let i = 0; i < 5; i++) W.push([WX - 1.4 - i * 2.6, H - 0.12, 0, 0.2, 0.24, Z * 2]); add(g, boxes(W), wood); const P = []; for (let z = -5.5; z <= 5.6; z += 1) P.push([WX - 0.065, 0.5, z, 0.02, 0.72, 0.8]); add(g, boxes(P), std({ color: 0x7d5232, roughness: 0.5 }));
+  const lamps = [], glow = new T.MeshBasicMaterial({ color: new T.Color(1.9, 1.8, 1.55) }); for (let i = 0; i < 3; i++) for (const z of [-2.6, 2.6]) lamps.push([-0.6 - i * 3.4, H - 0.3, z, 1.8, 0.06, 0.3]); add(g, boxes(lamps), glow, 0, 0, 0, { shade: false });
+  // the mat and the line to stand behind, the stage lights round the board, the people behind
+  add(g, boxes([[-0.15, 0.006, 0, 5.1, 0.012, 1.5]]), std({ color: 0x23272f, roughness: 0.95 })); add(g, boxes([[0.03, 0.016, 0, 0.05, 0.02, 0.9]]), std({ color: 0xffd02e, roughness: 0.6 }));
+  const rows = small ? 3 : 4, waves = [], dark = std({ color: 0x39435a, roughness: 0.9 }), ct = [0, 1].map(() => std({ color: 0xd4d6e0, map: texOf(crowdTex(R), 1), roughness: 0.95, envMapIntensity: 0.35, side: T.DoubleSide })); ct.forEach(m => m.map.repeat.set(0.36, 1)); for (let i = 0; i < rows; i++) { const x = -5.2 - i * 1.05, y = 0.05 + i * 0.5; add(g, boxes([[x - 0.45, y / 2, 0, 1.05, y + 0.02, Z * 2 - 0.3]]), dark); const m = add(g, new T.PlaneGeometry(Z * 2 - 0.3, 1.3), ct[i % 2], x, y + 0.64, 0, { shade: false }); m.rotation.y = PI / 2; waves.push(m); }
+  const sg = add(g, new T.PlaneGeometry(Z * 2, 0.38), std({ map: texOf(signTex(), 1), roughness: 0.5 }), WX - 0.02, H - 0.5, 0); sg.rotation.y = -PI / 2; sg.material.map.repeat.set(1, 1); const rail = add(g, boxes([[-4.5, 0.5, 0, 0.08, 1, Z * 2 - 0.3]]), wood); rail.castShadow = true;
+  const screen = makeScreen(g, WX - 0.05, 2.85, 2.35, -PI / 2, 1.9); screen.s.scale.setScalar(1); screen.s.children.forEach((m, i) => { if (i !== 1) m.visible = false; }); add(g, boxes([[WX - 0.025, 2.85, 2.35, 0.03, 1.07, 2.02]]), std({ color: 0x20262f }));
+  return { g, tick: (t, dt, up) => waves.forEach((m, i) => { m.position.y = 0.69 + i * 0.5 + up * 0.14 * Math.abs(Math.sin(t * 5.5 + i * 1.7)); }), show: screen.show, floor: () => 0, sun: [-0.55, 0.72, 0.34], indoor: 1 };
 }
 
 // ----- the ski jump. The edge of the jump is at x = 0; the hill falls away below it. hillY: the snow under the flight, runY: the way down to the edge -----
