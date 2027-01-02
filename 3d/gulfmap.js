@@ -18,6 +18,25 @@ function picture(small) {   // the aerial photo, with sea, jetties and boats on 
   g.setTransform(1, 0, 0, 1, 0, 0); return c;
 }
 
+// a sharp picture of the 3D place from above, for close by. tile: metres in one go
+export function camera(S, tile = 160) {
+  return function shoot(g, x0, z0, w, h, ppm) {
+    const ren = S.ren, scene = S.scene, fog = scene.fog, f = [fog.near, fog.far], water = S.sea || S.coast, keep = new Set([S.things, S.trees, S.ground, water]), seen = scene.children.map(q => [q, q.visible]), nx = Math.ceil(w / tile), nz = Math.ceil(h / tile), pw = Math.ceil(w * ppm / nx), ph = Math.ceil(h * ppm / nz), tw = pw / ppm, th = ph / ppm, up = new T.OrthographicCamera(-tw / 2, tw / 2, th / 2, -th / 2, 1, 600), far = S.trees.far && S.trees.far.mesh, on = far && far.visible; up.up.set(0, 0, -1);
+    try { for (const [q] of seen) if (!q.isLight && !keep.has(q)) q.visible = false; fog.near = 5000; fog.far = 6000; if (far) far.visible = false; ren.setPixelRatio(1); ren.setSize(pw, ph, false);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * tw, z = z0 + (j + 0.5) * th; up.position.set(x, 80, z); up.lookAt(x, 0, z); up.updateMatrixWorld(); S.trees.update(up, S.t, hyp(tw, th) / 2 + 5); S.ground.update(up); if (water) { up.position.y = 1500; water.update(up, x, z); } /* seen from high up, or the sun shines back in every square of the sea */ up.position.y = 300; up.updateMatrixWorld(); ren.render(scene, up); g.drawImage(ren.domElement, i * pw, j * ph); }
+    } finally { fog.near = f[0]; fog.far = f[1]; if (far) far.visible = on; for (const [q, v] of seen) q.visible = v; S.size(); }
+  };
+}
+// the round map in the corner: the ground round the rider, the way to go, and the rider in the middle
+export function corner(S, gps, cv, fill, zoom = 0.95) {
+  const x = cv.getContext("2d"), pic = gps.picture, k = pic.width / HALF / 2, Z = zoom; 
+  return function mini() {
+    const b = S.b, R = 160 / Z, sx = (b.x + HALF - R) * k, sz = (b.z + HALF - R) * k; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = fill; x.fillRect(0, 0, 300, 300); x.translate(150, 150); x.rotate(-S.ca - Math.PI / 2); x.scale(Z, Z); { const x0 = Math.max(0, sx), z0 = Math.max(0, sz), x1 = Math.min(pic.width, sx + 2 * R * k), z1 = Math.min(pic.width, sz + 2 * R * k); if (x1 > x0 && z1 > z0) x.drawImage(pic, x0, z0, x1 - x0, z1 - z0, (x0 - sx) / k - R, (z0 - sz) / k - R, (x1 - x0) / k, (z1 - z0) / k); }
+    if (gps.way) { Gps.trail(x, gps.way.L.map(q => [q[0] - b.x, q[1] - b.z]), 8, "#fff", "#2f8bff"); let [u, v] = gps.end; u -= b.x; v -= b.z; const l = hyp(u, v), r = 140; if (l > r) { u *= r / l; v *= r / l; } x.fillStyle = "#2f8bff"; x.strokeStyle = "#fff"; x.lineWidth = 3.5; x.beginPath(); x.arc(u, v, 10, 0, 7); x.fill(); x.stroke(); }
+    x.rotate(b.a); x.scale(1.45, 1.45); x.fillStyle = "#fff"; x.strokeStyle = "#15171b"; x.lineWidth = 2; x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, 8); x.lineTo(-4, 0); x.lineTo(-8, -8); x.closePath(); x.fill(); x.stroke();
+  };
+}
+
 export function open(S, small) {
   const el = S.o.el; if (!document.getElementById("c3cityCss")) { const s = document.createElement("style"); s.id = "c3cityCss"; s.textContent = CSS; document.head.appendChild(s); } if (!document.getElementById("c3gulfCss")) { const s = document.createElement("style"); s.id = "c3gulfCss"; s.textContent = OWN; document.head.appendChild(s); }
   const net = S.things.signs.net; let sea = null; const water = () => sea || (sea = seaNet(M, { height, HALF })), group = new T.Group(); S.scene.add(group); const lead = guide(S, group);
@@ -33,22 +52,12 @@ export function open(S, small) {
   function names({ X, Z, V, hits, word, measure }) {   // along the street, where it is straight and long enough for the word
     const px = clamp(V.s * 5, 10, 14), put = [], wide = {}; for (const { r, l } of lines) { const w = wide[r.name] || (wide[r.name] = measure(r.name, px)); if (l * V.s < w * 0.9) continue; const n = Math.max(1, Math.floor(l * V.s / 420)); for (let i = 0; i < n; i++) { let best = null; for (const o of [0, -0.12, 0.12, -0.25, 0.25]) { const s = l * ((i + 0.5 + o) / n), h = w / 2 / V.s, p = net.step(r.pts, 0, 1, Math.max(0, s - h)), q = net.step(r.pts, 0, 1, Math.min(l, s + h)), m = net.step(r.pts, 0, 1, s), a = X((p[0] + q[0] + m[0] * 2) / 4), b = Z((p[1] + q[1] + m[1] * 2) / 4), chord = hyp(q[0] - p[0], q[1] - p[1]) * V.s; if (a < -40 || b < -40 || a > V.w + 40 || b > V.h + 40 || chord < w * 0.8) continue; let t = Math.atan2(q[1] - p[1], q[0] - p[0]); if (t > Math.PI / 2) t -= Math.PI; if (t < -Math.PI / 2) t += Math.PI; const c = Math.cos(t), d = Math.sin(t); let bad = put.some(k => k.t === r.name && hyp(k.a - a, k.b - b) < 260); for (let e = -2; e < 3 && !bad; e++) { const u = a + c * w * e / 4, v = b + d * w * e / 4; bad = hits.some(k => hyp(k.a - u, k.c - v) < 21 || V.s > 2 && Math.abs(k.a - u) < 55 && Math.abs(k.c + 22 - v) < 13) || put.some(k => k.dots.some(j => hyp(j[0] - u, j[1] - v) < px * 1.3)); } if (!bad) { best = { a, b, t, c, d }; break; } } if (best) { const { a, b, t, c, d } = best; word(r.name, a, b, px, Math.abs(t) < 1e-3 ? 0 : t); put.push({ t: r.name, a, b, dots: [-2, -1, 0, 1, 2].map(e => [a + c * w * e / 4, b + d * w * e / 4]) }); } } }
   }
-  function shoot(g, x0, z0, w, h, ppm) {   // a sharp picture of the 3D place from above, for close by
-    const ren = S.ren, scene = S.scene, fog = scene.fog, f = [fog.near, fog.far], water = S.sea || S.coast, keep = new Set([S.things, S.trees, S.ground, water]), seen = scene.children.map(q => [q, q.visible]), nx = Math.ceil(w / 160), nz = Math.ceil(h / 160), pw = Math.ceil(w * ppm / nx), ph = Math.ceil(h * ppm / nz), tw = pw / ppm, th = ph / ppm, up = new T.OrthographicCamera(-tw / 2, tw / 2, th / 2, -th / 2, 1, 600), far = S.trees.far && S.trees.far.mesh, on = far && far.visible; up.up.set(0, 0, -1);
-    try { for (const [q] of seen) if (!q.isLight && !keep.has(q)) q.visible = false; fog.near = 5000; fog.far = 6000; if (far) far.visible = false; ren.setPixelRatio(1); ren.setSize(pw, ph, false);
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * tw, z = z0 + (j + 0.5) * th; up.position.set(x, 80, z); up.lookAt(x, 0, z); up.updateMatrixWorld(); S.trees.update(up, S.t, hyp(tw, th) / 2 + 5); S.ground.update(up); if (water) { up.position.y = 1500; water.update(up, x, z); } /* seen from high up, or the sun shines back in every square of the sea */ up.position.y = 300; up.updateMatrixWorld(); ren.render(scene, up); g.drawImage(ren.domElement, i * pw, j * ph); }
-    } finally { fog.near = f[0]; fog.far = f[1]; if (far) far.visible = on; for (const [q, v] of seen) q.visible = v; S.size(); }
-  }
+  const shoot = camera(S);
 
   // ----- the round map -----
   const box = document.createElement("div"), btn = document.createElement("button"), cv = document.createElement("canvas"), road = document.createElement("span"); box.className = "c3city"; btn.type = "button"; btn.className = "c3mini"; btn.setAttribute("aria-label", "Open the map"); cv.width = cv.height = 300; cv.setAttribute("aria-hidden", "true"); btn.append(cv); road.className = "c3road"; road.hidden = true; box.append(btn, road); el.append(box); el.classList.add("cityon");
   const geo = { half: HALF - 5, area: HALF, label: "Map of Gulf Harbour", places: () => S.sea ? wet : dry, streets: () => S.sea ? [] : lanes, find, tap, picture, names, near: () => S.sea ? 14 : 9 }, gps = S.gps = Gps.open({ S, chase: { on: false, stop: false }, taxi: { wait: [], job: null, way: null, flag: lead.flag, lead: lead.lead }, law: null, shoot, small, map: btn, geo }); gps.photo();
-  const x = cv.getContext("2d"), pic = gps.picture, k = pic.width / HALF / 2, Z = 0.95; let wait = 0, ask = 0;
-  function mini() {
-    const b = S.b, R = 160 / Z, sx = (b.x + HALF - R) * k, sz = (b.z + HALF - R) * k; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#3f7180"; x.fillRect(0, 0, 300, 300); x.translate(150, 150); x.rotate(-S.ca - Math.PI / 2); x.scale(Z, Z); { const x0 = Math.max(0, sx), z0 = Math.max(0, sz), x1 = Math.min(pic.width, sx + 2 * R * k), z1 = Math.min(pic.width, sz + 2 * R * k); if (x1 > x0 && z1 > z0) x.drawImage(pic, x0, z0, x1 - x0, z1 - z0, (x0 - sx) / k - R, (z0 - sz) / k - R, (x1 - x0) / k, (z1 - z0) / k); }
-    if (gps.way) { Gps.trail(x, gps.way.L.map(q => [q[0] - b.x, q[1] - b.z]), 8, "#fff", "#2f8bff"); let [u, v] = gps.end; u -= b.x; v -= b.z; const l = hyp(u, v), r = 140; if (l > r) { u *= r / l; v *= r / l; } x.fillStyle = "#2f8bff"; x.strokeStyle = "#fff"; x.lineWidth = 3.5; x.beginPath(); x.arc(u, v, 10, 0, 7); x.fill(); x.stroke(); }
-    x.rotate(b.a); x.scale(1.45, 1.45); x.fillStyle = "#fff"; x.strokeStyle = "#15171b"; x.lineWidth = 2; x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, 8); x.lineTo(-4, 0); x.lineTo(-8, -8); x.closePath(); x.fill(); x.stroke();
-  }
+  const mini = corner(S, gps, cv, "#3f7180"); let wait = 0, ask = 0;
   return { tick(dt) { gps.tick(dt); if (!gps.on && S.arrows.visible) S.arrows.show(false, S.t, dt, S.cam); if ((wait -= dt) < 0) { wait = 0.08; mini(); } if ((ask -= dt) < 0) { ask = 0.35; let t = ""; if (!S.sea) { const n = net.near(S.b.x, S.b.z, true, true); if (n && n.d < n.e.r.w / 2 + 5) t = n.e.r.name; } if (road.textContent !== t) { road.textContent = t; road.hidden = !t; } } }, net, water, shoot,
     end() { gps.stop(); lead.end(); box.remove(); el.classList.remove("cityon"); S.gps = null; } };
 }
