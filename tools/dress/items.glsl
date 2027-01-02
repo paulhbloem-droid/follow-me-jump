@@ -50,7 +50,17 @@ float body(vec3 p){
 float peak(vec3 h,float wide){ vec3 b=h-vec3(0,.5,6.4); b.yz=rot(.20)*b.yz; b.y+=.034*b.x*b.x; float d=max(ell(b*vec3(1,.0001,1),vec3(wide,1.,10.4)),abs(b.y)-.3)-.2; return max(d,-(b.z-.6))*.75; }
 vec2 item(vec3 p){
  vec3 h=p-vec3(0,4.4,-1.2); h.yz=rot(.08)*h.yz; vec3 q=vec3(abs(h.x),h.yz); float an=atan(h.x,h.z); vec2 r=vec2(1e3,0.);
-#if ITEM==1
+#if ITEM==9
+ // swim cap: thin rubber, close to the head
+ float d=ell(h-vec3(0,-.5,0),vec3(8.9,9.6,10.3)); d-=.10*smoothstep(.5,0.,abs(h.x))*smoothstep(0.,3.,h.y); d=smax(d,-(h.y+1.2+.10*h.z),.3); d=max(d,-ell(h-vec3(0,-1.1,0),vec3(8.3,9.,9.7))); r=vec2(d,2.); r=U(r,max(ell(h-vec3(0,-.5,0),vec3(8.95,9.65,10.35)),max(h.y-5.4+.08*h.z,-h.y+4.1-.08*h.z)),13.);
+#elif ITEM==0
+ // ski helmet: a hard shell over the ears, vents on top, a soft rim
+ float d=ell(h-vec3(0,-.3,-.2),vec3(10.3,11.2,11.8)); d=smax(d,-(h.y-.3+3.6*smoothstep(3.5,-.5,h.z)*-1.-0.),.5); d=max(d,-ell(h-vec3(0,-.9,-.2),vec3(9.,9.7,10.6))); for(int i=0;i<2;i++) d=smax(d,-bx(vec3(q.x-2.4-float(i)*3.,h.y-9.4+float(i)*1.2,h.z+.6),vec3(.55,3.,2.6),.5),.3); r=vec2(d*.9,2.);
+ float s=ell(h-vec3(0,-.3,-.2),vec3(10.45,11.35,11.95)); r=U(r,max(s,abs(q.x-5.2)-.45)*.9,13.); float e=h.y-.3-3.6*smoothstep(3.5,-.5,h.z); r=U(r,(max(abs(ell(h-vec3(0,-.3,-.2),vec3(9.9,10.8,11.4)))-.75,abs(e)-.55)-.15)*.8,12.);
+#elif ITEM==-1
+ // headband
+ float c=max(abs(oval(h,vec2(9.3,10.7))-.1)-.5,abs(h.y-2.2+.03*h.z)-1.55)-.3; r=vec2(c*.85,5.); r=U(r,max(c-.1,abs(h.y-2.2+.03*h.z)-.35)*.85,13.);
+#elif ITEM==1
  float d=ell(h,vec3(9.5,9.4,10.9)); float sm=abs(mod(an+PI/6.,PI/3.)-PI/6.)*length(h.xz); d+=.22*smoothstep(.34,.06,sm)*smoothstep(.5,1.4,h.y); d=smax(d,-(h.y+.5),.3); d=max(d,-ell(h-vec3(0,-.6,0),vec3(8.7,8.6,10.1))); r=vec2(d,1.);
  r=U(r,peak(h,8.9),1.); r=U(r,ell(h-vec3(0,9.3,0),vec3(1.1,.7,1.1)),1.);
  vec3 s=h-vec3(0,4.6,9.6); s.yz=rot(-.42)*s.yz; r=U(r,max(star(s.xy,2.9),abs(s.z)-.75)-.12,13.);
@@ -110,16 +120,21 @@ float lens(vec2 e,float w,float h){
 }
 vec2 item(vec3 p){
  vec2 r=vec2(1e3,0.);
+#define EX0 (EY.x-EH*1.05)
 #if HEAD==5
  // for eyes at the side of a head: one glass round the eye at the origin, a bridge over the snout and an arm to the back
  float l=lens(p.xy,5.2,4.4); float z=abs(p.z-.6); float fr=ITEM==12?.55:.8;
  r=vec2(max(abs(l)-fr,z-.7)-.15,ITEM==12?10.:2.); if(ITEM==14) r=vec2(max(abs(l)-1.1,z-1.2)-.15,12.);
  if(ITEM!=12) r=U(r,max(l,z-.35)-.1,15.);
- if(ITEM==14){ vec3 k=p-vec3(-12.,.6,-.4); r=U(r,bx(k,vec3(7.6,1.7,.5),.3),1.); } else { vec3 k=p-vec3(-10.6,1.4,-.2); r=U(r,bx(k,vec3(6.,.75,.45),.3),ITEM==12?10.:2.); }
+ if(ITEM>=14){ vec3 k=p-vec3(-12.,.6,-.4); r=U(r,bx(k,vec3(7.6,1.7,.5),.3),1.); } else { vec3 k=p-vec3(-10.6,1.4,-.2); r=U(r,bx(k,vec3(6.,.75,.45),.3),ITEM==12?10.:2.); }
  return r;
 #else
  vec3 q=vec3(abs(p.x),p.yz); float zz=EY.z-CU*q.x*q.x*.55; 
-#if ITEM==14
+#if ITEM==15
+ // swim goggles: two small cups, a thin strap
+ vec2 e=vec2(q.x-EY.x,(p.y-EY.y)*1.15); float l=length(e*vec2(.86,1.))-EH*.98, z=abs(p.z-zz+.5); r=vec2((max(abs(l)-.5,z-1.25)-.2)*.8,2.); r=U(r,(max(l,z-.75)-.1)*.8,15.); r=U(r,bx(vec3(p.x,p.y-EY.y-.5,p.z-zz),vec3(max(.5,EX0),.38,.4),.3),12.);
+ vec3 c=p-vec3(0,EY.y+.4,-1.2); float R=oval(c,vec2(AR.x+.9,AR.x+2.4)); r=U(r,(max(max(abs(R)-.25,abs(c.y)-.65),p.z-zz+1.6)-.1)*.85,12.);
+#elif ITEM==14
  // ski goggles: one wide glass and a strap right round the head
  float l=bx2(vec2(p.x,p.y-EY.y-.2),vec2(AX-.3,EH+.75),2.3); l=smax(l,-(length(vec2(p.x,p.y-EY.y+EH+2.2))-2.6),.8); float z=abs(p.z-zz+.3); r=vec2((max(abs(l)-.75,z-1.35)-.2)*.8,12.); r=U(r,(max(l,z-.9)-.1)*.8,15.);
  vec3 c=p-vec3(0,EY.y+.5,-1.2); float R=oval(c,vec2(AR.x+.5,AR.x+2.1)); r=U(r,(max(max(abs(R)-.35,abs(c.y)-1.5),p.z-zz+1.8)-.12)*.85,1.);

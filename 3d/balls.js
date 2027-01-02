@@ -4,6 +4,7 @@ import * as T from "./three.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, crowdTex, signTex, makeScreen, FONT, line } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
+import { kitFor, myKit } from "./kit.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, R = Math.random, G = 9.8, hyp = Math.hypot;
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
 const joy = S => S.got >= 0 ? P.cheer(S.t) : P.clap(S.t);
@@ -120,7 +121,7 @@ const keepPose = t => ({ low: 0.14, bend: 0.45, head: -0.3, f: [[0.08, G0 + 0.06
 const divePose = (s, hi) => ({ calm: 1, bend: 0.05, f: [[-0.06, -0.74, s > 0 ? 0.04 : 0.24], [-0.06, -0.74, s > 0 ? -0.24 : -0.04]], toe: [-0.9, -0.9], h: [[0.16, 0.5, 0.02], [0.16, 0.5, -0.02]], elbow: [[0, 0, 1], [0, 0, -1]] });
 const upPose = () => ({ calm: 1, bend: -0.05, f: [[-0.05, -0.8, 0.1], [0.02, -0.74, -0.1]], toe: [-1, -1], h: [[0.16, 0.5, 0.06], [0.16, 0.5, -0.06]], elbow: [[0, 0, 1], [0, 0, -1]] });
 async function penalties(S) {
-  const A = S.A, GX = KX + 11, white = std({ color: 0xf6f6f2, roughness: 0.7, side: T.DoubleSide }), other = FREE.filter(h => h !== A.id), K = await makeAthlete(other[R() * other.length | 0], S.scene);
+  const A = S.A, GX = KX + 11, white = std({ color: 0xf6f6f2, roughness: 0.7, side: T.DoubleSide }), other = FREE.filter(h => h !== A.id), kh = other[R() * other.length | 0], kw = kitFor(S.id, kh), K = await makeAthlete(kh, S.scene, Object.assign(kw, { kit: ["team", myKit(S.id, A.id).kit && myKit(S.id, A.id).kit[1] === "#ff6a13" ? "#7ddc1f" : "#ff6a13"] }));
   mesh(S, boxes([line(GX, KZ, 0.12, 44), line(GX - 5.5, KZ, 0.12, 18.3), line(GX - 2.75, KZ - 9.15, 5.5, 0.12), line(GX - 2.75, KZ + 9.15, 5.5, 0.12)]), white); const sp = mesh(S, disc(0.11), white, KX, 0.014, KZ); sp.receiveShadow = true;
   const post = new T.CylinderGeometry(0.06, 0.06, GH + 0.06, 14), bar = new T.CylinderGeometry(0.06, 0.06, GW * 2 + 0.12, 14), pm = std({ color: 0xffffff, roughness: 0.3, metalness: 0.1 }); bar.rotateX(PI / 2); for (const s of [-1, 1]) mesh(S, post, pm, GX, GH / 2 + 0.03, KZ + s * (GW + 0.06), true); mesh(S, bar, pm, GX, GH + 0.06, KZ, true);
   const [nc, q] = canvas(128); q.strokeStyle = "rgba(255,255,255,.95)"; q.lineWidth = 5; q.strokeRect(0, 0, 128, 128); q.beginPath(); q.moveTo(64, 0); q.lineTo(64, 128); q.moveTo(0, 64); q.lineTo(128, 64); q.stroke(); const nm = std({ map: texOf(nc, 1), transparent: true, side: T.DoubleSide, roughness: 0.9, depthWrite: false }), D = 1.9, net = (w, h, x, y, z, rx, ry) => { const g = new T.PlaneGeometry(w, h), u = g.attributes.uv.array; for (let i = 0; i < u.length; i += 2) { u[i] *= w * 4; u[i + 1] *= h * 4; } const m = mesh(S, g, nm, x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = false; return m; }; const back = net(GW * 2, GH, GX + D, GH / 2, KZ, 0, -PI / 2); for (const s of [-1, 1]) net(D, GH, GX + D / 2, GH / 2, KZ + s * GW, 0, 0); net(D, GW * 2, GX + D / 2, GH, KZ, PI / 2, 0); mesh(S, boxes([-1, 1].map(s => [GX + D, GH / 2, KZ + s * GW, 0.05, GH, 0.05])), pm);
