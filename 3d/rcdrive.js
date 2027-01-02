@@ -7,7 +7,7 @@ export function newCar(id, fit) {
   const D = CARS[id], st = stats(id, fit); return { id, st, x: 0, y: 0, z: 0, a: 0, u: 0, w: 0, vy: 0, vg: 0, yaw: 0, steer: 0, pitch: 0, roll: 0, ry: 0, sus: 0, susV: 0, ground: true, air: 0, turn: { p: 0, r: 0, y: 0, to: 0, kind: 0, dir: 1, x: 0, z: 0 }, down: 0, soft: 0, d: null, boost: 0, lost: 0, stuck: 0, wet: false, ev: {}, front: D.axle[2] * U, back: D.axle[0] * U, side: (D.track[0] + D.track[2]) / 2 * U, len: D.half[0] * U, wide: Math.min(1.25, D.half[1] * U), step: id === "stomper" ? 1.35 : id === "billy" ? 1.1 : 0.72, tall: Math.min(3, D.roof[1] * U) };
 }
 export function put(b, x, y, z, a) { Object.assign(b, { x, y, z, a, u: 0, w: 0, vy: 0, vg: 0, yaw: 0, steer: 0, pitch: 0, roll: 0, ry: y, sus: 0, susV: 0, ground: true, air: 0, lost: 0, stuck: 0, boost: 0, down: 0, vl: 0 }); still(b); }
-const still = b => Object.assign(b.turn, { p: 0, r: 0, y: 0, to: 0, kind: 0 }), FULL = PI * 2;
+const still = b => Object.assign(b.turn, { up: 0, p: 0, r: 0, y: 0, to: 0, kind: 0 }), FULL = PI * 2;
 export const topOf = (b, soft) => TOP * b.st.top * Math.max(0.42, 1 - 0.42 * soft / Math.pow(b.st.rough, 1.25));
 const H = [0, 0, 0, 0], NONE = { go: 0, brake: 0, steer: 0 };
 function touch(b, ev) {   // how did it land? Less than about 65 degrees short of a whole turn is fine
@@ -15,7 +15,7 @@ function touch(b, ev) {   // how did it land? Less than about 65 degrees short o
   const y = Math.floor((Math.abs(t.y) + 0.5) / PI); ev.trick = { flips: p, front: t.p < 0, rolls: r, spins: y, air: b.air, far: hyp(b.x - t.x, b.z - t.z) }; still(b);
 }
 // inp: { go 0..1, brake 0..1, steer -1..1, boost: how much faster (0 none, 1.42 usual, 1.62 from a full battery), power: 1, less when the battery is low, flip: the trick button is held in the air, spin: steering in the air turns the car round }
-// Tricks: one tap is one whole turn. Alone a backflip, with brake a front flip, with steering a barrel roll. b.ev.trick tells what was landed, b.ev.tumble a bad landing: the car lies on its roof for a moment and then hops back on its wheels.
+// Tricks: one tap is one whole turn, and the first one springs the car up far enough to finish it; holding on for a second turn is the gamble. Alone a backflip, with brake a front flip, with steering a barrel roll. b.ev.trick tells what was landed, b.ev.tumble a bad landing: the car lies on its roof for a moment and then hops back on its wheels.
 export function drive(W, b, inp, dt) {
   const ev = b.ev = {}, s = b.st, v0 = Math.abs(b.u); b.steer += (inp.steer - b.steer) * ease(inp.steer ? 9 : 14, dt);
   const grip = s.grip * (1 - 0.28 * b.soft), push = inp.boost || 1, pw = inp.power || 1, top = topOf(b, b.soft) * push * pw; if (b.down > 0) { b.down -= dt; inp = NONE; b.u *= Math.exp(-3 * dt); b.w *= Math.exp(-3 * dt); if (b.down <= 0) { b.down = 0; still(b); b.susV = 7; ev.up = 1; } }
@@ -28,7 +28,7 @@ export function drive(W, b, inp, dt) {
     const da = b.yaw * dt, c = Math.cos(da), n = Math.sin(da), u = b.u * c + b.w * n, w = b.w * c - b.u * n; b.a += da; b.u = u; b.w = w;
     const hold = 7.2 * grip / s.slide * (inp.brake && v0 > 10 && Math.abs(inp.steer) > 0.3 ? 0.35 : 1), slid = Math.abs(b.w); b.w *= Math.exp(-hold * dt); b.u += slid * (1 - Math.exp(-hold * dt)) * 0.42 * Math.sign(b.u || 1) * (inp.go ? 1 : 0.3); if (b.u > top) b.u -= (b.u - top) * 2 * dt;
   } else {
-    const t = b.turn; if (b.air === 0) { t.x = b.x; t.z = b.z; } if (inp.flip && t.to === 0 && !t.done) { t.kind = Math.abs(inp.steer) > 0.3 ? 2 : 1; t.dir = t.kind === 2 ? Math.sign(inp.steer) : inp.brake ? -1 : 1; t.to = FULL; } if (t.to) { const k = t.kind === 2 ? "r" : "p"; t[k] += t.dir * 12.6 * dt; if (Math.abs(t[k]) >= t.to) { if (inp.flip) t.to += FULL; else { t[k] = t.dir * t.to; t.to = 0; t.done = 1; } } } if (!inp.flip) t.done = 0;
+    const t = b.turn; if (b.air === 0) { t.x = b.x; t.z = b.z; } if (inp.flip && t.to === 0 && !t.done) { t.kind = Math.abs(inp.steer) > 0.3 ? 2 : 1; t.dir = t.kind === 2 ? Math.sign(inp.steer) : inp.brake ? -1 : 1; t.to = FULL; if (!t.up) { t.up = 1; b.vy = Math.max(b.vy, GRAV * 0.33); ev.hop = 1; } } if (t.to) { const k = t.kind === 2 ? "r" : "p"; t[k] += t.dir * 12.6 * dt; if (Math.abs(t[k]) >= t.to) { if (inp.flip) t.to += FULL; else { t[k] = t.dir * t.to; t.to = 0; t.done = 1; } } } if (!inp.flip) t.done = 0;
     if (inp.spin && !t.to && Math.abs(inp.steer) > 0.3 && b.air > 0.12) b.yaw += (inp.steer * 11 - b.yaw) * ease(5, dt); t.y += b.yaw * dt * 0.7; b.yaw *= Math.exp(-1.2 * dt); b.a += b.yaw * dt * 0.7; b.air += dt; const da = b.yaw * dt * 0.7, c = Math.cos(da), n = Math.sin(da), u = b.u * c + b.w * n; b.w = b.w * c - b.u * n; b.u = u; }
   let cs = Math.cos(b.a), sn = Math.sin(b.a); b.x += (cs * b.u - sn * b.w) * dt; b.z += (sn * b.u + cs * b.w) * dt;
   bump(W, b, ev, dt); b.x = clamp(b.x, -309, 309); b.z = clamp(b.z, -309, 309); cs = Math.cos(b.a); sn = Math.sin(b.a);
