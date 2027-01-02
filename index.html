@@ -894,6 +894,7 @@ LOOP</button><button class="sk" data-k="axel" aria-label="Double Axel">AXEL</but
       <section id="infoFriends">
         <h2>👫 Play with friends</h2>
         <p>Everyone plays on their own phone, as one team. Up to 4 players. Only friends who know your 5-number game code can get in. The one who starts the game picks what to play. In a <b>race</b> everyone picks their own ride, and bots can join in.</p>
+        <p>In <b>Sports</b> the sprint, hurdles, swimming and rowing are races: you see your friends in the lanes next to you. In all other sports you take turns and watch each other, or you play all at once. Tap 👏 to clap. The best result wins the 🏆.</p>
         <p>Once you've played together, your friends show up under <b>Friends playing now</b>. When one of them is playing, tap <b>Ask to join</b>: they get a message and can tap <b>Let them in</b> or <b>Not now</b>. Nobody else can see your game: only phones you have played with before can ask.</p>
       </section>
     </div>
@@ -1755,7 +1756,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => ["art/dress.webp", ...["fireman", "officer", ...Object.keys(DRESS).filter(k => k !== "cape" && DRESS[k].s !== "kit")].map(k => "3d/dress/" + k + ".bin"), ...["team", "club", "swim", "ski", "arm"].map(k => "3d/kit/" + k + ".bin"), ...Object.keys(NATURE_FILES).flatMap(natureFiles).map(f => "sounds/" + f + ".mp3"), ...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "pass.js", "frost.js", "skates.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "fishes.js", "finder.js", "fishlog.js", "cruise.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "hop.js", "gulfnet.js", "gulfplaces.js", "gulfmap.js", "gulf2.bin", "gulf2.webp", "found.js", "life.js", "life.bin", "city.bin", "riders.js", "dress.js", "kit.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "events.js", "sports.js", "arena.js", "athlete.js", "games.js", "balls.js", "gym.js", "field.js", "surf.js", "more.js", "racket.js", "climb.js", "sail.js", "ride.js", "dolphins.js", "ambience.js", "dolphin.bin", "orca.bin", "shark.js", "shark.bin", "birds.js", "birds.bin", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
+  ...["three.js", "world.js", "pass.js", "frost.js", "skates.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "fishes.js", "finder.js", "fishlog.js", "cruise.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "hop.js", "gulfnet.js", "gulfplaces.js", "gulfmap.js", "gulf2.bin", "gulf2.webp", "found.js", "life.js", "life.bin", "city.bin", "riders.js", "dress.js", "kit.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "events.js", "sports.js", "dice.js", "together.js", "arena.js", "athlete.js", "games.js", "balls.js", "gym.js", "field.js", "surf.js", "more.js", "racket.js", "climb.js", "sail.js", "ride.js", "dolphins.js", "ambience.js", "dolphin.bin", "orca.bin", "shark.js", "shark.bin", "birds.js", "birds.bin", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -14029,10 +14030,10 @@ const net = {
       c.on("open", () => {});
       c.on("data", d => {
         if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
-        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostCq = d.w && d.w.m === "cq" && d.w.k ? d.w.k.w : null; this.hostSk = !!(d.w && d.w.m === "sk"); this.hostMz = !!(d.w && d.w.m === "mz"); this.hostSs = !!(d.w && d.w.m === "ss"); this.hostRd = !!(d.w && d.w.m === "rd"); this.hostR3 = !!(d.w && d.w.m === "r3"); this.listenCalls(); this.ui(); onReady(); }
+        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostCq = d.w && d.w.m === "cq" && d.w.k ? d.w.k.w : null; this.hostSk = !!(d.w && d.w.m === "sk"); this.hostMz = !!(d.w && d.w.m === "mz"); this.hostSs = !!(d.w && d.w.m === "ss"); this.hostRd = !!(d.w && d.w.m === "rd"); this.hostR3 = !!(d.w && d.w.m === "r3"); this.hostSp = !!(d.w && d.w.m === "sp"); this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
-      c.on("close", () => { if (done && this.on) { if (race3d.live) { race3d.end("The game was closed by the host."); return; } this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
+      c.on("close", () => { if (done && this.on) { const R = race3d.live ? race3d : sportTeam.live ? sportTeam : null; if (R) { R.end("The game was closed by the host."); return; } this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
     });
     peer.on("error", e => {
       if (e.type === "peer-unavailable") { clearTimeout(timer); fail("No game found with code " + code + ". Check the number with your friend."); }
@@ -14053,7 +14054,7 @@ const net = {
     this.ui();
   },
   drop(id) {
-    this.conns.delete(id); race3d.gone(id);
+    this.conns.delete(id); race3d.gone(id); sportTeam.gone(id);
     const f = this.friends.get(id);
     if (f) { this.friends.delete(id); game.say(HEROES[f.hero].name + " left the game.", 2500); }
     if (this.role === "host") this.broadcast({ t: "bye", id });
@@ -14078,7 +14079,7 @@ const net = {
     return m;
   },
   worldMsg() {
-    if (race3d.live) return { t: "world", m: "r3", s: 0, won: 0, p: [], r: [], k: {} };
+    if (race3d.live || sportTeam.live) return { t: "world", m: race3d.live ? "r3" : "sp", s: 0, won: 0, p: [], r: [], k: {} };
     return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, Math.max(0, PET_KINDS.indexOf(p.kind)), p.hidden ? 1 : 0, p.carry != null && !p.saved ? p.carry : 0]),
       r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "coin" ? "cq" : game.mode === "road" ? "rd" : game.mode === "simon" ? "ss" : game.mode === "maze" ? "mz" : game.mode === "sky" ? "sk" : game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "coin" ? cq.netState() : game.mode === "road" ? road.netState() : game.mode === "simon" ? simon.netState() : game.mode === "maze" ? maze.netState() : game.mode === "sky" ? sky.netState() : game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
@@ -14114,6 +14115,7 @@ const net = {
     else if (d.t === "mch" && this.role === "host") munch.onNet(from, d);
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "r3" && d.t.length === 3) race3d.data(from, d);
+    else if (typeof d.t === "string" && d.t.slice(0, 2) === "sp" && d.t.length === 3) sportTeam.data(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "mz" && d.t.length === 3) maze.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "ss" && d.t.length === 3) simon.onData(from, d);
@@ -15894,6 +15896,21 @@ const race3d = {
   again() { cruise3d.close(); cruise3d.start(); },
   end(t) { if (!this.live) return; this.live = false; this.team = null; document.body.classList.remove("r3"); cruise3d.close(); net.leave(); showLobby(t || ""); }
 };
+// Sports with friends (Paul, 2027-01-02): the same private games again; races, turns and results are in 3d/together.js
+const sportTeam = {
+  live: false, team: null, early: [],
+  async start(id) {   // id: the sport, for the host
+    this.live = true; this.team = null; this.early = []; document.body.classList.add("r3"); M.started = true; initAudio(); keepAwake(); bell.open(); road.closePanel(); road.engine(null); const el = document.getElementById("sp3"), run = sports3d.run = {}; sports3d.open = true; el.hidden = false; crashMark();
+    try {
+      const mod = await import(new URL("3d/together.js", location.href).href); if (!this.live || sports3d.run !== run) return; const heroes = {}; for (const h in HEROES) heroes[h] = HEROES[h].name;
+      this.team = mod.makeTeam({ el, host: net.role === "host", id: net.myId, code: net.code, hero, heroes, device: bell.dev, ui: window.fmjUi, send: m => net.send(m), all: (m, except) => net.broadcast(m, except), met: (d, h) => bell.meet(d, h), pop: () => { initAudio(); sfx.pop(); }, leave: t => this.end(t), play: { small: ANDROID || crash.recent, wake: () => keepAwake(), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, tone, hiss } } });
+      if (id) this.team.pick(id); for (const [from, d] of this.early.splice(0)) this.team.data(from, d);
+    } catch (e) { if (!this.live || sports3d.run !== run) return; console.error("sports", e); this.end("Sports could not start on this device."); }
+  },
+  data(from, d) { if (!this.live) return; if (this.team) this.team.data(from, d); else if (this.early.length < 60) this.early.push([from, d]); },
+  gone(id) { if (!this.live) return; if (this.team) this.team.gone(id); else this.early = this.early.filter(q => q[0] !== id); },
+  end(t) { if (!this.live) return; this.live = false; if (this.team) this.team.end(); this.team = null; document.body.classList.remove("r3"); sports3d.close(); net.leave(); showLobby(t || ""); }
+};
 for (const k of ["c3Exit", "c3Quit", "c3Back"]) document.getElementById(k).addEventListener("click", () => { sfx.pop(); cruise3d.leave(); });
 document.getElementById("c3Home").addEventListener("click", () => { sfx.pop(); cruise3d.mod.reset(); });
 document.getElementById("c3Garage").addEventListener("click", () => { sfx.pop(); cruise3d.mod.openTheGarage(); });
@@ -16083,7 +16100,7 @@ document.getElementById("toFree").addEventListener("click", () => { document.get
 // before can ring it from the Friends screen: they see what you're playing, and can ask to join.
 // You get a "Let them in / Not now" message; saying yes hands them your game code (starting a game if needed).
 const DEV_RE = /^[a-z0-9]{12}$/;
-const GAME_NAMES = { free: "Free play", rescue: "Rescue", parkour: "Parkour", survivor: "Survivor", safari: "Safari", road: "Road Trip", maze: "Maze", sky: "Sky", simon: "Simon Says", coin: "Coin Quest", race3d: "a race" };
+const GAME_NAMES = { free: "Free play", rescue: "Rescue", parkour: "Parkour", survivor: "Survivor", safari: "Safari", road: "Road Trip", maze: "Maze", sky: "Sky", simon: "Simon Says", coin: "Coin Quest", race3d: "a race", sport: "Sports" };
 function heroIcon(h) { const i = HEROES[h] && document.querySelector('.choice[data-hero="' + h + '"] i'); return i ? i.textContent : "🙂"; }
 function heroCol(h) { const b = HEROES[h] && document.querySelector('.choice[data-hero="' + h + '"]'); return b ? b.style.getPropertyValue("--c") : ""; }
 const bell = {
@@ -16123,8 +16140,8 @@ const bell = {
     p.on("error", e => { if (e.type === "unavailable-id") { try { p.destroy(); } catch (_) {} this.peer = null; } });
   },
   status() {
-    const n = race3d.live ? net.conns.size + 1 : net.on ? net.friends.size + 1 : 1;
-    return { t: "st", h: hero, g: race3d.live ? "race3d" : game.on ? game.mode : "free", n, full: net.on && n >= net.maxPlayers ? 1 : 0 };
+    const n = race3d.live || sportTeam.live ? net.conns.size + 1 : net.on ? net.friends.size + 1 : 1;
+    return { t: "st", h: hero, g: race3d.live ? "race3d" : sportTeam.live ? "sport" : game.on ? game.mode : "free", n, full: net.on && n >= net.maxPlayers ? 1 : 0 };
   },
   onData(c, d) {
     if (!d || typeof d !== "object") return;
@@ -16319,7 +16336,7 @@ const GAMES = {
 const GROUPS = {
   race: { name: "Race", icon: "🏁", pic: "circuit", say: "Bikes, snow and boats" }, ride: { name: "Free ride", icon: "🏍️", pic: "downhill", say: "City, tricks, trails, fishing", solo: true },
   adventure: { name: "Adventures", icon: "🧭", pic: "safari", say: "Explore and find things", games: ["rescue", "safari", "road", "maze", "free"] }, challenge: { name: "Challenges", icon: "🏆", pic: "parkour", say: "Levels and puzzles", games: ["coin", "sky", "parkour", "survivor", "simon"] },
-  sport: { name: "Sports", icon: "🏅", pic: "hurdles", say: "Run, throw, score, swim", solo: true }
+  sport: { name: "Sports", icon: "🏅", pic: "hurdles", say: "Run, throw, score, swim" }
 };
 const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."sprint hurdles longjump highjump polevault javelin discus archery darts basketball penalties bowling minigolf trampoline gymnastics weightlifting rowing bobsled rugby cricket tabletennis surfing tennis netball climbing sailing bmx slalomski swimming diving skijump city dirt dunes canyon pass icelake fishing downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea".split(" ")];   // for offline play: every one of these files must exist
 const HERO_TABS = [["🥷", "Ninjas"], ["🧑‍🚒", "Helpers"], ["🐶", "Animals"], ["🦖", "Dinos"]];
@@ -16398,7 +16415,7 @@ const menu = {
     if (k === "team") this.team = true; this.group = k; const box = $id("listBox"), q = GROUPS[k], places = k === "race" || k === "ride"; box.textContent = "";
     $id("listTitle").textContent = q ? q.name : "New game"; $id("listTeam").hidden = !this.team; $id("goGarage").hidden = !places || this.team; this.show($id("listCard"));
     if (k === "team") { const g = ui.grid(Object.keys(GROUPS).filter(n => !GROUPS[n].solo).map(n => this.tile(n))); g.classList.add("three"); box.append(g); return; }
-    if (k === "sport") { import(new URL("3d/events.js", location.href).href).then(m => { this.events = m.EVENTS; if (this.group === k && !$id("listCard").hidden) m.sports(box, ui, id => this.launch({ g: "sport", place: id }), w => wardrobe.openSport(w)); }).catch(() => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); }); return; }
+    if (k === "sport") { import(new URL("3d/events.js", location.href).href).then(m => { this.events = m.EVENTS; if (this.group === k && !$id("listCard").hidden) m.sports(box, ui, id => { if (this.team) hostGame("sport", id); else this.launch({ g: "sport", place: id }); }, w => wardrobe.openSport(w)); }).catch(() => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); }); return; }
     if (!places) { box.append(ui.grid(q.games.filter(g => !this.team || !GAMES[g].solo).map(g => { const G = GAMES[g], b = ui.card({ pic: g, icon: G.icon, name: G.name, say: G.say }, () => this.open(g)); b.dataset.game = g; return b; }))); return; }
     this.places().then(m => { if (this.group === k && !$id("listCard").hidden) m.places(box, k === "race", ui, id => { if (this.team) hostGame("3d", id); else this.launch({ g: "3d", place: id, race: k === "race" }); }); }, () => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); });
   },
@@ -16443,12 +16460,13 @@ codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.re
 codeInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("join").click(); });
 async function hostGame(g, place) {   // start a private game with friends; g: a row of GAMES, or "3d" for a race on place
   initAudio(); sfx.pop(); ssPrime();
-  const granted = g === "3d" ? false : await askMotion();   // the 3D race has its own buttons
+  const granted = g === "3d" || g === "sport" ? false : await askMotion();   // the 3D race and the sports have their own buttons
   menu.show(lobby); document.getElementById("host").disabled = document.getElementById("join").disabled = true; lobbyMsg.textContent = "Starting your game…";
   scout.stop();
   net.host(code => {
-    menu.home(); menu.keep(g === "3d" ? { g, place, race: true } : { g });
+    menu.home(); menu.keep(g === "3d" ? { g, place, race: true } : { g, place });
     if (g === "3d") { race3d.start(place); return; }
+    if (g === "sport") { sportTeam.start(place); return; }
     menu.stage(g); begin(g, granted);
     net.ui();
     game.say("Your game code is " + code + ". Tell your friends so they can join!", 9000);
@@ -16467,6 +16485,7 @@ function joinCode(code, granted) {
   net.join(code, () => {
     menu.home();
     if (net.hostR3) { race3d.start(); return; }
+    if (net.hostSp) { sportTeam.start(); return; }
     if (net.hostCq != null) { cq.world = net.hostCq; begin("coin", granted); }
     else if (net.hostSs) begin("simon", granted);
     else if (net.hostRd) begin("road", granted);

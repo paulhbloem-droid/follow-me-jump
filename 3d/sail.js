@@ -1,13 +1,14 @@
 // Sailing for 3d/sports.js: a race round two buoys in a bay. Made the same way as 3d/gym.js.
 // Metres: the wind comes from about +x. y up. A boat's heading h is 0 along +x and grows to the right, towards +z.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, label } from "./arena.js";
 import { P, makeAthlete, FREE } from "./athlete.js";
 import { kitFor } from "./kit.js";
 import { arc, turned, sheets, leafy } from "./balls.js";
 import { normalMap } from "./surf.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, hyp = Math.hypot, turn = a => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = dice, hyp = Math.hypot, turn = a => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
 // the two buoys and the line. out: the side a boat has to go round
 const MARKS = [{ x: 92, z: -8 }, { x: 38, z: 54 }], LINE = 14, NOGO = 0.6, TOP = 5.4; MARKS.forEach((m, i) => { const a = i ? MARKS[0] : { x: 0, z: 0 }, b = i ? { x: 0, z: 0 } : MARKS[1], n = (p, q) => { const d = hyp(p.x - q.x, p.z - q.z); return [(p.x - q.x) / d, (p.z - q.z) / d]; }, u = n(m, a), v = n(m, b), d = hyp(u[0] + v[0], u[1] + v[1]); m.out = [(u[0] + v[0]) / d, (u[1] + v[1]) / d]; m.tx = m.x + m.out[0] * 5; m.tz = m.z + m.out[1] * 5; });
 // how fast a boat goes for each angle to the wind: nothing straight into it, best with the wind from the side
