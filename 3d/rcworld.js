@@ -4,8 +4,8 @@ import * as T from "./three.js";
 import { rng } from "./world.js";
 export const PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
 // surfaces: what the picture looks like (number in the shader) and how a tyre likes it (soft: 0 hard and smooth, 1 deep; the car's "rough" number decides how much speed it costs)
-export const KIND = { plain: 0, brick: 1, tile: 2, wood: 3, slab: 4, tar: 5, grass: 6, cobble: 7, check: 8, carpet: 9, gravel: 10, ribs: 11, panes: 12, stripe: 13, bark: 14, sand: 15, marble: 16, belt: 17 };
-export const SOFT = { tile: 0, marble: 0, check: 0, wood: 0, slab: 0.05, tar: 0, cobble: 0.16, carpet: 0.22, gravel: 0.3, grass: 0.72, sand: 0.85, ribs: 0.05, plain: 0.02, brick: 0.05 };
+export const KIND = { plain: 0, brick: 1, tile: 2, wood: 3, slab: 4, tar: 5, grass: 6, cobble: 7, check: 8, carpet: 9, gravel: 10, ribs: 11, panes: 12, stripe: 13, bark: 14, sand: 15, marble: 16, belt: 17, damp: 15 };   // damp: wet sand, pressed hard: looks like sand, drives like a road
+export const SOFT = { tile: 0, marble: 0, check: 0, wood: 0, slab: 0.05, tar: 0, cobble: 0.16, carpet: 0.22, gravel: 0.3, grass: 0.72, sand: 0.85, damp: 0.14, ribs: 0.05, plain: 0.02, brick: 0.05 };
 
 // ----- bumping into things: boxes [x, z, half length, half width, turn, bottom, top] and posts, kept by squares of 20 -----
 const C0 = 20; export function makeSolids() {
@@ -31,6 +31,8 @@ export function makeBricks(W, CH) {   // CH: how big a square of the map one mes
   const v = (b, x, y, z, nx, ny, nz, c, q) => { b.p.push(x, y, z); b.n.push(nx * 127, ny * 127, nz * 127, 0); b.c.push(c[0], c[1], c[2], q.a == null ? 255 : q.a); b.k.push(KIND[q.k] || 0, q.ro == null ? 150 : q.ro * 255, (q.me || 0) * 255, q.in == null ? inn : q.in); return b.v++; };
   const K = { set inside(f) { inn = f * 255; }, R: () => seed(),
     quad(P, c, q = {}) { c = rgb(c); const [A, B, D] = [P[0], P[1], P[3]], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = D[0] - A[0], wy = D[1] - A[1], wz = D[2] - A[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = hyp(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const b = bin((A[0] + P[2][0]) / 2, (A[2] + P[2][2]) / 2), o = b.v; for (const p of P) v(b, ...p, nx, ny, nz, c, q); b.x.push(o, o + 1, o + 2, o, o + 2, o + 3); },
+    // one square of a hilly floor: four corners [x, y, z] with their own slopes, so it looks round
+    patch(P, M, c, q = {}) { c = rgb(c); const b = bin((P[0][0] + P[2][0]) / 2, (P[0][2] + P[2][2]) / 2), o = b.v; for (let i = 0; i < 4; i++) v(b, ...P[i], ...M[i], c, q); b.x.push(o, o + 1, o + 2, o, o + 2, o + 3); },
     // a box standing on y. a: turned; o.s: 0 = nothing to bump into, 1 = always, otherwise only what a car can reach. top: another colour for the top. tap: how much narrower it is at the top
     box(x, y, z, w, h, d, c, q = {}) {
       const C = rgb(c), A = q.a0 || 0, cs = Math.cos(A), sn = Math.sin(A), hw = w / 2, hd = d / 2, b = bin(x, z), tp = q.tap == null ? 1 : q.tap, top = q.top ? rgb(q.top) : C, f = (N, P, cc) => { const nx = N[0] * cs - N[2] * sn, nz = N[0] * sn + N[2] * cs, o = b.v; for (const p of P) { const k = p[1] > 0.5 ? tp : 1, px = p[0] * hw * k, pz = p[2] * hd * k; v(b, x + px * cs - pz * sn, y + p[1] * h, z + px * sn + pz * cs, nx, N[1], nz, cc, q); } b.x.push(o, o + 1, o + 2, o, o + 2, o + 3); };

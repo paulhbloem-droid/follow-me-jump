@@ -27,10 +27,16 @@ export const INFO = {
   lake: { name: "Fishing bay", icon: "🎣", say: "Calm water with islands. Look for leaping fish, stop and cast", short: "Calm water and fish" },
   river: { name: "Rapid river", icon: "🏞️", say: "A fast, winding river between the hills, for the jet boat and the jet skis", short: "Fast and winding" },
   swell: { name: "Wave run", icon: "🌊", say: "Big rolling waves. Ride through the gates and jump off the tops", short: "Big rolling waves" },
-  rc: { name: "RC cars", icon: "🏎️", say: "Small cars in a big town: the mall, the restaurant, the park and five secret ways", short: "Tiny cars, big town", solo: 1 }   // not a place of the 3D drive: it has its own file, 3d/rc.js. solo: not with friends
+  // the rc ones are not places of the 3D drive: they have their own files, 3d/rctracks.js. solo: not with friends
+  rc: { name: "RC town", icon: "🏎️", say: "Small cars in a big town: the mall, the restaurant, the park and five secret ways", short: "Tiny cars, big town" },
+  rcfree: { name: "RC cars", icon: "🏎️", say: "Free roam and stunts with an RC car on any of the RC tracks", short: "Free roam and stunts", solo: 1 },
+  rcbeach: { name: "Beach", icon: "🏖️", say: "RC cars by the sea: dunes, a giant sandcastle, a pier and five secret ways", short: "Dunes, a pier and a sandcastle" },
+  rchouse: { name: "In the house", icon: "🏠", say: "RC cars indoors: under the bed, over the dining table, six big rooms and five secret ways", short: "Six rooms, seen from the floor" },
+  rcgarden: { name: "Back garden", icon: "🌻", say: "RC cars through the garden: under the trampoline, through the greenhouse, over the pond and the hen house", short: "Flower beds, a pond and hens" },
+  rcskate: { name: "Skate park", icon: "🛹", say: "RC cars on ramps: a bowl, a half pipe, a pyramid and five secret ways", short: "Ramps, a bowl and big air" }   
 };
-const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rc"]]];
-const RIDE = [["🏙️", "Roads", ["city", "pass", "circuit", "gulf", "rc"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "icelake", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["fishing", "bay", "river", "swell", "gulfsea"]]];
+const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rcskate", "rc", "rcbeach", "rchouse", "rcgarden"]]];
+const RIDE = [["🏙️", "Roads", ["city", "pass", "circuit", "gulf", "rcfree"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "icelake", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["fishing", "bay", "river", "swell", "gulfsea"]]];
 export const tabsOf = race => race ? RACE : RIDE;
 const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");
 // draws the tabs and the places of the open tab into box; ui: window.fmjUi (index.html). done(id) when a place is tapped

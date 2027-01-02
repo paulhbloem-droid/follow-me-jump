@@ -1763,7 +1763,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => ["art/dress.webp", ...["fireman", "officer", ...Object.keys(DRESS).filter(k => k !== "cape" && DRESS[k].s !== "kit")].map(k => "3d/dress/" + k + ".bin"), ...["team", "club", "swim", "ski", "arm"].map(k => "3d/kit/" + k + ".bin"), ...Object.keys(NATURE_FILES).flatMap(natureFiles).map(f => "sounds/" + f + ".mp3"), ...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "pass.js", "frost.js", "skates.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "fishes.js", "finder.js", "fishlog.js", "cruise.js", "walk.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "hop.js", "gulfnet.js", "gulfplaces.js", "gulfmap.js", "wild.js", "wildmap.js", "gulf2.bin", "gulf2.webp", "found.js", "parked.js", "dune.js", "rail.bin", "rail.webp", "beach.bin", "beach.webp", "trophy.bin", "trophy.webp", "pickup.bin", "pickup.webp", "life.js", "town.js", "life.bin", "city.bin", "riders.js", "dress.js", "kit.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "events.js", "sports.js", "dice.js", "camels.js", "camel.bin", "together.js", "arena.js", "athlete.js", "games.js", "balls.js", "gym.js", "field.js", "surf.js", "more.js", "racket.js", "climb.js", "sail.js", "ride.js", "dolphins.js", "ambience.js", "dolphin.bin", "orca.bin", "shark.js", "shark.bin", "birds.js", "birds.bin", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", "rc.js", "rccars.js", "rcdrive.js", "rcworld.js", "rctown.js", "rclife.js", "rcsound.js", "rcgarage.js", "rc-life.bin", "rc-parts.bin", ...["hopper", "scrapper", "stomper", "billy", "zip", "pebble", "sideways", "thumper", "needle", "scoops"].flatMap(k => ["rc-" + k + ".bin", "rc-" + k + ".webp"]), ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
+  ...["three.js", "world.js", "pass.js", "frost.js", "skates.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "fishes.js", "finder.js", "fishlog.js", "cruise.js", "walk.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "hop.js", "gulfnet.js", "gulfplaces.js", "gulfmap.js", "wild.js", "wildmap.js", "gulf2.bin", "gulf2.webp", "found.js", "parked.js", "dune.js", "rail.bin", "rail.webp", "beach.bin", "beach.webp", "trophy.bin", "trophy.webp", "pickup.bin", "pickup.webp", "life.js", "town.js", "life.bin", "city.bin", "riders.js", "dress.js", "kit.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "events.js", "sports.js", "dice.js", "camels.js", "camel.bin", "together.js", "arena.js", "athlete.js", "games.js", "balls.js", "gym.js", "field.js", "surf.js", "more.js", "racket.js", "climb.js", "sail.js", "ride.js", "dolphins.js", "ambience.js", "dolphin.bin", "orca.bin", "shark.js", "shark.bin", "birds.js", "birds.bin", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", "rc.js", "rccars.js", "rckit.js", "rctracks.js", "rcteam.js", "rcskate.js", "rcbeach.js", "rchouse.js", "rcgarden.js", "rcdrive.js", "rcworld.js", "rctown.js", "rclife.js", "rcsound.js", "rcgarage.js", "rc-life.bin", "rc-parts.bin", ...["hopper", "scrapper", "stomper", "billy", "zip", "pebble", "sideways", "thumper", "needle", "scoops"].flatMap(k => ["rc-" + k + ".bin", "rc-" + k + ".webp"]), ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -14104,10 +14104,10 @@ const net = {
       c.on("open", () => {});
       c.on("data", d => {
         if (d.t === "full") { clearTimeout(timer); fail("That game already has 4 players."); return; }
-        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostCq = d.w && d.w.m === "cq" && d.w.k ? d.w.k.w : null; this.hostSk = !!(d.w && d.w.m === "sk"); this.hostMz = !!(d.w && d.w.m === "mz"); this.hostSs = !!(d.w && d.w.m === "ss"); this.hostRd = !!(d.w && d.w.m === "rd"); this.hostR3 = !!(d.w && d.w.m === "r3"); this.hostSp = !!(d.w && d.w.m === "sp"); this.listenCalls(); this.ui(); onReady(); }
+        if (d.t === "hi" && !done) { done = true; clearTimeout(timer); this.on = true; this.hostMode = d.w && d.w.m === "pk" && d.w.k ? d.w.k : null; this.hostSv = !!(d.w && d.w.m === "sv"); this.hostSf = !!(d.w && d.w.m === "sf"); this.hostCq = d.w && d.w.m === "cq" && d.w.k ? d.w.k.w : null; this.hostSk = !!(d.w && d.w.m === "sk"); this.hostMz = !!(d.w && d.w.m === "mz"); this.hostSs = !!(d.w && d.w.m === "ss"); this.hostRd = !!(d.w && d.w.m === "rd"); this.hostR3 = !!(d.w && d.w.m === "r3"); this.hostSp = !!(d.w && d.w.m === "sp"); this.hostRc = !!(d.w && d.w.m === "rc"); this.listenCalls(); this.ui(); onReady(); }
         this.onData(c.peer, d);
       });
-      c.on("close", () => { if (done && this.on) { const R = race3d.live ? race3d : sportTeam.live ? sportTeam : null; if (R) { R.end("The game was closed by the host."); return; } this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
+      c.on("close", () => { if (done && this.on) { const R = race3d.live ? race3d : sportTeam.live ? sportTeam : rcTeam.live ? rcTeam : null; if (R) { R.end("The game was closed by the host."); return; } this.leave(); if (game.on) game.stop(); game.say("The game was closed by the host.", 5000); } });
     });
     peer.on("error", e => {
       if (e.type === "peer-unavailable") { clearTimeout(timer); fail("No game found with code " + code + ". Check the number with your friend."); }
@@ -14128,7 +14128,7 @@ const net = {
     this.ui();
   },
   drop(id) {
-    this.conns.delete(id); race3d.gone(id); sportTeam.gone(id);
+    this.conns.delete(id); race3d.gone(id); sportTeam.gone(id); rcTeam.gone(id);
     const f = this.friends.get(id);
     if (f) { this.friends.delete(id); game.say(HEROES[f.hero].name + " left the game.", 2500); }
     if (this.role === "host") this.broadcast({ t: "bye", id });
@@ -14153,7 +14153,7 @@ const net = {
     return m;
   },
   worldMsg() {
-    if (race3d.live || sportTeam.live) return { t: "world", m: race3d.live ? "r3" : "sp", s: 0, won: 0, p: [], r: [], k: {} };
+    if (race3d.live || sportTeam.live || rcTeam.live) return { t: "world", m: race3d.live ? "r3" : rcTeam.live ? "rc" : "sp", s: 0, won: 0, p: [], r: [], k: {} };
     return { t: "world", s: game.saved, won: game.won ? 1 : 0, p: game.pups.map(p => [Math.round(p.x), Math.round(p.y), p.caged ? 1 : 0, p.saved ? 1 : 0, p.fc || 1, Math.max(0, PET_KINDS.indexOf(p.kind)), p.hidden ? 1 : 0, p.carry != null && !p.saved ? p.carry : 0]),
       r: game.plats.filter(q => q.rock).map(q => q.broken ? 0 : q.hp), m: game.mode === "coin" ? "cq" : game.mode === "road" ? "rd" : game.mode === "simon" ? "ss" : game.mode === "maze" ? "mz" : game.mode === "sky" ? "sk" : game.mode === "safari" ? "sf" : game.mode === "parkour" ? "pk" : game.mode === "survivor" ? "sv" : "r", k: game.mode === "coin" ? cq.netState() : game.mode === "road" ? road.netState() : game.mode === "simon" ? simon.netState() : game.mode === "maze" ? maze.netState() : game.mode === "sky" ? sky.netState() : game.mode === "safari" ? saf.netState() : game.mode === "parkour" && pk.els ? pk.netState() : game.mode === "survivor" ? surv.st : null };
   },
@@ -14190,6 +14190,7 @@ const net = {
     else if (d.t === "pkp" && this.role === "host" && game.mode === "parkour") pk.hitCrystal(+d.x || 0, +d.y || 0);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "r3" && d.t.length === 3) race3d.data(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sp" && d.t.length === 3) sportTeam.data(from, d);
+    else if (typeof d.t === "string" && d.t.slice(0, 2) === "rc" && d.t.length === 3) rcTeam.data(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "sf" && d.t.length === 3) saf.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "mz" && d.t.length === 3) maze.onData(from, d);
     else if (typeof d.t === "string" && d.t.slice(0, 2) === "ss" && d.t.length === 3) simon.onData(from, d);
@@ -15933,7 +15934,7 @@ const cruise3d = {
     if (this.open) return; const run = this.run = {}; this.race = !!race; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; el.classList.toggle("team", race3d.live); crashMark();
     try {
       this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open || this.run !== run) return;
-      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: myName(), garage: !!garage, place, race: this.race, quick: !!quick, small: ANDROID || crash.recent, leave: t => this.leave(t), other: () => { const race = this.race; this.leave(); rc3d.start({ race }); }, snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, nature, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
+      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: myName(), garage: !!garage, place, race: this.race, quick: !!quick, small: ANDROID || crash.recent, leave: t => this.leave(t), other: id => { const race = this.race; this.leave(); menu.launch({ g: "3d", place: id, race }); }, snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, nature, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
     } catch (e) { if (!this.open || this.run !== run) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D drive needs the internet the first time." : "The 3D drive could not start on this device."); }
   },
   close() { this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); },
@@ -15955,15 +15956,15 @@ const sports3d = {
 // RC cars (Paul, 2027-01-02: a track with 10 cars to choose from, a garage, and a town with secret ways): 3d/rc.js, fetched only when opened
 const rc3d = {
   open: false, mod: null, run: null,
-  async start({ race, quick, garage } = {}) {   // quick: same car, rivals and laps as last time
+  async start({ race, quick, garage, track, ask } = {}) {   // quick: same car, rivals and laps as last time. track: one of 3d/rctracks.js, ask: first ask which one
     if (this.open || cruise3d.open || sports3d.open) return; const run = this.run = {}, el = document.getElementById("rc3"); initAudio(); this.open = true; road.closePanel(); road.engine(null); el.hidden = false; crashMark();
     try {
       this.mod = await import(new URL("3d/rc.js", location.href).href); if (!this.open || this.run !== run) return;
-      await this.mod.start({ el, hero, race: !!race, quick: !!quick, garage: !!garage, small: ANDROID || crash.recent, ui: window.fmjUi, leave: t => this.leave(t), wake: () => keepAwake(), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, nature } });
+      await this.mod.start({ el, hero, race: !!race, quick: !!quick, garage: !!garage, track, ask: !!ask, team: rcTeam.live ? rcTeam.make(this.mod) : null, change: () => rcTeam.change(), again: q => { this.close(); if (q.track) menu.keep({ g: "3d", place: q.race ? q.track : "rcfree", race: q.race }); this.start(q); }, small: ANDROID || crash.recent, ui: window.fmjUi, leave: t => this.leave(t), wake: () => keepAwake(), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, nature } });
     } catch (e) { if (!this.open || this.run !== run) return; console.error("rc", e); this.leave(navigator.onLine === false ? "RC cars need the internet the first time." : "RC cars could not start on this device."); }
   },
   close() { this.open = false; this.run = null; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("rc", e); } const el = document.getElementById("rc3"); el.hidden = true; el.textContent = ""; crashMark(); },
-  leave(t) { if (!this.open) return; this.close(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
+  leave(t) { if (!this.open) return; if (rcTeam.live) { rcTeam.end(t); return; } this.close(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
 };
 // A 3D race with friends (Paul, 2026-12-31): the same private games with a 5-number code; who does what is in 3d/friends.js
 const race3d = {
@@ -15982,6 +15983,23 @@ const race3d = {
   change() { this.team.close(); this.again(); },
   again() { cruise3d.close(); cruise3d.start(); },
   end(t) { if (!this.live) return; this.live = false; this.team = null; document.body.classList.remove("r3"); cruise3d.close(); net.leave(); showLobby(t || ""); }
+};
+// RC cars with friends (Paul, 2027-01-02): the same private games; what is sent and drawn is in 3d/rcteam.js
+const rcTeam = {
+  live: false, team: null, early: [],
+  start(track) { this.live = true; this.team = null; this.early = []; document.body.classList.add("r3"); M.started = true; keepAwake(); bell.open(); rc3d.start({ race: true, track }); },
+  make(mod) {
+    if (!this.team) {
+      const heroes = {}; for (const h in HEROES) heroes[h] = HEROES[h].name;
+      this.team = mod.makeTeam({ host: net.role === "host", id: net.myId, code: net.code, hero, heroes, send: m => net.send(m), all: m => net.broadcast(m), met: (d, h) => bell.meet(d, h), device: bell.dev });
+      this.team.on.moved = () => this.again(); for (const [from, d] of this.early.splice(0)) this.team.data(from, d);
+    }
+    return this.team;
+  },
+  data(from, d) { race3d.data.call(this, from, d); }, gone(id) { race3d.gone.call(this, id); },
+  change() { this.team.close(); this.again(true); },   // the host goes back to choosing a track
+  again(ask) { rc3d.close(); rc3d.start({ race: true, ask }); },
+  end(t) { if (!this.live) return; this.live = false; this.team = null; document.body.classList.remove("r3"); rc3d.close(); net.leave(); showLobby(t || ""); }
 };
 // Sports with friends (Paul, 2027-01-02): the same private games again; races, turns and results are in 3d/together.js
 const sportTeam = {
@@ -16227,8 +16245,8 @@ const bell = {
     p.on("error", e => { if (e.type === "unavailable-id") { try { p.destroy(); } catch (_) {} this.peer = null; } });
   },
   status() {
-    const n = race3d.live || sportTeam.live ? net.conns.size + 1 : net.on ? net.friends.size + 1 : 1;
-    return { t: "st", h: hero, g: race3d.live ? "race3d" : sportTeam.live ? "sport" : game.on ? game.mode : "free", n, full: net.on && n >= net.maxPlayers ? 1 : 0 };
+    const n = race3d.live || sportTeam.live || rcTeam.live ? net.conns.size + 1 : net.on ? net.friends.size + 1 : 1;
+    return { t: "st", h: hero, g: race3d.live || rcTeam.live ? "race3d" : sportTeam.live ? "sport" : game.on ? game.mode : "free", n, full: net.on && n >= net.maxPlayers ? 1 : 0 };
   },
   onData(c, d) {
     if (!d || typeof d !== "object") return;
@@ -16425,7 +16443,7 @@ const GROUPS = {
   adventure: { name: "Adventures", icon: "🧭", pic: "safari", say: "Explore and find things", games: ["rescue", "safari", "road", "maze", "free"] }, challenge: { name: "Challenges", icon: "🏆", pic: "parkour", say: "Levels and puzzles", games: ["coin", "sky", "parkour", "survivor", "simon"] },
   sport: { name: "Sports", icon: "🏅", pic: "hurdles", say: "Run, throw, score, swim" }
 };
-const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."sprint hurdles longjump highjump polevault javelin discus archery darts basketball penalties bowling minigolf trampoline gymnastics weightlifting rowing bobsled rugby cricket tabletennis surfing tennis netball climbing sailing bmx slalomski swimming diving skijump city dirt dunes canyon pass icelake fishing downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea rc".split(" ")];   // for offline play: every one of these files must exist
+const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."sprint hurdles longjump highjump polevault javelin discus archery darts basketball penalties bowling minigolf trampoline gymnastics weightlifting rowing bobsled rugby cricket tabletennis surfing tennis netball climbing sailing bmx slalomski swimming diving skijump city dirt dunes canyon pass icelake fishing downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea rc rcskate rcbeach rchouse rcgarden rcfree".split(" ")];   // for offline play: every one of these files must exist
 const HERO_TABS = [["🥷", "Ninjas"], ["🧑‍🚒", "Helpers"], ["🐶", "Animals"], ["🦖", "Dinos"]];
 const $id = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const tap = (b, act) => { b.type = "button"; b.addEventListener("click", () => { initAudio(); sfx.pop(); act(); }); return b; };
@@ -16515,7 +16533,7 @@ const menu = {
   road() { document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise))); },
   // --- playing ---
   stage(g) { if (g === "parkour") pk.stage = pkPick; if (g === "survivor") surv.stage = pickedStage; if (g === "coin") cq.world = cqPick; },
-  launch(q, quick) { this.keep(q); if (q.g === "3d" && q.place === "rc") rc3d.start({ race: q.race, quick }); else if (q.g === "3d") cruise3d.start({ place: q.place, race: q.race, quick }); else if (q.g === "sport") sports3d.start(q.place, quick); else { this.stage(q.g); if (q.g === "simon") { ssPrime(); begin("simon", true); } else begin(q.g); } },
+  launch(q, quick) { this.keep(q); if (q.g === "3d" && /^rc/.test(q.place)) { const free = q.place === "rcfree"; rc3d.start({ race: q.race, quick, track: free ? localStorage.getItem("fmj-rc-track") : q.place, ask: free && !quick }); } else if (q.g === "3d") cruise3d.start({ place: q.place, race: q.race, quick }); else if (q.g === "sport") sports3d.start(q.place, quick); else { this.stage(q.g); if (q.g === "simon") { ssPrime(); begin("simon", true); } else begin(q.g); } },
   keep(q) { const n = q.g === "3d" && this.pick ? this.pick.INFO[q.place].name + (q.race ? " race" : "") : q.g === "sport" && this.events && this.events[q.place] ? this.events[q.place].name : q.name || GAMES[q.g] && GAMES[q.g].name; try { localStorage.setItem(this.LAST, JSON.stringify({ g: q.g, place: q.place, race: q.race ? 1 : 0, name: n })); } catch (e) {} if (!introCard.hidden) this.home(); },
   last() {   // what was played last; before this menu came, only the game's id was kept
     try { const q = JSON.parse(localStorage.getItem(this.LAST)); if (q && typeof q.name === "string" && (q.g === "3d" || q.g === "sport" ? typeof q.place === "string" : Object.hasOwn(GAMES, q.g))) return q; const g = localStorage.getItem("fmj-game"); if (g && Object.hasOwn(GAMES, g)) return { g, name: GAMES[g].name }; } catch (e) {} return null;
@@ -16552,7 +16570,7 @@ async function hostGame(g, place) {   // start a private game with friends; g: a
   scout.stop();
   net.host(code => {
     menu.home(); menu.keep(g === "3d" ? { g, place, race: true } : { g, place });
-    if (g === "3d") { race3d.start(place); return; }
+    if (g === "3d") { (/^rc/.test(place) ? rcTeam : race3d).start(place); return; }
     if (g === "sport") { sportTeam.start(place); return; }
     menu.stage(g); begin(g, granted);
     net.ui();
@@ -16573,6 +16591,7 @@ function joinCode(code, granted) {
     menu.home();
     if (net.hostR3) { race3d.start(); return; }
     if (net.hostSp) { sportTeam.start(); return; }
+    if (net.hostRc) { rcTeam.start(); return; }
     if (net.hostCq != null) { cq.world = net.hostCq; begin("coin", granted); }
     else if (net.hostSs) begin("simon", granted);
     else if (net.hostRd) begin("road", granted);
