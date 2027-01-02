@@ -28,7 +28,7 @@ export function open(S, K) {
   const other = () => S.sea ? "land" : "water", list = kind => { const Q = W.PLACES[kind === "water" ? sea : dry]; return saved().bikes.filter(id => Object.hasOwn(BIKES, id) && canRide(id) && suits(id, Q)); }, idle = () => !gone && !busy && !S.garage && !S.map && !S.asking && S.b && !S.b.fall && (S.b.ground || S.b.air < 0.4) && !S.b.donut && !S.b.trick;
 
   async function take(id, kind) {
-    if (!idle()) return; const to = kind === other() ? find(kind, S.b.x, S.b.z) : null; if (kind === other() && !to) { S.say(kind === "water" ? "Go to the water's edge first 🌊" : "Go close to the shore first 🏖️", 2200); return; } if (!to && id === S.ride) return;
+    if (!idle()) return; const to = kind === other() ? find(kind, S.b.x, S.b.z) : null; if (kind === other() && !to) { S.say(kind === "water" ? "Go to the water's edge first 🌊" : "Go close to the shore first 🏖️", 2200); return; } if (!to && id === S.ride && !S.foot) return;
     busy = true; offer(null); try { const D = await loadBike(id); if (gone) return; if (S.garage || S.map || S.asking) return; const m = saved(), old = S.p, p = makeBike(D, id, m.paint[id], m.fit[id]); S.scene.add(p.root);
       if (S.fall.on) S.fall.end(); K.swapRide({ p, id, board: BIKES[id].craft === "foil", own: true }, to, to && (kind === "water" ? sea : dry)); K.keep(id); if (to && kind === "land") S.b.dry = S.b.dry2 = [to.x, to.z, to.a]; old.dispose(); S.snd.trick(); S.say("You're on " + BIKES[id].name + "! " + (kind === "water" ? "🌊" : "🙂"), 2200);
     } catch (e) { console.error("change ride", id, e); if (!gone) S.say("That ride could not be loaded. Try again.", 2400); } finally { busy = false; }

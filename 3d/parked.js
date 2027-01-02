@@ -33,11 +33,12 @@ export function openParked(S, still, small) {
 
   const lift = q => { rides.splice(rides.indexOf(q), 1); q.b.removeFromParent(); q.b = null; }, under = () => ({ p: S.p, id: S.ride, board: false, own: !S.loan });
   function swap(q) {
-    const b = S.b, old = home && S.p === home.p ? home : under(); if (b.fall || S.garage || S.map) return; offer(null); if (!home) { home = old; home.mine = true; } lift(q); const was = { x: b.x, z: b.z, a: b.a }; S.swapRide(q, { x: q.x, z: q.z, a: q.a }); park(old, was.x, was.z, was.a);
+    const b = S.b, old = home && S.p === home.p ? home : under(); if (b.fall || S.garage || S.map) return; offer(null); if (!home) { home = old; home.mine = true; } lift(q); const r = S.foot ? S.foot.ride : b, was = { x: r.x, z: r.z, a: r.a };   // on foot your ride stays where you got off
+    S.swapRide(q, { x: q.x, z: q.z, a: q.a }); park(old, was.x, was.z, was.a);
     S.say(q === home ? "Welcome back to your " + nameOf(q) + "! 🙂" : "You borrowed the " + nameOf(q) + "! Your ride waits right here.", 2800); S.snd.trick();
   }
   // straight back onto your own ride: at the start again, or before the garage opens. The borrowed one stays where it is
-  function giveBack() { if (!home || S.p === home.p) return false; const b = S.b, old = under(); offer(null); lift(home); S.swapRide(home, null); park(old, b.x, b.z, b.a); home.mine = false; home = null; return true; }
+  function giveBack() { if (!home || S.p === home.p) return false; const b = S.foot ? S.foot.ride : S.b, at = { x: b.x, z: b.z, a: b.a }, old = under(); offer(null); lift(home); S.swapRide(home, null); park(old, at.x, at.z, at.a); home.mine = false; home = null; return true; }
 
   async function stand(id, at, a) { if (!at || gone) return; try { const M = await loadBike(id); if (gone) return; const p = makeBike(M, id, {}, {}); scene.add(p.root); park({ p, id, board: false, own: false }, at.x, at.z, a); } catch (e) { console.error("parked ride", id, e); } }   // one that can't be fetched is simply not there
   async function fill() { const [x, z, a] = PL.start, free = (...L) => L.find(k => k !== S.ride), at = spot(x, z, a, 0.45, 20, 34); await stand(free("rail", "beach"), at, a + 0.9); if (!small) { const [X, Z] = PL.camp, c = spot(X, Z, Math.atan2(z - Z, x - X), 1.2, 13, 21); await stand(free("trophy", "pickup"), c, Math.atan2(z - Z, x - X) + 0.7); } }
