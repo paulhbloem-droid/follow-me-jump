@@ -31,12 +31,12 @@ export function makeSkate(look) {
 
 // ----- where they stand and how you swap -----
 // off(v): metres to the middle of the nearest street
-export function open({ S, C, taxi, chase, off, small }) {
+export function open({ S, C, taxi, chase, off, small, edge }) {
   const R = Math.random, el = S.o.el, scene = S.scene, spots = [], rides = [], boxes = []; let told = {}, now = null, home = null, gone = false;
   const skip = !!(S.cab || S.police || S.board || S.race);   // in a taxi or on duty you stay with your ride
   // every stretch of wall along the pavement, away from ramps, parked cars and whatever else stands on the street
   const clearOf = (x, z) => !C.ramps.some(([rx, rz, a, w, u, , , t, d]) => { const c = Math.cos(a), s = Math.sin(a), al = (x - rx) * c + (z - rz) * s, la = Math.abs(-(x - rx) * s + (z - rz) * c); return al > -u - 9 && al < t + d + (d < 1 ? 28 : 9) /* room to land */ && la < w + 2.2; }) && !(C.parked || []).some(q => hyp(q.x - x, q.z - z) < 5.5) && !(C.props || []).some(q => hyp(q.x - x, q.z - z) < (q.r || 0) + 2) && !(C.jumps || []).some(q => hyp(q.x - x, q.z - z) < 7) && !(C.trucks || []).some(q => hyp(q.x - x, q.z - z) < 8) && !(C.goods || []).some(q => hyp(q.x - x, q.z - z) < 3.5);
-  if (!skip) for (const b of C.box) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const fx = b.x + nx * b.w, fz = b.z + nz * b.l, l = nx ? b.l : b.w, o = off(nx ? fx : fz); if (o < 11 || o > 13 || Math.max(Math.abs(fx), Math.abs(fz)) > 195) continue; for (const k of [-0.5, 0, 0.5]) { const x = fx + nz * k * l * 1.2, z = fz + nx * k * l * 1.2; if (clearOf(x + nx, z + nz)) spots.push({ x, z, nx, nz }); } }
+  if (!skip) for (const b of C.box) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const fx = b.x + nx * b.w, fz = b.z + nz * b.l, l = nx ? b.l : b.w, o = off(nx ? fx : fz); if (o < 11 || o > 13 || Math.max(Math.abs(fx), Math.abs(fz)) > edge) continue; for (const k of [-0.5, 0, 0.5]) { const x = fx + nz * k * l * 1.2, z = fz + nx * k * l * 1.2; if (clearOf(x + nx, z + nz)) spots.push({ x, z, nx, nz }); } }
   function choose(n) {   // the first two not far from where you start, the others all over the city
     const L = [], b = S.b, far = (q, d) => L.every(o => hyp(o.x - q.x, o.z - q.z) > d); for (let i = 0; i < n; i++) { let P = spots.filter(q => { const d = hyp(q.x - b.x, q.z - b.z); return i < 2 ? d > 16 && d < 62 && far(q, 24) : d > 60 && far(q, 62); }); if (!P.length) P = spots.filter(q => far(q, 40)); if (P.length) L.push(P[(R() * P.length) | 0]); } return L;
   }
@@ -65,7 +65,7 @@ export function open({ S, C, taxi, chase, off, small }) {
   function giveBack() { if (!S.loan || !home) return false; const n = rides.findIndex(q => q.p === home.p), q = rides[n], old = under(); rides.splice(n, 1); q.b.visible = false; offer(null); S.swapRide(q, null); old.from = null; park(old, q.at); return true; }
 
   async function fill() {   // fetched while you already ride; a ride that can't be fetched is simply not there
-    const me = S, sites = choose(small ? 5 : 7), free = Object.keys(BIKES).filter(id => KINDS.includes(BIKES[id].kind) && canRide(id) && id !== S.ride && !BIKES[id].only), models = []; for (let i = 0; i < (small ? 2 : 3) && free.length; i++) models.push(free.splice((R() * free.length) | 0, 1)[0]); const first = R() < 0.5 ? 0 : 1; let look = (R() * 4) | 0;
+    const me = S, sites = choose(small ? 8 : 13), free = Object.keys(BIKES).filter(id => KINDS.includes(BIKES[id].kind) && canRide(id) && id !== S.ride && !BIKES[id].only), models = []; for (let i = 0; i < (small ? 2 : 3) && free.length; i++) models.push(free.splice((R() * free.length) | 0, 1)[0]); const first = R() < 0.5 ? 0 : 1; let look = (R() * 4) | 0;
     for (const [i, at] of sites.entries()) { if (gone) return; if (i % 2 === first || !models.length) { park({ p: makeSkate(look++), id: "skate", board: true }, at); scene.add(rides[rides.length - 1].p.root); continue; }
       const id = models.shift(); try { const M = await loadBike(id); if (gone) return; const p = makeBike(M, id, {}, {}); scene.add(p.root); park({ p, id, board: false }, at); } catch (e) { console.error("roadside ride", id, e); } }
   }

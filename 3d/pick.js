@@ -2,7 +2,7 @@
 // One list of places for the start menu and the 3D drive itself. Nothing heavy is loaded here, so the start menu can show it at once.
 // A new place: a row in INFO, its id in RIDE (and in RACE if it has a track and no norace: 1 in world.js), a picture art/menu/<id>.webp (tools/menu/shots.js). Keep every tab at 5 places or fewer.
 export const INFO = {
-  city: { name: "City roam", icon: "🏙️", say: "Ride anywhere. The jumps move every time, and the police are hiding", short: "Traffic, taxi and police" },
+  city: { name: "City roam", icon: "🏙️", say: "A big city with a stunt stadium, a swan lake and the Sky Needle. The jumps move every time, and the police are hiding", short: "Big city, traffic, taxi and police" },
   dirt: { name: "Dirt track", icon: "🏍️", say: "Jumps, whoops and hills on the farm", short: "Jumps and hills" },
   dunes: { name: "Sand dunes", icon: "🏜️", say: "Two kilometres of open desert. Fly off the dunes, ride up the pyramids and find all ten places", short: "Huge desert, buggies and trucks" },
   downhill: { name: "Downhill trail", icon: "⛰️", say: "From the mountain top to the valley: drops, bends and rocks", short: "Drops, bends and rocks" },
