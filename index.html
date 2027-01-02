@@ -302,6 +302,27 @@ body.ss.net #ssPanel { bottom: calc(var(--base) + 84px); }
 .pb.hit { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 var(--ink); }
 .hotbar.more::after { content: "›"; position: sticky; right: -10px; flex: 0 0 auto; align-self: center; font: 900 30px/1 var(--display); color: #fff; text-shadow: 0 1px 3px #000; margin-left: -4px; }
 body.ss .parc { display: none !important; }
+/* the "Follow me" bonus round: one card at the top, the sticks only when they are used. Marks are shapes (star, tick, dash), never colour alone */
+body.fm #action, body.fm #notice, body.fm #heroBtn, body.fm #camBtn, body.fm #modeBtn, body.fm #goBonus, body.net #goBonus, body.ss #goBonus { display: none !important; }
+body.fm:not(.fmstick) .joy, body.fm:not(.fmstick) .parc { display: none !important; }
+#goBonus { background: #e3d4ff; }
+body:has(#win:not([hidden])) .joy, body:has(#win:not([hidden])) .parc { display: none !important; }   /* the sticks and powers never lie over the result card */
+@media (orientation: landscape) and (max-height: 520px) { #win .card { padding-block: 12px; gap: 8px; } #win #goBonus, #win #toFree, #win #again { padding-block: 6px; } }
+#fm { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(calc(100vw - 20px), 420px); top: calc(env(safe-area-inset-top, 0px) + 62px); box-sizing: border-box; display: flex; flex-direction: column; gap: 7px; z-index: 6;
+  background: var(--card); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 4px 0 var(--ink); padding: 8px 10px; text-align: center; }
+#fm .fmh { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1.05; padding: 0 34px; }
+#fmTip { margin: 0; font-weight: 800; font-size: 16px; line-height: 1.2; min-height: 1.2em; text-wrap: balance; }
+#fmLeave { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; padding: 0; font-size: 15px; border-radius: 12px; }
+#fmRow { display: flex; gap: 6px; justify-content: center; } #fmRow:empty { display: none; }
+.fmc { position: relative; flex: 0 1 72px; min-width: 0; border: 3px solid rgba(35,48,74,.35); border-radius: 14px; padding: 4px 0 3px; background: #fff; display: flex; flex-direction: column; align-items: center; }
+.fmc i { font-style: normal; font-size: 27px; line-height: 1.15; } .fmc b { font-family: var(--display); font-size: 14px; line-height: 1.05; }
+.fmc.now { border-color: var(--ink); background: #ffe08a; transform: scale(1.1); box-shadow: 0 3px 0 var(--ink); z-index: 1; }
+.fmm { position: absolute; right: -5px; top: -8px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font: 900 14px/22px var(--display); } .fmm:empty { display: none; }
+.fmc.hit { border-color: var(--ink); } .fmc.miss { opacity: .55; border-style: dashed; }
+.fmc.hid i, .fmc.hid b { visibility: hidden; } .fmc.hid::after { content: "?"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 30px/1 var(--display); }
+#fmAsk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #fmAsk button { font-size: 19px; padding: 8px 4px; line-height: 1.1; background: var(--sun); } #fmAsk i { display: block; font-style: normal; font-size: 28px; } #fmAsk p { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 700; }
+.jl.fmcue { color: var(--ink) !important; background: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 3px 5px; text-shadow: none !important; animation: sready .6s ease-in-out infinite; z-index: 2; } .jl-u.fmcue, .jl-d.fmcue { left: 32px; right: 32px; }
+.hotbar.fmcue { outline: 4px solid #fff; box-shadow: 0 0 0 7px var(--ink); }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 /* Road Trip: next-wheels bar, trade-up pop-up, map and garage */
 #rdMapBtn { background: #cfeeb8; } #rdHornBtn { background: #ffd2bf; }
@@ -581,6 +602,7 @@ body.menu #menuBtn, body.menu .hud { visibility: hidden; }
   <button id="gamesBtn" class="sbtn" aria-label="Pick a different game"><span class="ic">🎮</span><span class="lb">Games</span></button>
   <button id="buddyBtn" class="sbtn" aria-label="Wait" hidden><span class="ic">✋</span><span class="lb">Wait</span></button>
   <button id="rideBtn" class="sbtn" aria-label="Ride" hidden><span class="ic">🐾</span><span class="lb">Ride</span></button>
+  <button id="fmBtn" class="sbtn" aria-label="Follow me: copy the moves" hidden><span class="ic">🎵</span><span class="lb">Follow me</span></button>
   <button id="photoBtn" class="sbtn" aria-label="Photo" hidden><span class="ic">📸</span><span class="lb">Photo</span></button>
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
   <button id="rdMapBtn" class="sbtn" aria-label="Map and garage" hidden><span class="ic">🗺️</span><span class="lb">Map</span></button>
@@ -608,6 +630,13 @@ body.menu #menuBtn, body.menu .hud { visibility: hidden; }
     <button id="ssStart">Start!</button>
     <button id="ssTap" hidden>I did it!</button>
   </div>
+</div>
+
+<div id="fm" hidden role="status" aria-live="polite">
+  <div class="fmh"><span id="fmIcon" aria-hidden="true"></span><span id="fmTitle"></span></div><button id="fmLeave" aria-label="Leave the bonus round">✕</button>
+  <div id="fmRow"></div>
+  <p id="fmTip"></p>
+  <div id="fmAsk" hidden><button id="fmPhone"><i aria-hidden="true">📱</i>Move with the phone</button><button id="fmStick"><i aria-hidden="true">🕹️</i>Use the sticks</button><p>Moving? Hold on tight and keep clear space around you.</p></div>
 </div>
 
 <div id="knock" hidden role="alertdialog" aria-labelledby="knockText">
@@ -657,6 +686,7 @@ LOOP</button><button class="sk" data-k="axel" aria-label="Double Axel">AXEL</but
     <h1 id="winTitle">All puppies saved!</h1>
     <p id="winText">You found every puppy and brought them home.</p>
     <button id="again">Play again</button>
+    <button id="goBonus">🎵 Bonus round: follow me!</button>
     <button id="toFree" class="small">Free play</button>
   </div>
 </div>
@@ -837,6 +867,11 @@ LOOP</button><button class="sk" data-k="axel" aria-label="Double Axel">AXEL</but
       <section id="infoSky">
         <h2>☁️ Sky course</h2>
         <p>Hop from cloud to cloud up in the sky, and dodge birds, bees, airplanes and the odd bit of bird poop!</p>
+      </section>
+      <section id="infoFollow">
+        <h2>🎵 Follow me bonus round</h2>
+        <p>After you win a game, tap <b>Bonus round</b>, or tap <b>Follow me</b> in free play. Another hero shows a row of moves, then you copy them in time. Move with the phone in your hands, or use the sticks.</p>
+        <p>Every move you copy earns points, with more on the beat (★). The rows get longer and quicker, and the last one is from memory for double points. You can't lose.</p>
       </section>
       <section id="infoCoin">
         <h2>⭐ Coin Quest</h2>
@@ -1151,6 +1186,8 @@ function onMotion(e) {
   const hx = ax - along * ux, hy = ay - along * uy, hz = az - along * uz;
   const r = e.rotationRate || {};
   M.rr = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
+  M.y1 = (M.y1 || 0) + ((r.beta || 0) * ux + (r.gamma || 0) * uy + (r.alpha || 0) * uz) * dt;   // degrees turned on the spot. Browsers don't agree which number is which axis, so both readings are kept
+  M.y2 = (M.y2 || 0) + ((r.alpha || 0) * ux + (r.beta || 0) * uy + (r.gamma || 0) * uz) * dt;
   const mag = Math.hypot(ax, ay, az);
   // slowly learn resting gravity strength while the phone is still
   if (Math.abs(mag - M.G0) < 0.6 && M.rr < 25) M.G0 += (mag - M.G0) * (1 - Math.exp(-dt / 2));
@@ -1178,6 +1215,7 @@ function detect(now) {
 
   M.downSince = M.v < downV ? (M.downSince || now) : 0;
 
+  if (follow.on) { follow.sense(now); return; }
   if (manualUntil > now || game.on || joyL.active) return;
   const st = state.name, locked = now < state.lockUntil;
 
@@ -1644,7 +1682,7 @@ function setState(name, now, quiet) {
     if (state.power) { pendingPower = null; sfx.shing(); smash.start(now); }
   }
   { const T = Math.PI * 2; pose.rot = ((pose.rot % T) + T * 1.5) % T - Math.PI; }   // never unwind any turns: settle upright the short way round
-  if (!document.body.classList.contains("ss")) addScore(name === "superjump" ? 5 : name === "flip" ? (DOUBLE_FLIP[hero] ? 10 : 5) : name === "roll" ? 3 : ["fusion", "roar", "dance", "chomp"].includes(name) ? 2 : 0);
+  if (!document.body.classList.contains("ss") && !follow.on) addScore(name === "superjump" ? 5 : name === "flip" ? (DOUBLE_FLIP[hero] ? 10 : 5) : name === "roll" ? 3 : ["fusion", "roar", "dance", "chomp"].includes(name) ? 2 : 0);
   if (name === "superjump") { state.lockUntil = now + 300; sfx.jump(); setTimeout(() => sfx.whirl(), 90); }
   if (name === "roll") { state.lockUntil = now + ROLL_T * 1000; sfx.whirl(); }
   if (name === "flip") { state.lockUntil = now + flipT() * 1000 + 100; sfx.jump(); setTimeout(() => sfx.whirl(), 150); if (DOUBLE_FLIP[hero]) setTimeout(() => sfx.whirl(), 650); }
@@ -2008,7 +2046,8 @@ Object.assign(real, {
 });
 // ---------- world & drawing ----------
 const groundY = () => game.on && game.mode === "road" ? road.ground() : H * 0.7;
-const charX = () => game.on ? (game.x - game.cam) * S() : W * 0.4;
+let fmAt = 0;   // Follow me: how far across the screen the hero being drawn stands (0: the usual place)
+const charX = () => game.on ? (game.x - game.cam) * S() : W * (fmAt || 0.4);
 const S = () => Math.max(0.75, Math.min(1.5, Math.min(W, H) / 360)) * (game.on && game.mode === "road" ? road.zoom() : 1);
 let worldX = 0, speed = 0, time = 0;
 const SPEED = { dog: 0, idle: 0, walk: 70, run: 210, tornado: 380, jump: null, slide: 240, roll: 420, fly: 300, fusion: 0, roar: 0, dance: 0, flip: null, superjump: null, air: null };   // how fast the free-play world scrolls in each state; null and anything not listed (crouch, ride) slow down to a stop
@@ -2313,7 +2352,8 @@ function targetPose(now, dt) {
     // sitting astride Red Dino: legs around his sides, hands holding on, a little bounce with his steps
     const b = Math.sin(t * 9) * Math.min(1, Math.abs(speed) / 150);
     Object.assign(p, { y: 0, rot: 0.05 + b * 0.03, legF: 1.55, legB: 1.35, kneeF: 1.65, kneeB: 1.55, armF: 1.1, armB: 0.9, mouth: Math.abs(speed) > 150 ? 2 : 1, eyes: 0, sy: 1 - Math.abs(b) * 0.03 });
-  } else if (st === "simon") Object.assign(p, ssHeroPose(simon.act, el, t)[0]);   // Simon Says leader
+  } else if (st === "simon" && follow.on) fmPose(state.act, p, hero, state, el, now);
+  else if (st === "simon") Object.assign(p, ssHeroPose(simon.act, el, t)[0]);   // Simon Says leader
   if (st === "dog") peteDogPose(p, now, dt, el);
   // using a power, roaring or biting while running: the legs keep going (Paul, 2026-12-30)
   if ((st === "fusion" || st === "roar" || st === "chomp") && state.power !== "clawstrike" && state.power !== "tailsmash" && Math.abs(speed) > 25 && game.mode !== "road" && !ride.on && (netDrawing ? Math.abs(M.vy) < 5 : game.on ? game.ground : pose.y < 6 && !(p.y > 6))) { const q = {}; gaitInto(q, hero, state, speed, dt); legsOnly(p, q); }
@@ -3127,7 +3167,7 @@ function flexTarget(now, dino) {
     const beat = Math.sin(el * Math.PI * 2 * 110 / 60);
     if (el < 1.6) { f.nA = beat * 0.25; f.hd = beat * 0.12; f.tb = Math.sin(el * Math.PI * 2 * 1.85) * 0.06; }   // head-bang on the beat
     else if (el < 3.4) { f.nA = -0.2; } else { f.nA = 0.3; f.hd = 0.15; }
-  } else if (st === "simon") Object.assign(f, ssHeroPose(simon.act, el, t)[1]);
+  } else if (st === "simon") Object.assign(f, follow.on ? fmFlex(state.act, el) : ssHeroPose(simon.act, el, t)[1]);
   if (dino) {   // the dino's long neck already reaches; keep its head movements smaller so it never points straight up or down
     if (st === "fly") { f.nA = -0.22; f.hd = -0.08; }
     else if (st === "slide") { f.nA = 0.1; f.hd = 0; }
@@ -5935,6 +5975,7 @@ function stickRun(now) {
   else if (now > (stickRun.next || 0)) { stickRun.next = now + 300; doAction("sprint"); }
 }
 function doAction(a) {
+  if (follow.on && follow.touch(a)) return;
   if (a === "power") {
     if (isNiaHero(hero)) manualAct(null, NIA_FORMS[(niaForm + 1) % NIA_FORMS.length].id);
     else manualAct(null, DEFAULT_POWER[hero]);
@@ -5971,7 +6012,7 @@ function drawArcs() {
     b.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = hotbar.scrollLeft; initAudio(); });
     b.addEventListener("pointerup", e => {
       if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12 || Math.abs(hotbar.scrollLeft - st) > 6) return;
-      b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); manualAct(null, id);
+      b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); if (follow.on && follow.touch("power")) return; manualAct(null, id);
     });
     b.addEventListener("click", e => e.preventDefault());
     b.addEventListener("contextmenu", e => e.preventDefault());
@@ -6045,6 +6086,7 @@ const game = {
   on: false, x: 80, y: 0, vx: 0, vy: 0, face: 1, cam: 0, ground: true, jumps: 0, end: 6000, spots: [],
   plats: [], pups: [], saved: 0, won: false, hint: "", hintUntil: 0, mud: [], logs: [], snacks: [], eaten: 0, bumpUntil: 0, hinted: {}, mode: "rescue",
   start() {
+    follow.stop();
     ride.reset(); mvfx.reset(); fladder.reset(); impact.reset(); nudge.reset(); iceGround.p = null; crackGround.reset(); this.pens = []; this.fullHintAt = 0;
     this.on = true; this.won = false; this.x = 80; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1; this.cam = 0; this.saved = 0;
     document.body.classList.toggle("surv", this.mode === "survivor");
@@ -12548,6 +12590,227 @@ const sky = {
     ctx.beginPath(); for (let x = -off - sp; x < W + sp; x += sp) { ctx.moveTo(x + 40 * s, gy + 4 * s); ctx.arc(x, gy + 6 * s + Math.sin(time + x) * 2 * s, 40 * s, 0, Math.PI, true); } ctx.fill();
   }
 };
+// ---------- Follow me: the bonus round (Paul's early idea, 2026-11-29; asked for 2027-01-02) ----------
+// Another hero shows a row of moves to a beat, then the player does the same row in time, for bonus points. Four rows, each longer and
+// quicker; the last one is hidden and done from memory for double points. Nobody is ever out: a missed move just earns nothing.
+// Played by moving the phone (sense reads the motion sensor: no camera, unlike Simon Says) or with the sticks (touch).
+// It runs on top of free play (game.on is false) and is reached from the card after a win (#goBonus) and from free play (#fmBtn).
+const FM = {   // n: name, ic: picture, lv: the row it can first appear in, one: at most once a row, phone / stick: how to do it that way
+  jump: { n: "Jump", ic: "🦘", phone: "Hop up!", stick: "Right stick up", lv: [0, 0] },
+  squat: { n: "Duck", ic: "🐸", phone: "Bend your knees down low!", stick: "Left stick down", lv: [0, 0] },
+  march: { n: "March", ic: "🥁", phone: "March on the spot!", lv: [0] },
+  power: { n: "Power", ic: "⚡", phone: "Shake the phone!", stick: "Tap a power", lv: [1, 1], one: 1 },
+  run: { n: "Run", ic: "🏃", phone: "Run on the spot!", stick: "Left stick sideways", lv: [1, 0] },
+  flip: { n: "Flip", ic: "🤸", stick: "Right stick sideways", lv: [9, 1] },
+  freeze: { n: "Freeze", ic: "🧊", phone: "Don't move!", stick: "Hands off!", lv: [2, 2], one: 1 },
+  turn: { n: "Turn", ic: "🔄", phone: "Turn all the way around!", lv: [2], one: 1 }
+};
+const FM_ROWS = [2, 3, 4, 5], FM_BEAT = { phone: [2000, 1850, 1750, 1650], stick: [1700, 1550, 1450, 1350] };   // moves in each row, and how long each move gets (ms)
+const FM_LEADERS = ["kenji", "juniper", "fireman", "officer", "sprocket", "owlivia", "kit"];   // heroes nobody needs a PIN for, all about the same size
+// poses of the moves done on the spot, for the leader and the player: fills p like standInto does
+function fmPose(a, p, h, st, el, now) {
+  const B = bodyOf(h), k = B.H / 60;
+  if (a === "squat") { const d = el < 0.9 ? ease01(el / 0.22) : ease01((1.25 - el) / 0.3); standInto(p, h, st, 24 * d); p.armF = 0.1 + 1.4 * d; p.armB = -0.1 + 1.45 * d; p.mouth = 1; return; }
+  if (a === "march" || a === "run") {
+    const run = a === "run", f = run ? 2.9 : 1.75, c = el * f / 2, ry = restY(B), hop = run ? 3.5 * Math.abs(Math.sin(c * Math.PI * 2)) : 0;   // f: steps a second
+    for (const [side, o, jx, x] of [["F", 0, -1.7, -1], ["B", 0.5, 1.9, 4]]) {
+      const up = Math.max(0, Math.sin((c + o) * Math.PI * 2)) ** 0.8, lift = up * (run ? 24 : 27) * k;
+      legTo(p, side, B, B.H - 1.2 * k, { x: (B.dino ? 0 : x) + up * (run ? 3 : 15) * k, y: ry + lift + (B.dino ? 0 : B.sole), fa: up * (run ? 0.8 : 0.25), t3: 0.3 - 0.5 * up }, B.dino ? 0 : jx);
+    }
+    const s = Math.sin(c * Math.PI * 2), w = run ? 0.75 : 0.95;
+    Object.assign(p, { y: hop * k, rot: 0, sx: 1, sy: 1, gw: 1, hd: 1.2 * k, armF: 0.25 - s * w, armB: 0.25 + s * w, mouth: run ? 2 : 1, eyes: run ? 1 : 0 });
+    const i = Math.floor(c * 2); if (i !== st.foot) { st.foot = i; if (i) { run ? sfx.run(i & 1) : sfx.walk(i & 1); puff(charX(), groundY(), 1); } }
+    return;
+  }
+  if (a === "freeze") { Object.assign(p, { y: 0, rot: 0, legF: 0.3, legB: -0.25, kneeF: 0.1, kneeB: 0.1, armF: 2.5, armB: 0.9, mouth: 1, eyes: 1 }); return; }   // a statue
+  Object.assign(p, ssHeroPose(a, el, time)[0]);
+}
+const fmFlex = (a, el) => a === "freeze" ? { eF: 0.9, eB: 1.4, hd: -0.1 } : a === "march" || a === "run" ? { eF: 1.5, eB: 1.5, tb: 0.06 } : a === "squat" ? { tb: 0.3, eF: 0.15, eB: 0.15, hd: -0.2 } : ssHeroPose(a, el, time)[1];
+const follow = {
+  on: false, ph: "", how: "phone", back: null, lead: null, best: 0, el: {},
+  $(id) { return this.el[id] || (this.el[id] = document.getElementById(id)); },
+  spots() { return W > H && H < 520 ? [0.2, 0.8] : isDino(this.me) && W < 700 ? [0.22, 0.6] : [0.29, 0.71]; },   // where the leader and the player stand (a dino needs room for its snout)
+  // --- getting in and out ---
+  fromWin() {   // the bonus round after a win: the next level is already lined up for when it is over
+    const back = { mode: game.mode, label: this.$("again").textContent };
+    if (back.mode === "parkour") pk.advance(); if (back.mode === "survivor") surv.next(); if (back.mode === "coin") cq.advance();
+    this.$("win").hidden = true; game.stop(); this.start(back);
+  },
+  start(back) {
+    if (net.on) return;
+    this.on = true; this.me = hero; this.back = back || null; this.ph = "ask"; this.row = -1; this.hits = this.moves = this.pts = this.perfect = 0; this.slots = []; this.ev = []; this.seq = []; this.last = performance.now();
+    try { this.best = +localStorage.getItem("fmj-fm-best") || 0; } catch (e) {}
+    const who = FM_LEADERS.filter(h => h !== hero), now = performance.now(), id = who[Math.floor(Math.random() * who.length)];
+    this.lead = { id, st: { name: "idle", dir: 1, since: now, lockUntil: 0, holdUntil: 0, stepRate: 1.8, lastFlyLoop: now }, pose: Object.assign({}, pose, { y: 0, rot: 0, sx: 1, sy: 1 }), face: -1, fs: -1, si: 0 };
+    warmHero(id); this.leadDo("wave");
+    fmAt = this.spots()[1]; freeFace = 1; speed = 0; tornadoUntil = 0; clearTimeout(manualTimer); manualUntil = 0; notice.hidden = true; if (state.name !== "idle") setState("idle", now);
+    document.body.classList.add("fm"); document.body.classList.remove("fmstick", "menuOpen"); this.$("fm").hidden = false; this.$("fmAsk").hidden = false; this.$("fmRow").textContent = "";
+    this.title("👋", "Follow me!"); this.tip("Watch, then copy " + HEROES[id].name + " in time."); this.say("Follow me! Watch my moves, then copy them!");
+  },
+  stop() {
+    if (!this.on) return;
+    this.on = false; this.ph = ""; this.hush(); fmAt = 0; freeFace = 1; clearTimeout(manualTimer); manualUntil = 0;
+    document.body.classList.remove("fm", "fmstick"); this.$("fm").hidden = true; this.cue(null); this.names("Walk", "Slide");
+    if (state.name !== "idle") setState("idle", performance.now());
+  },
+  again() {   // the big button on the result card
+    const b = this.back; this.stop();
+    if (b) { game.mode = b.mode; game.start(); } else this.start();
+  },
+  async pick(how) {   // phone or stick
+    if (this.ph !== "ask") return; this.ph = "wait"; this.$("fmAsk").hidden = true; const n = M.events;
+    if (how === "phone") {
+      if (await askMotion()) window.addEventListener("devicemotion", onMotion);
+      await new Promise(r => setTimeout(r, 400)); if (!this.on || this.ph !== "wait") return;
+      if (M.events - n < 3) { how = "stick"; this.note = "The phone can't feel your moves right now, so use the sticks."; }
+    }
+    this.how = how; document.body.classList.toggle("fmstick", how === "stick"); this.names("Run", "Duck"); this.next(performance.now(), this.note ? 2600 : 900);
+  },
+  // --- what the leader says and shows ---
+  hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} },
+  say(text) {
+    if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), v = SS_VOICE[this.lead.id] || [1, 1]; u.pitch = v[0]; u.rate = v[1] * 1.08; u.lang = "en-US"; speechSynthesis.speak(u); } catch (e) {}
+  },
+  title(ic, t) { this.$("fmIcon").textContent = ic; this.$("fmTitle").textContent = t; },
+  tip(t) { this.$("fmTip").textContent = t; },
+  card(i, cls, mark) { const c = this.$("fmRow").children[i]; if (!c) return; if (cls) c.classList.add(cls); if (mark) c.lastChild.textContent = mark; },
+  nowCard(i) { [...this.$("fmRow").children].forEach((c, k) => c.classList.toggle("now", k === i)); },
+  cards() {
+    this.$("fmRow").replaceChildren(...this.seq.map(a => { const c = el("div", "fmc"), i = el("i", "", FM[a].ic), m = el("span", "fmm"); i.setAttribute("aria-hidden", "true"); c.append(i, el("b", "", FM[a].n), m); return c; }));
+  },
+  names(side, down) { document.querySelectorAll("#joyL .jl-l, #joyL .jl-r").forEach(q => { q.textContent = side; }); document.querySelector("#joyL .jl-d").textContent = down; },   // the left stick says what it does here
+  cue(a) {   // light up the control that does this move
+    for (const q of document.querySelectorAll(".fmcue")) q.classList.remove("fmcue"); if (!a || this.how !== "stick") return;
+    const s = { jump: "#joyR .jl-u", squat: "#joyL .jl-d", run: "#joyL .jl-l, #joyL .jl-r", flip: "#joyR .jl-l, #joyR .jl-r", power: "#hotbar" }[a]; if (s) document.querySelectorAll(s).forEach(q => q.classList.add("fmcue"));
+  },
+  // --- the moves ---
+  make(r) {   // a row of moves: always something new in it, never the same move twice running
+    const k = this.how === "phone" ? 0 : 1, lv = a => FM[a].lv[k] == null ? 9 : FM[a].lv[k], all = Object.keys(FM).filter(a => lv(a) <= r), fresh = all.filter(a => lv(a) === r), any = l => l[Math.floor(Math.random() * l.length)], n = FM_ROWS[r];
+    for (let t = 0; ; t++) {
+      const q = Array.from({ length: n }, () => any(all));
+      if (t > 400 || q.every((a, i) => a !== q[i - 1] && !(a === "freeze" && !i) && !(FM[a].one && q.indexOf(a) !== i) && !(a === "run" && q[i - 1] === "march") && !(a === "march" && q[i - 1] === "run")) && (!fresh.length || q.some(a => fresh.includes(a)))) return q;
+    }
+  },
+  act(a, now) {   // the player's own hero does a move
+    if (a === "power") { manualAct(null, DEFAULT_POWER[hero] || "waterblast"); return; }
+    if (a === "jump" || a === "flip") { manualAct(a === "flip" ? "somersault" : "jump"); return; }
+    clearTimeout(manualTimer); state.lockUntil = 0; manualUntil = now + 300;
+    if (state.name !== "simon" || state.act !== a) { state.name = "_"; setState("simon", now); state.act = a; state.foot = 0; }
+    state.fmEnd = now + (a === "squat" ? 1200 : a === "turn" ? 900 : a === "march" || a === "run" ? 650 : 1200);
+  },
+  leadDo(a) {
+    const L = this.lead, now = performance.now(), keep = { mo: L.st.mo, flex: L.st.flex }; L.turn = a === "turn" ? now + 850 : 0;
+    L.st = Object.assign({ dir: 1, since: now, lockUntil: 0, holdUntil: now + 9e9, stepRate: 1.8, lastFlyLoop: now, foot: 0 }, keep, a === "jump" || a === "flip" || a === "idle" ? { name: a } : a === "power" ? { name: "fusion", power: DEFAULT_FX[L.id] } : { name: "simon", act: a });
+    if (a === "jump" || a === "flip") sfx.jump(); if (a === "flip") setTimeout(() => sfx.whirl(), 150); if (a === "power") (sfx[FX[DEFAULT_FX[L.id]].snd] || sfx.fusion)();
+  },
+  // --- the round, frame by frame ---
+  next(now, wait) { this.ph = "gap"; this.until = now + wait; this.leadDo(this.row < 0 ? "wave" : "cheer"); if (this.note) { this.tip(this.note); this.note = ""; } },
+  deal(now) {   // the next row
+    this.row++; const r = this.row, hard = r === FM_ROWS.length - 1; this.seq = this.make(r); this.len = FM_BEAT[this.how][r]; this.hard = hard; this.cards();
+    this.ph = "show"; this.t0 = now + (hard ? 2300 : 1200); this.i = -1; this.leadDo("listen");
+    this.title("👀", hard ? "Remember these!" : "Watch me!"); this.tip(hard ? "Last row, from memory. Double points!" : ""); this.say(hard ? "Last one! Remember my moves!" : r ? "Watch me!" : "Watch!");
+  },
+  beat(now) {   // a soft drum on every half move, so the eyes are free
+    if (this.ph !== "show" && this.ph !== "copy") return; const b = Math.floor((now - this.t0) / (this.len / 2)); if (b === this.b || b < 0 || b >= this.seq.length * 2) return;
+    this.b = b; b % 2 ? hiss(0.05, 0.07, "highpass", 5000, 6000, 1) : (tone("sine", 150, 60, 0.14, 0.26), hiss(0.04, 0.06, "lowpass", 900, 300, 1));
+  },
+  step(now, dt) {
+    const gap = now - this.last; this.last = now; if (gap > 700) { this.t0 += gap; this.until += gap; for (const s of this.slots) s.t0 += gap; }   // the phone was put away or the screen was off: carry on from there
+    fmAt = this.spots()[1]; speed = 0;
+    const turn = state.name === "simon" && state.act === "turn" && now < state.since + 850; freeFace = turn ? -1 : 1;
+    if (state.name === "simon" && now > state.fmEnd) { manualUntil = 0; setState("idle", now); }
+    if (this.how === "stick" && joyL.active && Math.abs(joyL.x) > 0.6 && Math.abs(joyL.x) > Math.abs(joyL.y) && !(SPIN[state.name] && now < manualUntil)) {   // run on the spot while the left stick is pushed sideways
+      if (state.name === "simon" && state.act === "run") state.fmEnd = now + 120; else if (now > (this.runAt || 0) + 250) { this.runAt = now; this.act("run", now); this.ev.push({ a: "run", t: now }); }
+    }
+    this.beat(now);
+    if (this.ph === "gap" && now > this.until) this.row >= FM_ROWS.length - 1 ? this.over() : this.deal(now);
+    else if (this.ph === "show") {
+      const i = Math.floor((now - this.t0) / this.len);
+      if (i >= this.seq.length) { this.ph = "set"; this.until = now + 1500; this.nowCard(-1); this.leadDo("listen"); this.title("🫵", "Your turn!"); this.tip("Get ready…"); this.say("Your turn!"); if (this.hard) [...this.$("fmRow").children].forEach(c => c.classList.add("hid")); }
+      else if (i !== this.i && i >= 0) { this.i = i; const a = this.seq[i]; this.leadDo(a); this.nowCard(i); this.tip(FM[a][this.how]); this.say(FM[a].n + "!"); }
+    } else if (this.ph === "set" && now > this.until) {
+      this.ph = "copy"; this.t0 = now; this.i = this.b = -1; this.slots = this.seq.map((a, i) => ({ a, i, t0: now + i * this.len })); this.ev = []; this.leadDo("clap");
+    }
+    if (this.ph === "copy") {
+      const i = Math.floor((now - this.t0) / this.len);
+      if (i !== this.i && i < this.seq.length) {
+        this.i = i; const a = this.seq[i], s = this.slots[i]; s.y = [M.y1, M.y2]; this.nowCard(i); if (this.hard) { this.tip("What came next?"); this.cue(null); } else { this.tip(FM[a][this.how]); this.cue(a); this.say(FM[a].n + "!"); }
+        if (a === "freeze" && this.how === "phone") { this.act("freeze", now); state.fmEnd = now + this.len; }
+      }
+      for (const s of this.slots) if (!s.res && now >= s.t0 - 250) this.judge(s, now);
+      if (this.slots.every(s => s.res)) this.rowDone(now);
+    }
+  },
+  judge(s, now) {
+    const end = s.t0 + this.len, phone = this.how === "phone", hit = (from, a) => this.ev.find(e => e.a === a && !e.used && e.t > s.t0 + from);
+    if (s.a === "freeze") {   // a moment to settle, then keep still
+      if (now > s.t0 + 650 && now < end && (phone ? Math.abs(M.au) > 3 || M.h > 3.5 || M.rr > 160 : joyL.active || joyR.active)) { s.bad = (s.bad || 0) + 1; if (s.bad > 14) { this.mark(s, false, now); return; } }
+      if (now >= end - 60) this.mark(s, true, now, true); return;
+    }
+    let e = null;
+    if (phone && (s.a === "march" || s.a === "run")) {
+      const st = this.ev.filter(q => q.a === "step" && q.t > s.t0 + 60), n = st.length; if (n && now < end) { this.act(s.a, now); }
+      const rate = n > 1 ? (n - 1) / ((st[n - 1].t - st[0].t) / 1000) : 0, big = n ? st.reduce((x, q) => x + q.v, 0) / n : 0;
+      if (s.a === "march" ? n >= 2 && now > s.t0 + 700 : n >= 3 && (rate > 2.1 || big > 4 / sens)) e = st[0];
+    } else if (phone && s.a === "turn") { if (s.y && Math.max(Math.abs(M.y1 - s.y[0]), Math.abs(M.y2 - s.y[1])) > 200) e = { t: s.t0 }; }
+    else {
+      e = hit(phone && s.a !== "squat" ? -250 : phone ? 80 : -200, s.a);
+      if (!e && !phone && this.ev.filter(q => !q.used && q.a !== s.a && q.a !== "run" && q.t > s.t0 + 250 && q.t < end).length > 1) { this.mark(s, false, now); return; }   // pressing everything doesn't count
+    }
+    if (e) { if (s.a !== "march" && s.a !== "run" || !phone) e.used = true; if (phone && s.a !== "march" && s.a !== "run") this.act(s.a, now); this.mark(s, true, now, e.t < s.t0 + this.len * 0.55); }
+    else if (now > end + 250) this.mark(s, false, now);
+  },
+  mark(s, ok, now, quick) {
+    s.res = ok ? 1 : -1; this.moves++; this.card(s.i, ok ? "hit" : "miss", ok ? (quick ? "★" : "✓") : "–"); this.$("fmRow").children[s.i].classList.remove("hid");
+    if (!ok) { tone("sine", 260, 200, 0.16, 0.08); return; }
+    this.hits++; if (quick) this.perfect++; this.pts += (quick ? 15 : 10) * (this.hard ? 2 : 1);
+    [0, 4, 7].forEach((n, k) => { const f = 523 * 2 ** ((n + s.i * 2) / 12); tone("triangle", f, f, 0.16, 0.1, { at: k * 0.05 }); });
+    for (let i = 0; i < (quick ? 12 : 6); i++) sparkle(charX() + (Math.random() - 0.5) * 110 * S(), groundY() - Math.random() * 190 * S());
+  },
+  rowDone(now) {
+    const n = this.slots.filter(s => s.res > 0).length, all = n === this.slots.length; this.nowCard(-1); this.cue(null);
+    if (all) { this.pts += this.hard ? 40 : 20; sfx.stars(); }
+    this.title(all ? "🎉" : "👍", all ? "All of them!" : n ? n + " out of " + this.slots.length + "!" : "Nice try!"); this.tip(all ? "+" + (this.hard ? 40 : 20) + " extra for a perfect row" : "");
+    this.say(all ? ["Perfect!", "Wow, all of them!", "Amazing!", "You did it!"][this.row] : n ? "Good job!" : "Nice try!"); this.slots = []; this.next(now, 1900); if (all) this.act("cheer", now);
+  },
+  over() {
+    this.ph = "over"; this.$("fm").hidden = true; const k = this.hits / this.moves, stars = k >= 0.9 ? 3 : k >= 0.6 ? 2 : 1, top = this.pts > this.best && this.pts > 0;
+    if (top) { this.best = this.pts; try { localStorage.setItem("fmj-fm-best", String(this.best)); } catch (e) {} }
+    addScore(this.pts); sfx.win(); for (let i = 0; i < 50; i++) sparkle(Math.random() * W, Math.random() * H * 0.6);
+    this.$("winTitle").textContent = "★".repeat(stars) + "☆".repeat(3 - stars) + " +" + this.pts + " points";
+    this.$("winText").textContent = myName() + " copied " + this.hits + " of " + HEROES[this.lead.id].name + "'s " + this.moves + " moves, " + this.perfect + " of them right on the beat. " + (top ? "That's a new best!" : "Best so far: " + this.best + " points.");
+    this.$("again").textContent = this.back ? this.back.label : "Do it again"; this.$("win").hidden = false; this.leadDo("cheer"); this.say(stars > 2 ? "You're a star!" : "Well done!");
+  },
+  // --- what the player does ---
+  touch(a) {   // from the sticks and the power buttons. True: the move is done here
+    if (this.ph === "over" || this.how !== "stick" && this.ph !== "ask") return true;
+    const now = performance.now(), m = { jump: "jump", slide: "squat", somersault: "flip", backflip: "flip", power: "power", roll: "roll" }[a]; if (!m) return true;   // (run is read from the stick itself)
+    this.ev.push({ a: m, t: now }); if (m === "squat") { if (!(SPIN[state.name] && now < manualUntil)) this.act("squat", now); return true; }
+    return false;
+  },
+  sense(now) {   // from the motion sensor, after every reading
+    if (this.how !== "phone" || this.ph !== "copy") { M.shakes = []; this.stepT = now; return; }
+    const s = sens, put = (a, every) => { const l = this.ev.findLast(e => e.a === a); if (!l || now - l.t > every) this.ev.push({ a, t: now }); }, n = M.steps[M.steps.length - 1];
+    if (n && n.t > this.stepT) { this.stepT = n.t; this.ev.push({ a: "step", t: n.t, v: n.a }); }
+    if (M.au > 8 / s) put("jump", 450);
+    if ((M.downSince && now - M.downSince > 170) || (M.au < -7 / s && now - this.stepT > 400)) put("squat", 600);
+    const sh = M.shakes = (M.shakes || []).filter(t => now - t < 900); if (sh.length >= 3) { M.shakes = []; put("power", 700); }
+  },
+  // --- the leader, drawn with the shared hero code (like a friend, see net.drawFriends) ---
+  drawLead(now, dt) {
+    const L = this.lead, keep = { hero, niaForm, tornadoUntil, boostId, speed, st: Object.assign({}, state), po: Object.assign({}, pose), stepIdx, manualUntil, fmAt };
+    const face = now < (L.turn || 0) ? 1 : -1; L.fs += (face - L.fs) * (1 - Math.exp(-dt * 16));
+    try {
+      netDrawing = true; dress.friend = null; hero = L.id; niaForm = -1; tornadoUntil = 0; boostId = null; speed = 0; fmAt = this.spots()[0]; stepIdx = L.si; manualUntil = now + 9e9;
+      swapState(state, L.st); Object.assign(pose, L.pose); lerpPose(targetPose(now, dt), dt); const roll = SPIN[state.name];
+      ctx.save(); ctx.translate(charX(), 0); ctx.scale(Math.sign(L.fs || 1) * Math.max(0.12, Math.abs(L.fs)), 1); ctx.translate(-charX(), 0); if (roll) pose.y += rollDip(); drawAnyHero(now); ctx.restore();
+      if (this.ph === "ask" || this.how !== "stick" || W < 640) nameTag(charX(), groundY() + 16 * S(), HEROES[L.id].name);   // on wider screens the stick or the powers are there
+      L.pose = Object.assign({}, pose); L.st = Object.assign({}, state); L.si = stepIdx;
+    } finally { netDrawing = false; hero = keep.hero; niaForm = keep.niaForm; tornadoUntil = keep.tornadoUntil; boostId = keep.boostId; speed = keep.speed; swapState(state, keep.st); Object.assign(pose, keep.po); stepIdx = keep.stepIdx; manualUntil = keep.manualUntil; fmAt = keep.fmAt; }
+  }
+};
+
 // ---------- Simon Says: the hero leads, the front camera checks the moves ----------
 // The hero on this phone calls out moves. Do them only when the call starts with "Simon says".
 // On-device pose tracking (MediaPipe Pose, loaded from a CDN) watches the player through the front camera.
@@ -14338,6 +14601,7 @@ const pete = {
     if (this.order < PETE_FIRST.length) return PETE_FIRST[this.order++]; const r = Math.random(), T = [["ball", 0.2], ["bone", 0.17], ["stick", 0.13], ["npc", 0.2], ["pup", 0.1], ["rustle", 0.08], ["gnome", 0.06], ["box", 0.06]];
     let a = 0; for (const [k, w] of T) { a += w; if (r < a) return k; } return "ball"; },
   step(dt, now) {
+    if (follow.on) { if (this.script || this.items.length || this.held) this.reset(); return; }   // no wandering off in the bonus round
     if (!HABIT_HEROES[hero] || this.wasGame !== game.on || this.wasHero !== hero) { this.wasGame = game.on; this.wasHero = hero; if (this.items.length || this.script || this.held || this.carry || state.name === "dog") this.reset(); this.order = 0; if (!HABIT_HEROES[hero]) return; }
     if (game.on && game.mode === "road") return;   // paws on the wheel
     if (hero === "kit" && game.on) return;   // Kit's hunting is a free-play thing
@@ -15648,14 +15912,16 @@ function frame(now) {
 }
 function drawFrame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; time += dt;
+  if (fmBtn.hidden === (M.started && !game.on && !follow.on && !net.on)) fmBtn.hidden = !fmBtn.hidden;
   if (game.on) { game.step(dt, now); speed = game.vx; }
+  else if (follow.on) follow.step(now, dt);
   else {
     freePlayUp(now); freePlayJoy(now);
     const target = state.name === "dog" ? pete.vel : ((state.name === "run" && tornadoUntil > now) ? SPEED.tornado : state.name in SPEED ? SPEED[state.name] : 0) * (state.name === "walk" || state.name === "run" ? mv(hero).speed || 1 : 1);
     if (target !== null) speed += (target * freeFace - speed) * (1 - Math.exp(-dt * (iceGround.at(pete.heroU()) && pose.y < 4 ? 0.7 : 3)));   // slippery on Floyd's ice
     worldX += speed * dt * S();
   }
-  tumble(); stickRun(now);
+  if (!follow.on) { tumble(); stickRun(now); }
   pete.step(dt, now);
   const p = targetPose(now, dt);
   lerpPose(p, dt);
@@ -15676,6 +15942,7 @@ function drawFrame(now) {
   crackGround.draw(now);
   pete.drawBehind(now);
   fladder.draw(now);
+  if (follow.on) follow.drawLead(now, dt);
   if (game.on && net.on && game.mode !== "simon") net.drawFriends(now, dt, false);
   const face = game.on ? game.face : freeFace;
   faceS += (face - faceS) * (1 - Math.exp(-dt * 16));   // turn around smoothly instead of snapping
@@ -15699,6 +15966,7 @@ function drawFrame(now) {
 requestAnimationFrame(frame);
 
 // ---------- UI ----------
+const fmBtn = document.getElementById("fmBtn");
 const notice = document.getElementById("notice"), pad = document.getElementById("pad"), settings = document.getElementById("settings");
 const readoutEl = document.getElementById("readout");
 let showDbg = false, lastReadout = 0, sensorChecked = false;
@@ -15789,12 +16057,18 @@ document.getElementById("modeBtn").addEventListener("click", () => { initAudio()
 document.getElementById("gamesBtn").addEventListener("click", () => {
   initAudio(); sfx.pop();
   document.getElementById("win").hidden = true;
-  if (game.on) game.stop();
+  if (game.on) game.stop(); follow.stop();
   powersEl.hidden = true; ballOpts.hidden = true; document.getElementById("settings").hidden = true;
   document.getElementById("intro").hidden = false; document.body.classList.add("menu"); menu.home();
 });
+fmBtn.addEventListener("click", () => { initAudio(); sfx.pop(); ssPrime(); follow.start(); });
+document.getElementById("goBonus").addEventListener("click", () => { initAudio(); sfx.pop(); ssPrime(); follow.fromWin(); });
+document.getElementById("fmPhone").addEventListener("click", () => { sfx.pop(); follow.pick("phone"); });
+document.getElementById("fmStick").addEventListener("click", () => { sfx.pop(); follow.pick("stick"); });
+document.getElementById("fmLeave").addEventListener("click", () => { sfx.pop(); follow.stop(); });
 document.getElementById("again").addEventListener("click", () => {
   document.getElementById("win").hidden = true;
+  if (follow.on) { follow.again(); return; }
   if (net.role === "guest") { net.send({ t: "again" }); return; }
   if (game.mode === "parkour") pk.advance();
   if (game.mode === "survivor") surv.next();
@@ -15802,7 +16076,7 @@ document.getElementById("again").addEventListener("click", () => {
   game.start(); if (net.on) net.broadcast(net.resetMsg());
   if (game.mode === "simon") simon.begin();
 });
-document.getElementById("toFree").addEventListener("click", () => { document.getElementById("win").hidden = true; game.stop(); });
+document.getElementById("toFree").addEventListener("click", () => { document.getElementById("win").hidden = true; follow.stop(); game.stop(); });
 // ---------- Ask to join a friend who is already playing (Paul, 2026-12-12) ----------
 // No public game list: each phone has a random friend id that it only tells the players it plays with.
 // While you play, your phone keeps a private "doorbell" open under that id. Friends you have played with
@@ -16037,7 +16311,7 @@ function cqRow() { worldButtons(cqStagesBox, i => { cqPick = i; sfx.pop(); cqRow
 const GAMES = {
   rescue: { name: "Rescue", icon: "🐶", say: "Find the lost animals", info: "infoRescue", ask: true }, safari: { name: "Safari", icon: "🦁", say: "Ride and photograph animals", info: "infoSafari" },
   road: { name: "Road Trip", icon: "🚗", say: "Drive to 8 places", info: "infoRoad", ask: true }, maze: { name: "Underground Maze", icon: "⚙️", say: "Find the golden gears", info: "infoMaze" },
-  free: { name: "Free play", icon: "🏃", say: "Run, jump and try powers", info: "infoMoves", solo: true },
+  free: { name: "Free play", icon: "🏃", say: "Powers, tricks, Follow me", info: "infoMoves", solo: true },
   coin: { name: "Coin Quest", icon: "⭐", say: "Pipes, blocks and coins", info: "infoCoin", ask: true }, sky: { name: "Sky course", icon: "☁️", say: "Hop from cloud to cloud", info: "infoSky" },
   parkour: { name: "Team parkour", icon: "🧗", say: "20 courses, solved together", info: "infoParkour", ask: true }, survivor: { name: "Team Survivor", icon: "🏕️", say: "5 team challenges", info: "infoSurv", ask: true },
   simon: { name: "Simon Says", icon: "🙆", say: "Copy the moves on camera", info: "infoSimon" }
@@ -16162,7 +16436,7 @@ document.querySelectorAll(".infobtn").forEach(b => tap(b, () => {
 }));
 $id("infoBack").addEventListener("click", () => { if (infoFrom === lobby) showLobby(""); else { menu.show(infoFrom || introCard); ui.centre(infoFrom || introCard); } });
 document.getElementById("buddyBtn").addEventListener("click", () => { initAudio(); pk.toggleBot(); });
-if (/[?&]debug\b/.test(location.search)) window.fmj = { nudge, veil, smash, real, pete, crackGround, iceGround, impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, cq, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
+if (/[?&]debug\b/.test(location.search)) window.fmj = { follow, M, hero: () => hero, nudge, veil, smash, real, pete, crackGround, iceGround, impact, manualAct, HERO_ORDER, POWERS, PK_STAGES, road, setHero, cq, game, pk, surv, saf, sky, maze, simon, ssDet, ssCam, ride, net, joyL, joyR, doAction, state };   // handy for testing on a computer
 document.getElementById("goFriends").addEventListener("click", () => { initAudio(); sfx.pop(); showLobby(""); });
 document.getElementById("host").addEventListener("click", () => { initAudio(); sfx.pop(); menu.list("team"); });
 codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 5); });
