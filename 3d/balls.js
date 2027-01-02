@@ -14,21 +14,21 @@ export const disc = r => { const g = new T.CylinderGeometry(r, r, 0.004, 32); re
 // a flat ring or part of one, lying on the floor
 export const arc = (r0, r1, a, b, n = 40) => strip(n, i => { const t = mix(a, b, i / n); return [[Math.cos(t) * r1, 0, Math.sin(t) * r1], [Math.cos(t) * r0, 0, Math.sin(t) * r0]]; }, 1);
 // a ball that turns as it rolls: dx, dz is how far it went
-const AX = new T.Vector3(), DQ = new T.Quaternion(), roll = (m, dx, dz, r) => { const d = hyp(dx, dz); if (d < 1e-6) return; AX.set(dz / d, 0, -dx / d); m.quaternion.premultiply(DQ.setFromAxisAngle(AX, d / r)); };
+export const AX = new T.Vector3(), DQ = new T.Quaternion(), roll = (m, dx, dz, r) => { const d = hyp(dx, dz); if (d < 1e-6) return; AX.set(dz / d, 0, -dx / d); m.quaternion.premultiply(DQ.setFromAxisAngle(AX, d / r)); };
 // Where the ball will go. White with a black edge, and never thinner when it is further away: it has to stand out for everyone, also for people who see few colours
 export function dots(S, n, size) {
   const geo = new T.SphereGeometry(size, 12, 9), make = (col, side) => { const m = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: col, side, toneMapped: false }), n); m.frustumCulled = false; m.visible = false; S.scene.add(m); return m; }, edge = make(0x05070c, T.BackSide), m = make(0xffffff, 0), O = new T.Object3D();
   return { set visible(v) { m.visible = edge.visible = v; }, put(f) { for (let i = 0; i < n; i++) { const q = f(i), k = q ? (q[3] || 1) * Math.max(1, hyp(q[0] - S.eye.x, q[1] - S.eye.y, q[2] - S.eye.z) / 4) : 0.0001; if (q) O.position.set(q[0], q[1], q[2]); for (const [o, e] of [[m, 1], [edge, 1.5]]) { O.scale.setScalar(k * e); O.updateMatrix(); o.setMatrixAt(i, O.matrix); } } m.instanceMatrix.needsUpdate = edge.instanceMatrix.needsUpdate = true; m.visible = edge.visible = true; } };
 }
 // the same as an arrow lying on the ground, through the points of L
-function trail(S, n, wide) {
+export function trail(S, n, wide) {
   const ix = []; for (let i = 0; i < n + 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const make = (col, o) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array((n + 2) * 6), 3)); g.setIndex(ix); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: col, side: T.DoubleSide, toneMapped: false, transparent: true, depthWrite: false })); m.frustumCulled = false; m.renderOrder = o; m.visible = false; S.scene.add(m); return m; }, edge = make(0x05070c, 2), m = make(0xffffff, 3);
   return { set visible(v) { m.visible = edge.visible = v; }, put(L) { if (L.length < 2) { m.visible = edge.visible = false; return; } const at = i => L[Math.min(i, L.length - 1)], k = L.length; for (const [o, e] of [[m, 0], [edge, 1]]) { const P0 = o.geometry.attributes.position.array; let c = 0; for (let i = 0; i < n + 2; i++) { const q = at(i), a = at(Math.max(0, Math.min(i, k - 1) - 1)), b = at(Math.min(i, k - 1) + (i < k - 1 ? 1 : 0)), dx = b[0] - a[0], dz = b[2] - a[2], l = hyp(dx, dz) || 1, w0 = wide * Math.max(1, hyp(q[0] - S.eye.x, q[1] - S.eye.y, q[2] - S.eye.z) / 3.5), tip = i >= k, top = i > k, w = top ? 0.001 : tip ? w0 * 3 + e * w0 * 1.1 : w0 + e * w0 * 0.75, f = top ? w0 * 13 + e * w0 * 4 : tip ? -e * w0 * 0.55 : i ? 0 : -e * w0 * 0.6, x = q[0] + dx / l * f, z = q[2] + dz / l * f; P0[c++] = x - dz / l * w; P0[c++] = q[1]; P0[c++] = z + dx / l * w; P0[c++] = x + dz / l * w; P0[c++] = q[1]; P0[c++] = z - dx / l * w; } o.geometry.attributes.position.needsUpdate = true; o.visible = true; } } };
 }
 // the two round buttons that give the ball spin, from -2 (to the left) to 2 (to the right)
-const SPINS = ["◀◀ Strong left", "◀ Left", "Straight", "Right ▶", "Strong right ▶▶"]; function spinner(S) { const q = { k: 0, pads() { S.pad("◀\nSPIN", "SPIN\n▶"); }, tap(i) { q.k = clamp(q.k + (i ? 1 : -1), -2, 2); S.sfx.blip(); }, show() { S.meter("Spin: " + SPINS[q.k + 2], null, null, 0.5 + q.k * 0.22); } }; return q; }
+const SPINS = ["◀◀ Strong left", "◀ Left", "Straight", "Right ▶", "Strong right ▶▶"]; export function spinner(S) { const q = { k: 0, pads() { S.pad("◀\nSPIN", "SPIN\n▶"); }, tap(i) { q.k = clamp(q.k + (i ? 1 : -1), -2, 2); S.sfx.blip(); }, show() { S.meter("Spin: " + SPINS[q.k + 2], null, null, 0.5 + q.k * 0.22); } }; return q; }
 // one swipe: how far it went (in parts of the screen height), and how long it took
-function swipe(S) { const w = { on: false, x: 0, y: 0, t: 0, start() { w.on = true; w.x = w.y = 0; w.t = S.t; }, move(x, y) { w.x += x; w.y += y; }, stop() { w.on = false; w.t = S.t - w.t; } }; return w; }
+export function swipe(S) { const w = { on: false, x: 0, y: 0, t: 0, start() { w.on = true; w.x = w.y = 0; w.t = S.t; }, move(x, y) { w.x += x; w.y += y; }, stop() { w.on = false; w.t = S.t - w.t; } }; return w; }
 // the end: the hero celebrates until the game is played again
 export function ending(S, g, x, y, z, a, cam, paper) { const f = g.step, r = g.reset; let on = true; S.focus = null; g.reset = k => { on = false; g.step = f; g.reset = r; r(k); }; S.look(...cam, 46, 6, 1); S.A.put(x, y, z, a); if (S.got >= 0 && paper) S.bits.paper(x, y, z); g.step = dt => { if (!on) return f(dt); S.A.put(x, y, z, a); S.A.body(joy(S), dt, 0); if (g.more) g.more(dt); S.look(...cam, 46, 3); }; }
 
@@ -117,7 +117,7 @@ function bounce(q, h) {
 
 // ----- penalty kicks: in the stadium. The ball is on the spot, eleven metres from the goal -----
 const KX = 30, KZ = -36.5, GW = 3.66, GH = 2.44, FB = 0.11;
-const kickPose = u => ({ bend: mix(-0.1, 0.25, u), yaw: mix(-0.3, 0.3, u), f: [(a => [a[0], a[1], 0.1])(u < 0.5 ? [mix(-0.55, 0.05, u * 2), mix(-0.45, G0 + 0.06, u * 2)] : [mix(0.05, 0.62, u * 2 - 1), mix(G0 + 0.06, -0.36, u * 2 - 1)]), [mix(0.1, -0.12, u), G0, -0.12]], toe: [-0.7, 0], h: [[mix(0.2, -0.25, u), -0.32, 0.2], [mix(-0.2, 0.3, u), -0.12, -0.3]] });
+export const kickPose = u => ({ bend: mix(-0.1, 0.25, u), yaw: mix(-0.3, 0.3, u), f: [(a => [a[0], a[1], 0.1])(u < 0.5 ? [mix(-0.55, 0.05, u * 2), mix(-0.45, G0 + 0.06, u * 2)] : [mix(0.05, 0.62, u * 2 - 1), mix(G0 + 0.06, -0.36, u * 2 - 1)]), [mix(0.1, -0.12, u), G0, -0.12]], toe: [-0.7, 0], h: [[mix(0.2, -0.25, u), -0.32, 0.2], [mix(-0.2, 0.3, u), -0.12, -0.3]] });
 const keepPose = t => ({ low: 0.14, bend: 0.45, head: -0.3, f: [[0.08, G0 + 0.06, 0.24], [0.08, G0 + 0.06, -0.24]], toe: [-0.15, -0.15], h: [[0.24, -0.24 + 0.02 * Math.sin(t * 7), 0.24], [0.24, -0.24 - 0.02 * Math.sin(t * 7), -0.24]], elbow: [[-0.4, -0.5, 1], [-0.4, -0.5, -1]] });
 const divePose = (s, hi) => ({ calm: 1, bend: 0.05, f: [[-0.06, -0.74, s > 0 ? 0.04 : 0.24], [-0.06, -0.74, s > 0 ? -0.24 : -0.04]], toe: [-0.9, -0.9], h: [[0.16, 0.5, 0.02], [0.16, 0.5, -0.02]], elbow: [[0, 0, 1], [0, 0, -1]] });
 const upPose = () => ({ calm: 1, bend: -0.05, f: [[-0.05, -0.8, 0.1], [0.02, -0.74, -0.1]], toe: [-1, -1], h: [[0.16, 0.5, 0.06], [0.16, 0.5, -0.06]], elbow: [[0, 0, 1], [0, 0, -1]] });
