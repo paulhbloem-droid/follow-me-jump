@@ -1,12 +1,13 @@
 // BMX racing and slalom skiing for 3d/sports.js. Made the same way as 3d/gym.js.
 // Metres: y up. BMX: s is the way along the track. Slalom: down the hill along x, z to the skier's right.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, label, crowdTex, signTex, makeScreen, pines } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
 import { kitFor } from "./kit.js";
 import { swipe, stand, wave, sheets, leafy, arc, turned } from "./balls.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, G = 9.8, hyp = Math.hypot;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = dice, G = 9.8, hyp = Math.hypot;
 const rod = (g, a, b, r, m) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), q = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 10), m); q.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); q.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); q.castShadow = true; g.add(q); return q; };
 const mesh = (ns, nf, f, uv) => { const p = [], u = [], ix = []; for (let i = 0; i <= ns; i++) for (let j = 0; j <= nf; j++) { p.push(...f(i / ns, j / nf)); u.push(...uv(i / ns, j / nf)); if (i < ns && j < nf) { const a = i * (nf + 1) + j, b = a + nf + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } } const q = new T.BufferGeometry(); q.setAttribute("position", new T.Float32BufferAttribute(p, 3)); q.setAttribute("uv", new T.Float32BufferAttribute(u, 2)); q.setIndex(ix); q.computeVertexNormals(); return q; };
 const checks = (g, w, l, x, y, z, a) => { const [c, q] = canvas(64, 64); q.fillStyle = "#fff"; q.fillRect(0, 0, 64, 64); q.fillStyle = "#111"; q.fillRect(0, 0, 32, 32); q.fillRect(32, 32, 32, 32); const t = texOf(c, 1, 8); t.repeat.set(1, l); const m = add(g, new T.PlaneGeometry(w, l), std({ map: t, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), x, y, z); m.rotation.set(-PI / 2, 0, a || 0); return m; };
