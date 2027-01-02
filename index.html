@@ -857,7 +857,7 @@ LOOP</button><button class="sk" data-k="axel" aria-label="Double Axel">AXEL</but
         <h2>🏍️ Free ride</h2>
         <p>Ride your bike anywhere you like in 3D, with the camera behind you. Hold <b>⬆ to ride</b>, <b>⬇ to brake</b> or go backwards, and the <b>arrows on the left to steer</b>. Hold <b>WHEELIE</b> for a wheelie and tap <b>JUMP</b> to hop. In the air, WHEELIE does a backflip and JUMP a full spin. The <b>trick buttons</b> change how you ride: knee, standing on the seat, no hands, superman, donuts and more. Choose a <b>dirt track, downhill trail, mud run, slalom, half pipe, big jumps, stunt park or Big Air Arena</b>, or go to the <b>snow</b> with a snowboard or your bike; tricks with a gold edge pay double there. Drag the picture to look around.</p></p>
         <p><b>🎣 Go fishing</b> (in Water): take the boat out and watch the fish finder in the corner. Every streak on it is a fish. When you are above them, slow down and tap <b>ANCHOR</b>, then <b>CAST</b>. Tap <b>STOP HERE</b> when your line is level with the fish and wait for a bite. Hold <b>WIND IN!</b> to bring it up, and let a strong one run for a moment. Snapper like the rocky bottom, kahawai swim near the top. Every fish goes back into the sea, and your biggest ones are in the 📒 fish log.</p>
-        <p>Tap <b>Garage</b> to paint, build and buy bikes and boats.</p>
+        <p>Tap <b>Garage</b> to paint, build and buy bikes, boats and RC cars.</p>
       </section>
       <section id="infoRoad">
         <h2>🚗 Road Trip</h2>
@@ -16527,7 +16527,7 @@ tap($id("goDress"), () => wardrobe.open()); $id("dressView3").addEventListener("
 $id("dressName").addEventListener("input", e => { const v = dress.cleanName(e.target.value); if (v !== e.target.value) e.target.value = v; }); $id("dressName").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 tap($id("replay"), () => { const q = menu.last(); if (q) menu.launch(q, true); });
 tap($id("play"), () => { if (menu.team) hostGame(menu.game); else menu.launch({ g: menu.game }); });
-tap($id("goGarage"), () => cruise3d.start({ garage: true, race: menu.group === "race" }));
+tap($id("goGarage"), () => { const race = menu.group === "race", b = $id("listBox"); if (race && b.dataset.tab === "RC") rc3d.start({ garage: true, race }); else cruise3d.start({ garage: true, race }); });
 document.querySelectorAll("#intro [data-back]").forEach(b => tap(b, () => menu.back()));
 document.querySelectorAll(".rchoice").forEach(b => tap(b, () => { road.wantCruise = b.dataset.cruise === "1"; road.save(); menu.road(); }));
 document.body.classList.add("menu"); ui.hero(); menu.home(); menu.places().catch(() => {});

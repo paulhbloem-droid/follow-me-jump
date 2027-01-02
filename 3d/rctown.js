@@ -1,6 +1,6 @@
 // The town the RC cars race through, seen from just above the floor (Paul, 2027-01-02: "Add a shopping mall, restaurant, park and city square ... interesting shortcuts eg down the slide, through a gutter, a drain pipe, over a roof, up some scaffolding").
 // North: the restaurant (kitchen, dining room, terrace), an alley and the mall. In the middle the street. South: the city square and the park. x runs east, z south, one unit is 10 cm.
-// The course is TRACK; the secret ways are CUTS (first time through: coins). Everything solid goes through makeBricks in rcworld.js. A new thing on the floor must stay out of the course: tools/rc/check.js looks for that.
+// The course is TRACK; the secret ways are CUTS (first time through: coins). Everything solid goes through makeBricks in rcworld.js. A new thing on the floor must stay out of the course: tools/rc/check.js drives the course and every shortcut to find out.
 import * as T from "./three.js";
 import { rng, treeShape, leaves } from "./world.js";
 import { PI, hyp, clamp, mix, KIND, makeSolids, makeBricks, makeStuff, makeSigns, smooth } from "./rcworld.js";

@@ -37,7 +37,7 @@ const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");
 export function places(box, race, ui, done, team) {
   const T = tabsOf(race).map(t => [t[0], t[1], t[2].filter(id => !team || !INFO[id].solo)]).filter(t => t[2].length); let at = 0; try { at = Math.max(0, T.findIndex(t => t[1] === localStorage.getItem(KEY(race)))); } catch (e) {}
   const draw = () => {
-    box.textContent = "";
+    box.textContent = ""; box.dataset.tab = T[at][1];   // the menu's Garage button looks at this
     box.append(ui.tabs(T.map(t => [t[0], t[1]]), at, i => { at = i; try { localStorage.setItem(KEY(race), T[i][1]); } catch (e) {} draw(); box.querySelectorAll(".mtabs button")[i].focus({ preventScroll: true }); }),
       ui.grid(T[at][2].map(id => { const q = INFO[id], b = ui.card({ pic: id, icon: q.icon, name: q.name, say: q.short }, () => done(id)); b.dataset.place = id; return b; })));
   };
