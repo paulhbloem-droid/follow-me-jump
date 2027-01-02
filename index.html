@@ -325,7 +325,7 @@ body:has(#win:not([hidden])) .joy, body:has(#win:not([hidden])) .parc { display:
 .hotbar.fmcue { outline: 4px solid #fff; box-shadow: 0 0 0 7px var(--ink); }
 #talk.on { background: var(--hero); color: #fff; transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--ink); }
 /* Road Trip: next-wheels bar, trade-up pop-up, map and garage */
-#rdMapBtn { background: #cfeeb8; } #rdHornBtn { background: #ffd2bf; }
+#rdMapBtn { background: #cfeeb8; } #rdHornBtn { background: #ffd2bf; } #rdCamelBtn { background: #ffe3a8; }
 #rdNext { display: flex; align-items: center; gap: 6px; background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; font-family: var(--display); font-weight: 800; font-size: 12.5px; line-height: 1.35; box-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
 #rdNext span { width: 64px; height: 8px; border-radius: 9px; background: #d9dfe8; overflow: hidden; } #rdNextBar { display: block; height: 100%; background: #4cbf6b; border-radius: 9px; }
 /* small map along the top of the long courses (tap it in Road Trip to open the big map) */
@@ -607,6 +607,7 @@ body.menu #menuBtn, body.menu .hud { visibility: hidden; }
   <button id="photoBtn" class="sbtn" aria-label="Photo" hidden><span class="ic">📸</span><span class="lb">Photo</span></button>
   <button id="mzBtn" class="sbtn" aria-label="Go in" hidden><span class="ic">🚪</span><span class="lb">Go in</span></button>
   <button id="rdMapBtn" class="sbtn" aria-label="Map and garage" hidden><span class="ic">🗺️</span><span class="lb">Map</span></button>
+  <button id="rdCamelBtn" class="sbtn" aria-label="Ride the camel" hidden><span class="ic">🐪</span><span class="lb">Ride</span></button>
   <button id="rdHornBtn" class="sbtn" aria-label="Horn" hidden><span class="ic">📣</span><span class="lb">Horn</span></button>
 </div>
 
@@ -10921,7 +10922,8 @@ const RD_WHEELS = [
   { id: "police", name: "Police car", icon: "🚓", need: 3300, spd: 620, acc: 4.5, jump: 470, seat: 62, sx: -6, cab: 1, len: 290, r: 26, motor: 2, light: 1, siren: 1, horn: "WEE-OO WEE-OO!", good: "Siren clears the road" },
   { id: "fire", name: "Fire engine", icon: "🚒", need: 4500, spd: 560, acc: 3.6, jump: 450, seat: 86, sx: 104, cab: 1, len: 330, r: 31, motor: 3, light: 1, siren: 1, hose: 1, smash: 1, horn: "NEE-NAW! SPLOOSH!", good: "Big water hose" },
   { id: "monster", name: "Monster truck", icon: "🛻", need: 6000, spd: 590, acc: 5, jump: 620, seat: 124, sx: -8, cab: 0.98, len: 270, r: 54, motor: 3, light: 1, smash: 1, horn: "HOOOONK!", good: "Crushes everything" },
-  { id: "rocket", name: "Rocket racer", icon: "🚀", need: 8000, spd: 780, acc: 5, jump: 520, seat: 36, sx: -22, len: 300, r: 27, motor: 3, light: 1, smash: 1, horn: "WHOOOSH!", good: "The fastest of all" }
+  { id: "rocket", name: "Rocket racer", icon: "🚀", need: 8000, spd: 780, acc: 5, jump: 520, seat: 36, sx: -22, len: 300, r: 27, motor: 3, light: 1, smash: 1, horn: "WHOOOSH!", good: "The fastest of all" },
+  { id: "camel", only: [], beast: 1, name: "Camel", icon: "🐪", need: 0, spd: 470, acc: 3.6, jump: 560, seat: 139, sx: -6, len: 176, r: 30, horn: "MROOOAH!", good: "Strides over the sand" }   // not for the garage: it lives in the desert, and road.mount() is how you get on
 ];
 // Tricks (Paul, 2026-12-30: bonus points for tricks on vehicles). No extra buttons: in the air the right stick does a flip (left), a
 // twist (right) or this vehicle's own trick (down); on the road, left stick down is a wheelie. [name, how it looks, how high the rider lifts]
@@ -10932,13 +10934,14 @@ const RD_CAB = {   // the inside of each cab, going round from the bottom at the
 };
 const RD_TRICKS = {
   skate: ["Kickflip", "roll", 30], scooter: ["Tailwhip", "whip", 34], bike: ["Superman", "super", 34], ebike: ["No hands", "hands", 16], moto: ["Superman", "super", 36],
-  kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Barrel roll", "barrel", 0], fire: ["Fire roll", "barrel", 0], monster: ["Monster roll", "barrel", 0], rocket: ["Star jump", "star", 112]
+  kart: ["Hands up", "hands", 20], mx: ["Heel clicker", "click", 30], police: ["Barrel roll", "barrel", 0], fire: ["Fire roll", "barrel", 0], monster: ["Monster roll", "barrel", 0], camel: ["Hands up", "hands", 14], rocket: ["Star jump", "star", 112]
 };
 // How each vehicle sounds (Paul, 2026-12-30: realistic sounds that fit the vehicle). Nothing is downloaded: a short loop is worked out once
 // for each engine by adding up its real firing pulses (when each cylinder fires in a turn, and how its exhaust rings), then played faster or
 // slower with the revs. hz = engine cycles a second in the loop, fire = when each cylinder fires (0..1), amp = how hard, ring = the exhaust's
 // own notes, tau = how fast they die away, pull = seconds of acceleration you hear (the game itself reaches top speed in half a second), idle/top = slowest and fastest playing speed. air = tyre and wind noise.
 const RD_SOUND = {
+  camel: { roll: { ring: [70, 130, 260], tick: 4, tickHz: 190, dull: 0.9 }, vol: 0.16, air: 0.06, airHz: 700 },
   skate: { roll: { ring: [170, 390, 850], tick: 2, tickHz: 1500, dull: 0.35 }, vol: 0.34, air: 0.1, airHz: 900 },
   scooter: { roll: { ring: [420, 1150, 2300], tick: 5, tickHz: 3200, dull: 0.6 }, vol: 0.2, air: 0.08, airHz: 1500 },
   bike: { roll: { ring: [240, 620, 1500], tick: 14, tickHz: 2600, dull: 0.25 }, vol: 0.1, click: 0.11, air: 0.09, airHz: 1200 },
@@ -11038,10 +11041,11 @@ const RD_ART = {
   /*WHEELS police*/ police: {"back":[2,2,902,367,-148,-142.33,300.67,122.33],"front":[2,372,902,369,-148,-140.33,300.67,123],"w0":[2,744,194,194,-28,-28.23,56.23,56.23]},
   /*WHEELS fire*/ fire: {"back":[2,2,1029,416,-171,-163,343,138.67],"front":[2,421,1029,432,-171,-164.67,343,144],"w0":[2,856,228,228,-33,-33.09,66.09,66.09]},
   /*WHEELS monster*/ monster: {"back":[2,2,845,428,-137,-216,281.67,142.67],"front":[2,433,845,431,-137,-213.67,281.67,143.67],"low":[2,867,588,216,-96,-118,196,72],"w0":[2,1086,387,387,-56,-56.17,112.17,112.17]},
+  /*WHEELS camel*/ camel: {"px":1.45,"f":[[2,2,313,300,-79.7,-207.7],[317,2,320,304,-87.2,-208.4],[639,2,328,303,-92.1,-207],[969,2,328,298,-87.2,-203.6],[1299,2,318,294,-74.8,-200.8],[1619,2,321,292,-74.8,-199.4],[2,308,320,294,-75.5,-201.5],[324,308,314,299,-75.5,-205],[640,308,318,300,-83.1,-207.7],[960,308,326,303,-90.7,-208.4],[1288,308,337,301,-96.2,-207],[1627,308,336,297,-90.7,-204.3],[2,613,320,292,-74.1,-200.8],[324,613,323,291,-74.1,-200.1],[649,613,321,292,-74.8,-201.5],[972,613,314,297,-74.8,-205],[1288,613,385,268,-105.2,-190.5],[2,912,366,280,-96.2,-191.2],[370,912,374,268,-96.2,-182.9],[746,912,386,251,-95.5,-171.9],[1134,912,392,243,-96.9,-170.5],[1528,912,403,249,-109.3,-180.1],[2,1194,390,266,-108.6,-190.5],[394,1194,367,278,-96.2,-191.2],[763,1194,375,266,-95.5,-182.9],[1140,1194,386,249,-94.8,-171.9],[1528,1194,390,241,-94.8,-170.5],[2,1474,398,251,-105.2,-180.1],[402,1474,290,209,-70,-139.1],[694,1474,295,185,-55.5,-122.6],[991,1474,300,173,-36.2,-114.3],[1293,1474,301,201,-28.6,-133.6],[1596,1474,336,209,-54.8,-139.1],[2,1727,316,264,-57.6,-177.1],[320,1727,311,298,-70.7,-200.8],[633,1727,314,303,-75.5,-205.7],[949,1727,113,161,-44.5,-194.6]],"at":[[0.8,-0.1,0.017],[1,-0.6,0.02],[0.5,-1.4,0.011],[-0.2,-1.8,-0.004],[-0.8,-1.8,-0.017],[-1,-1.3,-0.02],[-0.5,-0.6,-0.011],[0.2,-0.2,0.004],[0.8,-0.1,0.017],[1,-0.6,0.02],[0.5,-1.4,0.011],[-0.2,-1.8,-0.004],[-0.8,-1.8,-0.017],[-1,-1.3,-0.02],[-0.5,-0.6,-0.011],[0.2,-0.2,0.004],[0.8,-0.9,0.017],[0.9,-3,0.018],[0,-6.5,0.001],[-0.8,-7.9,-0.017],[-0.9,-5.8,-0.018],[0,-2.4,-0.001],[0.8,-0.9,0.017],[0.9,-3,0.018],[0,-6.5,0.001],[-0.8,-7.9,-0.017],[-0.9,-5.8,-0.018],[0,-2.4,-0.001],[1.9,-72.8,0.04],[-8.4,-73.3,-0.172],[-25.7,-43.7,-0.551],[-34.2,-7.2,-0.772],[-30.1,-10.2,-0.661],[-14.5,-4.6,-0.3],[-2.3,-1.9,-0.047],[0,0,0],[0,0,0]]},
   /*WHEELS rocket*/ rocket: {"back":[2,2,936,280,-152,-115.67,312,93.33],"front":[2,285,936,281,-152,-115.67,312,93.67],"w0":[2,569,214,214,-31,-31.03,62.03,62.03],"w1":[219,569,180,180,-26,-26.17,52.17,52.17]},
 };
 // where the wheels stand: [back x, front x, back size, front size, tyre depth, how far apart the near and far wheels look]
-const RD_WH = { skate: [-28, 28, 7, 7, 2, 0], scooter: [-46, 46, 11, 11, 2, 0], bike: [-50, 54, 29, 29, 5, 0], ebike: [-50, 54, 30, 30, 5, 0], moto: [-58, 64, 29, 29, 9, 0], kart: [-56, 60, 21, 18, 8, 5], mx: [-62, 72, 31, 32, 10, 0], police: [-90, 96, 26, 26, 7, 6], fire: [-106, 106, 31, 31, 9, 7], monster: [-84, 88, 54, 54, 26, 10], rocket: [-84, 88, 29, 24, 6, 5] };
+const RD_WH = { camel: [0, 0, 0, 0, 0, 0], skate: [-28, 28, 7, 7, 2, 0], scooter: [-46, 46, 11, 11, 2, 0], bike: [-50, 54, 29, 29, 5, 0], ebike: [-50, 54, 30, 30, 5, 0], moto: [-58, 64, 29, 29, 9, 0], kart: [-56, 60, 21, 18, 8, 5], mx: [-62, 72, 31, 32, 10, 0], police: [-90, 96, 26, 26, 7, 6], fire: [-106, 106, 31, 31, 9, 7], monster: [-84, 88, 54, 54, 26, 10], rocket: [-84, 88, 29, 24, 6, 5] };
 const rdPics = {}, rdPicUrl = id => "art/wheels/" + id + ".webp";
 function rdPic(id) {
   let N = rdPics[id]; if (id !== "thumbs" && !RD_ART[id]) return null;
@@ -11090,7 +11094,21 @@ function rdCrank(c, i, x, y, col) {
   const a = i.roll / 40, px = Math.cos(a) * 11, py = Math.sin(a) * 11; c.lineCap = "round"; c.strokeStyle = "#1b1d24"; c.lineWidth = 3.2; c.beginPath(); c.moveTo(x - px, -y - py); c.lineTo(x + px, -y + py); c.stroke(); c.strokeStyle = col; c.lineWidth = 1.8; c.stroke(); c.lineCap = "butt";
   for (const s of [-1, 1]) { c.fillStyle = "#191b22"; c.fillRect(x + s * px - 6, -y + s * py - 1.8, 12, 3.6); c.fillStyle = "#ff9d2e"; c.fillRect(x + s * px - 5.4, -y + s * py - 0.8, 1.6, 1.6); }
 }
+// The camel (Paul, 2027-01-02: "Can we add camels to the desert maps", "Ride on them if I want"): pictures of the 3D camel, made by tools/scenery/camel.js.
+// roll: how far it has gone, v: how fast, rise: 0 lies down .. 1 stands. n: which picture; x, y, a: how far the saddle has moved from where it is on a standing camel
+const RD_CAMEL = 0.82;
+function rdCamelAt(roll, v, rise) {
+  const A = RD_ART.camel, part = (len, n) => Math.min(n - 1, Math.floor(((roll / (len * RD_CAMEL)) % 1 + 1) % 1 * n)), n = rise < 1 ? 28 + Math.round(Math.max(0, rise) * 7) : Math.abs(v) < 8 ? 35 : Math.abs(v) < 175 ? part(142, 16) : 16 + part(320, 12);
+  const [x, y, a] = A.at[n], C = Math.cos(a), N = Math.sin(a); return { n, a, x: (x - 7 * C - 170 * N + 7) * RD_CAMEL, y: (y - 7 * N + 170 * C - 170) * RD_CAMEL };
+}
+function rdCamel(c, K, saddle, t) {
+  const N = rdPic("camel"), A = RD_ART.camel; c.save(); c.scale(RD_CAMEL, RD_CAMEL); if (!N) { RD_DRAW.camel.back(c); c.restore(); return; }
+  if (K.n === 35 || K.n === 28) c.scale(1, 1 + 0.006 * Math.sin((t || 0) * 1.7));   // it breathes
+  const put = f => c.drawImage(N.img, f[0], f[1], f[2], f[3], f[4], f[5], f[2] / A.px, f[3] / A.px); put(A.f[K.n]);
+  if (saddle) { const [x, y, a] = A.at[K.n], [u, v, b] = A.at[36]; c.translate(x, -y); c.rotate(b - a); c.translate(-u, v); put(A.f[36]); } c.restore();
+}
 function rdBack(c, id, i) {
+  if (id === "camel") { rdCamel(c, i.cam || rdCamelAt(i.roll, i.v, 1), true, i.t); return true; }
   const N = rdPic(id), m = RD_ART[id], O = RD_REAL[id]; if (!N) { RD_DRAW[id].back(c, i); return false; }
   if (O && O.under) O.under(c, i);
   if (m.front) { rdRealWheels(c, N, id, i, true); rdPut(c, N, id, "back", i.sus); rdPut(c, N, id, "low"); }
@@ -11103,6 +11121,7 @@ function rdFront(c, id, i) {
 }
 // each set of wheels faces right, wheels standing on y = 0. back is drawn behind the hero, front over their legs.
 const RD_DRAW = {
+  camel: { back(c) { for (const x of [-46, -38, 32, 40]) rdBox(c, "#b98a58", x - 5, -112, 10, 112, 4, 2); rdShape(c, "#c99a64", [[-66, -120], [-50, -160, -6, -172], [30, -160, 56, -132], [84, -100, 92, -186], [100, -204, 136, -190], [134, -178, 106, -178], [100, -70, 40, -92], [-30, -88, -66, -120]], 2.5); } },
   skate: { back(c, i) {
     for (const x of [-28, 28]) { rdWheel(c, x, 7, i.roll, "small"); rdBox(c, "#aab4c4", x - 7, -14, 14, 5, 2, 2); }
     rdShape(c, "#ff7a3d", [[-50, -22], [-44, -16, -32, -14], [32, -14], [44, -16, 50, -22], [48, -27], [40, -20, 32, -19], [-32, -19], [-40, -20, -48, -27]]);
@@ -11313,13 +11332,14 @@ const road = {
     if (!this.seen.includes(0)) this.seen.unshift(0);
     this.offered = this.best(); try { const d = JSON.parse(localStorage.getItem("fmj-road") || "{}"), c = +d.c || 0; this.cur = this.seen.includes(c) ? c : 0; this.animals = this.wantAnimals = !d.n; this.wantCruise = !!d.k; const cv = RD_WHEELS.findIndex(q => q.id === d.cw); this.cruiseVeh = cv < 0 ? this.veh : cv; } catch (e) {}
   },
-  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.cruise ? this.tripVeh : this.veh, w: RD_WHEELS[this.cruise ? this.tripVeh : this.veh].id, k: this.wantCruise ? 1 : 0, cw: RD_WHEELS[this.cruise ? this.veh : this.cruiseVeh].id, s: this.seen, c: this.cur, n: this.wantAnimals ? 0 : 1 })); } catch (e) {} },
+  save() { try { localStorage.setItem("fmj-road", JSON.stringify({ p: this.pts, v: this.cruise ? this.tripVeh : this.own(), w: RD_WHEELS[this.cruise ? this.tripVeh : this.own()].id, k: this.wantCruise ? 1 : 0, cw: RD_WHEELS[this.cruise ? this.own() : this.cruiseVeh].id, s: this.seen, c: this.cur, n: this.wantAnimals ? 0 : 1 })); } catch (e) {} },
   on() { return game.on && game.mode === "road"; },
   me() { return net.myId || "me"; },
   best() { let b = 0; RD_WHEELS.forEach((v, i) => { if (v.need <= this.pts && this.can(i)) b = i; }); return b; },
   can(i) { const o = RD_WHEELS[i].only; return !o || o.includes(hero); },   // some wheels are for one hero only (Paul, 2026-12-31: the Stark Varg for Azure Flames)
   next() { return RD_WHEELS.find((v, i) => i > this.best() && this.can(i)); },
-  fair() { if (this.can(this.veh)) return; this.veh = this.best(); this.offered = Math.max(this.offered, this.veh); this.noTricks(); if (this.on()) this.ui(); },   // another hero took over: swap wheels they may not ride
+  own() { return this.horse ? this.horse.from : this.veh; },   // your own wheels, also while you ride a camel
+  fair() { if (this.horse) { if (this.can(this.horse.from)) return; this.camelHome(); } if (this.can(this.veh)) return; this.veh = this.best(); this.offered = Math.max(this.offered, this.veh); this.noTricks(); if (this.on()) this.ui(); },   // another hero took over: swap wheels they may not ride
   V() { return RD_WHEELS[this.veh]; },
   // points from every game help you earn the next wheels
   earn(n) {
@@ -11340,7 +11360,7 @@ const road = {
     const V = RD_WHEELS[i]; if (!V || !this.can(i) || (V.need > this.pts && !this.cruise)) return;
     document.getElementById("rdTrade").hidden = true;
     if (i === this.veh && this.on()) return;
-    this.veh = i; this.save(); this.noTricks(); sfx.pop(); this.ui();
+    this.camelHome(); this.veh = i; this.save(); this.noTricks(); sfx.pop(); this.ui();
     if (this.on()) { this.sfx.start(V.id); mvfx.start("mount", -70, -30); setTimeout(() => { if (this.on()) this.horn(true); }, 700); game.say(V.icon + " " + V.name + "! " + V.good + ".", 2600); }
   },
   // ----- the shape of the road -----
@@ -11395,9 +11415,49 @@ const road = {
       }
     });
   },
+  // ----- camels in the desert -----
+  // Some rest, some walk their round beside the road. Stop next to one with a saddle and you may ride it; your own wheels wait and come back when you get off or leave the desert. Nobody else's game changes: friends see you on a camel.
+  camels: [], horse: null, kneel: null,
+  camelsIn() {
+    const a = RD_AREAS.findIndex(q => q.id === "desert"), x0 = a * RD_W; this.horse = this.kneel = null; if (a < 0) { this.camels = []; return; }
+    const walk = (from, to, sp, lag, o) => Object.assign({ from: x0 + from, to: x0 + to, sp, lag, s: 1 }, o);
+    this.camels = [walk(260, 2960, 44, 0, { sad: 1 }), walk(260, 2960, 44, 215, {}), walk(260, 2960, 44, 430, { sad: 1, s: 0.95 }), { x: x0 + 905, lie: 1, s: 0.96, dir: -1 }, { x: x0 + 540, lie: 1, s: 1, sad: 1, dir: 1 }, walk(1250, 1680, 22, 0, { s: 0.97 }), walk(1250, 1680, 22, 128, { s: 0.52 }), { x: x0 + 2330, s: 1, sad: 1, dir: 1 }];
+  },
+  camelNow(c) {   // where it is this moment: the same on every phone
+    if (c.off) return { x: c.off.x, dir: c.off.dir, v: 0, w: 1 }; if (c.x != null) return { x: c.x, dir: c.dir, v: 0, w: 1 };
+    const L = c.to - c.from, d = ((Date.now() / 1000 * c.sp - c.lag) % (2 * L) + 2 * L) % (2 * L), out = d < L, e = Math.min(Math.abs(d - L), d, 2 * L - d) / c.sp;
+    return { x: out ? c.from + d : c.to - (d - L), dir: out ? 1 : -1, v: c.sp, roll: d / c.s, w: e < 0.4 ? 0.12 + 0.88 * e / 0.4 : 1 };
+  },
+  camelNear() { const g = game; if (this.horse || this.kneel || !g.ground || Math.abs(g.vx) > 260) return null; let b = null, bd = 130; for (const c of this.camels) if (c.sad) { const d = Math.abs(this.camelNow(c).x - g.x); if (d < bd) { bd = d; b = c; } } return b; },
+  camelTap() { if (!this.on()) return; if (this.horse) { this.getOff(); return; } const c = this.camelNear(); if (c) { const q = this.camelNow(c); c.off = { x: q.x, dir: q.dir }; this.kneel = { c, t0: performance.now(), dur: c.lie ? 0 : 620 }; this.sfx.horn("camel"); } },
+  mount(now) {
+    const c = this.kneel.c, g = game; this.kneel = null; this.horse = { c, from: this.veh, x: g.x, face: g.face, t0: now }; g.x = c.off.x; g.face = c.off.dir; g.vx = 0; this.veh = RD_WHEELS.findIndex(q => q.id === "camel"); this.noTricks(); this.boostUntil = 0;
+    mvfx.start("mount", -70, -30); sfx.pop(); this.ui(); game.say("🐪 Hold on, it gets up back legs first! Tap " + RD_WHEELS[this.horse.from].icon + " to get your own ride back.", 3600);
+  },
+  getOff() {
+    const h = this.horse, g = game; if (!h) return; if (!g.ground || performance.now() - h.t0 < 1000) { h.want = 1; return; }   /* in the air: as soon as it lands */ h.c.off = { x: g.x, dir: g.face }; this.camelHome(true); mvfx.start("mount", -70, -30); sfx.pop(); this.sfx.start(this.V().id); this.ui(); g.say("Back on your " + RD_WHEELS[this.veh].name.toLowerCase() + ". Thank you, camel!", 2200);
+  },
+  camelHome(stay) { const h = this.horse; this.kneel = null; if (!h) return; this.horse = null; this.veh = h.from; if (!stay) h.c.off = null; this.noTricks(); },
+  camelStep(g, now) {
+    if (this.kneel) { if (Math.abs(g.x - this.kneel.c.off.x) > 190) { this.kneel.c.off = null; this.kneel = null; } else if (g.ground && now - this.kneel.t0 > this.kneel.dur) this.mount(now); }
+    const h = this.horse; if (h) { if (now - h.t0 < 1000) g.vx = 0; else if (h.want && g.ground) this.getOff(); } if (this.horse) { if (RD_AREAS[this.areaAt(g.x)].id !== "desert") { this.camelHome(); sfx.pop(); mvfx.start("mount", -70, -30); this.ui(); g.say("The camel goes home to the desert. You are back on your " + RD_WHEELS[this.veh].name.toLowerCase() + "!", 3000); } }
+    for (const c of this.camels) if (c.off && !(h && h.c === c) && !(this.kneel && this.kneel.c === c) && Math.abs(c.off.x - g.x) > 1300) c.off = null;   // out of sight it goes back to its own place
+    const near = this.camelNear(), b = document.getElementById("rdCamelBtn"), on = !!(this.horse || near || this.kneel), want = this.horse ? RD_WHEELS[this.horse.from].icon : "🐪"; if (b.hidden === on) b.hidden = !on; if (b.dataset.v !== want) { b.dataset.v = want; b.firstElementChild.textContent = want; b.lastElementChild.textContent = this.horse ? "My ride" : "Ride"; b.setAttribute("aria-label", this.horse ? "Back to my own ride" : "Ride the camel"); }
+    if (near && !this.hinted.camel) { this.hinted.camel = 1; g.say("This camel has a saddle! Tap 🐪 Ride if you would like a ride.", 3200); }
+  },
+  drawCamels(now, x0, x1) {
+    let tag = null, td = 420; if (!this.horse) for (const c of this.camels) if (c.sad) { const d = Math.abs(this.camelNow(c).x - game.x); if (d < td) { td = d; tag = c; } }   // one sign only, over the nearest saddle
+    for (const c of this.camels) {
+      if (this.horse && this.horse.c === c) continue; const q = this.camelNow(c); if (q.x < x0 - 190 || q.x > x1 + 190) continue;
+      const kn = this.kneel && this.kneel.c === c, rise = kn && !c.lie ? 1 - Math.min(1, (now - this.kneel.t0) / this.kneel.dur) : c.lie ? 0 : 1, K = rdCamelAt(q.roll || 0, q.v, rise);
+      this.put(q.x, q.dir < 0 ? -21 : -16, c.s, () => { ctx.rotate(-Math.atan(this.slope(q.x))); ctx.fillStyle = "rgba(50,28,12,.28)"; ctx.beginPath(); ctx.ellipse(0, 1, 76, 6, 0, 0, 7); ctx.fill(); ctx.scale(q.dir * q.w, 1); rdCamel(ctx, K, c.sad, time + q.x); });
+      if (c === tag) this.put(q.x, (rise < 0.5 ? -168 : -212) + Math.sin(now / 320) * 4, 1, () => { rdBox(ctx, "rgba(255,255,255,.94)", -40, -15, 80, 30, 15, 2.5); rdShape(ctx, "#fff", [[-8, 14], [0, 24], [8, 14]], 0); rdText(ctx, "Ride me", 0, 1, 18, RD_LINE); });
+    }
+    const h = this.horse; if (h && h.x > x0 - 200 && h.x < x1 + 200) { const V = RD_WHEELS[h.from], i = { V, roll: 0, t: time, v: 0, sus: 0 }; this.put(h.x, -12, 1, () => { ctx.rotate(-Math.atan(this.slope(h.x))); ctx.fillStyle = "rgba(50,28,12,.28)"; ctx.beginPath(); ctx.ellipse(0, 1, V.len * 0.5, 6, 0, 0, 7); ctx.fill(); ctx.scale(h.face, 1); rdMirror = h.face < 0; rdBack(ctx, V.id, i); rdFront(ctx, V.id, i); rdMirror = false; }); }   // your own wheels wait where you left them
+  },
   // ----- free cruise -----
   cruise: false, wantCruise: false, cruiseVeh: 0, tripVeh: 0,
-  setMap(on) {   // swap between the trip and free cruise: the places on the map, and which vehicle you are on
+  setMap(on) { this.camelHome();   // swap between the trip and free cruise: the places on the map, and which vehicle you are on
     if (on && !this.cruise) { this.tripVeh = this.veh; this.veh = this.cruiseVeh; } else if (!on && this.cruise) { this.cruiseVeh = this.veh; this.veh = this.tripVeh; }
     this.cruise = on; RD_AREAS.length = RD_TRIP; if (on) RD_AREAS.push(...RD_OFF); RD_END = RD_W * RD_AREAS.length;
   },
@@ -11418,13 +11478,13 @@ const road = {
   },
   start(g, at) {
     if (at === undefined && net.role !== "guest") this.setMap(this.wantCruise); this.fair();
-    TH = null; this.build(); this.critAll = this.crit; this.animals = this.wantAnimals; this.herd(); g.end = RD_END + 520; g.x = (at != null ? at : this.cruise ? 0 : this.cur) * RD_W + 130; g.y = 0; g.vx = g.vy = 0; this.cx = null; this.synced = false; g.ground = true;
+    TH = null; this.build(); this.camelsIn(); this.critAll = this.crit; this.animals = this.wantAnimals; this.herd(); g.end = RD_END + 520; g.x = (at != null ? at : this.cruise ? 0 : this.cur) * RD_W + 130; g.y = 0; g.vx = g.vy = 0; this.cx = null; this.synced = false; g.ground = true;
     this.area = -1; this.camY = this.Y(g.x); this.noTricks(); this.sirenUntil = this.sprayUntil = this.boostUntil = 0; this.stops = {}; this.slow = []; this.cleared = false; this.hinted = {}; this.coins = 0; this.tricks = 0; this.bestJump = 0; this.lastKey = ""; this.tilt = 0; this.onRamp = null; this.finSaid = 0; this.lastFind = performance.now(); this.gateSaid = 0; this.stinkUntil = 0;
     this.startAt = performance.now(); this.ui();
     if (this.cruise) { document.getElementById("rdTrade").hidden = true; game.say("Free cruise! Drive wherever you like. Tap Map to pick any vehicle or place.", 5500); return; }
     this.cur ? g.say("Welcome back to " + RD_AREAS[this.cur].name + "! Find the " + RD_AREAS[this.cur].n + " " + RD_AREAS[this.cur].finds + " to open the gate. Tap Map to visit places you have been.", 6000) : g.say("Road Trip! Find all 3 lost teddy bears to open the gate to the next town. Push the left stick to drive.", 6500);
   },
-  stop() { this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(null); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.setMap(false); this.ui(true); },
+  stop() { this.camelHome(); this.camels = []; this.items = []; this.cross = []; this.crit = []; this.spin = null; this.engine(null); this.closePanel(); document.getElementById("rdTrade").hidden = true; this.setMap(false); this.ui(true); },
   label() { const a = Math.max(0, this.area), A = RD_AREAS[a]; if (this.cruise) return A.icon; return A.find + " " + this.found(a) + "/" + A.n + (this.open[a] ? " ✓" : ""); },
   // ----- things to find -----
   finds(a) { return this.items.filter(q => q.find && q.a === a); },
@@ -11446,7 +11506,7 @@ const road = {
   critX(q) { return q.c + Math.sin(Date.now() / 1000 * q.sp + q.ph) * q.r + q.off; },
   ui(off) {
     const on = !off && this.on(), m = document.getElementById("rdMapBtn"), h = document.getElementById("rdHornBtn"), p = document.getElementById("rdNext"); if (!m) return;
-    m.hidden = h.hidden = !on; p.hidden = !on || this.cruise; document.body.classList.toggle("road", on);
+    m.hidden = h.hidden = !on; if (!on) document.getElementById("rdCamelBtn").hidden = true; p.hidden = !on || this.cruise; document.body.classList.toggle("road", on);
     this.labels(off);
     if (!on) return;
     m.classList.toggle("ready", !this.cruise && this.best() > this.veh);
@@ -11455,7 +11515,7 @@ const road = {
     document.getElementById("rdNextBar").style.width = Math.round(Math.max(0.03, u) * 100) + "%";
   },
   // ----- driving: called from game.move, game.canAct and game.blast -----
-  pullUp: (g, now) => g.ground && joyL.active && joyL.y > 0.45 && now > g.bumpUntil,   // left stick down: wheelie
+  pullUp: (g, now) => !road.horse && g.ground && joyL.active && joyL.y > 0.45 && now > g.bumpUntil,   // left stick down: wheelie
   target(ax, now, g) {
     const V = this.V(), sl = this.slope(g.x), turbo = tornadoUntil > now || now < this.boostUntil;
     if (this.pullUp(g, now)) ax = Math.max(0.8, Math.abs(ax)) * (Math.abs(ax) > 0.3 ? Math.sign(ax) : g.face);   // holding the stick down keeps you rolling (a thumb pulling straight down has no push left or right)
@@ -11477,6 +11537,7 @@ const road = {
     const now = performance.now();
     if (a === "jump") { if (g.ground) this.hop(g, 1); return false; }
     const air = !g.ground && g.y > 12;
+    if (this.horse) { if (a === "somersault" || a === "backflip") { if (g.ground) this.hop(g, 1.08); return false; } if (a === "sprint" && air) return false; }   // a camel jumps, and that is enough
     if (a === "slide") { if (air) this.startTrick("pose", now); else this.horn(); return false; }
     if (a === "sprint" && air) { this.startTrick("twist", now); return false; }
     if (a === "somersault" || a === "backflip") {
@@ -11528,7 +11589,7 @@ const road = {
     const on = !off && this.on(), air = this.air0;
     const L = document.getElementById("joyL"); if (on && !L.querySelector(".jl-d")) { const e = document.createElement("span"); e.className = "jl jl-d"; L.appendChild(e); }
     const lab = (id, k, t) => { const e = document.querySelector("#" + id + " .jl-" + k); if (!e) return; if (on && e.dataset.was == null) e.dataset.was = e.innerHTML; if (!on && e.dataset.was == null) return; const v = on ? t : e.dataset.was; if (!on) delete e.dataset.was; if (e.innerHTML !== v) e.innerHTML = v; };
-    lab("joyL", "u", "Jump"); lab("joyL", "d", "Wheelie"); lab("joyL", "l", "Drive"); lab("joyL", "r", "Drive"); lab("joyR", "d", air ? "Trick" : "Horn"); lab("joyR", "l", air ? "Flip" : "Air<br>flip"); lab("joyR", "r", air ? "Twist" : "Turbo");
+    lab("joyL", "u", "Jump"); const cm = !!this.horse, go = cm ? "Ride" : "Drive"; lab("joyL", "d", cm ? "" : "Wheelie"); lab("joyL", "l", go); lab("joyL", "r", go); lab("joyR", "d", air ? "Trick" : cm ? "Call" : "Horn"); lab("joyR", "l", cm ? "Jump" : air ? "Flip" : "Air<br>flip"); lab("joyR", "r", cm ? "Gallop" : air ? "Twist" : "Turbo");
   },
   horn(quiet) {
     const V = this.V(), now = performance.now(), g = game; if (now < this.hornAt) return; this.hornAt = now + (V.siren ? 2200 : 500);
@@ -11579,12 +11640,12 @@ const road = {
   },
   easeOff(q) { if (q.eased) return; q.eased = 1; if (q.r) this.crit = this.crit.filter(c => c !== q); else if (q.k === "hole") q.fixed = true; else if (!q.gone) { q.gone = 1; if (q.empty) q.seen = 1; } },
   afterMove(g, dt, now) {
-    const V = this.V(), fr = V.len * 0.36; this.ease(g, dt);
+    this.camelStep(g, now); const V = this.V(), fr = V.len * 0.36; this.ease(g, dt);
     this.roll += g.vx * dt; g.jumps = g.ground ? 0 : g.jumps;
     // off the end of a ramp: whee!
     const r = g.ground && this.rampAt(g.x);
     if (r && g.y > 8) this.onRamp = r;
-    else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; this.onRampAir = true; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp) { this.hinted.ramp = 1; game.say("BIG AIR! Right stick: left to flip, right to twist, down for a trick!", 3000); } } }
+    else if (this.onRamp) { const q = this.onRamp; this.onRamp = null; if (g.x >= q.x + 148 && g.vx > 60) { g.vy = Math.min(860, 300 + g.vx * 0.62); g.y = Math.max(g.y, 56); g.ground = false; g.jumps = 1; this.onRampAir = true; sfx.whirl(); this.sfx.whee(); if (!this.hinted.ramp && !this.horse) { this.hinted.ramp = 1; game.say("BIG AIR! Right stick: left to flip, right to twist, down for a trick!", 3000); } } }
     this.trickStep(g, dt, now);
     if (g.ground && Math.abs(g.vx) > 160 && RD_AREAS[this.areaAt(g.x)].off && now > (this.dustAt || 0)) { this.dustAt = now + 45; const bx = g.x - Math.sign(g.vx) * V.len * 0.36; particles.push({ x: (bx - g.cam) * S(), y: this.scrY(bx), vx: -Math.sign(g.vx) * (40 + Math.random() * 90), vy: -30 - Math.random() * 90, life: 0.6, size: 5 + Math.random() * 7, kind: "dust", color: ["#b98a5c", "#9c6d40", "#cfa678"][Math.floor(Math.random() * 3)] }); }
     const tl = -Math.atan(this.slope(g.x) + (r && g.y > 0 ? 58 / 150 : 0)); this.tilt += (tl * (g.ground ? 1 : 0.4) - this.tilt) * (1 - Math.exp(-dt * 14));
@@ -11690,6 +11751,7 @@ const road = {
     if (V.id === "scooter") { const push = Math.abs(v) > 40 ? Math.max(0, Math.sin(t * 6)) : 0; return Object.assign(P, { rot: 0.08, legF: 0.15, kneeF: 0.25, legB: -0.2 - push * 0.9, kneeB: 0.3 + push * 0.5, armF: 1.05, armB: 1.0 }); }
     if (V.id === "bike" || V.id === "ebike") { const a = this.roll / 40; return Object.assign(P, { rot: 0.16, legF: 1.0 + Math.sin(a) * 0.36, kneeF: 1.15 + Math.cos(a) * 0.42, legB: 1.0 - Math.sin(a) * 0.36, kneeB: 1.15 - Math.cos(a) * 0.42, armF: 1.12, armB: 1.02 }); }
     if (V.id === "moto" || V.id === "mx") return Object.assign(P, { rot: 0.22, legF: 1.12, kneeF: 1.5, legB: 1.0, kneeB: 1.4, armF: 1.18, armB: 1.08, y: b * 0.6 });
+    if (V.id === "camel") { const sw = Math.sin(this.roll / 46) * Math.min(1, Math.abs(v) / 150); return Object.assign(P, { rot: 0.06 + sw * 0.05, legF: 1.0, kneeF: 0.75, legB: 0.9, kneeB: 0.7, armF: 1.02 + sw * 0.06, armB: 0.92 + sw * 0.06, y: -Math.abs(sw) * 1.5 }); }
     if (V.id === "kart" || V.id === "rocket") return Object.assign(P, { rot: -0.02, legF: 1.78, kneeF: 0.12, legB: 1.72, kneeB: 0.12, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });   // low cars: legs straight out in front, inside the nose
     return Object.assign(P, { rot: -0.02, legF: 1.5, kneeF: 0.5, legB: 1.4, kneeB: 0.5, armF: 1.3 + b * 0.05, armB: 1.2 - b * 0.05 });
   },
@@ -11698,10 +11760,10 @@ const road = {
   packet(now) { return this.on() ? [this.veh, Math.round(this.spinA(now) * 50), Math.round(this.tilt * 100), (now < this.sirenUntil ? 1 : 0) | (now < this.sprayUntil ? 2 : 0) | (tornadoUntil > now || now < this.boostUntil ? 4 : 0), Math.round(this.trickU("twist", now) * 100), Math.round(this.trickU("pose", now) * 100), Math.round(this.wh * 100)] : 0; },
   drawRider(now, drawHero, p, face) {
     if (!p) p = this.packet(now);
-    const V = RD_WHEELS[p[0]] || RD_WHEELS[0], D = RD_DRAW[V.id], split = !!(RD_ART[V.id] || {}).front, s = S(), cx = charX(), gy = groundY(), y0 = pose.y, seat = this.seatY(V, hero);
-    const inf = { V, roll: netDrawing ? game.x : this.roll * (face || 1), t: time, v: speed, siren: p[3] & 1, spray: p[3] & 2, turbo: p[3] & 4, sus: 0 };
+    const V = RD_WHEELS[p[0]] || RD_WHEELS[0], D = RD_DRAW[V.id], split = !!(RD_ART[V.id] || {}).front, s = S(), cx = charX(), gy = groundY(), y0 = pose.y, cam = V.id === "camel" ? rdCamelAt(netDrawing ? game.x * (face || 1) : this.roll * (face || 1), pose.y > 12 ? 400 : speed, !netDrawing && this.horse ? Math.min(1, (now - this.horse.t0) / 1000) : 1) : null, seat = this.seatY(V, hero) + (cam ? cam.y : 0);
+    const inf = { V, roll: netDrawing ? game.x : this.roll * (face || 1), t: time, v: speed, siren: p[3] & 1, spray: p[3] & 2, turbo: p[3] & 4, sus: 0, cam };
     if (split || (RD_ART[V.id] || {}).low) { const u = (now - (netDrawing ? -1e6 : this.landAt || -1e6)) / 1000; inf.sus = Math.sin(time * 27) * 0.55 * Math.min(1, Math.abs(speed) / 250) + (u < 1 ? this.landK * Math.exp(-u * 6) * Math.cos(u * 17 - 0.6) * (V.id === "monster" ? 9 : V.len > 200 ? 5 : 6) : 0); }   // springs: a shiver at speed, a squash on landing
-    const jig = Math.abs(speed) > 60 && y0 < 5 ? Math.sin(time * 34) * 0.7 : 0;
+    const jig = !cam && Math.abs(speed) > 60 && y0 < 5 ? Math.sin(time * 34) * 0.7 : 0;
     ctx.save(); ctx.translate(cx, gy + 5 * s); ctx.rotate(-Math.atan(this.slope(game.x)) * face);
     ctx.fillStyle = "rgba(20,26,44," + 0.3 * Math.max(0.25, 1 - y0 / 260) + ")"; ctx.beginPath(); ctx.ellipse(0, 2 * s, V.len * 0.5 * s * Math.max(0.5, 1 - y0 / 500), 8 * s, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(cx, gy - (y0 - 5 + jig) * s); ctx.rotate(p[2] / 100 * face);
@@ -11724,6 +11786,7 @@ const road = {
         ctx.clip(); ctx.translate(hx + k0[1] * s, hy - k0[2] * s); ctx.scale(k, k); ctx.translate(-hx, -hy);
       } else if (split && far) { ctx.beginPath(); ctx.rect(-900 * s, -1500 * s, 1800 * s, (V.id === "rocket" ? 1472 : 1488) * s); ctx.clip(); }   // capes and sashes stay inside a car
       else if (split) { const y = V.id === "rocket" ? -28 : -14, x = V.len * 0.3; ctx.beginPath(); [[-900, -1500], [900, -1500], [900, 60], [x, 60], [x, y], [-900, y]].forEach(q => ctx.lineTo(q[0] * s, q[1] * s)); ctx.clip(); }
+      if (cam) { const u = (V.sx + cam.x) * s, w = -(V.seat + cam.y) * s; ctx.translate(u, w); ctx.rotate(-cam.a * 0.7); ctx.translate(-u + cam.x * s, -w); }   // the rider leans with the camel's back
       ctx.translate((V.sx || 0) * s - cx, -(gy - (y0 - 5 + jig) * s) + inf.sus * s);
       try { standRide = !!V.stand || (pu > 0 && (TR[1] === "stand" || TR[1] === "star")); this.hang += far; pose.y = y0 - 5 + jig + lift + far; drawHero(); } finally { standRide = false; this.hang -= far; pose.y = y0; ctx.restore(); }
     };
@@ -11782,6 +11845,7 @@ const road = {
       let kind = A.deco[Math.floor(rdRand(k * 11 + a) * A.deco.length)]; if (inBridge(x)) kind = "boat"; else if (kind === "boat") kind = "palm";
       this.put(x, kind === "boat" ? -10 : -17, kind === "mesa" || kind === "crag" ? 1.35 : 1 + rdRand(k) * 0.25, () => RD_DECO[kind](ctx, Math.floor(rdRand(k * 3) * 60)));
     }
+    this.drawCamels(now, x0, x1);
     // ground under the road, area by area
     for (let a = this.areaAt(x0); a <= this.areaAt(x1); a++) {
       const A = RD_AREAS[a], a0 = a ? a * RD_W : -400, a1 = a === RD_AREAS.length - 1 ? RD_END + 2000 : (a + 1) * RD_W + 1;
@@ -11908,7 +11972,7 @@ const road = {
   closePanel() { this.panelOpen = false; const el = document.getElementById("rdPanel"); if (el) el.hidden = true; },
   travel(i) {
     if (!this.on() || !(this.cruise ? RD_AREAS[i] : this.seen.includes(i))) return; this.closePanel(); const g = game; g.x = i * RD_W + 130; g.y = 0; g.vx = g.vy = 0; g.ground = true; g.face = 1; this.noTricks(); this.onRamp = null; this.cx = null; this.camY = this.Y(g.x); this.stops[i] = this.stops[i] || 1; this.area = i;
-    this.cross.forEach(q => { if (q.i >= i) q.st = 0; }); sfx.whirl(); for (let k = 0; k < 16; k++) sparkle(W * 0.3 + Math.random() * 60, H * 0.5 + Math.random() * 80); actionEl.textContent = game.label(); game.say(RD_AREAS[i].say, 3600);
+    this.camelHome(); this.ui(); this.cross.forEach(q => { if (q.i >= i) q.st = 0; }); sfx.whirl(); for (let k = 0; k < 16; k++) sparkle(W * 0.3 + Math.random() * 60, H * 0.5 + Math.random() * 80); actionEl.textContent = game.label(); game.say(RD_AREAS[i].say, 3600);
   },
   // ----- sharing with friends' phones: broken things, crossings and the finish. Everyone collects their own coins. -----
   netState() { const now = performance.now(); return { a: Math.max(0, this.area), an: this.animals ? 1 : 0, cr: this.cruise ? 1 : 0, e: this.items.filter(q => q.eased).map(q => q.id), x: this.critAll.filter(q => q.eased).map(q => q.i), b: this.items.filter(q => q.k === "bar" && !q.crate && q.gone && !q.eased).map(q => q.id), c: this.cross.filter(q => q.st === 1).map(q => [q.i, Math.round(now - q.t0)]), f: this.items.filter(q => q.find && q.gone).map(q => q.id), clr: this.cleared ? 1 : 0 }; },
@@ -11989,16 +12053,18 @@ const road = {
     airBrake() { hiss(0.5, 0.2, "highpass", 2200, 3800, 0.7); hiss(0.12, 0.12, "bandpass", 900, 600, 1, 0.45); },
     skid() {
       const id = road.V().id;
-      if (id === "skate") hiss(0.35, 0.5, "bandpass", 1500, 700, 1.2);
+      if (id === "camel") hiss(0.4, 0.3, "bandpass", 700, 350, 0.9);   // feet in the sand
+      else if (id === "skate") hiss(0.35, 0.5, "bandpass", 1500, 700, 1.2);
       else if (/^(scooter|bike|ebike)$/.test(id)) { this.reed("sawtooth", [[2350, 2480, 2300, 2150]], 0, 0.3, 0.13, 2400, { band: 1, q: 3 }); hiss(0.3, 0.26, "bandpass", 1800, 1200, 1.5); }   // squeaky brakes
       else if (id === "mx" || id === "moto") hiss(0.4, 0.6, "bandpass", 1300, 800, 2);
       else { hiss(0.5, 0.75, "bandpass", 1150, 930, 7); hiss(0.5, 0.45, "bandpass", 1750, 1450, 9); this.reed("sawtooth", [[1010, 960, 1000, 880], [1530, 1460, 1500, 1330]], 0, 0.48, 0.05, 1400, { band: 1, q: 1.5 }); if (RD_SOUND[id].brake) hiss(0.5, 0.14, "highpass", 2200, 3600, 0.7, 0.4); }   // tyres squeal
     },
     // leaving the ground and landing: a wooden pop for the board, a frame rattle for bikes, a heavy suspension thump for cars and trucks
-    hop(id) { if (id === "skate") { this.knock(0, 420, 0.24); this.knock(0.03, 300, 0.14); } else if (/^(scooter|bike|ebike|mx|moto)$/.test(id)) { hiss(0.16, 0.12, "bandpass", 500, 1300, 1); tone("sine", 130, 210, 0.12, 0.12); } else { tone("sine", 70, 125, 0.2, 0.2); hiss(0.22, 0.1, "bandpass", 350, 800, 1); } },
+    hop(id) { if (id === "camel") hiss(0.14, 0.12, "lowpass", 420, 200, 0.8); else if (id === "skate") { this.knock(0, 420, 0.24); this.knock(0.03, 300, 0.14); } else if (/^(scooter|bike|ebike|mx|moto)$/.test(id)) { hiss(0.16, 0.12, "bandpass", 500, 1300, 1); tone("sine", 130, 210, 0.12, 0.12); } else { tone("sine", 70, 125, 0.2, 0.2); hiss(0.22, 0.1, "bandpass", 350, 800, 1); } },
     down(id, hit) {
       const k = Math.min(1, Math.max(0.25, hit / 650));
-      if (id === "skate") { this.knock(0, 300, 0.3 * k); this.knock(0.035, 240, 0.26 * k); hiss(0.1, 0.12 * k, "bandpass", 900, 400, 1); }
+      if (id === "camel") [0, 0.05].forEach(at => { tone("sine", 92, 48, 0.12, 0.26 * k, { at }); hiss(0.12, 0.1 * k, "lowpass", 500, 180, 0.8, at); });
+      else if (id === "skate") { this.knock(0, 300, 0.3 * k); this.knock(0.035, 240, 0.26 * k); hiss(0.1, 0.12 * k, "bandpass", 900, 400, 1); }
       else if (/^(scooter|bike|ebike)$/.test(id)) { tone("sine", 150, 70, 0.12, 0.26 * k); [0.02, 0.06, 0.1].forEach(at => hiss(0.025, 0.09 * k, "bandpass", 3400, 2600, 5, at)); }
       else if (id === "mx" || id === "moto") { tone("sine", 120, 52, 0.18, 0.32 * k); hiss(0.14, 0.14 * k, "bandpass", 700, 300, 1); hiss(0.12, 0.05 * k, "bandpass", 1500, 2300, 4, 0.1); }
       else { const big = RD_SOUND[id].brake; tone("sine", big ? 78 : 98, big ? 30 : 42, big ? 0.34 : 0.24, 0.42 * k); hiss(0.2, 0.2 * k, "lowpass", 500, 160, 0.8); this.reed("sawtooth", [[big ? 340 : 520, big ? 440 : 700, big ? 300 : 480]], 0.12, 0.16, 0.012 * k, 900, { band: 1, q: 4 }); }   // springs creak
@@ -12009,6 +12075,7 @@ const road = {
     fanfare() { [523, 523, 659, 784, 1047, 784, 1047].forEach((f, k) => tone("square", f, f, 0.14, 0.06, { at: k * 0.11 })); },
     // horns, bells and sirens. The motorcycle, dirt bike and rocket rev their own engines instead.
     horn(id) {
+      if (id === "camel") { this.reed("sawtooth", [[92, 128, 118, 96, 74]], 0, 1.05, 0.3, 620, { band: 1, q: 1.1, attack: 0.08, rel: 0.2 }); this.reed("sawtooth", [[47, 64, 60, 49, 38]], 0.03, 1.0, 0.22, 420, { attack: 0.1, rel: 0.2 }); hiss(0.9, 0.05, "bandpass", 500, 320, 1.4); return; }   // a long, grumbling bellow
       if (id === "skate") { this.knock(0, 420, 0.2); this.knock(0.13, 420, 0.2); tone("sine", 720, 1450, 0.2, 0.12, { at: 0.26 }); tone("sine", 1450, 880, 0.28, 0.11, { at: 0.46 }); }   // taps the board, then a whoop
       else if (id === "scooter") [0, 0.3].forEach(at => this.bell(at, 1850, 0.17, 0.9));
       else if (id === "bike") for (const a of [0, 0.5]) for (let k = 0; k < 7; k++) this.bell(a + k * 0.048, 2250 + (k % 2) * 60, 0.09 + (k === 6 ? 0.05 : 0), k === 6 ? 0.8 : 0.16);   // brrring brrring
@@ -12029,6 +12096,7 @@ road.load();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { if (road.eng) { road.hush(road.eng, 0.02); road.eng = null; } } });
 document.getElementById("rdMapBtn").addEventListener("click", () => { initAudio(); sfx.pop(); if (road.on()) road.panelOpen ? road.closePanel() : road.openPanel(); });
 document.getElementById("rdHornBtn").addEventListener("click", () => { initAudio(); if (road.on()) road.horn(); });
+document.getElementById("rdCamelBtn").addEventListener("click", () => { initAudio(); road.camelTap(); });
 document.getElementById("rdClose").addEventListener("click", () => { sfx.pop(); road.closePanel(); });
 for (const [id, on] of [["rdTripBtn", false], ["rdCruiseBtn", true]]) document.getElementById(id).addEventListener("click", () => { initAudio(); sfx.pop(); road.setCruise(on, true); if (road.panelOpen) road.openPanel(); });
 document.getElementById("rdAnimals").addEventListener("click", () => { initAudio(); sfx.pop(); road.setAnimals(!road.animals, true); });
