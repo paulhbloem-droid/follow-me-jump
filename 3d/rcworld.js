@@ -4,8 +4,8 @@ import * as T from "./three.js";
 import { rng } from "./world.js";
 export const PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
 // surfaces: what the picture looks like (number in the shader) and how a tyre likes it (soft: 0 hard and smooth, 1 deep; the car's "rough" number decides how much speed it costs)
-export const KIND = { plain: 0, brick: 1, tile: 2, wood: 3, slab: 4, tar: 5, grass: 6, cobble: 7, check: 8, carpet: 9, gravel: 10, ribs: 11, panes: 12, stripe: 13, bark: 14, sand: 15, marble: 16, belt: 17 };
-export const SOFT = { tile: 0, marble: 0, check: 0, wood: 0, slab: 0.05, tar: 0, cobble: 0.16, carpet: 0.22, gravel: 0.3, grass: 0.72, sand: 0.85, ribs: 0.05, plain: 0.02, brick: 0.05 };
+export const KIND = { plain: 0, brick: 1, tile: 2, wood: 3, slab: 4, tar: 5, grass: 6, cobble: 7, check: 8, carpet: 9, gravel: 10, ribs: 11, panes: 12, stripe: 13, bark: 14, sand: 15, marble: 16, belt: 17, damp: 15 };   // damp: wet sand, pressed hard: looks like sand, drives like a road
+export const SOFT = { tile: 0, marble: 0, check: 0, wood: 0, slab: 0.05, tar: 0, cobble: 0.16, carpet: 0.22, gravel: 0.3, grass: 0.72, sand: 0.85, damp: 0.14, ribs: 0.05, plain: 0.02, brick: 0.05 };
 
 // ----- bumping into things: boxes [x, z, half length, half width, turn, bottom, top] and posts, kept by squares of 20 -----
 const C0 = 20; export function makeSolids() {

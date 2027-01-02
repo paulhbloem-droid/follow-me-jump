@@ -30,9 +30,10 @@ export const INFO = {
   // the rc ones are not places of the 3D drive: they have their own files, 3d/rctracks.js. solo: not with friends
   rc: { name: "RC town", icon: "🏎️", say: "Small cars in a big town: the mall, the restaurant, the park and five secret ways", short: "Tiny cars, big town" },
   rcfree: { name: "RC cars", icon: "🏎️", say: "Free roam and stunts with an RC car on any of the RC tracks", short: "Free roam and stunts", solo: 1 },
+  rcbeach: { name: "Beach", icon: "🏖️", say: "RC cars by the sea: dunes, a giant sandcastle, a pier and five secret ways", short: "Dunes, a pier and a sandcastle" },
   rcskate: { name: "Skate park", icon: "🛹", say: "RC cars on ramps: a bowl, a half pipe, a pyramid and five secret ways", short: "Ramps, a bowl and big air" }   
 };
-const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rcskate", "rc"]]];
+const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rcskate", "rc", "rcbeach"]]];
 const RIDE = [["🏙️", "Roads", ["city", "pass", "circuit", "gulf", "rcfree"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "icelake", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["fishing", "bay", "river", "swell", "gulfsea"]]];
 export const tabsOf = race => race ? RACE : RIDE;
 const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");

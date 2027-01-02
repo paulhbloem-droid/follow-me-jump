@@ -2,6 +2,7 @@
 // best: under which name the fastest lap is kept. find: what the first message calls the place.
 export const TRACKS = {
   rc: { name: "RC town", best: "lap", find: "the town", build: async () => (await import("./rctown.js")).buildTown },
-  rcskate: { name: "Skate park", best: "rcskate", find: "the skate park", build: async () => (await import("./rcskate.js")).build }
+  rcskate: { name: "Skate park", best: "rcskate", find: "the skate park", build: async () => (await import("./rcskate.js")).build },
+  rcbeach: { name: "Beach", best: "rcbeach", find: "the beach", build: async () => (await import("./rcbeach.js")).build }
 };
 export const trackOf = id => Object.prototype.hasOwnProperty.call(TRACKS, id) ? id : "rc";
