@@ -84,12 +84,12 @@ export function open({ S, C, folk, newPerson, walkAt, hiddenFrom, chase, crowdOf
 
   // --- one moment ---
   function tick(dt) {
-    const b = S.b, v = hyp(b.vx, b.vz), slow = v < 2.6 && b.ground && !b.fall; rest = Math.max(0, rest - dt);
+    const b = S.b, v = hyp(b.vx, b.vz), slow = v < 2.6 && b.ground && !b.fall && !S.foot; rest = Math.max(0, rest - dt);
     for (const p of wait.slice()) if (hyp(p.x - b.x, p.z - b.z) > 190 && hiddenFrom(p.x, p.z)) drop(p);
     if (!job && !rest && wait.length < 3) invite(S.t < 4);
     if (!job) {
       const p = wait.find(p => hyp(p.stop.x - b.x, p.stop.z - b.z) < RING + 0.6); hold = p && slow && !p.leap ? hold + dt : 0; if (p && slow && chase.on) { hold = 0; if (S.t - warned > 5) { warned = S.t; S.say("“Get away from the police first!” 🚨", 1800); } } if (hold > 0.35 && !chase.stop) { hold = 0; start(p); }
-      if (!told && wait.length && S.t > 7 && !chase.on) { const n = wait.find(p => hyp(p.x - b.x, p.z - b.z) < 60); if (n) { told = true; S.say("🚕 Someone wants a ride! Stop in the gold ring.", 3400); } }
+      if (!told && wait.length && S.t > 7 && !chase.on && !S.foot) { const n = wait.find(p => hyp(p.x - b.x, p.z - b.z) < 60); if (n) { told = true; S.say("🚕 Someone wants a ride! Stop in the gold ring.", 3400); } }
     }
     wait.forEach((p, i) => { const m = marks[i]; mark(m, p.stop, true, p.x, p.z); m.c.position.y += (p.s - 0.7) * 0.5; }); for (let i = job ? 0 : wait.length; i < 3; i++) mark(marks[i], null);
     if (!job) { quiet(dt); way = null; return; }
