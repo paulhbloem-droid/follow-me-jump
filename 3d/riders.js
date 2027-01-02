@@ -2,6 +2,7 @@
 // makeRider puts a hero on a bike, pose() bends every joint so hands and feet reach the bars and pegs. Joints are always worked out inside the bike's own space,
 // never through the world: the bike has already moved on since the last picture, and that would pull the limbs off (Paul's photo, 2026-12-31).
 import * as T from "./three.js";
+import { dressBeast, dressOn, dressParts } from "./dress.js";
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), PI = Math.PI;
 const K = 1.2;   // riders are drawn a little bigger than the bike's own units
 export const HEROES = ["floyd", "nia", "niablack", "kenji", "juniper", "dino", "rover", "kit", "fireman", "officer", "sprocket", "owlivia", "azure", "ptero", "spino", "raptor", "galli"];
@@ -53,39 +54,42 @@ const bendy = o => ({ n: 9, curl: 0, wind: 1, swing: 1, wave: 0.1, phase: 0, ...
 // ----- putting a hero together -----
 // tools: skin and flipZ from the bike's side
 export function makeRider(id, M, body, tools) {
-  const { skin, flipZ } = tools, g = new T.Group(), beast = DINO[id], cloth = skin({ envMapIntensity: 0.8, cloth: beast ? 0 : 1 }), plain = skin({ envMapIntensity: 0.8 }), mesh = (q, p, m) => { const o = new T.Mesh(q, m || cloth); o.castShadow = true; p.add(o); return o; }; body.add(g);
-  const R = { id, g, L: {}, soft: [], open: 0, beast, mats: [cloth, plain] }, pair = (n, geo, m) => { R.L[n] = [geo, flipZ(geo)].map(q => { const o = mesh(q, g, m); o.scale.setScalar(beast ? beast.k * 1 : K); return o; }); };
+  const { skin, flipZ, wear } = tools; M = dressParts(id, M, wear, join, DINO[id]); const g = new T.Group(), beast = DINO[id], cloth = skin({ envMapIntensity: 0.8, cloth: beast ? 0 : 1 }), plain = skin({ envMapIntensity: 0.8 }), mesh = (q, p, m) => { const o = new T.Mesh(q, m || cloth); o.castShadow = true; p.add(o); return o; }; body.add(g);
+  const R = { id, g, L: {}, soft: [], open: 0, beast, wear, W: wear ? wear.W : {}, mats: [cloth, plain] }, pair = (n, geo, m) => { R.L[n] = [geo, flipZ(geo)].map(q => { const o = mesh(q, g, m); o.scale.setScalar(beast ? beast.k * 1 : K); return o; }); };
   beast ? beastParts(R, M, mesh, pair, plain) : heroParts(R, M, mesh, pair, plain); return R;
 }
 function heroParts(R, M, mesh, pair, plain) {
-  const { id, g } = R, hips = R.hips = new T.Group(), chest = R.chest = new T.Group(), head = R.head = new T.Group(), Q = PI / 2; g.add(hips); hips.scale.setScalar(K); const pel = mesh(M.pelvis, hips); pel.rotation.y = Q; pel.position.y = 2; chest.position.y = 10; hips.add(chest); mesh(M.torso, chest).rotation.y = Q; head.position.set(0.5, 38, 0); chest.add(head);
-  const hm = R.hm = mesh(M.head, head); hm.rotation.y = Q; hm.position.set(1.8, 10.4, 0); hm.scale.setScalar(HEAD[id] || 1.12); for (const n of ["uarm", "farm", "thigh", "shin", "foot"]) pair(n, M[n]);
+  const { id, g } = R, hips = R.hips = new T.Group(), chest = R.chest = new T.Group(), head = R.head = new T.Group(), Q = PI / 2; g.add(hips); hips.scale.setScalar(K); const pel = mesh(M.pelvis, hips); pel.rotation.y = Q; pel.position.y = 2; chest.position.y = 10; hips.add(chest); const tor = mesh(M.torso, chest); tor.rotation.y = Q; head.position.set(0.5, 38, 0); chest.add(head);
+  const hm = R.hm = mesh(M.head, head); hm.rotation.y = Q; hm.position.set(1.8, 10.4, 0); hm.scale.setScalar(HEAD[id] || 1.12); for (const n of ["uarm", "farm", "thigh", "shin", "foot"]) pair(n, M[n]); const X = R.W.extra, cape = X && X[0] === "cape" ? new T.Color(X[1]) : null, pack = X && X[0] === "backpack";   // a backpack takes the place of what is on the back
   const back = (geo, dir, x, y, z, slide, s) => { const o = mesh(geo, chest); o.quaternion.setFromUnitVectors(V(1, 0, 0), V(...dir).normalize()); if (s) o.scale.setScalar(s); o.position.set(x, y, z).addScaledVector(V(...dir).normalize(), slide || 0); return o; };   // carried on the back
   const soft = (geo, root, o, m, s) => { const b = makeBend(geo, m || plain, g, K * (s || 1), bendy(o)); R.soft.push({ b, root }); return b; }, inHead = (x, y, z) => v => v.set(x, y, z).applyMatrix4(head.matrix).applyMatrix4(chest.matrix).applyMatrix4(hips.matrix), inHips = (x, y, z) => v => v.set(x, y, z).applyMatrix4(hips.matrix), inChest = (x, y, z) => v => v.set(x, y, z).applyMatrix4(chest.matrix).applyMatrix4(hips.matrix);
-  if (id === "kenji") { back(M.item, [-0.12, -0.72, -0.62], -13.5, 37, 9); R.scarf = [0x4a2f9c, 0x6242c0]; }
-  if (id === "floyd") { back(M.item, [-0.1, 0.8, 0.62], -10.2, 21, 0); back(M.item, [-0.1, 0.8, -0.62], -13.6, 21, 0); R.scarf = [0xc9ccd8, 0xf4f5f8]; }
-  if (id === "juniper") { back(M.item, [-0.08, 0.82, -0.6], -10.5, 22, 0); soft(M.bend, inHead(-8.2, 8, 0), { len: 60, n: 12, a: PI + 1.15, curl: -0.01, fly: 0.12, wave: 0.09, swing: 1.2 }, null, 0.94); }
+  if (id === "kenji") { if (!pack) back(M.item, [-0.12, -0.72, -0.62], -13.5, 37, 9); R.scarf = [0x4a2f9c, 0x6242c0]; }
+  if (id === "floyd") { if (!pack) { back(M.item, [-0.1, 0.8, 0.62], -10.2, 21, 0); back(M.item, [-0.1, 0.8, -0.62], -13.6, 21, 0); } R.scarf = [0xc9ccd8, 0xf4f5f8]; }
+  if (id === "juniper") { if (!pack) back(M.item, [-0.08, 0.82, -0.6], -10.5, 22, 0); soft(M.bend, inHead(-8.2, 8, 0), { len: 60, n: 12, a: PI + 1.15, curl: -0.01, fly: 0.12, wave: 0.09, swing: 1.2 }, null, 0.94); }
   if (id === "rover") {
     R.ears = [1, -1].map(s => { const e = new T.Group(); e.position.set(s * 6.9, 7.6, -0.8); hm.add(e); const o = mesh(M.item, e); o.rotation.y = s * Q; return { e, s }; });
-    soft(M.bend, inHips(-7, 1, 0), { len: 30, a: PI - 0.75, curl: 0.09, wind: 0.45, wave: 0.28 }); soft(sheet(56, 7.5, 21, 14, 14, [0.022, 0.085, 0.42], 0.72, 0.9), inChest(-7.4, 34, 0), { len: 56, n: 10, a: PI + 0.68, curl: 0.012, wind: 0.9, fly: 0.1, wave: 0.1, swing: 0.8 });
+    soft(M.bend, inHips(-7, 1, 0), { len: 30, a: PI - 0.75, curl: 0.09, wind: 0.45, wave: 0.28 });
   }
+  if (cape || id === "rover") soft(sheet(56, 7.5, 21, 14, 14, cape ? [cape.r, cape.g, cape.b] : [0.022, 0.085, 0.42], 0.72, 0.9), inChest(-7.4, 34, 0), { len: 56, n: 10, a: PI + 0.68, curl: 0.012, wind: 0.9, fly: 0.1, wave: 0.1, swing: 0.8 });
   if (id === "kit") soft(M.bend, inHips(-7, -1, 0), { len: 68, n: 14, a: PI - 0.35, curl: 0.115, wind: 0.6, wave: 0.12, swing: 1.3 });
-  if (id === "fireman") { const o = mesh(M.item, chest); o.position.set(-14.5, 16, 0); o.rotation.y = 0.3; const a = mesh(M.bend, hips); a.position.set(-3, 3, -12.5); a.rotation.set(0.12, 0, -0.35); a.scale.setScalar(0.85); }
-  if (id === "sprocket") { const o = mesh(M.item, chest); o.position.set(-15, 19, 0); o.rotation.y = Q; }
+  if (id === "fireman") { if (!pack) { const o = mesh(M.item, chest); o.position.set(-14.5, 16, 0); o.rotation.y = 0.3; } const a = mesh(M.bend, hips); a.position.set(-3, 3, -12.5); a.rotation.set(0.12, 0, -0.35); a.scale.setScalar(0.85); }
+  if (id === "sprocket" && !pack) { const o = mesh(M.item, chest); o.position.set(-15, 19, 0); o.rotation.y = Q; }
   if (id === "officer") { const o = mesh(M.item, hips); o.position.set(-3, -1, -12); o.rotation.set(0, 0, -1.75); o.scale.setScalar(0.8); }
   if (id === "owlivia") R.wings = [1, -1].map(s => { const w = new T.Group(); w.position.set(-6.5, 31, s * 5); chest.add(w); return { s, w, f: [0, 1, 2].map(i => { const o = mesh(s > 0 ? M.item : flip(M.item), w, plain); o.position.set(-i * 0.4, 0, s * i * 0.35); return o; }) }; });
   if (id.startsWith("nia")) {
-    for (const s of [1, -1]) back(M.sword, [-0.1, -0.74, s * 0.66], s > 0 ? -9.6 : -12, 20, 0, -17, 1.02);
+    if (!pack) for (const s of [1, -1]) back(M.sword, [-0.1, -0.74, s * 0.66], s > 0 ? -9.6 : -12, 20, 0, -17, 1.02);
     R.panels = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([f, s]) => { const p = new T.Group(); p.position.set(f * 5.4, -0.5, s * 4.2); hips.add(p); const o = mesh(M.panel, p); o.rotation.y = f * Q; o.scale.set(0.8, 1.08, 1); return { p, f, s }; });
     const L = []; for (let i = 0; i < 12; i++) { const k = 1.12 - 0.045 * i; L.push([M.plait, place(-2.6 - i * 4.05 * (1 - i * 0.008), 0, 0, 0, 0, Q * 1, k)]); } soft(join(L), inHead(-8.6, 16, 0), { len: 50, n: 11, a: PI + 1.0, curl: -0.008, fly: 0.1, wave: 0.09, swing: 1.2 });
   }
+  dressOn(R, R.wear, mesh, { head: hm, chest: tor, hips: pel });
 }
 function flip(g) { const f = g.clone(); for (const k of ["position", "normal"]) { const a = f.attributes[k].array; for (let i = 2; i < a.length; i += 3) a[i] = -a[i]; } const x = f.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } return f; }
 function beastParts(R, M, mesh, pair, plain) {
   const { id, g, beast: B } = R, bod = R.hips = new T.Group(), neck = R.neck = new T.Group(), head = R.head = new T.Group(), k = B.k; g.add(bod); bod.scale.setScalar(k); const mv = (geo, x, y) => { const q = geo.clone(); q.applyMatrix4(new T.Matrix4().makeTranslation(x, y, 0)); return q; };
-  mesh(M.body, bod).position.y = id === "dino" ? -56 : 0; R.chest = bod;
-  if (B.neck) { neck.position.set(B.neck[0], B.neck[1], 0); bod.add(neck); mesh(M.neck, neck); head.position.set(B.neckL, 0, 0); neck.add(head); } else { head.position.set(B.skull[0], B.skull[1], 0); bod.add(head); }
+  let nm = null; const bm = mesh(M.body, bod); bm.position.y = id === "dino" ? -56 : 0; R.chest = bod;
+  if (B.neck) { neck.position.set(B.neck[0], B.neck[1], 0); bod.add(neck); nm = mesh(M.neck, neck); head.position.set(B.neckL, 0, 0); neck.add(head); } else { head.position.set(B.skull[0], B.skull[1], 0); bod.add(head); }
   mesh(M.skull, head); R.jaw = mesh(M.jaw, head); if (M.sail) mesh(M.sail, bod).position.y = 8.5; if (M.crest) mesh(M.crest, head).position.set(-1, 5.5, 0);
+  dressBeast(R, R.wear, mesh, { head, neck: B.neck ? nm : null, skull: M.skull, body: M.body, bodyMesh: bm });
   for (const n of ["thigh", "shin", "ankle", "foot", "arm"]) if (M[n]) pair(n, M[n]); if (M.claw) R.L.foot.forEach((f, i) => { const c = mesh(i ? flip(M.claw) : M.claw, f); c.position.set(4, 2, i ? 3.6 : -3.6); c.scale.setScalar(0.8); });
   const hang = M.hand.clone(); if (id !== "ptero") hang.applyMatrix4(new T.Matrix4().makeRotationZ(-PI / 2)); pair("hand", hang); R.arm = id === "ptero" ? [15, 17] : id === "dino" ? [12, 11.5] : [10.8, 10.6]; R.fit = id === "ptero" ? 1 : 1.35;   // little dino arms are made a bit longer, so they can hold the bars
   if (M.plume0) { const pl = (i, m) => [M["plume" + i] || M.plume0, m]; R.L.hand.forEach((h, s) => { const o = mesh(join([0, 1, 2, 3].map(i => pl(i % 3, place(-1.5, -1 - i * 2.2, 0, 0, 0, PI + 0.55 - i * 0.12, 0.62 + i * 0.04)))), h, plain); }); const q = mesh(join([[-0.2, 0.3, 0], [-1.6, 0.55, 1], [-3, 0.8, 2]].map(([x, a, i]) => pl(i, place(x, 6 + x * 0.3, 0, 0, 0, PI - a, 0.72)))), head, plain); q.position.set(id === "galli" ? 0.5 : -1, 3, 0); }

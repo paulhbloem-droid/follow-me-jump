@@ -3,6 +3,7 @@
 import * as T from "./three.js";
 import { load, skin, flipZ } from "./bikes.js";
 import { HEROES, makeRider, poseRider } from "./riders.js";
+import { outfit } from "./dress.js";
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI, U = 1 / 80, LEG = 67.8, SOLE = 7;
 export const FREE = ["kenji", "juniper", "rover", "kit", "fireman", "officer", "sprocket", "owlivia"];   // heroes without a PIN: only they turn up as rivals
 const lerp3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -62,8 +63,8 @@ export const P = {
 
 // ----- a hero on the field -----
 // put(x, y, z, a): where the feet are and which way they look (a: 0 is along x). body(pose, dt, v): bends the joints
-export async function makeAthlete(id, scene) {
-  if (!HEROES.includes(id)) id = "kenji"; const M = await load(id + ".bin"), rag = new T.Group(), inner = new T.Group(), R = makeRider(id, M, inner, { skin, flipZ }), B = R.beast, piv = B ? V(B.hip[0], B.hip[1], 0) : V(-20, 97, 0), L = B ? (B.leg[0] + B.leg[1] + B.leg[2]) * B.k : LEG, p = { steer: new T.Object3D() };
+export async function makeAthlete(id, scene, W) {   // W: what they wear (dress.js)
+  if (!HEROES.includes(id)) id = "kenji"; const [M, wear] = await Promise.all([load(id + ".bin"), outfit(id, W)]), rag = new T.Group(), inner = new T.Group(), R = makeRider(id, M, inner, { skin, flipZ, wear }), B = R.beast, piv = B ? V(B.hip[0], B.hip[1], 0) : V(-20, 97, 0), L = B ? (B.leg[0] + B.leg[1] + B.leg[2]) * B.k : LEG, p = { steer: new T.Object3D() };
   rag.scale.setScalar(U); rag.rotation.order = "YZX"; rag.add(inner); R.g.position.copy(piv).negate(); scene.add(rag); const tall = L / LEG, sole = B ? (id === "ptero" ? 3 : 7) : SOLE, A = { id, R, B, rag, inner, tall, x: 0, y: 0, z: 0, a: 0, th: 0, ro: 0, t: Math.random() * 9, hipUp: STAND * tall + (sole - SOLE * tall) * U, hold: [null, null], wear: [null, null] };
   const o = { up: 0, lean: 0, steer: 0, look: 0, bump: 0, tuck: 0, feet: 0, own: null, side: 1 }, w = { t: 0, dt: 0.016, v: 0, vy: 0, turn: 0, air: false };
   A.put = (x, y, z, a, th, ro) => { A.x = x; A.y = y; A.z = z; if (a != null) A.a = a; A.th = th || 0; A.ro = ro || 0; };

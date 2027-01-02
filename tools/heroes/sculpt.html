@@ -131,6 +131,7 @@ vec2 headD(vec3 p){
  // short dark hair, a proud moustache, leather fire helmet with a gold shield
  r=U(r,hairline(p-vec3(0,0,-.3)),1.);
  float mu=1e3; for(int i=0;i<2;i++){ float s=i==0?1.:-1.; mu=min(mu,lock(p,vec3(0,-4.05,9.6),vec3(s*2.2,-4.3,9.8),vec3(s*4.3,-5.6,7.6),1.05,.3)); } mu+=.07*sin(p.x*9.+p.y*2.); r=U(r,mu,1.);
+ #if !BARE
  vec3 h=p-vec3(0,5.4,-.8); h.yz=rot(-.1)*h.yz; float dm=ell(h,vec3(9.1,9.8,10.4)); dm=max(dm,-h.y); 
  float ang=atan(h.x,h.z); float rid=abs(mod(ang+PI/8.,PI/4.)-PI/8.)*length(h.xz); dm-=.35*smoothstep(.75,.2,rid)*smoothstep(9.8,8.6,h.y+.0*ang); 
  dm=smin(dm,cone(h,vec3(0,9.2,6.),vec3(0,10.4,-5.),.7,.9),1.); r=U(r,dm,13.);
@@ -138,9 +139,11 @@ vec2 headD(vec3 p){
  r=U(r,max(dm-.3,abs(h.y-1.1)-.65),9.);
  vec3 s=h-vec3(0,5.6,9.7); s.yz=rot(.38)*s.yz; float sh=max(max(abs(s.x)-3.,abs(s.y-.2)-3.7),abs(s.z)-.5); sh=max(sh,length(s.xy-vec2(0,2.6))-6.6)-.25; r=U(r,sh,20.);
  float st=max(abs(faceD(p))-.35,abs(p.z-.4+.18*p.y)-.65); st=max(st,p.y-4.); r=U(r,st,9.);
+ #endif
 #elif HERO==8
  // short black hair and a peaked cap: navy top, chequered band, shiny black peak and a gold star
  r=U(r,hairline(p-vec3(0,0,-.3)),1.);
+ #if !BARE
  vec3 h=p-vec3(0,5.3,-.9); h.yz=rot(-.12)*h.yz;
  float bd=max((length(h.xz*vec2(1.,.9))-9.05)*.95,abs(h.y-1.6)-1.9)-.1; r=U(r,bd,26.);
  vec3 k=h-vec3(0,5.2,.2); k.y-=.10*k.z*smoothstep(-4.,10.,k.z); float cr=smax(ell(k,vec3(11.6,4.3,12.6)),-(k.y+2.2),1.2); cr=smin(cr,ell(h-vec3(0,4.,0),vec3(9.6,3.,10.6)),1.6); cr-=.10*sin(atan(h.x,h.z)*9.)*smoothstep(4.,1.,k.y)*ns(h*.3); r=U(r,cr,2.);
@@ -148,6 +151,7 @@ vec2 headD(vec3 p){
  vec3 b=h-vec3(0,-.2,6.2); b.yz=rot(.42)*b.yz; b.y+=.030*b.x*b.x; float pk=max(ell(b*vec3(1,.0001,1),vec3(8.9,1.,9.2)),abs(b.y)-.32)-.18; pk=max(pk,-(b.z-1.2)); r=U(r,pk*.75,9.);
  r=U(r,(max(abs(length(h.xz*vec2(1.,.9))-9.35)-.25,max(abs(h.y-.35)-.35,4.-h.z)))*.9-.1,5.);
  vec3 s=h-vec3(0,6.1,12.7); s.yz=rot(.1)*s.yz; r=U(r,max(star(s.xy,3.),abs(s.z)-.75+.12*length(s.xy))-.15,5.);
+ #endif
 #elif HERO==6
  // robot: white enamel head, dark glass face with glowing eyes
  float d=bx(p-vec3(0,1,0),vec3(8.4,8.6,7.8),4.2); d=smin(d,ell(p-vec3(0,2.,0),vec3(8.9,8.7,8.4)),1.5); 
@@ -869,7 +873,7 @@ function setupGL(cv) {
 function maker(gl, cv, id) {   // draws one part, w by h pixels, into the canvas
   const def0 = HEROES[id], vs = "#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0,1); }", fs = document.getElementById("fs").textContent.replace(/^\s*/, "");
   return (p, depth, w, h, SS) => {
-    const pr = gl.createProgram(), def = "#version 300 es\n#define HERO " + def0.H + "\n#define PART " + p.P + "\n#define SS " + SS + "\n#define DEPTH " + depth + "\n#define BLINK " + (p.blink || 0) + "\n#define OPEN " + (p.open || 0) + (p.far ? "\n#define FARSIDE" : "");
+    const pr = gl.createProgram(), def = "#version 300 es\n#define HERO " + def0.H + "\n#define PART " + p.P + "\n#define SS " + SS + "\n#define DEPTH " + depth + "\n#define BLINK " + (p.blink || 0) + "\n#define OPEN " + (p.open || 0) + "\n#define BARE " + (window.BARE || 0) + (p.far ? "\n#define FARSIDE" : "");
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs.replace("#version 300 es", def)]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(id + " " + p.n + gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
     gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(id + " " + p.n + gl.getProgramInfoLog(pr)); gl.useProgram(pr); const u = n => gl.getUniformLocation(pr, n);
     cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);

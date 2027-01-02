@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Draws the dress up things of items.glsl into pictures (see bake.js). Not part of the game itself. Light and shading as in tools/heroes/sculpt.html. -->
+<canvas id="gl"></canvas>
+<script type="x-shader" id="fs">
+uniform vec4 box; uniform vec2 pix; uniform float yaw; uniform float want; // want 0: everything but the painted places, 1: only those, in white
+out vec4 O;
+//ITEMS
+vec2 map(vec3 p){ p.xz=rot(yaw)*p.xz; vec2 r=item(p);
+#if OCC
+ r=U(r,body(p),99.);
+#endif
+ return r; }
+float bump(vec3 p){ vec2 m=map(p); int M=int(m.y+.5); vec3 l=p; l.xz=rot(yaw)*l.xz; float b=0.; if(M==1||M==6||M==19) b=.08*fbm(l*1.1)+.012*sin(l.x*9.)*sin(l.y*9.); else if(M==3||M==14) b=.09*fbm(l*1.8); else if(M==5) b=.10*sin(l.y*5.+2.*sin(atan(l.x,l.z)*26.)); else if(M==4||M==17) b=.30*ns(l*4.5); return m.x-b; }
+vec4 shade(vec2 uv){
+ vec3 ro=vec3(uv,34.); float t=0.; vec2 m; bool hit=false; for(int i=0;i<220;i++){ m=map(ro-vec3(0,0,t)); if(m.x<.012){hit=true;break;} t+=m.x*.6; if(t>70.)break; } if(!hit||m.y>98.) return vec4(0);
+ vec3 p=ro-vec3(0,0,t); vec2 e=vec2(.05,0); vec3 n0=normalize(vec3(map(p+e.xyy*3.).x-map(p-e.xyy*3.).x,map(p+e.yxy*3.).x-map(p-e.yxy*3.).x,map(p+e.yyx*3.).x-map(p-e.yyx*3.).x)), n=normalize(vec3(bump(p+e.xyy)-bump(p-e.xyy),bump(p+e.yxy)-bump(p-e.yxy),bump(p+e.yyx)-bump(p-e.yyx)));
+ vec3 L=normalize(vec3(.42,.62,.72)),V=vec3(0,0,1),H=normalize(L+V),lp=p; lp.xz=rot(yaw)*lp.xz; vec3 alb; float spec,gl,met,rr,glow,zone; int M=int(m.y+.5); look0(M,lp,alb,spec,gl,met,rr,glow,zone); if(abs(zone-want)>.5) return vec4(0);
+ float ao=1.; { float o=0.,s=1.; for(int i=1;i<=6;i++){ float h=.25+float(i)*float(i)*.17; o+=(h-map(p+n0*h).x)*s; s*=.66; } ao=clamp(1.-o*.2,0.,1.); }
+ float sh=1.; { float t2=.35; for(int i=0;i<40;i++){ float d=map(p+n0*.15+L*t2).x; sh=min(sh,.5+.5*d/(.2*t2)); if(sh<0.)break; t2+=clamp(d,.2,1.8); if(t2>26.)break; } sh=smoothstep(0.,1.,clamp(sh,0.,1.)); }
+ float nl=dot(n,L); vec3 dif=vec3(mix(max(nl,0.),clamp((nl+.25)/1.25,0.,1.),.5)*mix(.16,1.,sh)), amb=mix(vec3(.12,.10,.10),vec3(.24,.28,.34),smoothstep(-.8,1.,n.y))*mix(.35,1.,ao), fill=vec3(.11,.105,.10)*max(dot(n,normalize(vec3(-.5,.05,.8))),0.)*mix(.4,1.,ao);
+ vec3 c=alb*(vec3(1.02,.97,.90)*dif*(1.-.45*met)+amb+fill); c+=spec*pow(max(dot(n,H),0.),gl)*mix(.25,1.,sh)*ao*mix(vec3(1),alb*1.3,met);
+ if(met>0.){ vec3 R=reflect(-V,n); float sk=smoothstep(-.25,.35,R.y); c+=mix(vec3(1.),alb,min(1.,met*1.4))*mix(vec3(.03,.035,.03),vec3(1.05,1.05,1.08),sk*sk)*.62*met*ao; }
+ if(M==15){ float s=smoothstep(.5,.1,abs(fract((lp.x*.6+lp.y)*.12+.35)-.5)); c+=vec3(.30,.42,.55)*s*.5*smoothstep(-3.,4.,lp.y); } if(glow>0.) c=alb*1.5+.2;
+ c+=vec3(.35,.45,.55)*pow(1.-max(n0.z,0.),4.)*smoothstep(-.2,.8,n0.y)*.35*ao;
+ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14)*1.02; c=pow(clamp(c,0.,1.),vec3(1./2.1)); return vec4(c,1); }
+void main(){ vec4 a=vec4(0); for(int i=0;i<SS;i++)for(int j=0;j<SS;j++){ vec2 f=(gl_FragCoord.xy-.5+(vec2(i,j)+.5)/float(SS))/pix; a+=shade(vec2(box.x+f.x*box.z,box.y-box.w+f.y*box.w)); } O=a/float(SS*SS); }
+</script>
+<script>
+let gl, cv; function draw(q, want, SS, r) {
+  if (!gl) { cv = document.getElementById("gl"); gl = cv.getContext("webgl2", { preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: true }); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
+  const pr = gl.createProgram(), head = "#version 300 es\nprecision highp float;\n#define ITEM " + q.item + "\n#define HEAD " + (q.head || 0) + "\n#define SHAFT " + (q.shaft ? 1 : 0) + "\n#define OCC " + (q.occ ? 1 : 0) + "\n#define SS " + SS + "\n";
+  for (const [t, s] of [[gl.VERTEX_SHADER, "#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0,1); }"], [gl.FRAGMENT_SHADER, head + document.getElementById("fs").textContent.replace("//ITEMS", ITEMS)]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(q.n + " " + gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
+  gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(q.n + gl.getProgramInfoLog(pr)); gl.useProgram(pr); const u = n => gl.getUniformLocation(pr, n), b = q.box, w = Math.ceil((b[2] - b[0]) * r), h = Math.ceil((b[3] - b[1]) * r);
+  cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); gl.uniform4f(u("box"), b[0], -b[1], b[2] - b[0], b[3] - b[1]); gl.uniform2f(u("pix"), w, h); gl.uniform1f(u("yaw"), q.yaw || 0); gl.uniform1f(u("want"), want);
+  for (let ty = 0; ty < h; ty += 48) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, ty, w, 48); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); } gl.deleteProgram(pr);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(cv, 0, 0); return c;
+}
+function one(q, SS, r) {   // both layers of one thing, cut to what is drawn: canvas and box of each
+  return [0, 1].map(want => { const c = draw(q, want, SS, r), w = c.width, h = c.height, D = c.getContext("2d").getImageData(0, 0, w, h).data; let l = w, t = h, R = -1, b = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D[(y * w + x) * 4 + 3]) { l = Math.min(l, x); R = Math.max(R, x); t = Math.min(t, y); b = Math.max(b, y); }
+    if (R < 0) return null; const k = document.createElement("canvas"); k.width = R - l + 1; k.height = b - t + 1; k.getContext("2d").drawImage(c, -l, -t); return { c: k, at: [q.box[0] + l / r, q.box[1] + t / r], cut: !l || !t || R === w - 1 || b === h - 1 }; });
+}
+const piece = (q, SS, r) => one(q, SS, r).map((k, i) => k && { n: q.n, i, url: k.c.toDataURL(), at: k.at, k: 1, cut: k.cut }).filter(Boolean);
+async function pack(list) {   // everything into one picture. k: how much smaller it gets
+  const all = []; for (const q of list) { const m = new Image(); m.src = q.url; await m.decode(); const c = document.createElement("canvas"); c.width = Math.round(m.width * q.k); c.height = Math.round(m.height * q.k); const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(m, 0, 0, c.width, c.height); all.push({ n: q.n, i: q.i, c, at: q.at }); }
+  all.sort((a, b) => b.c.height - a.c.height); const W = 1400; let x = 2, y = 2, H = 0; for (const k of all) { if (x + k.c.width + 2 > W) { x = 2; y += H + 3; H = 0; } k.x = x; k.y = y; x += k.c.width + 3; H = Math.max(H, k.c.height); }
+  const o = document.createElement("canvas"); o.width = W; o.height = y + H + 2; const g = o.getContext("2d"), meta = {}; for (const k of all) { g.drawImage(k.c, k.x, k.y); (meta[k.n] = meta[k.n] || [0, 0])[k.i] = [k.x, k.y, k.c.width, k.c.height, +k.at[0].toFixed(2), +k.at[1].toFixed(2)]; }
+  return { meta, h: o.height, png: o.toDataURL("image/png"), webp: o.toDataURL("image/webp", 0.88) };
+}
+</script>

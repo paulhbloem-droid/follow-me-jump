@@ -13,7 +13,7 @@ export function tidy(q, heroes, place) {   // anything that comes from another p
   for (const k of ["finish", "tyre", "rim", "decal", "exhaust", "engine", "battery", "fork", "shock"]) if (typeof F[k] === "string" && (partOf(k, F[k]) || (k === "finish" && (F[k] === "gloss" || F[k] === "matt"))) && partFits(q.ride, k)) fit[k] = F[k];
   for (const k of ["guards", "mud", "flag", "turbo", ...Object.keys(EXTRA)]) if (F[k] === true && partFits(q.ride, k)) fit[k] = true;
   if (HEX.test(F.glow)) fit.glow = F.glow; if (typeof F.number === "string") fit.number = F.number.replace(/\D/g, "").slice(0, 2);
-  return { h: q.h, ride: q.ride, board: q.board === true && !!(!Q || Q.snow || BIKES[q.ride].craft === "foil"), small: q.small === true, paint, fit };
+  return { h: q.h, ride: q.ride, board: q.board === true && !!(!Q || Q.snow || BIKES[q.ride].craft === "foil"), small: q.small === true, paint, fit, w: typeof q.w === "string" && q.w.length < 200 && /^[a-z0-9#,]*$/.test(q.w) ? q.w : "" };   // w: what they put on in the dress up room; outfit() in dress.js only takes things that exist
 }
 // o: host, id, code, hero, heroes { id: name }, places (id => can be raced), send(m) to the host, all(m) to every friend, met(device, hero), device
 export function makeTeam(o) {
