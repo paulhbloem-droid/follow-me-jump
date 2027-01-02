@@ -10,6 +10,7 @@ import { EVENTS, best, keep, award, medalOf, medalIcon } from "./events.js";
 import { earn } from "./bikes.js";
 import { GAMES } from "./games.js";
 import { PLACES } from "./balls.js";
+import { SITES } from "./gym.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt);
 let S = null;
 const CSS = `
@@ -46,8 +47,8 @@ export async function start(o) {
   if (S) stop(); const el = o.el, ev = EVENTS[o.id] || EVENTS.sprint; if (!document.getElementById("sp3css")) { const c = document.createElement("style"); c.id = "sp3css"; c.textContent = CSS; document.head.append(c); }
   el.innerHTML = HTML; const $ = q => el.querySelector(q), me = S = { o, ev, id: o.id, el, t: 0, up: 0, wantUp: 0, small: !!o.small, slow: 1, things: [], pads: ["", ""], down: [false, false], shake: 0 }, alive = () => { if (S !== me) throw new Error("closed"); }, bar = $(".spbar i"), tick = async k => { bar.style.width = Math.round(k * 100) + "%"; await new Promise(r => setTimeout(r)); alive(); };
   $(".spload span").textContent = "Getting ready for the " + ev.name.toLowerCase() + "…"; $(".spx").addEventListener("click", () => o.leave());
-  const box = $(".spv"), ren = me.ren = new T.WebGLRenderer({ antialias: !o.small, powerPreference: "high-performance", stencil: false }); box.append(ren.domElement); ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = ev.place === "skiHill" ? 0.84 : 0.92; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); if (S === me && !me.closing) o.leave("The 3D view had to stop to save memory. You can open it again."); });
-  await tick(0.05); const scene = me.scene = new T.Scene(), cam = me.cam = new T.PerspectiveCamera(50, 1, 0.1, 1500), V = me.V = (Arena[ev.place] || PLACES[ev.place])({ small: o.small }); await tick(0.35);
+  const box = $(".spv"), ren = me.ren = new T.WebGLRenderer({ antialias: !o.small, powerPreference: "high-performance", stencil: false }); box.append(ren.domElement); ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = /skiHill|iceRun/.test(ev.place) ? 0.84 : 0.92; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); if (S === me && !me.closing) o.leave("The 3D view had to stop to save memory. You can open it again."); });
+  await tick(0.05); const scene = me.scene = new T.Scene(), cam = me.cam = new T.PerspectiveCamera(50, 1, 0.1, 1500), V = me.V = (Arena[ev.place] || PLACES[ev.place] || SITES[ev.place])({ small: o.small }); await tick(0.35);
   W.setPlace(V.snow ? "snowtrack" : "dirt"); W.setLight("day"); W.SUN.set(...V.sun).normalize(); const sky = me.sky = W.makeSky(ren, !o.small); W.setLight("day"); scene.add(sky.dome, V.g); scene.environment = sky.env.texture; scene.environmentIntensity = 0.55; scene.fog = new T.Fog(V.snow ? 0xc4d4e8 : 0x9dbbdc, V.snow ? 90 : 140, V.snow ? 620 : 950); me.sunDir = new T.Vector3(...V.sun).normalize(); await tick(0.5);
   const sun = me.sun = new T.DirectionalLight(0xfff0d8, V.snow ? 2.7 : 3.4), c = sun.shadow.camera; sun.castShadow = true; sun.shadow.mapSize.set(o.small ? 1024 : 2048, o.small ? 1024 : 2048); c.left = c.bottom = -11; c.right = c.top = 11; c.near = 5; c.far = 90; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(new T.HemisphereLight(0xb9d2f2, V.snow ? 0xaebccd : 0x77766a, V.snow ? 0.8 : 1.1), sun, sun.target);
   me.bits = Arena.makeBits(scene, o.small ? 220 : 420); me.A = await makeAthlete(o.hero, scene, myKit(o.id, o.hero)); alive(); await tick(0.7); tools(me, $); me.sfx = sounds(me);
