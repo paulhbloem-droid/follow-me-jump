@@ -296,7 +296,7 @@ const SETUP = "fmj-3d-setup", setups = () => { try { return JSON.parse(localStor
 const panel = (el, title) => { const box = el.querySelector(".c3places"), list = box.querySelector(".c3list"); list.textContent = ""; box.querySelector("h1").textContent = title; el.classList.add("picking"); box.scrollTop = 0; return list; };
 function pickPlace(el, open, race) {   // choose where to ride; gives the place's id. The places are listed in 3d/pick.js
   const list = panel(el, race ? "Where do you want to race?" : "Where do you want to ride?");
-  return new Promise(done => places(list, race, window.fmjUi, id => { if (open()) { el.classList.remove("picking"); done(id); } }));
+  return new Promise(done => places(list, race, window.fmjUi, id => { if (!open()) return; if (id === "rc" && S.o.other) { S.o.other(); return; } el.classList.remove("picking"); done(id); }, !!(S && S.o.team)));
 }
 const slot = q => q.sea ? "water" : q.snow ? "snow" : "land", LASTS = "fmj-3d-ride", lasts = () => { try { return JSON.parse(localStorage.getItem(LASTS)) || {}; } catch (e) { return {}; } }, keep = (k, id) => { try { localStorage.setItem(LASTS, JSON.stringify(Object.assign(lasts(), { [k]: id }))); } catch (e) {} }, wet = id => BIKES[id].kind === "water";
 const ride4 = (mine, q) => { const l = lasts(); return [mine.bike, q.sea ? l.water : q.snow ? l.snow : l.land, l.land].find(b => b && Object.hasOwn(BIKES, b) && mine.bikes.includes(b) && canRide(b) && suits(b, q)) || (q.sea ? mine.bikes.find(b => canRide(b) && suits(b, q)) : starter()); };   // your bike if it suits the place, or else the last one that did
