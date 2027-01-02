@@ -4,13 +4,14 @@ import * as T from "./three.js";
 import * as Arena from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
 import { BALLS, dots } from "./balls.js";
+import { GYM } from "./gym.js";
 const { std, boxes, line, label, onFloor, LANE, laneZ, swimZ, TOWER } = Arena;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, R = Math.random, G = 9.8;
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
 const GOLD = () => { const c = document.createElement("canvas"); c.width = c.height = 128; const q = c.getContext("2d"); q.fillStyle = "#ffe169"; q.fillRect(0, 0, 128, 128); q.strokeStyle = "#14161c"; q.lineWidth = 15; for (let i = -1; i < 4; i++) { q.beginPath(); q.moveTo(i * 43 - 20, 138); q.lineTo(i * 43 + 22, -10); q.stroke(); } q.strokeStyle = "#fff"; q.lineWidth = 12; q.strokeRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.MeshStandardMaterial({ map: t, roughness: 0.5, transparent: true, opacity: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }); };   // the place to jump from: striped, so that it does not need its colour
 
 // ----- running by tapping. Two buttons: left, right, left, right. One button: just tap. Holding a button down runs along gently, for the smallest players -----
-function legs(S, two, power = 1.45) {
+export function legs(S, two, power = 1.45) {
   const L = { v: 0, ph: 0, last: -1, hold: 0, d: 0, on: false,
     tap(i) { if (!L.on) return; const k = !two ? power : i === L.last ? 0.4 : 1; L.last = i; L.v += 1.02 * k * (1 - L.v / 12.6); },
     step(dt, keys = two ? [0, 1] : [0]) { if (L.on && keys.some(i => S.down[i])) { L.hold += dt; if (L.hold > 0.35) L.v += 3.1 * dt * (1 - L.v / 12.6); } else L.hold = 0; L.v = Math.max(0, L.v - (0.25 * L.v + (L.on ? 0 : 5)) * dt); L.move(dt); },
@@ -385,4 +386,4 @@ async function skijump(S) {
   return g;
 }
 
-export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, polevault, javelin, discus, archery, darts, ...BALLS, swimming, diving, skijump };
+export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, polevault, javelin, discus, archery, darts, ...BALLS, ...GYM, swimming, diving, skijump };
