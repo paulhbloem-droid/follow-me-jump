@@ -57,8 +57,8 @@ export function open({ S, C, taxi, chase, off, small }) {
 
   const under = () => ({ p: S.p, id: S.ride, board: !!S.board, own: !S.loan });
   function swap(q) {
-    const b = S.b, old = under(), at = q.at, was = { x: b.x, z: b.z, a: b.a }; if (b.fall || S.garage || S.map) return; offer(null); rides.splice(rides.indexOf(q), 1); q.b.visible = false; if (old.own) home = old;
-    let a = Math.atan2(at.nx, -at.nz); if (Math.cos(a - b.a) < 0) a += Math.PI; S.swapRide(q, { x: at.x + at.nx * 1.45, z: at.z + at.nz * 1.45, a }); old.b = null; old.from = was; park(old, at); pose(old, 0); q.own = false;
+    const b = S.b, old = under(), at = q.at, r = S.foot ? S.foot.ride : b, was = hyp(r.x - q.x, r.z - q.z) < 20 ? { x: r.x, z: r.z, a: r.a } : null; if (b.fall || S.garage || S.map) return; offer(null); rides.splice(rides.indexOf(q), 1); q.b.visible = false; if (old.own) home = old;
+    let a = Math.atan2(at.nx, -at.nz); if (Math.cos(a - b.a) < 0) a += Math.PI; S.swapRide(q, { x: at.x + at.nx * 1.45, z: at.z + at.nz * 1.45, a }); old.b = null; old.from = was; park(old, at); pose(old, was ? 0 : 1); q.own = false;
     S.say(home && q.p === home.p ? "Welcome back to your " + nameOf(q) + "! 🙂" : q.board ? "Skateboard time! 🛹" : "You borrowed the " + nameOf(q) + "! Your ride waits here.", 2600); S.snd.trick();
   }
   // straight back onto your own ride, wherever it is: at the start again, or before the garage opens
