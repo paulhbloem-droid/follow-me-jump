@@ -1,13 +1,14 @@
 // More sports of 3d/sports.js: trampoline, gymnastics on the high bar and weightlifting in the gym hall, rowing on the lake and the bobsled run. Made the same way as 3d/games.js and 3d/balls.js.
 // Metres: x is the way the hero looks, y up, z to the hero's right. A heading a looks along (cos a, sin a) in x and z.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, label, makeScreen, signTex, pines } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
 import { kitFor } from "./kit.js";
 import { hall, stand, wave, planks, ending, arc, sheets, leafy, joy } from "./balls.js";
 import { legs } from "./games.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, G = 9.8, hyp = Math.hypot, tone = (r, e) => Math.pow(Math.max(0, 1 - r), e);
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = dice, G = 9.8, hyp = Math.hypot, tone = (r, e) => Math.pow(Math.max(0, 1 - r), e);
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
 // a round bar from a to b
 const UPV = new T.Vector3(0, 1, 0), rod = (g, a, b, r, mat, cast = 1) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 10), mat); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(UPV, d.normalize()); m.castShadow = !!cast; m.receiveShadow = true; g.add(m); return m; };
@@ -169,7 +170,7 @@ function scull(S, A, color) {
     blades: () => oars.map(([o, s]) => { v.set(0, 0, s * 2); o.updateWorldMatrix(true, false); return o.localToWorld(v).clone(); }) };
 }
 async function rowing(S) {
-  const A = S.A, lanes = S.small ? [-1] : [-1, 1], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) { const a = await makeAthlete(others[i], S.scene, kitFor(S.id, others[i])); rivals.push({ a, b: scull(S, a, [0xc8261e, 0xe8a317][i]), z: n * LANE8, T: [g1 + 1.2, (g2 + g3) / 2][i] * (0.985 + R() * 0.03), k: R() }); }
+  const A = S.A, F = S.mates, lanes = F ? [-1, 1, 2.6].slice(0, F.length) : S.small ? [-1] : [-1, 1], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) { const a = await (F ? makeAthlete(F[i].h, S.scene, F[i].w) : makeAthlete(others[i], S.scene, kitFor(S.id, others[i]))); rivals.push({ f: F && F[i], c: 0.1, dz: 0, a, b: scull(S, a, [0xc8261e, 0xe8a317, 0xf4f6f8][i]), z: n * LANE8, T: [g1 + 1.2, (g2 + g3) / 2, g3][i] * (0.985 + R() * 0.03), k: R() }); }
   const me = scull(S, A, 0x1f5fc4), SLIDE = 0.64, PULL = 0.5; let st, t, x, z, v, vz, c, ph, pt, q0, c0, clock, sides, wind, wt, late, hits, wake, place, hint;
   const g = { any: 1, get reach() { return c; },
     reset() { st = "wait"; t = 0; x = 0; z = 0; v = 0; vz = 0; c = 0.1; ph = "rest"; pt = 0; q0 = 0; clock = 0; sides = [0, 0]; wind = 0; wt = 5; late = 0; hits = 0; wake = 0; hint = 0; place = 0; for (const r of rivals) r.x = 0; S.pad("◀\nROW", "ROW\n▶"); S.lit(0, 0); S.lit(1, 0); S.info("0.00", ROWL + " m to go"); S.meter("Reach", 0, [0.88 / 1.35, 1.12 / 1.35]); cam(1); },
@@ -182,12 +183,15 @@ async function rowing(S) {
         if (ph === "pull") { pt += dt / PULL; c = mix(c0, 0, sm(0, 1, pt)); v += q0 * 2.7 * Math.sin(clamp(pt, 0, 1) * PI) * dt / PULL * 0.5; if (pt >= 1) { ph = "rest"; c = 0; sides = [0, 0]; } }
         wt -= dt; if (wt < 0) { wt = 4 + R() * 3; wind = (R() < 0.5 ? -1 : 1) * (0.1 + R() * 0.16); } vz += wind * dt; vz *= Math.exp(-0.55 * dt); z += vz * dt * clamp(v / 3, 0, 1); if (Math.abs(z) > 3.15) { z = Math.sign(z) * 3.15; if (vz * z > 0) { vz = -Math.sign(z) * 0.5; v *= 0.78; hits++; S.sfx.thunk(); S.say("Bump! Row " + (z > 0 ? "◀" : "▶") + " to get back", 1.1); } } else if (Math.abs(z) > 2 && vz * z > 0 && S.t - hint > 2.5) { hint = S.t; S.say("Row " + (z > 0 ? "◀" : "▶"), 0.8); }
         S.info(clock.toFixed(2), Math.max(0, Math.ceil(ROWL - x)) + " m to go"); S.meter(ph === "pull" ? g.word : "Reach", clamp(c, 0, 1.35) / 1.35, [0.88 / 1.35, 1.12 / 1.35], c / 1.35);
-        if (x + 3.8 >= ROWL) { st = "end"; t = 0; const end = clock; place = 1 + rivals.filter(r => r.x + 3.8 >= ROWL).length; S.info(end.toFixed(2), ["1st", "2nd", "3rd"][place - 1] + " place"); S.cheer(1); S.sfx.good(); S.lit(0, 0); S.lit(1, 0); S.meter(null); S.later(1.9, () => S.done(end, ["You won the race!", "2nd place", "3rd place"][place - 1])); } else if (clock > 150) { st = "end"; S.done(null); } }
+        if (x + 3.8 >= ROWL) { st = "end"; t = 0; const end = clock; place = 1 + rivals.filter(r => r.x + 3.8 >= ROWL).length; S.info(end.toFixed(2), F ? "Finish!" : ["1st", "2nd", "3rd"][place - 1] + " place"); S.cheer(1); S.sfx.good(); S.lit(0, 0); S.lit(1, 0); S.meter(null); S.later(1.9, () => S.done(end, F ? "" : ["You won the race!", "2nd place", "3rd place"][place - 1])); } else if (clock > 150) { st = "end"; S.done(null); } }
       v = Math.max(0, v - (0.0265 * v * v + 0.06 * v) * dt); x += v * dt; if (st === "end") c = mix(c, 0.35, ease(3, dt)); const wet = ph === "pull" && pt > 0.04 && pt < 0.9 && st === "row"; me.pose(x, z, Math.atan2(vz, Math.max(2, v)), clamp(c, 0, 1.12), wet, dt, v, Math.sin(S.t * 2.2)); if (wet && !g.was) for (const b of me.blades()) S.bits.burst("splash", b.x, 0, b.z, 0.07 + 0.08 * q0); g.was = wet; wake += v * dt; if (wake > 1.1 && v > 1) { wake = 0; S.bits.burst("splash", x - 3.6, -0.02, z, 0.035, -v * 0.2); }
-      for (const r of rivals) other(r, dt); cam();
+      if (F && (st === "row" || st === "end")) S.beat(clock + (st === "end" ? t : 0), x, v, z, clamp(c, 0, 1.12), wet ? 1 : 0);
+      for (const r of rivals) r.f ? friend(r, dt) : other(r, dt); cam();
     },
     finish() { g.more = null; const f = g.step, r = g.reset; let on = true; g.reset = k => { on = false; g.step = f; g.reset = r; r(k); }; g.step = dt => { if (!on) return f(dt); f(dt); }; } };
   function pull() { const e = Math.abs(c - 1); q0 = c < 0.3 ? 0.2 : clamp(1.06 - Math.max(0, e - 0.02) * (c < 1 ? 2.6 : 3), 0.25, 1); g.word = q0 > 0.9 ? "Perfect stroke!" : c < 1 ? "Reach further" : "Let go sooner"; ph = "pull"; pt = 0; c0 = Math.min(c, 1.15); const d = sides[1] - sides[0]; vz += d * 0.34; S.sfx.stroke(q0); if (q0 > 0.9) S.sfx.blip(); S.lit(0, 0); S.lit(1, 0); S.ring(0, 0); S.ring(1, 0); }
+  function friend(r, dt) {   // a friend in the next lane, where they are on their own phone
+    const q = (st === "row" || st === "end") && r.f.see(clock + (st === "end" ? t : 0)), v = q ? q.v : 0; if (q) { r.x += v * dt; r.x += (q.x - r.x) * ease(5, dt); r.dz = mix(r.dz, clamp(q.a, -3.2, 3.2), ease(5, dt)); r.c = mix(r.c, clamp(q.b, 0, 1.12), ease(12, dt)); } const w = !!(q && q.e); r.b.pose(r.x, r.z + r.dz, 0, r.c, w, dt, v, Math.sin(S.t * 2 + r.T)); if (w && !r.w) for (const b of r.b.blades()) S.bits.burst("splash", b.x, 0, b.z, 0.08); r.w = w; }
   function other(r, dt) { const q = st === "wait" || st === "marks" ? 0 : clock + (st === "end" ? t : 0), D = ROWL - 3.8, u = q / r.T, ve = D / r.T; if (q > 0) { const s = D * (u - 0.035 * (1 - Math.exp(-u * 12))) / 0.965; r.x = Math.min(D + 14, s < D ? s : D + (1 - Math.exp(-(s - D) / 14)) * 14); r.k += dt / 1.24; } const k = r.k % 1, c = k < 0.55 ? sm(0, 0.55, k) : 1 - sm(0.55, 0.97, k), w = q > 0 && k > 0.57 && k < 0.93 && u < 1; r.b.pose(r.x, r.z + 0.4 * Math.sin(q * 0.3 + r.T), 0, q > 0 ? c : 0.1, w, dt, ve, Math.sin(S.t * 2 + r.T)); if (w && !r.w) for (const b of r.b.blades()) S.bits.burst("splash", b.x, 0, b.z, 0.06); r.w = w; }
   function cam(cut) { if (st === "end") S.look(x - 2.6, 1.7, z + 4.4, x - 0.2, 0.75, z, 46, 2.2); else S.look(x - (S.tallView ? 7 : 5.6), 2.5, z * 0.8 + 1.5, x + 4, 0.55, z * 0.9 - 0.2, 50, 12, cut); }
   return g;

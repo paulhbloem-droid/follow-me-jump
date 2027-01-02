@@ -162,3 +162,4 @@ export async function openCamels(S, W, { small, still }) {
     },
     end() { btn.remove(); el.classList.remove("camel"); window.removeEventListener("keydown", key); for (const c of herd) c.p.dispose(); M.camel.dispose(); M.saddle.dispose(); M.cloth.dispose(); tex.dispose(); shTex.dispose(); dim.dispose(); flat.dispose(); sign.material.dispose(); sign.geometry.dispose(); sign.removeFromParent(); } };
 }
+export { makeCamel, weigh };   // for tools/scenery/camel.js, which makes the pictures for the 2D Road Trip

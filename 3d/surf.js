@@ -1,11 +1,12 @@
 // Surfing (3d/sports.js): a bay with one long wave that breaks from left to right. Made the same way as 3d/games.js.
 // Metres: x is along the wave, the way the hero rides, y up, z towards the beach. The wave stands still in z and the water runs up its face.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, label } from "./arena.js";
 import { P, blend, G0 } from "./athlete.js";
 import { swipe, ending, sheets, leafy } from "./balls.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, G = 9.8, hyp = Math.hypot;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = dice, G = 9.8, hyp = Math.hypot;
 
 // ----- the wave. q: 0 at the foot, 1 on the top, more than 1 down the back. d: how far in front of the breaking part -----
 const HIGH = 2.7, DEEP = 4.6, face = q => q <= 1 ? [HIGH * Math.pow(Math.max(0, q), 1.45), DEEP * Math.pow(1 - clamp(q, 0, 1), 1.55)] : [HIGH * (1 - sm(0, 1, (q - 1) / 1.1)), -6.5 * (q - 1)];

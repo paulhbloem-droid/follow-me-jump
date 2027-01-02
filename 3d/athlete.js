@@ -1,6 +1,7 @@
 // The heroes doing sport (3d/sports.js): the same 3D heroes as the riders (3d/riders.js), here running, jumping, throwing, swimming and flying on their own two feet.
 // A pose is given in metres. Feet are measured from the hips, hands from the shoulder: x forwards, y up, z to the right. [0] is the right side, [1] the left.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { load, skin, flipZ } from "./bikes.js";
 import { HEROES, makeRider, poseRider } from "./riders.js";
 import { outfit } from "./dress.js";
@@ -65,7 +66,7 @@ export const P = {
 // put(x, y, z, a): where the feet are and which way they look (a: 0 is along x). body(pose, dt, v): bends the joints
 export async function makeAthlete(id, scene, W) {   // W: what they wear (dress.js)
   if (!HEROES.includes(id)) id = "kenji"; const [M, wear] = await Promise.all([load(id + ".bin"), outfit(id, W)]), rag = new T.Group(), inner = new T.Group(), R = makeRider(id, M, inner, { skin, flipZ, wear }), B = R.beast, piv = B ? V(B.hip[0], B.hip[1], 0) : V(-20, 97, 0), L = B ? (B.leg[0] + B.leg[1] + B.leg[2]) * B.k : LEG, p = { steer: new T.Object3D() };
-  rag.scale.setScalar(U); rag.rotation.order = "YZX"; rag.add(inner); R.g.position.copy(piv).negate(); scene.add(rag); const tall = L / LEG, sole = B ? (id === "ptero" ? 3 : 7) : SOLE, A = { id, R, B, rag, inner, tall, x: 0, y: 0, z: 0, a: 0, th: 0, ro: 0, t: Math.random() * 9, hipUp: STAND * tall + (sole - SOLE * tall) * U, hold: [null, null], wear: [null, null] };
+  rag.scale.setScalar(U); rag.rotation.order = "YZX"; rag.add(inner); R.g.position.copy(piv).negate(); scene.add(rag); const tall = L / LEG, sole = B ? (id === "ptero" ? 3 : 7) : SOLE, A = { id, R, B, rag, inner, tall, x: 0, y: 0, z: 0, a: 0, th: 0, ro: 0, t: dice() * 9, hipUp: STAND * tall + (sole - SOLE * tall) * U, hold: [null, null], wear: [null, null] };
   const o = { up: 0, lean: 0, steer: 0, look: 0, bump: 0, tuck: 0, feet: 0, own: null, side: 1 }, w = { t: 0, dt: 0.016, v: 0, vy: 0, turn: 0, air: false };
   A.put = (x, y, z, a, th, ro) => { A.x = x; A.y = y; A.z = z; if (a != null) A.a = a; A.th = th || 0; A.ro = ro || 0; };
   A.axis = f => B ? f : f - PI / 2;   // the turn that points the body, feet to head, at the angle f above the way it looks. Dinos carry their body level
