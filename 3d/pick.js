@@ -31,9 +31,11 @@ export const INFO = {
   rc: { name: "RC town", icon: "🏎️", say: "Small cars in a big town: the mall, the restaurant, the park and five secret ways", short: "Tiny cars, big town" },
   rcfree: { name: "RC cars", icon: "🏎️", say: "Free roam and stunts with an RC car on any of the RC tracks", short: "Free roam and stunts", solo: 1 },
   rcbeach: { name: "Beach", icon: "🏖️", say: "RC cars by the sea: dunes, a giant sandcastle, a pier and five secret ways", short: "Dunes, a pier and a sandcastle" },
+  rchouse: { name: "In the house", icon: "🏠", say: "RC cars indoors: under the bed, over the dining table, six big rooms and five secret ways", short: "Six rooms, seen from the floor" },
+  rcgarden: { name: "Back garden", icon: "🌻", say: "RC cars through the garden: under the trampoline, through the greenhouse, over the pond and the hen house", short: "Flower beds, a pond and hens" },
   rcskate: { name: "Skate park", icon: "🛹", say: "RC cars on ramps: a bowl, a half pipe, a pyramid and five secret ways", short: "Ramps, a bowl and big air" }   
 };
-const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rcskate", "rc", "rcbeach"]]];
+const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rcskate", "rc", "rcbeach", "rchouse", "rcgarden"]]];
 const RIDE = [["🏙️", "Roads", ["city", "pass", "circuit", "gulf", "rcfree"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "icelake", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["fishing", "bay", "river", "swell", "gulfsea"]]];
 export const tabsOf = race => race ? RACE : RIDE;
 const KEY = race => "fmj-3d-tab-" + (race ? "race" : "ride");

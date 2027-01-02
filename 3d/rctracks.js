@@ -3,6 +3,8 @@
 export const TRACKS = {
   rc: { name: "RC town", best: "lap", find: "the town", build: async () => (await import("./rctown.js")).buildTown },
   rcskate: { name: "Skate park", best: "rcskate", find: "the skate park", build: async () => (await import("./rcskate.js")).build },
-  rcbeach: { name: "Beach", best: "rcbeach", find: "the beach", build: async () => (await import("./rcbeach.js")).build }
+  rcbeach: { name: "Beach", best: "rcbeach", find: "the beach", build: async () => (await import("./rcbeach.js")).build },
+  rchouse: { name: "In the house", best: "rchouse", find: "the house", build: async () => (await import("./rchouse.js")).build },
+  rcgarden: { name: "Back garden", best: "rcgarden", find: "the garden", build: async () => (await import("./rcgarden.js")).build }
 };
 export const trackOf = id => Object.prototype.hasOwnProperty.call(TRACKS, id) ? id : "rc";
