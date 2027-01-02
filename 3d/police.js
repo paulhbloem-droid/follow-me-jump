@@ -13,7 +13,7 @@ const hyp = Math.hypot, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a
 const NEAR = 18, HOLD = 3.2;   // stay this close (m) for this long (s) and the rider gives up
 
 export function open({ S, C, cars, clear, hiddenFrom, siren, route, lead, quiet, words, net }) {
-  const { line, nearLine, node, DIR, STEP, NL, edgeId } = net, R = Math.random, el = S.o.el, group = new T.Group(), riders = []; S.scene.add(group); let mat = null;
+  const { line, nearLine, node, DIR, STEP, NL, edgeId, close } = net, R = Math.random, el = S.o.el, group = new T.Group(), riders = []; S.scene.add(group); let mat = null;
   const free = (i, j, d) => { const a = i + DIR[d][0], b = j + DIR[d][1]; return a >= 0 && b >= 0 && a < NL && b < NL && !C.closed.has(edgeId(i, j, d)); };
   let r = null, rest = 5, level = 0, way = null, look = 0, guide = null, wail = 0, hold = 0, last = -1, card = null, on = false, goal = null;
 
@@ -24,7 +24,7 @@ export function open({ S, C, cars, clear, hiddenFrom, siren, route, lead, quiet,
   }
   function call() {   // someone is speeding, not too near and out of sight
     if (!riders.length) return; for (let n = 0; n < 60; n++) {
-      const i = (R() * NL) | 0, j = (R() * NL) | 0, d = (R() * 4) | 0; if (!free(i, j, d)) continue; const x = line(i) + DIR[d][0] * 30, z = line(j) + DIR[d][1] * 30, q = hyp(x - S.b.x, z - S.b.z); if (q < 85 || q > 190 || !hiddenFrom(x, z, 60)) continue; last = (last + 1) % riders.length; const who = riders[last];
+      const i = close(S.b.x), j = close(S.b.z), d = (R() * 4) | 0; if (!free(i, j, d)) continue; const x = line(i) + DIR[d][0] * 30, z = line(j) + DIR[d][1] * 30, q = hyp(x - S.b.x, z - S.b.z); if (q < 85 || q > 190 || !hiddenFrom(x, z, 60)) continue; last = (last + 1) % riders.length; const who = riders[last];
       r = { ...who, x, z, y: height(x, z), i: i + DIR[d][0], j: j + DIR[d][1], d, a: Math.atan2(DIR[d][1], DIR[d][0]), v: 16, lean: 0, pitch: 0, roll: 0, mode: "run", t: 0, meter: 0, seen: false, stuck: 0, top: 0, half: 1, w: 0.4 }; r.f.root.visible = true; guide = null; way = null; look = 0; on = false; S.say("📻 “" + r.name + " is riding too fast near " + words(x, z) + "!”", 3600); S.o.snd.tone("square", 1180, 1180, 0.07, 0.03); S.o.snd.tone("square", 880, 880, 0.12, 0.03); return; }
   }
   // --- how the rider rides: along the middle of the streets, round the cars, away from you ---
