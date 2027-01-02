@@ -1,11 +1,12 @@
 // More sports of 3d/sports.js: rugby goal kicks and cricket batting in the stadium, table tennis in the gym hall. Made the same way as 3d/games.js, 3d/balls.js and 3d/gym.js.
 // Metres: x is the way the hero looks, y up, z to the hero's right. A heading a looks along (cos a, sin a) in x and z.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { std, boxes, canvas, texOf, grain, line } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
 import { kitFor } from "./kit.js";
 import { trail, spinner, swipe, kickPose, roll, ending, turned, arc } from "./balls.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, G = 9.8, hyp = Math.hypot;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = dice, G = 9.8, hyp = Math.hypot;
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
 const shuffled = L => L.map(v => [R(), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), CZ = -36.5;   // the middle of the grass
 // a black skin round a white ball, and both grow a little when they are far away: the ball can always be seen

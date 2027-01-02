@@ -1,11 +1,12 @@
 // The ball games of 3d/sports.js: basketball, penalty kicks, bowling and mini golf, with the places they are played in. Made the same way as the games in 3d/games.js.
 // Metres: x is the way the hero looks, y up, z to the hero's right. A heading a looks along (cos a, sin a) in x and z.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, crowdTex, signTex, makeScreen, FONT, line } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
 import { kitFor, myKit } from "./kit.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, R = Math.random, G = 9.8, hyp = Math.hypot;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, R = dice, G = 9.8, hyp = Math.hypot;
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
 export const joy = S => S.got >= 0 ? P.cheer(S.t) : P.clap(S.t);
 // a round shape from its outline: L is [radius, height] from the bottom up
