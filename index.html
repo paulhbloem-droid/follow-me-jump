@@ -343,7 +343,7 @@ body.menu #rdNext, body.menu #rdTrade, body.menu #rdPanel { display: none !impor
 /* 3D test drive (Free cruise): fills the screen, see 3d/cruise.js */
 #c3d { position: fixed; inset: 0; z-index: 70; background: #17263f; overflow: hidden; touch-action: none; }
 #c3msg { position: fixed; z-index: 71; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translateX(-50%); width: max-content; max-width: 86vw; margin: 0; padding: 8px 16px; background: var(--card); border: 3px solid var(--ink); border-radius: 16px; font-weight: 800; text-align: center; } #c3msg[hidden],
-#c3d[hidden], #c3d [hidden], #sp3[hidden], #sp3 [hidden] { display: none !important; }
+#c3d[hidden], #c3d [hidden], #sp3[hidden], #sp3 [hidden], #rc3[hidden] { display: none !important; }
 #c3d .c3view { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; } #c3d.ready .c3view { opacity: 1; } #c3d canvas { display: block; touch-action: none; }
 #c3d .c3load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #fff; font-family: var(--display); font-weight: 800; font-size: 24px; } #c3d.ready .c3load { display: none; }
 #c3d .c3bar { width: min(260px, 70vw); height: 18px; border: 3px solid #fff; border-radius: 99px; overflow: hidden; } #c3d .c3bar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .2s; }
@@ -669,6 +669,7 @@ body.menu #menuBtn, body.menu .hud { visibility: hidden; }
 
 <p id="c3msg" role="status" hidden></p>
 <div id="sp3" hidden role="dialog" aria-modal="true" aria-label="Sports"></div>
+<div id="rc3" hidden role="dialog" aria-modal="true" aria-label="RC cars"></div>
 <div id="c3d" hidden role="dialog" aria-modal="true" aria-label="3D drive">
   <div class="c3view"></div>
   <div class="c3places"><div class="card"><div class="tophead"><button class="backbtn" id="c3Back" aria-label="Back to the menu">‹</button><h1></h1></div><div class="c3list"></div></div></div>
@@ -856,7 +857,7 @@ LOOP</button><button class="sk" data-k="axel" aria-label="Double Axel">AXEL</but
         <h2>🏍️ Free ride</h2>
         <p>Ride your bike anywhere you like in 3D, with the camera behind you. Hold <b>⬆ to ride</b>, <b>⬇ to brake</b> or go backwards, and the <b>arrows on the left to steer</b>. Hold <b>WHEELIE</b> for a wheelie and tap <b>JUMP</b> to hop. In the air, WHEELIE does a backflip and JUMP a full spin. The <b>trick buttons</b> change how you ride: knee, standing on the seat, no hands, superman, donuts and more. Choose a <b>dirt track, downhill trail, mud run, slalom, half pipe, big jumps, stunt park or Big Air Arena</b>, or go to the <b>snow</b> with a snowboard or your bike; tricks with a gold edge pay double there. Drag the picture to look around.</p></p>
         <p><b>🎣 Go fishing</b> (in Water): take the boat out and watch the fish finder in the corner. Every streak on it is a fish. When you are above them, slow down and tap <b>ANCHOR</b>, then <b>CAST</b>. Tap <b>STOP HERE</b> when your line is level with the fish and wait for a bite. Hold <b>WIND IN!</b> to bring it up, and let a strong one run for a moment. Snapper like the rocky bottom, kahawai swim near the top. Every fish goes back into the sea, and your biggest ones are in the 📒 fish log.</p>
-        <p>Tap <b>Garage</b> to paint, build and buy bikes and boats.</p>
+        <p>Tap <b>Garage</b> to paint, build and buy bikes, boats and RC cars.</p>
       </section>
       <section id="infoRoad">
         <h2>🚗 Road Trip</h2>
@@ -1762,7 +1763,7 @@ const scenePic = p => "art/" + p + ".webp";
 window.fmjFiles = () => ["art/dress.webp", ...["fireman", "officer", ...Object.keys(DRESS).filter(k => k !== "cape" && DRESS[k].s !== "kit")].map(k => "3d/dress/" + k + ".bin"), ...["team", "club", "swim", "ski", "arm"].map(k => "3d/kit/" + k + ".bin"), ...Object.keys(NATURE_FILES).flatMap(natureFiles).map(f => "sounds/" + f + ".mp3"), ...Object.keys(REAL_PARTS).map(artUrl), ...[...Object.keys(RD_ART), "thumbs"].map(rdPicUrl),
   ...Object.keys(SCENE_ART).filter(k => k !== "ground").map(k => scenePic("s/" + k)), ...Object.keys(SCENE_ART.ground || {}).map(k => scenePic("s/g_" + k)),
   ...Object.keys(LAND_ART).flatMap(k => ["sky", "far", "near"].map(n => scenePic("land/" + k + "-" + n))),
-  ...["three.js", "world.js", "pass.js", "frost.js", "skates.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "fishes.js", "finder.js", "fishlog.js", "cruise.js", "walk.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "hop.js", "gulfnet.js", "gulfplaces.js", "gulfmap.js", "gulf2.bin", "gulf2.webp", "found.js", "parked.js", "dune.js", "rail.bin", "rail.webp", "beach.bin", "beach.webp", "trophy.bin", "trophy.webp", "pickup.bin", "pickup.webp", "life.js", "life.bin", "city.bin", "riders.js", "dress.js", "kit.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "events.js", "sports.js", "dice.js", "camels.js", "camel.bin", "together.js", "arena.js", "athlete.js", "games.js", "balls.js", "gym.js", "field.js", "surf.js", "more.js", "racket.js", "climb.js", "sail.js", "ride.js", "dolphins.js", "ambience.js", "dolphin.bin", "orca.bin", "shark.js", "shark.bin", "birds.js", "birds.bin", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
+  ...["three.js", "world.js", "pass.js", "frost.js", "skates.js", "circuit.js", "courses.js", "race.js", "pick.js", "friends.js", "sea.js", "fishes.js", "finder.js", "fishlog.js", "cruise.js", "walk.js", "city.js", "taxi.js", "police.js", "gps.js", "gulf.js", "hop.js", "gulfnet.js", "gulfplaces.js", "gulfmap.js", "gulf2.bin", "gulf2.webp", "found.js", "parked.js", "dune.js", "rail.bin", "rail.webp", "beach.bin", "beach.webp", "trophy.bin", "trophy.webp", "pickup.bin", "pickup.webp", "life.js", "life.bin", "city.bin", "riders.js", "dress.js", "kit.js", "bikes.js", "mods.js", "garage.js", "volt.bin", "base.bin", "max.bin", "street.bin", "quad.bin", "snow.bin", "comet.bin", "thunder.bin", "rascal.bin", "flash.bin", "apex.bin", "dart.bin", "jet.bin", "standup.bin", "foil.bin", "hydro.bin", "boat.bin", "skiboat.bin", "fisher.bin", "tow.js", "fish.js", "fall.js", "events.js", "sports.js", "dice.js", "camels.js", "camel.bin", "together.js", "arena.js", "athlete.js", "games.js", "balls.js", "gym.js", "field.js", "surf.js", "more.js", "racket.js", "climb.js", "sail.js", "ride.js", "dolphins.js", "ambience.js", "dolphin.bin", "orca.bin", "shark.js", "shark.bin", "birds.js", "birds.bin", "volt.webp", "base.webp", "max.webp", "nia.webp", "street.webp", "quad.webp", "snow.webp", "comet.webp", "thunder.webp", "rascal.webp", "flash.webp", "apex.webp", "dart.webp", "jet.webp", "standup.webp", "foil.webp", "hydro.webp", "boat.webp", "skiboat.webp", "fisher.webp", "pioneer.bin", "pioneer.webp", "scooter.bin", "scooter.webp", "atlas.bin", "atlas.webp", "sunny.bin", "sunny.webp", "halo.bin", "halo.webp", "bullet.bin", "bullet.webp", "pulse.bin", "pulse.webp", "badger.bin", "badger.webp", "husky.bin", "husky.webp", "runabout.bin", "runabout.webp", "hover.bin", "hover.webp", "parts.bin", "rc.js", "rccars.js", "rcdrive.js", "rcworld.js", "rctown.js", "rclife.js", "rcsound.js", "rcgarage.js", "rc-life.bin", "rc-parts.bin", ...["hopper", "scrapper", "stomper", "billy", "zip", "pebble", "sideways", "thumper", "needle", "scoops"].flatMap(k => ["rc-" + k + ".bin", "rc-" + k + ".webp"]), ...HERO_ORDER.map(h => h + ".bin")].map(f => "3d/" + f), ...MENU_ART.map(k => "art/menu/" + k + ".webp")];
 const REAL_LOOK = {   // each place: its landscape, the ground strip, what grows there, the cliff and wall materials, and what is in the pits
   meadow: ["meadow", "meadow", ["nature/daisy", "nature/tuft", "common/rock:.55", "nature/poppy", "nature/tuft"], "cliff", "timber"],
   jungle: ["jungle", "jungle", ["nature/fern", "nature/tuft", "common/rock:.55", "nature/fern", "nature/flower"], "cliff", "timber"],
@@ -15932,7 +15933,7 @@ const cruise3d = {
     if (this.open) return; const run = this.run = {}; this.race = !!race; initAudio(); this.open = true; road.closePanel(); road.engine(null); const el = document.getElementById("c3d"); el.classList.remove("ready"); el.querySelector(".c3bar i").style.width = "0"; el.querySelector(".c3say").hidden = true; el.hidden = false; el.classList.toggle("team", race3d.live); crashMark();
     try {
       this.mod = await import(new URL("3d/cruise.js", location.href).href); if (!this.open || this.run !== run) return;
-      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: myName(), garage: !!garage, place, race: this.race, quick: !!quick, small: ANDROID || crash.recent, leave: t => this.leave(t), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, nature, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
+      await this.mod.start({ el, hero, team: race3d.live ? race3d.make(this.mod) : null, change: () => race3d.change(), who: myName(), garage: !!garage, place, race: this.race, quick: !!quick, small: ANDROID || crash.recent, leave: t => this.leave(t), other: () => { const race = this.race; this.leave(); rc3d.start({ race }); }, snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, loop: rdLoop, volt: RD_SOUND.mx, voices: RD_SOUND, tone, hiss, nature, sfx: { pop: () => sfx.pop(), bonk: () => road.sfx.bonk(), star: () => road.sfx.star() } } });
     } catch (e) { if (!this.open || this.run !== run) return; console.error("3d", e); this.leave(navigator.onLine === false ? "The 3D drive needs the internet the first time." : "The 3D drive could not start on this device."); }
   },
   close() { this.open = false; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("3d", e); } document.getElementById("c3d").hidden = true; crashMark(); },
@@ -15950,6 +15951,19 @@ const sports3d = {
   },
   close() { this.open = false; this.run = null; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("sports", e); } const el = document.getElementById("sp3"); el.hidden = true; el.textContent = ""; crashMark(); },
   leave(t) { if (!this.open) return; this.close(); if (menu.group === "sport" && !$id("listCard").hidden) menu.list("sport"); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
+};
+// RC cars (Paul, 2027-01-02: a track with 10 cars to choose from, a garage, and a town with secret ways): 3d/rc.js, fetched only when opened
+const rc3d = {
+  open: false, mod: null, run: null,
+  async start({ race, quick, garage } = {}) {   // quick: same car, rivals and laps as last time
+    if (this.open || cruise3d.open || sports3d.open) return; const run = this.run = {}, el = document.getElementById("rc3"); initAudio(); this.open = true; road.closePanel(); road.engine(null); el.hidden = false; crashMark();
+    try {
+      this.mod = await import(new URL("3d/rc.js", location.href).href); if (!this.open || this.run !== run) return;
+      await this.mod.start({ el, hero, race: !!race, quick: !!quick, garage: !!garage, small: ANDROID || crash.recent, ui: window.fmjUi, leave: t => this.leave(t), wake: () => keepAwake(), snd: { ac: () => ac, out: () => master, on: () => soundOn, noise: () => noiseBuf, nature } });
+    } catch (e) { if (!this.open || this.run !== run) return; console.error("rc", e); this.leave(navigator.onLine === false ? "RC cars need the internet the first time." : "RC cars could not start on this device."); }
+  },
+  close() { this.open = false; this.run = null; try { if (this.mod) this.mod.stop(); } catch (e) { console.error("rc", e); } const el = document.getElementById("rc3"); el.hidden = true; el.textContent = ""; crashMark(); },
+  leave(t) { if (!this.open) return; this.close(); if (t) { const n = document.getElementById("c3msg"); n.textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 5000); } }
 };
 // A 3D race with friends (Paul, 2026-12-31): the same private games with a 5-number code; who does what is in 3d/friends.js
 const race3d = {
@@ -15992,7 +16006,7 @@ document.getElementById("c3Horn").addEventListener("click", () => { initAudio();
 document.getElementById("rd3d").addEventListener("click", () => cruise3d.start());
 function frame(now) {
   requestAnimationFrame(frame);
-  if (cruise3d.open || sports3d.open) { lastT = now; return; }   // the 3D view has the screen to itself
+  if (cruise3d.open || sports3d.open || rc3d.open) { lastT = now; return; }   // the 3D view has the screen to itself
   real.tidy(now); nature.flat(now);
   try { drawFrame(now); }
   catch (e) {
@@ -16081,7 +16095,7 @@ function checkSensor() {
 }
 
 // crash note upkeep, and what Settings shows about the last crash
-function crashMark() { if (M.started && document.visibilityState === "visible") crash.mark({ g: cruise3d.open ? "3d" : sports3d.open ? "sport" : game.on ? game.mode : "free", h: hero, n: net.on ? 1 : 0, cam: camOn ? 1 : 0 }); }
+function crashMark() { if (M.started && document.visibilityState === "visible") crash.mark({ g: cruise3d.open ? "3d" : sports3d.open ? "sport" : rc3d.open ? "rc" : game.on ? game.mode : "free", h: hero, n: net.on ? 1 : 0, cam: camOn ? 1 : 0 }); }
 setInterval(crashMark, 1000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") crash.clear(); });
 window.addEventListener("pagehide", () => crash.clear());
@@ -16407,11 +16421,11 @@ const GAMES = {
   simon: { name: "Simon Says", icon: "🙆", say: "Copy the moves on camera", info: "infoSimon" }
 };
 const GROUPS = {
-  race: { name: "Race", icon: "🏁", pic: "circuit", say: "Bikes, snow and boats" }, ride: { name: "Free ride", icon: "🏍️", pic: "downhill", say: "City, tricks, trails, fishing", solo: true },
+  race: { name: "Race", icon: "🏁", pic: "circuit", say: "Bikes, RC cars, snow, boats" }, ride: { name: "Free ride", icon: "🏍️", pic: "downhill", say: "City, tricks, trails, fishing", solo: true },
   adventure: { name: "Adventures", icon: "🧭", pic: "safari", say: "Explore and find things", games: ["rescue", "safari", "road", "maze", "free"] }, challenge: { name: "Challenges", icon: "🏆", pic: "parkour", say: "Levels and puzzles", games: ["coin", "sky", "parkour", "survivor", "simon"] },
   sport: { name: "Sports", icon: "🏅", pic: "hurdles", say: "Run, throw, score, swim" }
 };
-const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."sprint hurdles longjump highjump polevault javelin discus archery darts basketball penalties bowling minigolf trampoline gymnastics weightlifting rowing bobsled rugby cricket tabletennis surfing tennis netball climbing sailing bmx slalomski swimming diving skijump city dirt dunes canyon pass icelake fishing downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea".split(" ")];   // for offline play: every one of these files must exist
+const MENU_ART = [...Object.keys(GAMES), ...HERO_ORDER.map(h => "hero-" + h), ..."sprint hurdles longjump highjump polevault javelin discus archery darts basketball penalties bowling minigolf trampoline gymnastics weightlifting rowing bobsled rugby cricket tabletennis surfing tennis netball climbing sailing bmx slalomski swimming diving skijump city dirt dunes canyon pass icelake fishing downhill mud stunt circuit slalom pipe jumps arena snowtrack snowslalom snowpipe snowjumps bay lake river swell gulf gulfsea rc".split(" ")];   // for offline play: every one of these files must exist
 const HERO_TABS = [["🥷", "Ninjas"], ["🧑‍🚒", "Helpers"], ["🐶", "Animals"], ["🦖", "Dinos"]];
 const $id = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const tap = (b, act) => { b.type = "button"; b.addEventListener("click", () => { initAudio(); sfx.pop(); act(); }); return b; };
@@ -16490,7 +16504,7 @@ const menu = {
     if (k === "team") { const g = ui.grid(Object.keys(GROUPS).filter(n => !GROUPS[n].solo).map(n => this.tile(n))); g.classList.add("three"); box.append(g); return; }
     if (k === "sport") { import(new URL("3d/events.js", location.href).href).then(m => { this.events = m.EVENTS; if (this.group === k && !$id("listCard").hidden) m.sports(box, ui, id => { if (this.team) hostGame("sport", id); else this.launch({ g: "sport", place: id }); }, w => wardrobe.openSport(w)); }).catch(() => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); }); return; }
     if (!places) { box.append(ui.grid(q.games.filter(g => !this.team || !GAMES[g].solo).map(g => { const G = GAMES[g], b = ui.card({ pic: g, icon: G.icon, name: G.name, say: G.say }, () => this.open(g)); b.dataset.game = g; return b; }))); return; }
-    this.places().then(m => { if (this.group === k && !$id("listCard").hidden) m.places(box, k === "race", ui, id => { if (this.team) hostGame("3d", id); else this.launch({ g: "3d", place: id, race: k === "race" }); }); }, () => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); });
+    this.places().then(m => { if (this.group === k && !$id("listCard").hidden) m.places(box, k === "race", ui, id => { if (this.team) hostGame("3d", id); else this.launch({ g: "3d", place: id, race: k === "race" }); }, this.team); }, () => { box.replaceChildren(el("p", "", "This part needs the internet the first time.")); });
   },
   places() { return import(new URL("3d/pick.js", location.href).href).then(m => this.pick = m); },
   open(g) {   // a game: ask what it needs to know first, or start it
@@ -16501,7 +16515,7 @@ const menu = {
   road() { document.querySelectorAll(".rchoice").forEach(c => c.setAttribute("aria-pressed", String((c.dataset.cruise === "1") === road.wantCruise))); },
   // --- playing ---
   stage(g) { if (g === "parkour") pk.stage = pkPick; if (g === "survivor") surv.stage = pickedStage; if (g === "coin") cq.world = cqPick; },
-  launch(q, quick) { this.keep(q); if (q.g === "3d") cruise3d.start({ place: q.place, race: q.race, quick }); else if (q.g === "sport") sports3d.start(q.place, quick); else { this.stage(q.g); if (q.g === "simon") { ssPrime(); begin("simon", true); } else begin(q.g); } },
+  launch(q, quick) { this.keep(q); if (q.g === "3d" && q.place === "rc") rc3d.start({ race: q.race, quick }); else if (q.g === "3d") cruise3d.start({ place: q.place, race: q.race, quick }); else if (q.g === "sport") sports3d.start(q.place, quick); else { this.stage(q.g); if (q.g === "simon") { ssPrime(); begin("simon", true); } else begin(q.g); } },
   keep(q) { const n = q.g === "3d" && this.pick ? this.pick.INFO[q.place].name + (q.race ? " race" : "") : q.g === "sport" && this.events && this.events[q.place] ? this.events[q.place].name : q.name || GAMES[q.g] && GAMES[q.g].name; try { localStorage.setItem(this.LAST, JSON.stringify({ g: q.g, place: q.place, race: q.race ? 1 : 0, name: n })); } catch (e) {} if (!introCard.hidden) this.home(); },
   last() {   // what was played last; before this menu came, only the game's id was kept
     try { const q = JSON.parse(localStorage.getItem(this.LAST)); if (q && typeof q.name === "string" && (q.g === "3d" || q.g === "sport" ? typeof q.place === "string" : Object.hasOwn(GAMES, q.g))) return q; const g = localStorage.getItem("fmj-game"); if (g && Object.hasOwn(GAMES, g)) return { g, name: GAMES[g].name }; } catch (e) {} return null;
@@ -16513,7 +16527,7 @@ tap($id("goDress"), () => wardrobe.open()); $id("dressView3").addEventListener("
 $id("dressName").addEventListener("input", e => { const v = dress.cleanName(e.target.value); if (v !== e.target.value) e.target.value = v; }); $id("dressName").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 tap($id("replay"), () => { const q = menu.last(); if (q) menu.launch(q, true); });
 tap($id("play"), () => { if (menu.team) hostGame(menu.game); else menu.launch({ g: menu.game }); });
-tap($id("goGarage"), () => cruise3d.start({ garage: true, race: menu.group === "race" }));
+tap($id("goGarage"), () => { const race = menu.group === "race", b = $id("listBox"); if (race && b.dataset.tab === "RC") rc3d.start({ garage: true, race }); else cruise3d.start({ garage: true, race }); });
 document.querySelectorAll("#intro [data-back]").forEach(b => tap(b, () => menu.back()));
 document.querySelectorAll(".rchoice").forEach(b => tap(b, () => { road.wantCruise = b.dataset.cruise === "1"; road.save(); menu.road(); }));
 document.body.classList.add("menu"); ui.hero(); menu.home(); menu.places().catch(() => {});
@@ -16588,7 +16602,7 @@ const verEl = document.getElementById("appVer");
 const verText = t => { const d = new Date(t); return isNaN(d) ? "" : "Version " + d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 if (verEl) verEl.textContent = verText(document.lastModified);
 async function checkUpdate() {
-  const intro = document.getElementById("intro"); if (location.protocol === "file:" || !intro || intro.hidden || !document.getElementById("c3d").hidden || !document.getElementById("sp3").hidden) return;   // only on the start screen, never mid-game
+  const intro = document.getElementById("intro"); if (location.protocol === "file:" || !intro || intro.hidden || !document.getElementById("c3d").hidden || !document.getElementById("sp3").hidden || !document.getElementById("rc3").hidden) return;   // only on the start screen, never mid-game
   try {
     const r = await fetch(location.pathname + "?check=" + Date.now(), { method: "HEAD", cache: "no-store" });
     const lm = r.ok && r.headers.get("last-modified"); if (!lm) return;
