@@ -4,7 +4,7 @@
 export const INFO = {
   city: { name: "City roam", icon: "🏙️", say: "Ride anywhere. The jumps move every time, and the police are hiding", short: "Traffic, taxi and police" },
   dirt: { name: "Dirt track", icon: "🏍️", say: "Jumps, whoops and hills on the farm", short: "Jumps and hills" },
-  dunes: { name: "Sand dunes", icon: "🏜️", say: "Open desert. Ride up the long side of a dune and fly off the top", short: "Climb, fly and land soft" },
+  dunes: { name: "Sand dunes", icon: "🏜️", say: "Open desert. Fly off the dunes on your bike, or take a dune buggy or a dune truck", short: "Bikes, buggies and trucks" },
   downhill: { name: "Downhill trail", icon: "⛰️", say: "From the mountain top to the valley: drops, bends and rocks", short: "Drops, bends and rocks" },
   mud: { name: "Mud run", icon: "🛞", say: "Mud, logs, a water crossing and big rollers. Made for the quad", short: "Mud, logs and water" },
   stunt: { name: "Stunt park", icon: "🛹", say: "Smooth tarmac for wheelies and donuts, with ramps and quarter pipes", short: "Wheelies, donuts and ramps" },
