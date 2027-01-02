@@ -120,6 +120,7 @@ const SIT = [-20, 97, 0], Q90 = Math.PI / 2, onBoard = (o = {}) => Object.assign
   helm: () => ({ hip: [-24, 72, 0], bend: 0.12, foot: [[27, 38, 12], [27, 38, -12]], knee: [0.35, 1], toe: 0.25 }),   // behind the wheel of a boat
   tow: () => onBoard({ hip: [-9, 58, -4], bend: 0.3, turn: 0.75, grab: [35, 82, -3], hand: [null, null] }),   // on the rope behind the ski boat
   fish: s => ({ hip: [-16, 99, s * 2], yaw: -s * 1.15, turn: 0.1, fyaw: -s * 1.15, bend: 0.12, foot: [[-2, 38, 7], [-12, 38, -7]], knee: [0.3, 0.2, s * 0.9], toe: 0 }),   // standing up, facing the side with the rod
+  camel: () => ({ hip: [-20, 98, 0], bend: 0.1, foot: [[14, 52, 25], [14, 52, -25]], knee: [1, 0.25, 0], toe: 0.1 }),   // high on the saddle of a camel, legs down both sides
   // on the stand-up jet ski: there is no seat, the feet are in the tray
   tray: () => ({ hip: [-30, 97, 0], bend: 0.42, foot: [[-14, 33, 8], [-38, 33, -8]], knee: [1, 0.2], toe: 0 }),
   kneel: () => ({ hip: [-40, 74, 0], bend: 0.95, foot: [[-78, 38, 9], [-78, 38, -9]], knee: [1, -0.4], toe: -1.3, nose: -0.2 }),

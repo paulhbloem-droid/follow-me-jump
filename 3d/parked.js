@@ -33,8 +33,9 @@ export function openParked(S, still, small) {
 
   const lift = q => { rides.splice(rides.indexOf(q), 1); q.b.removeFromParent(); q.b = null; }, under = () => ({ p: S.p, id: S.ride, board: false, own: !S.loan });
   function swap(q) {
-    const b = S.b, old = home && S.p === home.p ? home : under(); if (b.fall || S.garage || S.map) return; offer(null); if (!home) { home = old; home.mine = true; } lift(q); const r = S.foot ? S.foot.ride : b, was = { x: r.x, z: r.z, a: r.a };   // on foot your ride stays where you got off
-    S.swapRide(q, { x: q.x, z: q.z, a: q.a }); park(old, was.x, was.z, was.a);
+    const b = S.b; if (b.fall || S.garage || S.map) return; let hips = null; if (S.p.camel) { hips = S.R.hips.getWorldPosition(new T.Vector3()); S.camels.giveBack(); }   /* from a camel: it is free again, and your own ride comes along to stand here */
+    const old = home && S.p === home.p ? home : under(); offer(null); if (!home) { home = old; home.mine = true; } lift(q); const r = S.foot ? S.foot.ride : b, was = { x: r.x, z: r.z, a: r.a };   // on foot your ride stays where you got off
+    S.swapRide(hips ? Object.assign({ hips }, q) : q, { x: q.x, z: q.z, a: q.a }); park(old, was.x, was.z, was.a);
     S.say(q === home ? "Welcome back to your " + nameOf(q) + "! 🙂" : "You borrowed the " + nameOf(q) + "! Your ride waits right here.", 2800); S.snd.trick();
   }
   // straight back onto your own ride: at the start again, or before the garage opens. The borrowed one stays where it is
@@ -55,5 +56,5 @@ export function openParked(S, still, small) {
   }
   // what you can bump into. A ride you have just climbed off is not in the way until you have left it
   const near = (x, z) => { const L = still(x, z); let M = null; for (const q of rides) if (!q.near && hyp(q.x - x, q.z - z) < 7) (M || (M = L.slice())).push({ box: 1, x: q.x, z: q.z, a: -q.a, w: q.p.dune ? 1.75 : 0.95, l: q.p.wide ? (q.p.wide + 12) / 80 : 0.25, h: q.p.dune ? 1.7 : 1.1, kind: "car" }); return M || L; };
-  return { tick, giveBack, ready, rides, swap, near, get own() { return rides.find(q => q.mine); }, icon: iconOf, name: nameOf, end() { gone = true; btn.remove(); window.removeEventListener("keydown", key); plane.dispose(); for (const k in badges) { badges[k].map.dispose(); badges[k].dispose(); } } };
+  return { tick, giveBack, ready, rides, swap, get offers() { return now; }, near, get own() { return rides.find(q => q.mine); }, icon: iconOf, name: nameOf, end() { gone = true; btn.remove(); window.removeEventListener("keydown", key); plane.dispose(); for (const k in badges) { badges[k].map.dispose(); badges[k].dispose(); } } };
 }

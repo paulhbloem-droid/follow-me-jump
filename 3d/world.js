@@ -125,6 +125,7 @@ function dune(x, z) {
   const s = f < up ? pow(f / up, 1.55) : 1 - sm(0, 1, (f - up) / (1 - up)) * 0.55 - 0.45 * (f - up) / (1 - up), v = (x + wv * 0.5 + 14 * noise(x / 40, z / 26)) / 17, q = v - Math.floor(v);
   return 2.2 + 8.6 * a * s + 0.55 * clamp(noise(x / 60 + 7, z / 60) + 0.5, 0, 1) * (q < 0.7 ? q / 0.7 : (1 - q) / 0.3) * (1 - 0.8 * sm(0.6, 1, s)) + fbm(x / 210 + 3, z / 210, 2) * 7;
 }
+export const canyonAt = z => RED(z);
 const STEP = h => h + 0.4 * Math.sin(h * 2.1);
 function canyon(x, z) {
   const rx = x - RED(z), sd = rx < 0 ? -1 : 1, d = Math.abs(rx) / Math.hypot(1, RED1(z)) + fbm(x / 42 + 9, z / 42, 2) * 9 + noise(x / 8, z / 8) * 1.6, way = L => { let w = 0; for (const [Z, s] of L) if (s === sd) w = Math.max(w, Math.exp(-(((z - Z) / 13) ** 4))); return w; }, a = way(PL.up1), b = way(PL.up2);
