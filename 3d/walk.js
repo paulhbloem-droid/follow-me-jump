@@ -21,7 +21,7 @@ export function makeWalk(S, e, K) {
   const W = K.W, el = S.o.el, rnd = Math.random; let A = null, F = null, rest = null, off = null, glide = null, near0 = null, look = 0, told = false, gone = false;
   const stick = new T.Mesh(new T.CylinderGeometry(0.011, 0.014, 1, 6), new T.MeshStandardMaterial({ color: 0x8f959c, metalness: 0.8, roughness: 0.4 })); stick.castShadow = true; stick.visible = false; S.scene.add(stick);   // the kickstand
   const level = (x, z) => e.wet(x, z) ? e.height(x, z) : W.POND && hyp(x - W.POND.x, z - W.POND.z) < 40 ? W.POND.y : -99, ground = (x, z) => e.wet(x, z) ? W.height(x, z) : e.height(x, z);   // the top of the water, and what you stand on
-  const icon = () => { const p = S.p, q = BIKES[S.ride] || {}; return p.camel ? "🐪" : p.car ? S.police ? "🚓" : "🚕" : p.skate ? "🛹" : S.foil ? "🏄" : S.board ? "🏂" : S.boat ? "🚤" : q.kind === "water" ? "🌊" : "🏍️"; }, half = () => S.p.car ? 1.6 : S.boat ? 1.75 : S.sea ? 1.05 : S.p.wide ? 1.15 : 0.8;
+  const icon = () => { const p = S.p, q = BIKES[S.ride] || {}; return p.camel ? "🐪" : p.dune ? "🚙" : p.car ? S.police ? "🚓" : "🚕" : p.skate ? "🛹" : S.foil ? "🏄" : S.board ? "🏂" : S.boat ? "🚤" : q.kind === "water" ? "🌊" : "🏍️"; }, half = () => S.p.car ? 1.6 : S.boat ? 1.75 : S.sea ? 1.05 : S.p.wide ? 1.15 : 0.8;
   const hits = (x, z, r) => S.near(x, z).some(q => { const dx = x - q.x, dz = z - q.z; if (!q.box) return hyp(dx, dz) < q.r + r; const c = Math.cos(q.a), s = Math.sin(q.a); return Math.abs(dx * c - dz * s) < q.w + r && Math.abs(dx * s + dz * c) < q.l + r; });
 
   // --- the buttons ---
