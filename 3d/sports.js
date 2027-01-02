@@ -5,7 +5,7 @@ import * as T from "./three.js";
 import * as W from "./world.js";
 import * as Arena from "./arena.js";
 import { makeAthlete } from "./athlete.js";
-import { EVENTS, best, keep, medalOf, medalIcon } from "./events.js";
+import { EVENTS, best, keep, award, medalOf, medalIcon } from "./events.js";
 import { earn } from "./bikes.js";
 import { GAMES } from "./games.js";
 import { PLACES } from "./balls.js";
@@ -108,7 +108,7 @@ function tools(me, $) {
   me.triesText = () => me.ev.tries > 1 ? "Try " + Math.min(me.ev.tries, me.tries.length + 1) + " of " + me.ev.tries + (me.best != null && me.id !== "archery" && me.id !== "diving" ? "\nBest " + unit(me.best) : "") : "";
   // the sport is over: medal, best, coins
   me.done = (v, note) => {
-    if (me.over) return; me.over = true; me.live = false; me.down = [false, false]; me.lit(0, 0); me.lit(1, 0); me.angle(null); me.ask(null); me.cross(); run().forEach(q => q.classList.remove("on", "hit", "lit")); say.hidden = true; const got = me.got = v == null ? -1 : medalOf(me.id, v), fresh = v != null && keep(me.id, v), coins = v == null ? 0 : [30, 20, 10][got] || 5; let paid = 0; try { earn(coins); paid = coins; } catch (e) {}
+    if (me.over) return; me.over = true; me.live = false; me.down = [false, false]; me.lit(0, 0); me.lit(1, 0); me.angle(null); me.ask(null); me.cross(); run().forEach(q => q.classList.remove("on", "hit", "lit")); say.hidden = true; const got = me.got = v == null ? -1 : medalOf(me.id, v); award(me.id, got); const fresh = v != null && keep(me.id, v), coins = v == null ? 0 : [30, 20, 10][got] || 5; let paid = 0; try { earn(coins); paid = coins; } catch (e) {}
     me.board(got >= 0 ? ["GOLD!", "SILVER!", "BRONZE!"][got] : me.ev.name, v == null ? "Try again" : unit(v), got >= 0 ? ["#ffd23c", "#e4ebf2", "#e59a5c"][got] : "#ffffff"); if (got >= 0) { const A = me.A; me.cheer(1); me.sfx.win(got); if (me.game.paper !== false) me.bits.paper(A.x, A.y, A.z); } if (me.game.finish) me.game.finish(got);
     const d = card.firstElementChild, ids = Object.keys(EVENTS), next = ids[(ids.indexOf(me.id) + 1) % ids.length]; d.replaceChildren(); if (got >= 0) d.append(el("div", "spmedal", medalIcon(got))); d.append(el("h2", "", got >= 0 ? ["Gold medal!", "Silver medal!", "Bronze medal!"][got] : v == null ? "No result this time" : "Good try!")); if (v != null) d.append(el("div", "spbig", unit(v))); const lines = [note, fresh && v != null ? "⭐ New personal best!" : Number.isFinite(best()[me.id]) ? "Your best: " + unit(best()[me.id]) : "", paid ? "+" + paid + " coins for the bike garage" : ""].filter(Boolean); if (lines.length) d.append(el("p", "", lines.join(" · "))); d.append(need(got));
     const row = el("div", "sprow"), b = (t, f) => { const q = el("button", "small", t); q.type = "button"; q.addEventListener("click", f); return q; }; row.append(b("All sports", () => me.o.leave()), b(EVENTS[next].icon + " " + EVENTS[next].name, () => me.o.again(next))); d.append(ui.go("Again", () => { shut(); me.begin(); me.play(); }), row); card.className = "spcard end"; me.later(me.o.still ? 0 : 1.5, () => { if (!me.over) return; card.hidden = false; const box = card.firstElementChild; box.style.pointerEvents = me.o.still ? "" : "none"; setTimeout(() => { box.style.pointerEvents = ""; }, 700); });   // fingers that are still tapping RUN must not press a button of the card
