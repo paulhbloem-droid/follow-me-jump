@@ -1,12 +1,13 @@
 // Climbing for 3d/sports.js: a high wall in a hall, with a rope that always catches you. Made the same way as 3d/gym.js.
 // Metres: the wall stands at x = 0 and the hero looks at it along x. y up, z to the hero's right.
 import * as T from "./three.js";
+import { dice } from "./dice.js";
 import { rng } from "./world.js";
 import { std, boxes, add, canvas, texOf, grain, label, makeScreen } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0, STAND } from "./athlete.js";
 import { kitFor } from "./kit.js";
 import { hall, stand, wave, ending, arc, turned } from "./balls.js";
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, hyp = Math.hypot;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = dice, hyp = Math.hypot;
 const TOPY = 20, SIDE = 1.1, LANE2 = 3.6;   // how high the bell is, how far holds go to each side, where the other climber is
 const BIG = 0, SMALL = 1, SLIP = 2, BELL = 3;
 
