@@ -4,7 +4,7 @@
 export const INFO = {
   city: { name: "City roam", icon: "🏙️", say: "Ride anywhere. The jumps move every time, and the police are hiding", short: "Traffic, taxi and police" },
   dirt: { name: "Dirt track", icon: "🏍️", say: "Jumps, whoops and hills on the farm", short: "Jumps and hills" },
-  dunes: { name: "Sand dunes", icon: "🏜️", say: "Open desert. Fly off the dunes on your bike, or take a dune buggy or a dune truck", short: "Bikes, buggies and trucks" },
+  dunes: { name: "Sand dunes", icon: "🏜️", say: "Two kilometres of open desert. Fly off the dunes, ride up the pyramids and find all ten places", short: "Huge desert, buggies and trucks" },
   downhill: { name: "Downhill trail", icon: "⛰️", say: "From the mountain top to the valley: drops, bends and rocks", short: "Drops, bends and rocks" },
   mud: { name: "Mud run", icon: "🛞", say: "Mud, logs, a water crossing and big rollers. Made for the quad", short: "Mud, logs and water" },
   stunt: { name: "Stunt park", icon: "🛹", say: "Smooth tarmac for wheelies and donuts, with ramps and quarter pipes", short: "Wheelies, donuts and ramps" },
@@ -15,7 +15,7 @@ export const INFO = {
   slalom: { name: "Slalom", icon: "🚩", say: "Swing through every gate on the way down", short: "Swing through the gates" },
   pipe: { name: "Half pipe", icon: "🌙", say: "Ride up one wall, fly, and come down again", short: "Up the wall and fly" },
   jumps: { name: "Big jumps", icon: "🚀", say: "Five jumps down the hill, each one bigger", short: "Five jumps, each one bigger" },
-  canyon: { name: "Red canyon", icon: "🏜️", say: "Red rock on three levels. Ride under the stone arch and jump over the gorge", short: "Rock ledges and gorge jumps" },
+  canyon: { name: "Red canyon", icon: "🏜️", say: "Five canyons of red rock. Ride under the arches, jump over the gorges and find all eight places", short: "Five canyons and gorge jumps" },
   arena: { name: "Big Air Arena", icon: "🏟️", say: "Giant jumps in front of a cheering crowd", short: "Giant jumps and a crowd" },
   snowtrack: { name: "Snowy track", icon: "❄️", say: "A groomed loop with jumps between the snowy pines", short: "Jumps between the pines" },
   icelake: { name: "Frozen lake", icon: "🧊", say: "Put on ice skates for hockey and curling, or ride across the clear ice and jump the snow banks", short: "Skate, hockey, curling" },

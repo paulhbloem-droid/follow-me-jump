@@ -42,7 +42,7 @@ export function openParked(S, still, small) {
   function giveBack() { if (!home || S.p === home.p) return false; const b = S.foot ? S.foot.ride : S.b, at = { x: b.x, z: b.z, a: b.a }, old = under(); offer(null); lift(home); S.swapRide(home, null); park(old, at.x, at.z, at.a); home.mine = false; home = null; return true; }
 
   async function stand(id, at, a) { if (!at || gone) return; try { const M = await loadBike(id); if (gone) return; const p = makeBike(M, id, {}, {}); scene.add(p.root); park({ p, id, board: false, own: false }, at.x, at.z, a); } catch (e) { console.error("parked ride", id, e); } }   // one that can't be fetched is simply not there
-  async function fill() { const [x, z, a] = PL.start, free = (...L) => L.find(k => k !== S.ride), at = spot(x, z, a, 0.45, 20, 34); await stand(free("rail", "beach"), at, a + 0.9); if (!small) { const [X, Z] = PL.camp, c = spot(X, Z, Math.atan2(z - Z, x - X), 1.2, 13, 21); await stand(free("trophy", "pickup"), c, Math.atan2(z - Z, x - X) + 0.7); } }
+  async function fill() { const [x, z, a] = PL.start, free = (...L) => L.find(k => k !== S.ride), at = spot(x, z, a, 0.45, 20, 34); await stand(free("rail", "beach"), at, a + 0.9); if (!small) { const [X, Z] = PL.camp, c = spot(X, Z, Math.atan2(z - Z, x - X), 1.2, 13, 21); await stand(free("trophy", "pickup"), c, Math.atan2(z - Z, x - X) + 0.7); for (const [A, B, r0, r1] of PL.parked || []) await stand(free("beach", "rail"), spot(A, B, 0, 3, r0, r1), 2.4); } }   // and one far away, at the camp by the palm lake
   const ready = skip || !PL.start || !PL.camp ? Promise.resolve() : fill().catch(e => console.error("parked rides", e));
 
   function tick() {

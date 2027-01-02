@@ -32,7 +32,7 @@ export function mixAt(b) {
   const high = clamp((b.y - 14) / 60, 0, 1);
   if (P.snow) { add("wind", 0.2 + 0.2 * high); add("rustle", 0.08); call("gust", 0.22, 16); call("crow", 0.09, 34); return m; }
   if (P.sand || P.canyon) {   // dry places: wind, a gust now and then, a crow far away; in the dunes the oasis has birds, frogs and crickets
-    const k = P.pond ? near(hyp(b.x - P.pond.x, b.z - P.pond.z) - P.pond.r, 4, 48) : 0; add("wind", (0.17 + 0.18 * clamp((b.y - 4) / 24, 0, 1)) * (1 - 0.6 * k)); call("gust", 0.2 * (1 - k), 15); call("crow", 0.08, 38);
+    const o = W.pondAt(b.x, b.z), k = near(hyp(b.x - o.x, b.z - o.z) - o.r, 4, 48); add("wind", (0.17 + 0.18 * clamp((b.y - 4) / 24, 0, 1)) * (1 - 0.6 * k)); call("gust", 0.2 * (1 - k), 15); call("crow", 0.08, 38);
     add("birds", 0.2 * k); call("bird", 0.18 * k, 9); add("rustle", 0.1 * k); add("lap", 0.12 * k); add("crickets", 0.09 * k); call("frog", 0.2 * k, 8); return m;
   }
   if (P.oval) { add("crowd", 0.34); return m; }
