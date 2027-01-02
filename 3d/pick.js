@@ -28,9 +28,9 @@ export const INFO = {
   river: { name: "Rapid river", icon: "🏞️", say: "A fast, winding river between the hills, for the jet boat and the jet skis", short: "Fast and winding" },
   swell: { name: "Wave run", icon: "🌊", say: "Big rolling waves. Ride through the gates and jump off the tops", short: "Big rolling waves" },
   // the rc ones are not places of the 3D drive: they have their own files, 3d/rctracks.js. solo: not with friends
-  rc: { name: "RC town", icon: "🏎️", say: "Small cars in a big town: the mall, the restaurant, the park and five secret ways", short: "Tiny cars, big town", solo: 1 },
+  rc: { name: "RC town", icon: "🏎️", say: "Small cars in a big town: the mall, the restaurant, the park and five secret ways", short: "Tiny cars, big town" },
   rcfree: { name: "RC cars", icon: "🏎️", say: "Free roam and stunts with an RC car on any of the RC tracks", short: "Free roam and stunts", solo: 1 },
-  rcskate: { name: "Skate park", icon: "🛹", say: "RC cars on ramps: a bowl, a half pipe, a pyramid and five secret ways", short: "Ramps, a bowl and big air", solo: 1 }   
+  rcskate: { name: "Skate park", icon: "🛹", say: "RC cars on ramps: a bowl, a half pipe, a pyramid and five secret ways", short: "Ramps, a bowl and big air" }   
 };
 const RACE = [["🏁", "Circuit", ["circuit"]], ["⛰️", "Dirt", ["dirt", "downhill", "mud", "slalom", "jumps"]], ["❄️", "Snow", ["snowtrack", "snowslalom", "snowjumps"]], ["🌊", "Water", ["bay", "river", "swell"]], ["🏎️", "RC", ["rcskate", "rc"]]];
 const RIDE = [["🏙️", "Roads", ["city", "pass", "circuit", "gulf", "rcfree"]], ["🏍️", "Dirt", ["dirt", "dunes", "downhill", "mud", "slalom"]], ["🛹", "Tricks", ["stunt", "canyon", "arena", "pipe", "jumps"]], ["❄️", "Snow", ["snowtrack", "icelake", "snowslalom", "snowpipe", "snowjumps"]], ["🌊", "Water", ["fishing", "bay", "river", "swell", "gulfsea"]]];
