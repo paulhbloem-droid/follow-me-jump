@@ -1,4 +1,4 @@
-// node tools/cruise3d/mesh.js [bike|base|max|street|quad|snow|jet|standup|foil|hydro|boat|skiboat|fisher|wheels|city|life|dolphin|birds|dress|kit|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
+// node tools/cruise3d/mesh.js [bike|base|max|street|quad|snow|jet|standup|foil|hydro|boat|skiboat|fisher|wheels|city|life|dolphin|birds|camel|dress|kit|heroes|<hero>,<hero>|all]: turns the sculpted Volt bike and the heroes into 3D meshes for the 3D free cruise, 3d/volt.bin (wheels: 3d/parts.bin) and 3d/<hero>.bin.
 // Needs meshoptimizer (npm i meshoptimizer@1.3.0 somewhere, and point NODE_PATH at its node_modules). Colours, metal and shine come from the same sculptures as the 2D pictures.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), zlib = require("zlib"), os = require("os"), crypto = require("crypto");
 const page = fs.readFileSync(path.join(__dirname, "mesh.html"), "utf8");
@@ -165,6 +165,9 @@ const tables = (f, names) => { const h = fs.readFileSync(path.join(root, f), "ut
   if (want === "all" || want === "dolphin") {   // the pods and the shark at sea (tools/cruise3d/dolphin.glsl)
     const C = fs.readFileSync(path.join(__dirname, "city.glsl"), "utf8").split("// materials:")[0], G = fs.readFileSync(path.join(__dirname, "dolphin.glsl"), "utf8");
     for (const [n, k, box] of [["dolphin", 0, [-108, -36, -34, 102, 46, 34]], ["orca", 1, [-112, -42, -44, 98, 50, 44]], ["shark", 2, [-122, -36, -56, 100, 52, 56]]]) save(n + ".bin", await run([{ n, z: { 1: 1 }, src: `#version 300 es\n//MODE\n#define ORCA ${k}\n` + C + G + MAIN, vals: {}, box, h: .8, tris: 4600 }])); }
+  if (want === "all" || want === "camel") {   // the camel of the desert and its saddle (tools/cruise3d/camel.glsl)
+    const C = fs.readFileSync(path.join(__dirname, "city.glsl"), "utf8").split("// materials:")[0], G = fs.readFileSync(path.join(__dirname, "camel.glsl"), "utf8");
+    save("camel.bin", await run([["camel", 1, [-82, -1, -27, 146, 212, 27], 1.05, 9600], ["saddle", 2, [-46, 84, -32, 34, 198, 32], .8, 4600]].map(([n, k, box, h, tris]) => ({ n, z: { 0: 1, 1: 2 }, src: `#version 300 es\n//MODE\n#define KIND ${k}\n` + C + G + MAIN, vals: {}, box, h, tris })))); }
   if (want === "all" || want === "birds") {   // seagull and gannet (tools/cruise3d/birds.glsl)
     const C = fs.readFileSync(path.join(__dirname, "city.glsl"), "utf8").split("// materials:")[0], G = fs.readFileSync(path.join(__dirname, "birds.glsl"), "utf8");
     save("birds.bin", await run([["gull", 1, [-36, -18, -55, 36, 14, 55]], ["gannet", 2, [-48, -11, -76, 60, 14, 76]]].map(([n, k, box]) => ({ n, src: `#version 300 es\n//MODE\n#define KIND ${k}\n` + C + G + MAIN, vals: {}, box, h: .5, tris: 1500 })))); }
