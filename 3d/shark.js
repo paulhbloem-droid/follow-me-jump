@@ -36,10 +36,10 @@ export async function makeShark(S, scene, W, FOAM, small) {
   const me = { q, get state() { return st; }, get dodged() { return dodged; }, call() { wait = 0; },
     step(dt) {
       const b = S.b; if (!b || !(dt > 0)) return; if (warm > 0 && !--warm && !q.on) pic.show(false); if (!S.sea || !swims(W.PL)) { if (st !== "away") end(60); return; }
-      dt = Math.min(dt, 0.05); t += dt; const v = Math.hypot(b.vx, b.vz), O = S.pod && S.pod.orcas, calm = !!S.fish && S.fish.calm, busy = b.fall || (O && O.on) || calm;   // nobody is bothered while they are fishing or at anchor
+      dt = Math.min(dt, 0.05); t += dt; const v = Math.hypot(b.vx, b.vz), O = S.pod && S.pod.orcas, calm = !!S.fish && S.fish.calm, busy = b.fall || S.foot || (O && O.on) || calm;   // nobody is bothered while they are fishing or at anchor
       if (st === "away") { if (v > 3.5) wait -= dt; if (wait > 0 || busy || v < 4 || !deep(b.x, b.z) || !place(b, v)) return; q.on = true; dodged = 0; go("rise"); pic.show(true); if (S.t - told > 1) { told = S.t; S.say("A shark! Steer out of its way 🦈", 2600); } beat = 0; }
       const dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz), y0 = wave(q.x, q.z), C = Math.cos(b.a), Z = Math.sin(b.a), hot = st === "rise" || st === "pace" || st === "rush"; let want = q.v, to = q.a, quick = 1, level = -0.5;   // back just under the water, the fin above it
-      if (hot && (b.fall || calm)) go("dive"); else if (hot && bed(b.x, b.z) > -1.5) { S.say("Shallow water, you're safe! 👍", 1800); pass = PASSES; go("dive"); }
+      if (hot && (b.fall || S.foot || calm)) go("dive"); else if (hot && bed(b.x, b.z) > -1.5) { S.say("Shallow water, you're safe! 👍", 1800); pass = PASSES; go("dive"); }
       if (st === "rise") { if (t > 0.7) go(kind === "side" ? "pace" : "rush"); if (kind === "side") { want = v; to = v > 1 ? Math.atan2(b.vz, b.vx) : q.a; } else { want = 7; to = Math.atan2(dz, dx); } q.see = Math.min(1, q.see + dt * 2.5); }
       else if (st === "pace") {   // beside you, a little ahead, for you to see
         const h = v > 1 ? Math.atan2(b.vz, b.vx) : b.a, tx = b.x + Math.cos(h) * 5.5 - Math.sin(h) * side * 7.5, tz = b.z + Math.sin(h) * 5.5 + Math.cos(h) * side * 7.5, ux = b.vx + (tx - q.x) * 1.4, uz = b.vz + (tz - q.z) * 1.4; want = Math.min(34, Math.hypot(ux, uz)); to = Math.atan2(uz, ux); quick = 2.4; if (t > 1.9) go("rush"); }

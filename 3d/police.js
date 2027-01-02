@@ -51,11 +51,11 @@ export function open({ S, C, cars, clear, hiddenFrom, siren, route, lead, quiet,
   function ok() { shut(); if (r && r.mode === "word") { r.mode = "calm"; r.t = 0; r.next = null; rest = 5; S.last = performance.now(); } }
 
   // --- lights: on the roof of the police car, or two small lamps behind you on the bike ---
-  const lamps = [0, 1].map(k => { const m = new T.Mesh(new T.BoxGeometry(5, 4, 7), new T.MeshBasicMaterial({ color: k ? 0xff2018 : 0x2060ff, toneMapped: false })); m.position.set(-78, 97, k ? 5 : -5); return m; });
-  function lights() { const t = (S.t * 4) % 1, blue = on && t < 0.5 ? 1 : 0, red = on && t >= 0.5 ? 1 : 0; if (!S.p) return; if (S.p.beacon) S.p.beacon(blue, red); else if (!S.p.car) lamps.forEach((m, k) => { if (m.parent !== S.p.body) S.p.body.add(m); m.material.color.setHex(k ? red ? 0xff3020 : 0x4a0c0a : blue ? 0x3a7cff : 0x0c1c4a); }); }
+  const lamps = [0, 1].map(k => { const m = new T.Mesh(new T.BoxGeometry(5, 4, 7), new T.MeshBasicMaterial({ color: k ? 0xff2018 : 0x2060ff, toneMapped: false })); m.position.set(-78, 97, k ? 5 : -5); return m; });   // higher up on a dune buggy or truck
+  function lights() { const t = (S.t * 4) % 1, blue = on && t < 0.5 ? 1 : 0, red = on && t >= 0.5 ? 1 : 0; if (!S.p) return; if (S.p.beacon) S.p.beacon(blue, red); else if (!S.p.car || S.p.dune) lamps.forEach((m, k) => { if (m.parent !== S.p.body) { S.p.body.add(m); if (S.p.dune) m.position.set(-46, S.p.seat > 0 ? 198 : 160, k ? 8 : -8); else m.position.set(-78, 97, k ? 5 : -5); } m.material.color.setHex(k ? red ? 0xff3020 : 0x4a0c0a : blue ? 0x3a7cff : 0x0c1c4a); }); }
 
   function tick(dt) {
-    const b = S.b, v = hyp(b.vx, b.vz); lights(); if (!r) { rest -= dt; on = false; quiet(dt); if (rest < 0) { rest = 1; call(); } return; }
+    const b = S.b, v = hyp(b.vx, b.vz); lights(); if (!r) { rest -= dt; on = false; quiet(dt); if (rest < 0 && !S.foot) { rest = 1; call(); } return; }
     const d = hyp(r.x - b.x, r.z - b.z); r.t += dt;
     if (r.mode !== "word") { if (r.mode === "stop" && r.v === 0) aside(b, dt); else { ride(dt, b, d); if (r.mode !== "calm") aside(b, dt); } } r.y = mix(r.y, height(r.x, r.z), ease(18, dt)); r.top = Math.max(r.top, r.mode === "run" ? r.v : 0); if (r.v < 0.5) r.lean = mix(r.lean, 0.06, ease(5, dt)); r.f.set(r.x, r.y, r.z, r.a, r.lean, 0, r.roll);
     if (r.mode === "calm") { on = false; quiet(dt); if (hiddenFrom(r.x, r.z, 40) || r.t > 14 && d > 60) over(); return; }

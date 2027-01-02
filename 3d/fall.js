@@ -59,7 +59,7 @@ export function makeFall(S, e) {
       if (st === "rise") { const u = smooth(clamp(F.u / 0.4, 0, 1)), full = flat(); F.th = mix(F.a0[0], full, u); F.ro = mix(F.a0[1], 0, u); F.y = gy + mix(F.y0 - gy, stand, u); if (u >= 1) { F.th = 0; if (F.k > 0.3) S.say("I'm okay! 👍", 1300); go(F.k > 0.3 ? "wave" : "run"); } return false; }
       if (st === "wave") { hold(HIGH.wave); if (F.u > 0.45) go("run"); return false; }
       if (st === "run") {   // back to the nearer side of the ride
-        const wide = S.p.wide ? 1 : S.sea ? 0.95 : 0.62, c = Math.cos(b.a), s = Math.sin(b.a), d1 = -(F.x - b.x) * s + (F.z - b.z) * c, sd = F.sd || (F.sd = d1 >= 0 ? 1 : -1), bx = b.x - s * sd * wide - c * 0.2, bz = b.z + c * sd * wide - s * 0.2, dx = bx - F.x, dz = bz - F.z, d = Math.hypot(dx, dz), v = Math.min(Math.max(sea ? 4.6 : 6.8, (F.d0 = F.d0 || d) / 1.9), Math.max(1.8, d * 2.6)) * (F.u > 3 ? 1.8 : 1), m = Math.min(d, v * dt);
+        const wide = S.p.dune ? S.p.wide / 80 + 0.45 : S.p.car ? 1.35 : S.boat ? 1.5 : S.p.wide ? 1 : S.sea ? 0.95 : 0.62, c = Math.cos(b.a), s = Math.sin(b.a), d1 = -(F.x - b.x) * s + (F.z - b.z) * c, sd = F.sd || (F.sd = d1 >= 0 ? 1 : -1), bx = b.x - s * sd * wide - c * 0.2, bz = b.z + c * sd * wide - s * 0.2, dx = bx - F.x, dz = bz - F.z, d = Math.hypot(dx, dz), v = Math.min(Math.max(sea ? 4.6 : 6.8, (F.d0 = F.d0 || d) / 1.9), Math.max(1.8, d * 2.6)) * (F.u > 3 ? 1.8 : 1), m = Math.min(d, v * dt);
         F.near = d < 1.3; if (d > 0.02) { F.x += dx / d * m; F.z += dz / d * m; if (d > 0.4) F.a += turn(Math.atan2(dz, dx) - F.a) * ease(10, dt); } if (d > 1) out(); F.ph += v * dt * (sea ? 2.4 : 2.9); F.vis = clamp(d * 2, 0, 1); hold(sea ? HIGH.swim : HIGH.run); F.th += ((sea && d > 0.5 ? B ? 0 : -1.2 : 0) - F.th) * ease(6, dt);
         if ((d < 0.25 && (Math.abs(b.lean) < 0.3 || F.u > 3)) || F.u > 6) { go("mount"); } return false;
       }
@@ -71,7 +71,7 @@ export function makeFall(S, e) {
       const n = me.pose(); let x = F.x, y = F.y, z = F.z, a = F.a, th = F.th, ro = F.ro; if (F.st === "mount") { const u = smooth(clamp(F.u / 0.5, 0, 1)), w = p.body.localToWorld(piv.clone()); x = mix(F.x0, w.x, u); z = mix(F.z0, w.z, u); y = mix(F.y0, w.y, u) + Math.sin(u * PI) * 0.35; a = F.a + turn(b.a - F.a) * u; th = mix(F.a0[0], b.pitch, u); ro = b.lean * u; }
       rag.position.set(x, y, z); rag.rotation.set(ro, -a, th, "YZX"); return n ? P[n](F.t) : null;
     },
-    end() { if (!F) return; F = null; S.b.fall = null; rag.removeFromParent(); R.g.position.set(0, 0, 0); S.p.body.add(R.g); }
+    end() { if (!F) return; F = null; S.b.fall = null; rag.removeFromParent(); R.g.position.set(0, 0, 0); S.p.body.add(R.g); if (S.cab) R.g.visible = false; }
   };
   return me;
 }
