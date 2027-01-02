@@ -3,12 +3,13 @@
 // const wear = await outfit(hero, W) loads what is needed; makeRider(id, M, body, { skin, flipZ, wear }) puts it on. Without the files (no internet the first time) the hero simply goes without.
 import * as T from "./three.js";
 import { flipZ, load } from "./bikes.js";
+import { kitParts, kitShapes, vest } from "./kit.js";
 const Q = Math.PI / 2, files = {}, get = n => files[n] || (files[n] = load("dress/" + n + ".bin").catch(e => { delete files[n]; console.warn("dress", n, e.message); return null; }));
-const game = () => window.fmjDress, HIDE = { cap: 1, beanie: 1, cowboy: 1, tophat: 1, wizard: 1 };   // hats that hair has to be under
+const game = () => window.fmjDress, HIDE = { cap: 1, beanie: 1, cowboy: 1, tophat: 1, wizard: 1, swimcap: 1, helmet: 1 };   // hats that hair has to be under
 export const mine = h => game() ? game().of(h) : {};
 export async function outfit(h, W) {   // W: { hat: [name, colour], ... }, or the text a friend's phone sent
-  if (!game()) return null; W = typeof W === "string" ? game().parse(h, W) : W ? game().tidy(h, W) : {}; const list = Object.values(W).filter(([n]) => n !== "cape"); if (!Object.keys(W).length) return null;
-  const G = {}; await Promise.all([...list.map(async ([n]) => { G[n] = await get(n); }), W.hat && (h === "fireman" || h === "officer") ? get(h).then(g => { G.bare = g; }) : null]); for (const s in W) if (W[s][0] !== "cape" && !G[W[s][0]]) delete W[s]; return { W, G };
+  if (!game()) return null; W = typeof W === "string" ? game().parse(h, W) : W ? game().tidy(h, W, true) : {}; const list = Object.keys(W).filter(s => s !== "kit").map(s => W[s]).filter(([n]) => n !== "cape"); if (!Object.keys(W).length) return null;
+  const G = {}, kit = W.kit ? await kitShapes(h, W) : null; if (W.kit && !kit && !(game().AT[h] && W.kit[0] !== "own")) delete W.kit; await Promise.all([...list.map(async ([n]) => { G[n] = await get(n); }), (W.hat || W.kit) && (h === "fireman" || h === "officer") ? get(h).then(g => { G.bare = g; }) : null]); for (const s in W) if (s !== "kit" && W[s][0] !== "cape" && !G[W[s][0]]) delete W[s]; return { W, G, kit };
 }
 const LC = new T.Color();
 export function dye(g, hex) {   // the same shape with its painted places in this colour
@@ -20,9 +21,9 @@ function under(g, [x, y, z]) {   // hair pressed flat under a hat that sits at x
 }
 // the hero's own parts, changed by what they wear (shoes, boots, hair under a hat), before the hero is put together
 export function dressParts(id, M, wear, join, beast) {
-  if (!wear) return M; const { W, G } = wear, N = Object.assign({}, M), I = new T.Matrix4();
+  if (!wear) return M; const { W, G, kit } = wear, I = new T.Matrix4(); if (kit && !beast) M = kitParts(id, M, W, kit); const N = Object.assign({}, M);
   if (W.shoes) { const g = G[W.shoes[0]], c = W.shoes[1], k = beast ? game().AT[id].foot : id === "sprocket" ? 1.12 : 1; N.foot = moved(dye(g.foot, c), beast ? mat(id === "dino" ? 1.5 : 0.5, id === "dino" ? 0.6 : -0.4, 0, 0, 0, 0, k) : mat(0, 0, 0, 0, 0, 0, k)); N.claw = null; if (g.shaft && !beast && id !== "azure") N.shin = join([[M.shin, I], [dye(g.shaft, c), mat(0, 0, 0, 0, 0, 0, k)]]); }
-  if (W.hat && !beast) { if (G.bare) N.head = G.bare.head; if (HIDE[W.hat[0]] && id !== "kit" && id !== "owlivia") N.head = under(N.head, seat(id)); }
+  if (G.bare) N.head = G.bare.head; if (W.hat && !beast) { if (HIDE[W.hat[0]] && id !== "kit" && id !== "owlivia") N.head = under(N.head, seat(id)); }
   return N;
 }
 const seat = id => { const f = (game().FIT || {})[id] || [0, 0, 1]; return [f[0], -f[1], f[2]]; };
@@ -37,6 +38,7 @@ export function dressOn(R, wear, mesh, at) {
 // dinos: bod is the body (hips at 0), off how far its shape was moved down
 export function dressBeast(R, wear, mesh, at) {
   if (!wear) return; const { W, G } = wear, id = R.id, A = game().AT[id], put = (g, c, p, m) => { const o = mesh(dye(g, c), p); m.decompose(o.position, o.quaternion, o.scale); return o; }, S = at.skull.attributes.position.array, B = at.body.attributes.position.array;
+  if (W.kit) { const B = at.def; vest(id, W, at.body, mesh, at.bodyMesh, B.arm[0] + (id === "dino" ? 0 : 0), B.at[0]); }
   if (W.hat) { const [x, y, r, z] = A.hat; put(G[W.hat[0]].hat, W.hat[1], at.head, mat(x, -y, 0, 0, 0, -r).multiply(mat(0, 0, 0, 0, Q, 0, z)).multiply(mat(0, -4.4, 1.2))); }
   if (W.glass) { const [x, y, z] = A.eye; let w = 0; for (let i = 0; i < S.length; i += 3) if (Math.hypot(S[i] - x, S[i + 1] + y) < 3) w = Math.max(w, Math.abs(S[i + 2])); for (const s of [1, -1]) { const o = mesh(s > 0 ? dye(G[W.glass[0]].side, W.glass[1]) : flipZ(dye(G[W.glass[0]].side, W.glass[1])), at.head); o.position.set(x, -y, s * (w + 0.5)); o.scale.setScalar(z); } }
   const dx = id === "ptero" ? -2 : 0, slab = (x0, d) => { let lo = 1e9, hi = -1e9, w = 0; for (let i = 0; i < B.length; i += 3) if (Math.abs(B[i] - x0) < d && Math.abs(B[i + 2]) > 2.5) { lo = Math.min(lo, B[i + 1]); hi = Math.max(hi, B[i + 1]); w = Math.max(w, Math.abs(B[i + 2])); } return [lo, hi, w]; };

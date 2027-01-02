@@ -4,6 +4,7 @@ import * as T from "./three.js";
 import { rng } from "./world.js";
 import { std, boxes, strip, add, canvas, texOf, grain, label, makeScreen, signTex, pines } from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
+import { kitFor } from "./kit.js";
 import { hall, stand, wave, planks, ending, arc, sheets, leafy, joy } from "./balls.js";
 import { legs } from "./games.js";
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, TAU = PI * 2, R = Math.random, G = 9.8, hyp = Math.hypot, tone = (r, e) => Math.pow(Math.max(0, 1 - r), e);
@@ -168,7 +169,7 @@ function scull(S, A, color) {
     blades: () => oars.map(([o, s]) => { v.set(0, 0, s * 2); o.updateWorldMatrix(true, false); return o.localToWorld(v).clone(); }) };
 }
 async function rowing(S) {
-  const A = S.A, lanes = S.small ? [-1] : [-1, 1], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) { const a = await makeAthlete(others[i], S.scene); rivals.push({ a, b: scull(S, a, [0xc8261e, 0xe8a317][i]), z: n * LANE8, T: [g1 + 1.2, (g2 + g3) / 2][i] * (0.985 + R() * 0.03), k: R() }); }
+  const A = S.A, lanes = S.small ? [-1] : [-1, 1], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) { const a = await makeAthlete(others[i], S.scene, kitFor(S.id, others[i])); rivals.push({ a, b: scull(S, a, [0xc8261e, 0xe8a317][i]), z: n * LANE8, T: [g1 + 1.2, (g2 + g3) / 2][i] * (0.985 + R() * 0.03), k: R() }); }
   const me = scull(S, A, 0x1f5fc4), SLIDE = 0.64, PULL = 0.5; let st, t, x, z, v, vz, c, ph, pt, q0, c0, clock, sides, wind, wt, late, hits, wake, place, hint;
   const g = { any: 1, get reach() { return c; },
     reset() { st = "wait"; t = 0; x = 0; z = 0; v = 0; vz = 0; c = 0.1; ph = "rest"; pt = 0; q0 = 0; clock = 0; sides = [0, 0]; wind = 0; wt = 5; late = 0; hits = 0; wake = 0; hint = 0; place = 0; for (const r of rivals) r.x = 0; S.pad("◀\nROW", "ROW\n▶"); S.lit(0, 0); S.lit(1, 0); S.info("0.00", ROWL + " m to go"); S.meter("Reach", 0, [0.88 / 1.35, 1.12 / 1.35]); cam(1); },

@@ -3,6 +3,7 @@
 import * as T from "./three.js";
 import * as Arena from "./arena.js";
 import { P, blend, makeAthlete, FREE, G0 } from "./athlete.js";
+import { kitFor } from "./kit.js";
 import { BALLS, dots } from "./balls.js";
 import { GYM } from "./gym.js";
 const { std, boxes, line, label, onFloor, LANE, laneZ, swimZ, TOWER } = Arena;
@@ -26,7 +27,7 @@ const joy = S => S.got >= 0 ? P.cheer(S.t) : P.clap(S.t);   // at the end: a med
 // ----- 100 m sprint and hurdles -----
 const FIRST = 13.72, GAP = 9.14, BAR = 0.76;
 async function race(S, hurdles) {
-  const LEN = 100, me = 4, A = S.A, L = legs(S, !hurdles, 1.1), lanes = S.small ? [3, 5] : [3, 5, 6], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id).sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) { const a = await makeAthlete(others[i], S.scene); rivals.push({ a, n, ph: R(), T: [g1, g2, g3][i] + 0.04 }); }
+  const LEN = 100, me = 4, A = S.A, L = legs(S, !hurdles, 1.1), lanes = S.small ? [3, 5] : [3, 5, 6], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id).sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) { const a = await makeAthlete(others[i], S.scene, kitFor(S.id, others[i])); rivals.push({ a, n, ph: R(), T: [g1, g2, g3][i] + 0.04 }); }
   const Hx = hurdles ? Array.from({ length: 9 }, (_, i) => FIRST + i * GAP) : [], H = []; if (hurdles) { const legG = boxes([[0, BAR / 2, -0.5, 0.04, BAR, 0.04], [0, BAR / 2, 0.5, 0.04, BAR, 0.04], [-0.28, 0.03, -0.5, 0.6, 0.05, 0.05], [-0.28, 0.03, 0.5, 0.6, 0.05, 0.05]]), topG = boxes([[0, BAR - 0.045, 0, 0.03, 0.1, 1.1]]), lm = std({ color: 0xd8dde3, metalness: 0.6, roughness: 0.35 }), c = document.createElement("canvas"); c.width = 128; c.height = 16; const q = c.getContext("2d"); q.fillStyle = "#fff"; q.fillRect(0, 0, 128, 16); q.fillStyle = "#17263f"; for (const x of [0, 48, 96]) q.fillRect(x, 0, 32, 16); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const tm = std({ map: t, roughness: 0.5 }); for (const n of [me, ...lanes]) for (const x of Hx) { const h = new T.Group(); for (const [k, m] of [[legG, lm], [topG, tm]]) { const o = new T.Mesh(k, m); o.castShadow = true; h.add(o); } h.position.set(x, 0, laneZ(n)); S.scene.add(h); H.push({ h, x, n, w: 0, v: 0, down: false }); } }
   // starting blocks
   const bm = std({ color: 0x3b4450, metalness: 0.5, roughness: 0.5 }), B = []; for (const n of [me, ...lanes]) B.push([-0.86, 0.09, laneZ(n) + 0.09, 0.16, 0.16, 0.12], [-0.5, 0.09, laneZ(n) - 0.09, 0.16, 0.16, 0.12], [-0.75, 0.03, laneZ(n), 0.95, 0.05, 0.07]); mesh(S, boxes(B), bm, 0, 0, 0, true);
@@ -309,7 +310,7 @@ async function darts(S) {
 
 // ----- 50 m swim: a steady beat is fastest -----
 async function swimming(S) {
-  const A = S.A, me = 4, LEN = 49.4, BEAT = 0.5, lanes = S.small ? [3, 5] : [3, 5, 6], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) rivals.push({ a: await makeAthlete(others[i], S.scene), n, T: [g1, g2, g3][i] + 0.04, k: R() * 6 });
+  const A = S.A, me = 4, LEN = 49.4, BEAT = 0.5, lanes = S.small ? [3, 5] : [3, 5, 6], [g1, g2, g3] = S.ev.medals, others = FREE.filter(h => h !== A.id && h !== "owlivia").sort(() => R() - 0.5), rivals = []; for (const [i, n] of lanes.entries()) rivals.push({ a: await makeAthlete(others[i], S.scene, kitFor(S.id, others[i])), n, T: [g1, g2, g3][i] + 0.04, k: R() * 6 });
   let st, t, x, y, v, vy, clock, since, side, k, kt, q01, end, late, wake; const DIVE = 0.62;
   const flat = (a, X, Y, Z, q, dt, spd) => { a.put(X, Y, Z, 0, a.axis(q.up || 0)); a.body(Object.assign({ free: 1 }, q), dt, spd); };
   const block = (a, n, q, dt) => { a.put(-0.72, 0.7, swimZ(n), 0); a.body(q, dt, 0); };

@@ -5,6 +5,7 @@ import * as T from "./three.js";
 import * as W from "./world.js";
 import * as Arena from "./arena.js";
 import { makeAthlete } from "./athlete.js";
+import { myKit } from "./kit.js";
 import { EVENTS, best, keep, award, medalOf, medalIcon } from "./events.js";
 import { earn } from "./bikes.js";
 import { GAMES } from "./games.js";
@@ -50,7 +51,7 @@ export async function start(o) {
   await tick(0.05); const scene = me.scene = new T.Scene(), cam = me.cam = new T.PerspectiveCamera(50, 1, 0.1, 1500), V = me.V = (Arena[ev.place] || PLACES[ev.place] || SITES[ev.place])({ small: o.small }); await tick(0.35);
   W.setPlace(V.snow ? "snowtrack" : "dirt"); W.setLight("day"); W.SUN.set(...V.sun).normalize(); const sky = me.sky = W.makeSky(ren, !o.small); W.setLight("day"); scene.add(sky.dome, V.g); scene.environment = sky.env.texture; scene.environmentIntensity = 0.55; scene.fog = new T.Fog(V.snow ? 0xc4d4e8 : 0x9dbbdc, V.snow ? 90 : 140, V.snow ? 620 : 950); me.sunDir = new T.Vector3(...V.sun).normalize(); await tick(0.5);
   const sun = me.sun = new T.DirectionalLight(0xfff0d8, V.snow ? 2.7 : 3.4), c = sun.shadow.camera; sun.castShadow = true; sun.shadow.mapSize.set(o.small ? 1024 : 2048, o.small ? 1024 : 2048); c.left = c.bottom = -11; c.right = c.top = 11; c.near = 5; c.far = 90; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(new T.HemisphereLight(0xb9d2f2, V.snow ? 0xaebccd : 0x77766a, V.snow ? 0.8 : 1.1), sun, sun.target);
-  me.bits = Arena.makeBits(scene, o.small ? 220 : 420); me.A = await makeAthlete(o.hero, scene); alive(); await tick(0.7); tools(me, $); me.sfx = sounds(me);
+  me.bits = Arena.makeBits(scene, o.small ? 220 : 420); me.A = await makeAthlete(o.hero, scene, myKit(o.id, o.hero)); alive(); await tick(0.7); tools(me, $); me.sfx = sounds(me);
   me.game = await GAMES[o.id](me); alive(); await tick(0.92);
   me.ratio = 1; me.size = () => { const w = box.clientWidth || innerWidth, h = box.clientHeight || innerHeight, r = Math.min(devicePixelRatio || 1, o.small ? 1.5 : 2, Math.sqrt((o.small ? 1.15e6 : 2.6e6) / (w * h))) * me.ratio; ren.setPixelRatio(r); ren.setSize(w, h); cam.aspect = w / h; me.tallView = h > w; cam.updateProjectionMatrix(); }; me.size(); me.ro = new ResizeObserver(() => S === me && me.size()); me.ro.observe(box);
   controls(me, box); me.begin(); step(0.016); draw(); await tick(1); $(".spload").hidden = true; me.last = performance.now();
