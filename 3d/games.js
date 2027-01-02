@@ -9,6 +9,7 @@ import { BALLS, dots } from "./balls.js";
 import { GYM } from "./gym.js";
 import { FIELD } from "./field.js";
 import { SURF } from "./surf.js";
+import { MORE } from "./more.js";
 const { std, boxes, line, label, onFloor, LANE, laneZ, swimZ, TOWER } = Arena;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PI = Math.PI, R = dice, G = 9.8;
 const mesh = (S, geo, mat, x = 0, y = 0, z = 0, cast) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true; S.scene.add(m); return m; };
@@ -402,4 +403,4 @@ async function skijump(S) {
   return g;
 }
 
-export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, polevault, javelin, discus, archery, darts, ...BALLS, ...GYM, ...FIELD, ...SURF, swimming, diving, skijump };
+export const GAMES = { sprint: S => race(S, false), hurdles: S => race(S, true), longjump, highjump, polevault, javelin, discus, archery, darts, ...BALLS, ...GYM, ...FIELD, ...SURF, ...MORE, swimming, diving, skijump };

@@ -30,7 +30,7 @@ const score = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 
 // o: el, host, id, code, hero, heroes { id: name }, device, send(m) to the host, all(m, except) to every friend, met(device, hero), play (the options every sport gets: small, snd, wake), pop, leave(text)
 export function makeTeam(o) {
   Sports.css(); if (!document.getElementById("sp4css")) { const c = el("style"); c.id = "sp4css"; c.textContent = CSS; document.head.append(c); }
-  const who = new Map(), dress = () => window.fmjDress, kits = () => { const k = {}; for (const w in WEAR) { const q = dress() && dress().sportOf(w, o.hero); if (q) k[w] = q; } return k; }, hud = el("div", "sphud"), me = { id: o.id, h: o.hero, k: kits(), dv: o.device, won: 0 };
+  const who = new Map(), dress = () => window.fmjDress, kits = () => { const k = {}; for (const w in WEAR) { const q = dress() && dress().sportOf(w, o.hero); if (q) k[w] = q; } return k; }, hud = el("div", "sphud"), me = { id: o.id, h: o.hero, k: kits(), dv: o.device, sm: !!o.play.small, won: 0 };
   let room = { n: 0, id: null, mode: "turns", state: "wait", order: [], at: -1, res: {}, seed: 1, cup: null }, scene = "", closed = false, feed = null, ready = new Set(), going = false, gaps = new Map(), out = [], sent = 0, beatAt = 0, liveAt = 0, live = new Map(), timer = 0, next = null, pick = false, wish = "turns", asked = 0;
   if (o.host) who.set(o.id, me);
   const team = { who, get room() { return room; } }, E = () => EVENTS[room.id], cheap = id => RACES.includes(id), at = () => room.state === "play" && room.mode === "turns" ? room.order[room.at] : null, later = (s, f) => { clearTimeout(timer); timer = setTimeout(() => { if (!closed) f(); }, s * 1000); };
@@ -39,7 +39,7 @@ export function makeTeam(o) {
   const ranks = () => { const L = [...who.values()].filter(p => room.order.includes(p.id)), low = E().low, v = p => room.res[p.id], A = L.filter(p => v(p) != null).sort((a, b) => low ? v(a) - v(b) : v(b) - v(a)), same = (a, b) => E().unit(v(a)) === E().unit(v(b)); let n = 0; const R = A.map((p, i) => { if (i && !same(p, A[i - 1])) n = i; return [p, n]; }); return [...R, ...L.filter(p => v(p) == null).map(p => [p, -1])]; };
 
   // ----- the host keeps the score, and everybody gets a copy -----
-  const spread = () => { if (!o.host) return; o.all({ t: "spr", room, pl: [...who.values()].map(p => ({ id: p.id, h: p.h, k: p.k, dv: p.dv, won: p.won })) }); sync(); };
+  const spread = () => { if (!o.host) return; o.all({ t: "spr", room, pl: [...who.values()].map(p => ({ id: p.id, h: p.h, k: p.k, dv: p.dv, sm: p.sm, won: p.won })) }); sync(); };
   const choose = id => { pick = false; clearTimeout(timer); room = { n: room.n + 1, id, mode: cheap(id) ? "race" : wish, state: "wait", order: [], at: -1, res: {}, seed: 1, cup: null }; spread(); };
   const start = () => { const ids = [...who.keys()], k = asked++ % ids.length; clearTimeout(timer); ready = new Set(); live.clear(); room = Object.assign({}, room, { n: room.n + 1, state: "play", order: [...ids.slice(k), ...ids.slice(0, k)], at: 0, res: {}, seed: Math.random() * 1e9 | 0, cup: null }); spread(); };   // somebody else starts every time
   const finish = () => { const R = ranks().filter(q => q[1] === 0); room = Object.assign({}, room, { state: "end", cup: room.order.length > 1 ? R.map(q => q[0].id) : [] }); for (const id of room.cup) who.get(id).won++; spread(); };
@@ -73,7 +73,8 @@ export function makeTeam(o) {
   };
   const clapped = id => { if (Sports.cheer) Sports.cheer(0.7); shout.textContent = "👏 " + name(id); clearTimeout(shout.t); shout.t = setTimeout(() => { shout.textContent = ""; }, 1800); };
   function play() {   // one game on this phone: mine, or a friend's that I watch
-    const a = at(), watch = a && a !== o.id, p = watch ? who.get(a) : me, N = { seed: room.seed, hud, wear: wear(p), role: watch ? "watch" : a ? "play" : "race" }; going = false; gaps = new Map(); next = null; out = []; let err = 0;
+    const a = at(), watch = a && a !== o.id, p = watch ? who.get(a) : me, N = { seed: room.seed, hud, wear: wear(p), role: watch ? "watch" : a ? "play" : "race" }; if (a) N.small = [...who.values()].some(q => q.sm);   // the same number of rivals on every phone that plays this turn
+    going = false; gaps = new Map(); next = null; out = []; let err = 0;
     const skip = button("Skip this turn", () => { Sports.stop(); result(a, null); later(0.1, turn); }, "small"), clap = button("👏", () => { const t = performance.now(); if (t - (clap.t || 0) < 700) return; clap.t = t; clapped(o.id); const m = { t: "spc", id: o.id }; o.host ? o.all(m) : o.send(m); }, "spclap"); clap.setAttribute("aria-label", "Clap for your friend"); skip.hidden = true; shout.textContent = ""; hud.replaceChildren(tag, list, shout, ...(watch && o.host ? [skip] : [])); team.skip = watch && o.host ? skip : null; N.done = (v, box) => { next = box; if (!watch) { if (o.host) result(o.id, v); else o.send({ t: "spd", n: room.n, k: room.at, v: v == null ? null : v }); } show(); };
     if (watch) { N.extra = clap; N.feed = feed; N.name = name(a); N.head = () => N.feed.head(); }
     else if (a) { N.rec = q => { out.push(q); if (q[0] === 7) flush(); }; N.tick = dt => { const q = Math.max(1, Math.min(Sports.TICK / 5, Math.round((dt + err) * Sports.TICK))); err += dt - q / Sports.TICK; out.push(q); if (performance.now() - sent > 90) flush(); return q / Sports.TICK; }; }
@@ -92,7 +93,7 @@ export function makeTeam(o) {
   const watchdog = setInterval(() => { if (team.skip) team.skip.hidden = !(feed && !feed.ended && performance.now() - feed.at > 25000); }, 1000);
 
   // ----- what comes from other phones. Everything is checked before it is used -----
-  const person = q => q && typeof q === "object" && own(o.heroes, q.h) ? { h: q.h, k: clean(q.h, q.k), dv: typeof q.dv === "string" ? q.dv.slice(0, 12) : "" } : null, clean = (h, k) => { const r = {}; if (k && typeof k === "object" && dress()) for (const w in WEAR) if (own(k, w) && k[w] && typeof k[w] === "object") r[w] = dress().tidy(h, k[w], true); return r; };
+  const person = q => q && typeof q === "object" && own(o.heroes, q.h) ? { h: q.h, k: clean(q.h, q.k), dv: typeof q.dv === "string" ? q.dv.slice(0, 12) : "", sm: q.sm === true } : null, clean = (h, k) => { const r = {}; if (k && typeof k === "object" && dress()) for (const w in WEAR) if (own(k, w) && k[w] && typeof k[w] === "object") r[w] = dress().tidy(h, k[w], true); return r; };
   team.data = (from, d) => {
     if (closed) return; if (o.host) {
       if (d.t === "sph") { const p = person(d); if (!p || who.has(from) || who.size > 3) return; who.set(from, Object.assign({ id: from, won: 0 }, p)); o.met(p.dv, p.h); if (room.state === "play" && room.mode === "turns") room = Object.assign({}, room, { order: [...room.order, from] }); spread(); return; }
@@ -109,5 +110,5 @@ export function makeTeam(o) {
   const heard = d => { const p = own(d, "id") && who.get(d.id); if (!p || p.id === o.id) return; if (d.t === "spc") clapped(d.id); else if (d.n !== room.n) return; else if (d.t === "spb" && Array.isArray(d.s) && d.s.length === 6) p.s = [num(d.s[0], 0, 999), num(d.s[1], -20, 400), num(d.s[2], 0, 40), num(d.s[3], -20, 20), num(d.s[4], -10, 1e4), num(d.s[5], 0, 1e6)]; else if (d.t === "spt" && typeof d.s === "string") { live.set(d.id, d.s.slice(0, 24)); show(); } };
   team.gone = id => { if (!who.has(id)) return; const was = at(); who.delete(id); if (room.state === "play") { if (room.mode === "turns") { if (was === id) later(0.6, turn); } else if (all()) later(1, finish); else if (!going) check(); } spread(); };
   team.end = () => { closed = true; clearTimeout(timer); clearInterval(watchdog); Sports.stop(); o.el.replaceChildren(); };
-  team.pick = choose; lobby(); if (!o.host) o.send({ t: "sph", h: o.hero, k: me.k, dv: o.device }); return team;
+  team.pick = choose; lobby(); if (!o.host) o.send({ t: "sph", h: o.hero, k: me.k, dv: o.device, sm: me.sm }); return team;
 }
